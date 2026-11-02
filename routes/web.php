@@ -15,6 +15,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\IndexController;
 use App\Http\Controllers\UpdateController;
 use App\Http\Controllers\EmailController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Frontend\FrontPageController;
 use App\Http\Controllers\Frontend\FrontPostController;
 
@@ -187,6 +188,8 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 Route::post('/login', [LoginController::class, 'login'])->name('login');
 Route::get('/logout', [LoginController::class, 'logout'])->name('logout');
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login.form');
+
+Route::get('/lang/{locale}', [LocaleController::class, 'switch'])->name('lang.switch');
 
 Route::get('/page/{slug}', [FrontPageController::class, 'index'])->name('index.page');
 Route::get('/post/search', [FrontPostController::class, 'search'])->name('post.search');

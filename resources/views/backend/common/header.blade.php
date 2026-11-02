@@ -12,6 +12,19 @@
       </li>
     </ul>
     <ul class="nav navbar-toolbar">
+      <li class="dropdown dropdown-language">
+        <a class="nav-link dropdown-toggle link" data-bs-toggle="dropdown">
+          <i class="fa fa-globe"></i> <span class="fw-bold">{{ strtoupper(app()->getLocale()) }}</span> <i class="fa fa-angle-down m-l-5"></i>
+        </a>
+        <ul class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item {{ app()->getLocale() == 'id' ? 'active' : '' }}" href="{{ route('lang.switch', 'id') }}">
+            <span class="me-2">🇮🇩</span> Bahasa Indonesia
+          </a>
+          <a class="dropdown-item {{ app()->getLocale() == 'en' ? 'active' : '' }}" href="{{ route('lang.switch', 'en') }}">
+            <span class="me-2">🇬🇧</span> English
+          </a>
+        </ul>
+      </li>
       <li class="dropdown dropdown-user">
         <a class="nav-link dropdown-toggle link" data-bs-toggle="dropdown">
           @if(session('user')['image'] != '')

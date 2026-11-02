@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
   @yield('meta')
   <title>@yield('title', env('VENDOR_TITLE'))</title>

@@ -4,8 +4,15 @@
       <i class="bi bi-envelope d-flex align-items-center"><a href="mailto:{{ $config_email }}">{{ $config_email }}</a></i>
       <i class="bi bi-whatsapp d-flex align-items-center ms-4"><span>{{ $config_phone }}</span></i>
     </div>
-    <div class="cta d-none d-md-flex align-items-center">
-      <a href="{{ route('index') }}" class="scrollto">{{ __('home.text_order') }}</a>
+    <div class="d-flex align-items-center">
+      <div class="cta d-none d-md-flex align-items-center me-3">
+        <a href="{{ route('index') }}" class="scrollto">{{ __('home.text_order') }}</a>
+      </div>
+      <div class="lang-switch d-inline-flex align-items-center ms-2 bg-light px-2 py-1 rounded border" style="font-size: 13px;">
+        <a href="{{ route('lang.switch', 'id') }}" class="text-decoration-none fw-bold {{ app()->getLocale() == 'id' ? 'text-primary' : 'text-muted' }}" title="Bahasa Indonesia">ID</a>
+        <span class="text-muted mx-1">|</span>
+        <a href="{{ route('lang.switch', 'en') }}" class="text-decoration-none fw-bold {{ app()->getLocale() == 'en' ? 'text-primary' : 'text-muted' }}" title="English">EN</a>
+      </div>
     </div>
   </div>
 </section>
