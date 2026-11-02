@@ -550,6 +550,8 @@ class StarterkitTest extends TestCase
 
         $configPage->assertStatus(200)
             ->assertSee('pills-whatsapp-tab')
+            ->assertSee('toggle-whatsapp-status')
+            ->assertSee('input-whatsapp-status')
             ->assertSee('6281234567890')
             ->assertSee('CS SalimApps');
     }

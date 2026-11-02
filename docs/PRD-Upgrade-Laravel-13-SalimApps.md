@@ -269,7 +269,7 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
 11. **Milestone 11: Modul Konfigurasi WhatsApp & Widget Popup Floating Frontend (`config.blade.php` & `whatsapp_popup.blade.php`)**
     * Menambahkan Tab **WhatsApp** pada halaman konfigurasi admin (`admin/config`) di [`resources/views/backend/setting/config.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/setting/config.blade.php).
     * Menyediakan parameter konfigurasi lengkap:
-      - `config_whatsapp_status`: Sakelar aktifasi widget (1 = Aktif, 0 = Nonaktif).
+      - `config_whatsapp_status`: Sakelar aktifasi widget modern berbasis komponen Bootstrap 5 toggle switch (`.form-check.form-switch`) dengan status dinamis interaktif (*Aktif* / *Nonaktif*) dan sinkronisasi otomatis ke hidden input value.
       - `config_whatsapp_phone`: Nomor WhatsApp tujuan (format angka internasional).
       - `config_whatsapp_title`: Judul popup / Nama Customer Support.
       - `config_whatsapp_description`: Pesan sambutan pada gelembung obrolan awal.
@@ -287,7 +287,7 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
     * Mengembangkan automated feature test di [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php):
       - `test_whatsapp_config_can_be_saved_and_rendered_in_admin`
       - `test_frontend_renders_whatsapp_popup_widget`
-    * Status automated test suite: 23 test cases, 148 assertions lulus 100% (Green).
+    * Status automated test suite: 23 test cases, 150 assertions lulus 100% (Green).
 
 ---
 

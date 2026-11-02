@@ -2,6 +2,22 @@
 
 @section('title', $title)
 
+@push('styles')
+<style>
+  .form-switch .form-check-input:checked {
+    background-color: #25d366;
+    border-color: #25d366;
+  }
+  .form-switch .form-check-input:focus {
+    box-shadow: 0 0 0 0.25rem rgba(37, 211, 102, 0.25);
+    border-color: #25d366;
+  }
+  .form-switch .form-check-input {
+    transition: background-position .2s ease-in-out, background-color .2s ease-in-out;
+  }
+</style>
+@endpush
+
 @section('content')
 <div class="content-wrapper">
   <div class="page-heading">
@@ -268,12 +284,15 @@
                     <legend class="mb-3"><i class="fab fa-whatsapp text-success me-1"></i> {{ __('config.text_whatsapp_config') }}</legend>
 
                     <div class="form-group row align-items-center">
-                      <label class="col-sm-2 control-label" for="input-whatsapp-status">{{ __('config.entry_whatsapp_status') }}</label>
+                      <label class="col-sm-2 control-label" for="toggle-whatsapp-status">{{ __('config.entry_whatsapp_status') }}</label>
                       <div class="col-sm-10">
-                        <select name="config_whatsapp_status" id="input-whatsapp-status" class="form-control form-select">
-                          <option value="1" {{ $data['config_whatsapp_status'] == '1' ? 'selected' : '' }}>{{ __('config.text_enabled') }}</option>
-                          <option value="0" {{ $data['config_whatsapp_status'] == '0' ? 'selected' : '' }}>{{ __('config.text_disabled') }}</option>
-                        </select>
+                        <div class="form-check form-switch form-switch-md d-flex align-items-center ps-0">
+                          <input type="hidden" name="config_whatsapp_status" id="input-whatsapp-status" value="{{ $data['config_whatsapp_status'] == '1' ? '1' : '0' }}">
+                          <input class="form-check-input ms-0 me-3" type="checkbox" role="switch" id="toggle-whatsapp-status" style="width: 2.8rem; height: 1.5rem; cursor: pointer;" {{ $data['config_whatsapp_status'] == '1' ? 'checked' : '' }}>
+                          <label class="form-check-label fw-bold {{ $data['config_whatsapp_status'] == '1' ? 'text-success' : 'text-muted' }}" id="label-whatsapp-status" for="toggle-whatsapp-status" style="cursor: pointer; user-select: none;">
+                            <i class="fa fa-power-off me-1"></i> <span>{{ $data['config_whatsapp_status'] == '1' ? __('config.text_enabled') : __('config.text_disabled') }}</span>
+                          </label>
+                        </div>
                       </div>
                     </div>
                     <hr>
@@ -356,7 +375,24 @@
 <script type="text/javascript">
 
   $(document).ready(function() {
-
+    $('#toggle-whatsapp-status').on('change', function() {
+      var isChecked = $(this).is(':checked');
+      if (isChecked) {
+        $('#input-whatsapp-status').val('1');
+        $('#label-whatsapp-status')
+          .removeClass('text-muted')
+          .addClass('text-success')
+          .find('span')
+          .text('{{ __("config.text_enabled") }}');
+      } else {
+        $('#input-whatsapp-status').val('0');
+        $('#label-whatsapp-status')
+          .removeClass('text-success')
+          .addClass('text-muted')
+          .find('span')
+          .text('{{ __("config.text_disabled") }}');
+      }
+    });
   });
 
   $('#button-save').on('click', function() {
