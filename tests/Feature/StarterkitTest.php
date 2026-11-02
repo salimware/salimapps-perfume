@@ -717,4 +717,69 @@ class StarterkitTest extends TestCase
             $latestSection->section_id,
         ])->delete();
     }
+
+    /**
+     * Test multiple language switcher and UI localization across frontend and backend.
+     */
+    public function test_locale_switch_and_ui_translations(): void
+    {
+        // 1. Test switching to Indonesian
+        $responseId = $this->get('/lang/id');
+        $responseId->assertStatus(302);
+        $responseId->assertSessionHas('locale', 'id');
+
+        // 2. Test switching to English
+        $responseEn = $this->get('/lang/en');
+        $responseEn->assertStatus(302);
+        $responseEn->assertSessionHas('locale', 'en');
+
+        // 3. Test invalid locale is ignored safely
+        $responseInvalid = $this->get('/lang/invalid_lang');
+        $responseInvalid->assertStatus(302);
+
+        // 4. Test frontend UI reflects Indonesian locale
+        $homeId = $this->withSession(['locale' => 'id'])->get('/');
+        $homeId->assertStatus(200)
+            ->assertSee('lang="id"', false)
+            ->assertSee('Pesan Sekarang')
+            ->assertSee('Layanan Kami')
+            ->assertSee('Menu Navigasi');
+
+        // 5. Test frontend UI reflects English locale
+        $homeEn = $this->withSession(['locale' => 'en'])->get('/');
+        $homeEn->assertStatus(200)
+            ->assertSee('lang="en"', false)
+            ->assertSee('Order Now')
+            ->assertSee('Our Service')
+            ->assertSee('Footer Menu');
+
+        // 6. Test backend admin UI reflects locale
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if ($user) {
+            $adminSessionId = [
+                'user'   => $user->toArray(),
+                'locale' => 'id',
+            ];
+
+            $adminId = $this->actingAs($user)->withSession($adminSessionId)->get('/admin/dashboard');
+            $adminId->assertStatus(200)
+                ->assertSee('lang="id"', false)
+                ->assertSee('dropdown-language')
+                ->assertSee('Dasbor')
+                ->assertSee('Informasi');
+
+            $adminSessionEn = [
+                'user'   => $user->toArray(),
+                'locale' => 'en',
+            ];
+
+            $adminEn = $this->actingAs($user)->withSession($adminSessionEn)->get('/admin/dashboard');
+            $adminEn->assertStatus(200)
+                ->assertSee('lang="en"', false)
+                ->assertSee('dropdown-language')
+                ->assertSee('Dashboard')
+                ->assertSee('Information');
+        }
+    }
 }

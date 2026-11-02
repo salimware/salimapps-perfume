@@ -317,6 +317,27 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
 317:     * Mengembangkan automated feature test:
 318:       - `test_section_hybrid_component_builder_crud_and_rendering` (memvalidasi CRUD simpan CTA, Features, Latest Posts, getsection API JSON, render badge di admin, dan render elemen di frontend landing page).
 319:     * Status automated test suite: 24 test cases, 185 assertions lulus 100% (Green).
+320: 13. **Milestone 13: Multiple Language (i18n) UI Localization & Language Switcher (`LocalizationMiddleware`, `LocaleController`, & `header.blade.php`)**
+321:     * Menerapkan sistem multi-bahasa Level 1 (Antarmuka UI & Teks Statis) berbasis Clean URL (Opsi A) dengan penyimpanan sesi (`session('locale')`):
+322:       - Mendukung bahasa Indonesia (`id`) dan Inggris (`en`).
+323:       - Membuat middleware global [`App\Http\Middleware\LocalizationMiddleware`](file:///d:/site/aplikasi/salimapps/app/Http/Middleware/LocalizationMiddleware.php) yang didaftarkan pada grup `web` di [`bootstrap/app.php`](file:///d:/site/aplikasi/salimapps/bootstrap/app.php).
+324:       - Membuat controller switch bahasa [`App\Http\Controllers\LocaleController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/LocaleController.php) dan route `GET /lang/{locale}` di [`routes/web.php`](file:///d:/site/aplikasi/salimapps/routes/web.php) dengan validasi whitelist locale dan redirect back otomatis.
+325:     * Melengkapi seluruh kamus bahasa Indonesia (`resources/lang/id/`) dengan paritas 100% terhadap `resources/lang/en/`:
+326:       - `resources/lang/id/home.php`: Menu header, footer, pesanan, dan pencarian.
+327:       - `resources/lang/id/sidebar.php`: Menu dasbor, halaman, postingan, konfigurasi, tema, dan alat.
+328:       - `resources/lang/id/design.php`: Seluruh label tab, tombol aksi, dan pesan validasi section & slider.
+329:       - `resources/lang/id/page.php`: Manajemen halaman, status draf/terbit, dan dialog konfirmasi.
+330:       - `resources/lang/id/post.php`: Manajemen postingan artikel, kategori, dan notifikasi duplikasi.
+331:       - `resources/lang/id/customer.php`: Manajemen data pelanggan, status aktif/nonaktif.
+332:       - `resources/lang/id/email.php`: Manajemen templat surel dan siaran email broadcast.
+333:       - `resources/lang/id/auth.php`, `passwords.php`, `pagination.php`, dan `validation.php`: Pesan standar autentikasi, reset kata sandi, penomoran halaman, dan validasi formulir.
+334:     * Integrasi UI Language Switcher:
+335:       - **Frontend Topbar ([`resources/views/frontend/common/header.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/common/header.blade.php)):** Tombol pemilih bahasa minimalis `ID | EN` dengan penanda status aktif tebal biru.
+336:       - **Admin Navbar ([`resources/views/backend/common/header.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/common/header.blade.php)):** Dropdown pemilih bahasa dengan ikon globe, kode locale kapital, dan bendera `🇮🇩 Bahasa Indonesia` / `🇬🇧 English`.
+337:       - **Atribut HTML Dinamis:** [`resources/views/main.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/main.blade.php) dan [`resources/views/backend/common/main.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/common/main.blade.php) otomatis menyetel tag `<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">`.
+338:     * Mengembangkan automated feature test:
+339:       - `test_locale_switch_and_ui_translations` di [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php) (memvalidasi alur `/lang/id`, `/lang/en`, fallback invalid locale, render teks Indonesia & Inggris di frontend, serta render menu sidebar admin Indonesia & Inggris).
+340:     * Status automated test suite: 25 test cases, 210 assertions lulus 100% (Green).
 
 ---
 
