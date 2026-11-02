@@ -513,4 +513,76 @@ class StarterkitTest extends TestCase
             ->assertJson(['status' => 'success'])
             ->assertJsonStructure(['status', 'url', 'message']);
     }
+
+    /**
+     * Test saving WhatsApp configuration in admin config.
+     */
+    public function test_whatsapp_config_can_be_saved_and_rendered_in_admin(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if (!$user) {
+            $this->markTestSkipped('No admin user found in database.');
+        }
+
+        $sessionData = [
+            'user' => $user->toArray(),
+        ];
+
+        $saveResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/admin/config/save', [
+                'config_company'             => 'SalimApps Testing',
+                'config_whatsapp_status'      => '1',
+                'config_whatsapp_phone'       => '6281234567890',
+                'config_whatsapp_title'       => 'CS SalimApps',
+                'config_whatsapp_description' => 'Ada yang bisa kami bantu?',
+                'config_whatsapp_message'     => 'Halo admin SalimApps',
+                'config_whatsapp_position'    => 'right',
+            ]);
+
+        $saveResponse->assertStatus(200)
+            ->assertJson(['status' => 'success']);
+
+        $configPage = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->get('/admin/config');
+
+        $configPage->assertStatus(200)
+            ->assertSee('pills-whatsapp-tab')
+            ->assertSee('6281234567890')
+            ->assertSee('CS SalimApps');
+    }
+
+    /**
+     * Test frontend renders WhatsApp popup widget dynamically based on configuration.
+     */
+    public function test_frontend_renders_whatsapp_popup_widget(): void
+    {
+        // 1. When enabled
+        \App\Models\Config::saveConfig('config', [
+            'config_whatsapp_status'      => '1',
+            'config_whatsapp_phone'       => '628999888777',
+            'config_whatsapp_title'       => 'Support Bot',
+            'config_whatsapp_description' => 'Halo pengunjung!',
+            'config_whatsapp_message'     => 'Tanya produk',
+            'config_whatsapp_position'    => 'right',
+        ]);
+
+        $response = $this->get('/');
+        $response->assertStatus(200)
+            ->assertSee('whatsapp-popup-widget')
+            ->assertSee('628999888777')
+            ->assertSee('Support Bot')
+            ->assertSee('Halo pengunjung!');
+
+        // 2. When disabled
+        \App\Models\Config::saveConfig('config', [
+            'config_whatsapp_status' => '0',
+        ]);
+
+        $responseDisabled = $this->get('/');
+        $responseDisabled->assertStatus(200)
+            ->assertDontSee('id="whatsapp-popup-widget"', false);
+    }
 }

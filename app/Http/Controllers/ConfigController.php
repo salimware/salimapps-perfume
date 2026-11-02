@@ -126,6 +126,24 @@ class ConfigController extends Controller
             $data['config_email_sender'] = '';
         }
 
+        $whatsapp_status = Config::getConfig('config_whatsapp_status');
+        $data['config_whatsapp_status'] = ($whatsapp_status !== null && $whatsapp_status !== '') ? $whatsapp_status : '0';
+
+        $whatsapp_phone = Config::getConfig('config_whatsapp_phone');
+        $data['config_whatsapp_phone'] = !empty($whatsapp_phone) ? $whatsapp_phone : '';
+
+        $whatsapp_title = Config::getConfig('config_whatsapp_title');
+        $data['config_whatsapp_title'] = !empty($whatsapp_title) ? $whatsapp_title : 'Customer Support';
+
+        $whatsapp_desc = Config::getConfig('config_whatsapp_description');
+        $data['config_whatsapp_description'] = !empty($whatsapp_desc) ? $whatsapp_desc : 'Halo! Ada yang bisa kami bantu?';
+
+        $whatsapp_msg = Config::getConfig('config_whatsapp_message');
+        $data['config_whatsapp_message'] = !empty($whatsapp_msg) ? $whatsapp_msg : 'Halo Admin, saya tertarik dengan informasi di website.';
+
+        $whatsapp_pos = Config::getConfig('config_whatsapp_position');
+        $data['config_whatsapp_position'] = !empty($whatsapp_pos) ? $whatsapp_pos : 'right';
+
         return view('backend.setting.config', 
             [
                 'title'         => __('config.text_setting'),

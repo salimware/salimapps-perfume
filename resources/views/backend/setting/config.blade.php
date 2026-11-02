@@ -43,6 +43,9 @@
                 <li class="nav-item" role="presentation">
                   <a class="nav-link" id="pills-mail-tab" data-bs-toggle="pill" href="#tab-mail" role="tab" aria-controls="pills-mail" aria-selected="false"><i class="fa fa-envelope-open"></i> {{ __('config.tab_email') }}</a>
                 </li>
+                <li class="nav-item" role="presentation">
+                  <a class="nav-link" id="pills-whatsapp-tab" data-bs-toggle="pill" href="#tab-whatsapp" role="tab" aria-controls="pills-whatsapp" aria-selected="false"><i class="fab fa-whatsapp"></i> {{ __('config.tab_whatsapp') }}</a>
+                </li>
               </ul>
               <div class="tab-content">
                 <div class="tab-pane active" id="tab-general" role="tabpanel" aria-labelledby="content-tab">
@@ -256,6 +259,77 @@
                       <div class="col-sm-2"></div>
                       <div class="col-sm-10">
                         <button id="button-send" data-toggle="tooltip" title="{{ __('config.button_send') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-warning" type="button">{{ __('config.button_send') }}</button>
+                      </div>
+                    </div>
+                  </fieldset>
+                </div>
+                <div class="tab-pane" id="tab-whatsapp" role="tabpanel" aria-labelledby="pills-whatsapp-tab">
+                  <fieldset>
+                    <legend class="mb-3"><i class="fab fa-whatsapp text-success me-1"></i> {{ __('config.text_whatsapp_config') }}</legend>
+
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-whatsapp-status">{{ __('config.entry_whatsapp_status') }}</label>
+                      <div class="col-sm-10">
+                        <select name="config_whatsapp_status" id="input-whatsapp-status" class="form-control form-select">
+                          <option value="1" {{ $data['config_whatsapp_status'] == '1' ? 'selected' : '' }}>{{ __('config.text_enabled') }}</option>
+                          <option value="0" {{ $data['config_whatsapp_status'] == '0' ? 'selected' : '' }}>{{ __('config.text_disabled') }}</option>
+                        </select>
+                      </div>
+                    </div>
+                    <hr>
+
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-whatsapp-phone">{{ __('config.entry_whatsapp_phone') }}</label>
+                      <div class="col-sm-10">
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fab fa-whatsapp font-16"></i>
+                          </div>
+                          <input type="text" name="config_whatsapp_phone" value="{{ $data['config_whatsapp_phone'] }}" placeholder="6281234567890" id="input-whatsapp-phone" class="form-control"/>
+                        </div>
+                        <small class="text-muted"><i class="fa fa-info-circle"></i> {{ __('config.help_whatsapp_phone') }}</small>
+                      </div>
+                    </div>
+                    <hr>
+
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-whatsapp-title">{{ __('config.entry_whatsapp_title') }}</label>
+                      <div class="col-sm-10">
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa fa-user font-16"></i>
+                          </div>
+                          <input type="text" name="config_whatsapp_title" value="{{ $data['config_whatsapp_title'] }}" placeholder="Customer Support" id="input-whatsapp-title" class="form-control"/>
+                        </div>
+                      </div>
+                    </div>
+                    <hr>
+
+                    <div class="form-group row">
+                      <label class="col-sm-2 control-label" for="input-whatsapp-description">{{ __('config.entry_whatsapp_description') }}</label>
+                      <div class="col-sm-10">
+                        <textarea id="input-whatsapp-description" name="config_whatsapp_description" class="form-control" rows="3" placeholder="Halo! Ada yang bisa kami bantu?">{{ $data['config_whatsapp_description'] }}</textarea>
+                        <small class="text-muted">Pesan sambutan yang tampil di dalam gelembung obrolan jendela popup.</small>
+                      </div>
+                    </div>
+                    <hr>
+
+                    <div class="form-group row">
+                      <label class="col-sm-2 control-label" for="input-whatsapp-message">{{ __('config.entry_whatsapp_message') }}</label>
+                      <div class="col-sm-10">
+                        <textarea id="input-whatsapp-message" name="config_whatsapp_message" class="form-control" rows="3" placeholder="Halo Admin, saya tertarik dengan informasi di website.">{{ $data['config_whatsapp_message'] }}</textarea>
+                        <small class="text-muted"><i class="fa fa-info-circle"></i> {{ __('config.help_whatsapp_message') }}</small>
+                      </div>
+                    </div>
+                    <hr>
+
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-whatsapp-position">{{ __('config.entry_whatsapp_position') }}</label>
+                      <div class="col-sm-10">
+                        <select name="config_whatsapp_position" id="input-whatsapp-position" class="form-control form-select">
+                          <option value="right" {{ $data['config_whatsapp_position'] == 'right' ? 'selected' : '' }}>{{ __('config.text_whatsapp_position_right') }}</option>
+                          <option value="left" {{ $data['config_whatsapp_position'] == 'left' ? 'selected' : '' }}>{{ __('config.text_whatsapp_position_left') }}</option>
+                        </select>
                       </div>
                     </div>
                   </fieldset>

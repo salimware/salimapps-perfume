@@ -133,6 +133,8 @@
 
   <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
 
+  @include('frontend.common.whatsapp_popup')
+
   <script src="{{ asset('assets/vendors/aos/aos.js') }}"></script>
   <script src="{{ asset('assets/vendors/bootstrap/js/bootstrap.min.js') }}"></script>
   <script src="{{ asset('assets/vendors/glightbox/js/glightbox.min.js') }}"></script>

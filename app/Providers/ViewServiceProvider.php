@@ -34,6 +34,14 @@ class ViewServiceProvider extends ServiceProvider
                 $favicon = !empty($config_favicon) ? Storage::url($config_favicon) : $placeholder;
                 $view->with('config_favicon', $favicon);
 
+                // WhatsApp popup config
+                $view->with('config_whatsapp_status', Config::getConfig('config_whatsapp_status') ?? '0');
+                $view->with('config_whatsapp_phone', Config::getConfig('config_whatsapp_phone') ?? '');
+                $view->with('config_whatsapp_title', Config::getConfig('config_whatsapp_title') ?? 'Customer Support');
+                $view->with('config_whatsapp_description', Config::getConfig('config_whatsapp_description') ?? 'Halo! Ada yang bisa kami bantu?');
+                $view->with('config_whatsapp_message', Config::getConfig('config_whatsapp_message') ?? 'Halo Admin, saya tertarik dengan informasi di website.');
+                $view->with('config_whatsapp_position', Config::getConfig('config_whatsapp_position') ?? 'right');
+
                 $footers = Config::getConfig('design_footer');
                 $apps = [];
 
@@ -64,6 +72,12 @@ class ViewServiceProvider extends ServiceProvider
                     'config_image'   => Storage::url('uploads/images/no-image.png'),
                     'config_favicon' => Storage::url('uploads/images/no-image.png'),
                     'service_menu'   => [],
+                    'config_whatsapp_status'      => '0',
+                    'config_whatsapp_phone'       => '',
+                    'config_whatsapp_title'       => 'Customer Support',
+                    'config_whatsapp_description' => 'Halo! Ada yang bisa kami bantu?',
+                    'config_whatsapp_message'     => 'Halo Admin, saya tertarik dengan informasi di website.',
+                    'config_whatsapp_position'    => 'right',
                 ]);
             }
 

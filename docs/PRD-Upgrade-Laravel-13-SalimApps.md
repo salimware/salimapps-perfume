@@ -266,6 +266,28 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
     * Mengimplementasikan `resetSectionModal()` yang membersihkan `section_id`, judul, dan isi editor Summernote secara otomatis.
     * Menghubungkan listener `hidden.bs.modal` dan trigger tombol `button-add-section` agar form selalu dalam keadaan bersih dan judul modal dinamis sesuai konteks (*Tambah Section* vs *Ubah Section*).
     * Mencegah risiko penimpaan data (*accidental overwrite*) pada ID section sebelumnya.
+11. **Milestone 11: Modul Konfigurasi WhatsApp & Widget Popup Floating Frontend (`config.blade.php` & `whatsapp_popup.blade.php`)**
+    * Menambahkan Tab **WhatsApp** pada halaman konfigurasi admin (`admin/config`) di [`resources/views/backend/setting/config.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/setting/config.blade.php).
+    * Menyediakan parameter konfigurasi lengkap:
+      - `config_whatsapp_status`: Sakelar aktifasi widget (1 = Aktif, 0 = Nonaktif).
+      - `config_whatsapp_phone`: Nomor WhatsApp tujuan (format angka internasional).
+      - `config_whatsapp_title`: Judul popup / Nama Customer Support.
+      - `config_whatsapp_description`: Pesan sambutan pada gelembung obrolan awal.
+      - `config_whatsapp_message`: Pesan pembuka otomatis saat mengarah ke aplikasi WhatsApp.
+      - `config_whatsapp_position`: Posisi tata letak floating widget (`right` = Kanan Bawah, `left` = Kiri Bawah).
+    * Hardening arsitektur model [`App\Models\Config`](file:///d:/site/aplikasi/salimapps/app/Models/Config.php):
+      - Mengonfigurasi `$primaryKey = 'key'`, `$incrementing = false`, `$keyType = 'string'` sesuai skema database.
+      - Mengubah metode `Config::saveConfig()` dari drop-and-recreate (`delete()`) menjadi `updateOrCreate()` untuk melindungi integritas data konfigurasi lainnya dari ketidaksengajaan terhapus saat parsial save.
+    * Membagikan variabel konfigurasi WhatsApp secara global melalui [`App\Providers\ViewServiceProvider`](file:///d:/site/aplikasi/salimapps/app/Providers/ViewServiceProvider.php) dengan penanganan fallback anti-crash.
+    * Membangun komponen widget interaktif [`resources/views/frontend/common/whatsapp_popup.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/common/whatsapp_popup.blade.php) yang disematkan pada layout master [`resources/views/main.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/main.blade.php):
+      - Tombol floating responsif dengan animasi pulse dan ikon SVG WhatsApp independen.
+      - Pop-up card modern dengan header hijau WhatsApp, indikator status online glowing, bubble chat dinamis, jam real-time, dan tautan langsung ke `https://wa.me/{phone}?text={message}`.
+      - Interaksi user-friendly: buka/tutup via tombol, klik di luar kartu, atau tombol Escape.
+    * Menambahkan kamus lokalisasi di `resources/lang/en/config.php` dan `resources/lang/id/config.php`.
+    * Mengembangkan automated feature test di [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php):
+      - `test_whatsapp_config_can_be_saved_and_rendered_in_admin`
+      - `test_frontend_renders_whatsapp_popup_widget`
+    * Status automated test suite: 23 test cases, 148 assertions lulus 100% (Green).
 
 ---
 
