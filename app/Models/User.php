@@ -40,28 +40,36 @@ class User extends Authenticatable
         ];
     }
 
-    public static function getDataTable($params)
+    public static function getDataTable($params): array
     {
-        $search = $params['search'];
-        $start = $params['start'];
-        $length = $params['length'];
-        $orderColumnIndex = $params['orderColumnIndex'];
-        $orderDirection = $params['orderDirection'];
+        $search = trim((string) ($params['search'] ?? ''));
+        $start = max(0, (int) ($params['start'] ?? 0));
+        $length = max(1, min(100, (int) ($params['length'] ?? 10)));
+        $orderColumnIndex = is_numeric($params['orderColumnIndex'] ?? null) ? (int) $params['orderColumnIndex'] : 0;
+        $orderDirection = strtolower((string) ($params['orderDirection'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
 
-        $columns = ['users.user_id', 'users.user_name', 'users.email', 'users.phone', 'user_groups.user_group_name', 'users.image', 'users.status'];
-        $orderColumn = $columns[$orderColumnIndex];
+        $columns = [
+            'users.user_id',
+            'users.user_name',
+            'users.email',
+            'users.phone',
+            'user_groups.user_group_name',
+            'users.image',
+            'users.status',
+        ];
+        $orderColumn = $columns[$orderColumnIndex] ?? $columns[0];
 
         $query = DB::table('users')
             ->join('user_groups', 'users.user_group_id', '=', 'user_groups.user_group_id')
             ->select('users.*', 'user_groups.user_group_name');
 
-        if (!empty($search)) {
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('users.user_name', 'like', "%$search%")
-                  ->orWhere('users.full_name', 'like', "%$search%")
-                  ->orWhere('users.email', 'like', "%$search%")
-                  ->orWhere('users.phone', 'like', "%$search%")
-                  ->orWhere('user_groups.user_group_name', 'like', "%$search%");
+                $q->where('users.user_name', 'like', "%{$search}%")
+                  ->orWhere('users.full_name', 'like', "%{$search}%")
+                  ->orWhere('users.email', 'like', "%{$search}%")
+                  ->orWhere('users.phone', 'like', "%{$search}%")
+                  ->orWhere('user_groups.user_group_name', 'like', "%{$search}%");
             });
         }
 

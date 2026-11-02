@@ -22,17 +22,23 @@ class Post extends Model
         'user_id'
     ];
 
-    public static function getDataTable($params)
+    public static function getDataTable($params): array
     {
-        $filter = $params['filter'];
-        $search = $params['search'];
-        $start = $params['start'];
-        $length = $params['length'];
-        $orderColumnIndex = $params['orderColumnIndex'];
-        $orderDirection = $params['orderDirection'];
+        $filter = (int) ($params['filter'] ?? 0);
+        $search = trim((string) ($params['search'] ?? ''));
+        $start = max(0, (int) ($params['start'] ?? 0));
+        $length = max(1, min(100, (int) ($params['length'] ?? 10)));
+        $orderColumnIndex = is_numeric($params['orderColumnIndex'] ?? null) ? (int) $params['orderColumnIndex'] : 0;
+        $orderDirection = strtolower((string) ($params['orderDirection'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
 
-        $columns = ['posts.post_id', 'posts.created_at', 'posts.title', 'posts.status', 'users.full_name'];
-        $orderColumn = $columns[$orderColumnIndex];
+        $columns = [
+            'posts.post_id',
+            'posts.created_at',
+            'posts.title',
+            'posts.status',
+            'users.full_name',
+        ];
+        $orderColumn = $columns[$orderColumnIndex] ?? $columns[0];
 
         $query = DB::table('posts')
             ->join('users', 'users.user_id', '=', 'posts.user_id')
@@ -42,12 +48,12 @@ class Post extends Model
             $query->where('posts.status', $filter);
         }
 
-        if (!empty($search)) {
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('users.full_name', 'like', "%$search%")
-                  ->orWhere('posts.title', 'like', "%$search%")
-                  ->orWhere('posts.created_at', 'like', "%$search%")
-                  ->orWhere('posts.status', 'like', "%$search%");
+                $q->where('users.full_name', 'like', "%{$search}%")
+                  ->orWhere('posts.title', 'like', "%{$search}%")
+                  ->orWhere('posts.created_at', 'like', "%{$search}%")
+                  ->orWhere('posts.status', 'like', "%{$search}%");
             });
         }
 

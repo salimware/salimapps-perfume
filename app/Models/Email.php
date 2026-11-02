@@ -19,27 +19,31 @@ class Email extends Model
         'user_id'
     ];
 
-    public static function getDataTable($params)
+    public static function getDataTable($params): array
     {
-        $filter = $params['filter'];
-        $search = $params['search'];
-        $start = $params['start'];
-        $length = $params['length'];
-        $orderColumnIndex = $params['orderColumnIndex'];
-        $orderDirection = $params['orderDirection'];
+        $search = trim((string) ($params['search'] ?? ''));
+        $start = max(0, (int) ($params['start'] ?? 0));
+        $length = max(1, min(100, (int) ($params['length'] ?? 10)));
+        $orderColumnIndex = is_numeric($params['orderColumnIndex'] ?? null) ? (int) $params['orderColumnIndex'] : 0;
+        $orderDirection = strtolower((string) ($params['orderDirection'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
 
-        $columns = ['mail_template.template_id', 'mail_template.created_at', 'mail_template.template_name', 'users.full_name'];
-        $orderColumn = $columns[$orderColumnIndex];
+        $columns = [
+            'mail_template.template_id',
+            'mail_template.created_at',
+            'mail_template.template_name',
+            'users.full_name',
+        ];
+        $orderColumn = $columns[$orderColumnIndex] ?? $columns[0];
 
         $query = DB::table('mail_template')
             ->join('users', 'users.user_id', '=', 'mail_template.user_id')
             ->select('mail_template.*', 'users.full_name');
 
-        if (!empty($search)) {
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('users.full_name', 'like', "%$search%")
-                  ->orWhere('mail_template.template_name', 'like', "%$search%")
-                  ->orWhere('mail_template.created_at', 'like', "%$search%");
+                $q->where('users.full_name', 'like', "%{$search}%")
+                  ->orWhere('mail_template.template_name', 'like', "%{$search}%")
+                  ->orWhere('mail_template.created_at', 'like', "%{$search}%");
             });
         }
 

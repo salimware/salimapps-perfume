@@ -136,4 +136,42 @@ class StarterkitTest extends TestCase
         $response = $this->actingAs($user)->withSession($sessionData)->get('/admin/mailtemplate/datatables?' . http_build_query($dtParams));
         $response->assertStatus(200)->assertJsonStructure(['draw', 'recordsTotal', 'recordsFiltered', 'data']);
     }
+
+    /**
+     * Test DataTables handles malicious order parameters and out-of-bound indexes safely.
+     */
+    public function test_datatables_handles_malformed_order_and_bounds_safely(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if (!$user) {
+            $this->markTestSkipped('No admin user found in database.');
+        }
+
+        $sessionData = [
+            'user' => $user->toArray(),
+        ];
+
+        // Intentionally malicious and out-of-bounds parameters
+        $maliciousParams = [
+            'draw' => 1,
+            'start' => -10,
+            'length' => 999999,
+            'search' => ['value' => "test%' OR '1'='1"],
+            'order' => [
+                ['column' => 99999, 'dir' => "desc; DROP TABLE users; --"]
+            ],
+            'filter' => 0,
+        ];
+
+        // Should NOT crash or throw 500 error, must handle gracefully and return 200 JSON
+        $response = $this->actingAs($user)->withSession($sessionData)->get('/admin/users/datatables?' . http_build_query($maliciousParams));
+        $response->assertStatus(200)->assertJsonStructure(['draw', 'recordsTotal', 'recordsFiltered', 'data']);
+
+        $response = $this->actingAs($user)->withSession($sessionData)->get('/admin/pages/datatables?' . http_build_query($maliciousParams));
+        $response->assertStatus(200)->assertJsonStructure(['draw', 'recordsTotal', 'recordsFiltered', 'data']);
+
+        $response = $this->actingAs($user)->withSession($sessionData)->get('/admin/posts/datatables?' . http_build_query($maliciousParams));
+        $response->assertStatus(200)->assertJsonStructure(['draw', 'recordsTotal', 'recordsFiltered', 'data']);
+    }
 }
