@@ -6,7 +6,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use App\Models\Config;
+use App\Helpers\HtmlSanitizer;
 
 class DesignController extends Controller
 {
@@ -162,10 +164,14 @@ class DesignController extends Controller
         }
 
         if (!$json) {
+            $data = $request->all();
+            // Sanitize raw HTML from Summernote against Stored XSS and broken tags
+            $data['design_section_content'] = HtmlSanitizer::clean($request->input('design_section_content'));
+
             if ($request->input('section_id') == "") {
-                Config::addSection($request->all());
+                Config::addSection($data);
             } else {
-                Config::editSection($request->all());
+                Config::editSection($data);
             }
 
             $json['status'] = 'success';
@@ -190,8 +196,13 @@ class DesignController extends Controller
 
         $result = Config::getSection($section_id);
 
-        $json['title'] = $result->section_name;
-        $json['content'] = $result->content;
+        if ($result) {
+            $json['title'] = $result->section_name;
+            $json['content'] = $result->content;
+        } else {
+            $json['title'] = '';
+            $json['content'] = '';
+        }
 
         return response()->json($json, 200);
     }
@@ -212,5 +223,32 @@ class DesignController extends Controller
         $json['message'] = __('design.text_success');
 
         return response()->json($json, 200);
+    }
+
+    /**
+     * Upload an image from Summernote editor to public storage instead of embedding Base64.
+     */
+    public function uploadImage(Request $request)
+    {
+        $request->validate([
+            'image' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+        ]);
+
+        if ($request->hasFile('image')) {
+            $file = $request->file('image');
+            $filename = time() . '_' . Str::random(10) . '.' . $file->getClientOriginalExtension();
+            $path = $file->storeAs('uploads/images/sections', $filename, 'public');
+
+            return response()->json([
+                'status'  => 'success',
+                'url'     => Storage::url($path),
+                'message' => 'Image uploaded successfully',
+            ]);
+        }
+
+        return response()->json([
+            'status'  => 'error',
+            'message' => 'No image uploaded',
+        ], 400);
     }
 }

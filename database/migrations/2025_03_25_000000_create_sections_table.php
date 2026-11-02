@@ -19,7 +19,6 @@ return new class extends Migration
                 $table->dateTime('date_added')->nullable();
                 $table->integer('sort_order')->default(0);
                 $table->integer('user_id')->nullable();
-                $table->timestamps();
             });
         }
     }

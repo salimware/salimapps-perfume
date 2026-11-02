@@ -53,20 +53,24 @@ class Config extends Model
 
 	public static function addSection($data = array()) 
 	{
+		$userId = auth()->id() ?? (session()->has('user.user_id') ? session('user.user_id') : 1);
+
 		DB::table('sections')->insert([
 		    'section_name'	=> $data['design_section_title'],
 		    'content' 		=> $data['design_section_content'],
-		    'user_id' 		=> session('user')['user_id'],
+		    'user_id' 		=> $userId,
 		    'date_added'	=> date('Y-m-d H:i:s')
 		]);
 	}
 
 	public static function editSection($data = array()) 
 	{
+		$userId = auth()->id() ?? (session()->has('user.user_id') ? session('user.user_id') : 1);
+
 		DB::table('sections')->where('section_id', $data['section_id'])->update([
 		    'section_name'	=> $data['design_section_title'],
 		    'content' 		=> $data['design_section_content'],
-		    'user_id' 		=> session('user')['user_id']
+		    'user_id' 		=> $userId
 		]);
 	}
 

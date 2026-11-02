@@ -174,4 +174,72 @@ class StarterkitTest extends TestCase
         $response = $this->actingAs($user)->withSession($sessionData)->get('/admin/posts/datatables?' . http_build_query($maliciousParams));
         $response->assertStatus(200)->assertJsonStructure(['draw', 'recordsTotal', 'recordsFiltered', 'data']);
     }
+
+    /**
+     * Test saving dynamic section sanitizes malicious HTML content.
+     */
+    public function test_section_saves_sanitized_content(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if (!$user) {
+            $this->markTestSkipped('No admin user found in database.');
+        }
+
+        $sessionData = [
+            'user' => $user->toArray(),
+        ];
+
+        $payload = [
+            'design_section_title' => 'Promo Ramadhan',
+            'design_section_content' => '<p>Dapatkan diskon 50%!</p><script>alert("hacked")</script><img src="x" onerror="steal()">',
+            'section_id' => '',
+        ];
+
+        $response = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/design/savesection', $payload);
+        $response->assertStatus(200)->assertJson(['status' => 'success']);
+
+        // Verify content in database is clean of script and onerror
+        $section = \Illuminate\Support\Facades\DB::table('sections')->where('section_name', 'Promo Ramadhan')->first();
+        $this->assertNotNull($section);
+        $this->assertStringNotContainsString('<script', $section->content);
+        $this->assertStringNotContainsString('onerror', $section->content);
+        $this->assertStringContainsString('Dapatkan diskon 50%!', $section->content);
+
+        // Cleanup test record
+        \Illuminate\Support\Facades\DB::table('sections')->where('section_name', 'Promo Ramadhan')->delete();
+    }
+
+    /**
+     * Test uploading an image for Summernote section returns public storage URL.
+     */
+    public function test_section_image_upload_endpoint(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if (!$user) {
+            $this->markTestSkipped('No admin user found in database.');
+        }
+
+        $sessionData = [
+            'user' => $user->toArray(),
+        ];
+
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $file = \Illuminate\Http\UploadedFile::fake()->image('section_banner.jpg', 800, 600);
+
+        $response = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/admin/design/upload-image', [
+                'image' => $file,
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'status' => 'success',
+                'message' => 'Image uploaded successfully',
+            ])
+            ->assertJsonStructure(['status', 'url', 'message']);
+    }
 }

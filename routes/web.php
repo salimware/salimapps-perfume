@@ -109,6 +109,7 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/design/savesection', [DesignController::class, 'savesection'])->name('design.savesection');
 		Route::post('/admin/design/getsection', [DesignController::class, 'getsection'])->name('design.getsection');
 		Route::post('/admin/design/deletesection', [DesignController::class, 'deletesection'])->name('design.deletesection');
+		Route::post('/admin/design/upload-image', [DesignController::class, 'uploadImage'])->name('design.upload.image');
 	});
 
 	Route::middleware('permission:menu-email')->group(function () {
