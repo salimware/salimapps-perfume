@@ -155,3 +155,4 @@ class HtmlSanitizer
         return trim($cleanHtml);
     }
 }
+

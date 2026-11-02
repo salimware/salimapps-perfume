@@ -74,3 +74,4 @@ class HtmlSanitizerTest extends TestCase
         $this->assertStringContainsString('</div>', $clean);
     }
 }
+

@@ -238,4 +238,30 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
    * Membuat helper `App\Helpers\HtmlSanitizer` untuk membersihkan Stored XSS, script injection, on* event handlers, serta auto-close tag rusak.
    * Mengintegrasikan endpoint `POST /admin/design/upload-image` dan callback Summernote `onImageUpload` untuk mencegah bloat data Base64 di database.
    * Menambahkan unit & feature test: 16 test case, 83 assertions lulus 100% (Green).
+5. **Milestone 5: Runner Bat Consolidation (`eda9c1d`)**
+   * Menghapus skrip redundan `run-dev.bat` sesuai arahan user.
+   * Mempertahankan `dev.bat` sebagai runner utama server development berbasis PHP 8.5.
+6. **Milestone 6: Kodifikasi Standar Pengembangan & Living PRD (`CONVENTIONS.md`)**
+   * Membuat panduan standar kode komprehensif di [`docs/CONVENTIONS.md`](file:///d:/site/aplikasi/salimapps/docs/CONVENTIONS.md).
+   * Menerapkan SOP: Setiap pembaruan kode, fitur, dan patch keamanan wajib dicatat secara sistematis pada dokumen PRD dan konvensi proyek.
+
+---
+
+### 8. Referensi Dokumen Konvensi & SOP Pencatatan Berkelanjutan
+
+Untuk menjaga konsistensi jangka panjang arsitektur SalimApps, panduan teknis operasional telah dipisahkan ke dalam dokumen standar koding:
+
+* **Dokumen Konvensi:** [`docs/CONVENTIONS.md`](file:///d:/site/aplikasi/salimapps/docs/CONVENTIONS.md)
+  * Standar runtime PHP 8.5 & Slim Skeleton Laravel 13.
+  * Standar sanitasi `HtmlSanitizer` pada editor Summernote.
+  * Standar async image upload (anti-Base64 database bloat).
+  * Standar sanitasi query DataTables (whitelist kolom, sorting, dan clamping limit anti-DoS).
+  * Standar migrasi database idempotent (`hasTable`).
+  * Standar penulisan automated test (Unit & Feature).
+  * Format commit Git (Conventional Commits).
+
+> [!IMPORTANT]
+> **Kebijakan Proyek (Living Documentation):**
+> Setiap penambahan modul, perubahan arsitektur, atau pembaruan konfigurasi pada aplikasi SalimApps **wajib** dicatat ke dalam dokumen PRD ini pada seksi riwayat eksekusi dan diselaraskan dengan aturan di `docs/CONVENTIONS.md`.
+
 
