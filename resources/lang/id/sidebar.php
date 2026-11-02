@@ -23,3 +23,4 @@ return [
     'text_mailtemplate'  => 'Templat Surel',
     'text_mailbroadcast' => 'Siaran Surel',
 ];
+

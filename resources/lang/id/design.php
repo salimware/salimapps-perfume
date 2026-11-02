@@ -51,3 +51,4 @@ return [
     'error_about_title'     => 'Judul section tidak boleh kosong!',
     'error_about_content'   => 'Konten section tidak boleh kosong!',
 ];
+

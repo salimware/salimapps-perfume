@@ -9,3 +9,4 @@ return [
     'button_back'       => 'Kembali ke Beranda',
     'error_notfound'    => 'Maaf, halaman yang Anda cari tidak ditemukan.',
 ];
+

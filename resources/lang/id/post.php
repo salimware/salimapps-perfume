@@ -49,3 +49,4 @@ return [
     'error_selected'      => 'Silakan pilih data yang akan diproses!',
     'error_category'      => 'Nama kategori tidak boleh kosong!',
 ];
+

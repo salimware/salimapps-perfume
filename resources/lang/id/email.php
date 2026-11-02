@@ -23,3 +23,4 @@ return [
     'error_customer'        => 'Pilih pelanggan penerima!',
     'error_warning'         => 'Perhatikan pesan kesalahan yang muncul!',
 ];
+

@@ -45,3 +45,4 @@ return [
     'error_bulk'          => 'Silakan pilih tindakan massal!',
     'error_selected'      => 'Silakan pilih data yang akan diproses!',
 ];
+
