@@ -15,6 +15,7 @@ return new class extends Migration
             Schema::create('sections', function (Blueprint $table) {
                 $table->increments('section_id');
                 $table->string('section_name', 90)->nullable();
+                $table->string('section_type', 30)->default('html');
                 $table->longText('content')->nullable();
                 $table->dateTime('date_added')->nullable();
                 $table->integer('sort_order')->default(0);
@@ -31,4 +32,3 @@ return new class extends Migration
         Schema::dropIfExists('sections');
     }
 };
-

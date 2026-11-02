@@ -590,4 +590,131 @@ class StarterkitTest extends TestCase
         $responseDisabled->assertStatus(200)
             ->assertDontSee('id="whatsapp-popup-widget"', false);
     }
+
+    /**
+     * Test hybrid component builder for sections (CRUD, getsection API, and frontend rendering).
+     */
+    public function test_section_hybrid_component_builder_crud_and_rendering(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if (!$user) {
+            $this->markTestSkipped('No admin user found in database.');
+        }
+
+        $sessionData = [
+            'user' => $user->toArray(),
+        ];
+
+        // 1. Save CTA section
+        $ctaResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/design/savesection', [
+            'design_section_title' => 'Promo Spesial SalimApps',
+            'design_section_type'  => 'cta',
+            'cta_subtitle'         => 'Diskon 50% untuk langganan pertama Anda!',
+            'cta_button_text'      => 'Klaim Promo',
+            'cta_button_url'       => 'https://salimapps.com/promo',
+            'cta_bg_color'         => 'success',
+        ]);
+        $ctaResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        $ctaSection = \Illuminate\Support\Facades\DB::table('sections')
+            ->where('section_name', 'Promo Spesial SalimApps')
+            ->first();
+        $this->assertNotNull($ctaSection);
+        $this->assertEquals('cta', $ctaSection->section_type);
+
+        // 2. Save Features section
+        $featResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/design/savesection', [
+            'design_section_title' => 'Fitur Unggulan SalimApps',
+            'design_section_type'  => 'features',
+            'features_subtitle'    => 'Solusi cerdas untuk semua kebutuhan digital',
+            'features'             => [
+                [
+                    'icon'        => 'fa-solid fa-bolt',
+                    'title'       => 'Akselerasi Kilat',
+                    'description' => 'Kecepatan pemrosesan data luar biasa cepat.',
+                ],
+                [
+                    'icon'        => 'fa-solid fa-shield-halved',
+                    'title'       => 'Privasi & Proteksi',
+                    'description' => 'Standar perlindungan data enterprise.',
+                ],
+            ],
+        ]);
+        $featResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        $featSection = \Illuminate\Support\Facades\DB::table('sections')
+            ->where('section_name', 'Fitur Unggulan SalimApps')
+            ->first();
+        $this->assertNotNull($featSection);
+        $this->assertEquals('features', $featSection->section_type);
+
+        // 3. Save Latest Posts section
+        $postsResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/design/savesection', [
+            'design_section_title' => 'Wawasan Terkini',
+            'design_section_type'  => 'latest_posts',
+            'posts_subtitle'       => 'Artikel inspiratif seputar teknologi',
+            'posts_count'          => 3,
+        ]);
+        $postsResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        $latestSection = \Illuminate\Support\Facades\DB::table('sections')
+            ->where('section_name', 'Wawasan Terkini')
+            ->first();
+        $this->assertNotNull($latestSection);
+        $this->assertEquals('latest_posts', $latestSection->section_type);
+
+        // 4. Test getsection API endpoint
+        $getSectionResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/design/getsection', [
+            'section_id' => $ctaSection->section_id,
+        ]);
+        $getSectionResponse->assertStatus(200)
+            ->assertJson([
+                'title' => 'Promo Spesial SalimApps',
+                'type'  => 'cta',
+                'data'  => [
+                    'subtitle'    => 'Diskon 50% untuk langganan pertama Anda!',
+                    'button_text' => 'Klaim Promo',
+                    'button_url'  => 'https://salimapps.com/promo',
+                    'bg_color'    => 'success',
+                ],
+            ]);
+
+        // 5. Test admin design page displays badges
+        $designPage = $this->actingAs($user)->withSession($sessionData)->get('/admin/design');
+        $designPage->assertStatus(200)
+            ->assertSee('Promo Spesial SalimApps')
+            ->assertSee('Fitur Unggulan SalimApps')
+            ->assertSee('Wawasan Terkini')
+            ->assertSee('CTA')
+            ->assertSee('Fitur')
+            ->assertSee('Blog');
+
+        // 6. Test frontend homepage renders all components seamlessly
+        $homeResponse = $this->get('/');
+        $homeResponse->assertStatus(200)
+            // CTA section
+            ->assertSee('section-cta')
+            ->assertSee('Promo Spesial SalimApps')
+            ->assertSee('Diskon 50% untuk langganan pertama Anda!')
+            ->assertSee('Klaim Promo')
+            ->assertSee('https://salimapps.com/promo')
+            // Features section
+            ->assertSee('section-features')
+            ->assertSee('Fitur Unggulan SalimApps')
+            ->assertSee('Solusi cerdas untuk semua kebutuhan digital')
+            ->assertSee('Akselerasi Kilat')
+            ->assertSee('Privasi & Proteksi')
+            // Latest posts section
+            ->assertSee('section-latest-posts')
+            ->assertSee('Wawasan Terkini')
+            ->assertSee('Artikel inspiratif seputar teknologi');
+
+        // Cleanup test sections
+        \Illuminate\Support\Facades\DB::table('sections')->whereIn('section_id', [
+            $ctaSection->section_id,
+            $featSection->section_id,
+            $latestSection->section_id,
+        ])->delete();
+    }
 }

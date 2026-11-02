@@ -290,6 +290,33 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - `test_whatsapp_config_can_be_saved_and_rendered_in_admin`
       - `test_frontend_renders_whatsapp_popup_widget`
     * Status automated test suite: 23 test cases, 150 assertions lulus 100% (Green).
+293: 12. **Milestone 12: Hybrid Component Builder untuk Dynamic Sections (`design.blade.php`, `DesignController`, & `index.blade.php`)**
+294:     * Mengembangkan arsitektur **Hybrid Component Builder** yang mendukung beragam tipe section tanpa mengubah skema penyimpanan konten (100% backward compatible):
+295:       - `html`: Editor Rich Text Summernote dengan sanitasi HTML otomatis (`HtmlSanitizer::clean`).
+296:       - `cta`: Call-to-Action banner interaktif dengan pengaturan judul, subjudul, teks & tautan tombol, serta palet tema (Primary, Dark, Success/WhatsApp Green, Light).
+297:       - `features`: Grid fitur/layanan modern dengan icon repeater dinamis (tambah/hapus baris icon, judul, & deskripsi secara fleksibel).
+298:       - `latest_posts`: Grid artikel & berita terkini yang ditarik otomatis secara dinamis dari basis data blog (opsi 3, 6, 9 postingan).
+299:     * Migrasi database idempotent:
+300:       - Menambahkan kolom `section_type` (default `'html'`) pada tabel `sections` via migrasi `2026_11_02_000001_add_section_type_to_sections_table.php`.
+301:       - Memperbarui skema dasar `database/migrations/2025_03_25_000000_create_sections_table.php`.
+302:     * Hardening backend model & controller:
+303:       - `App\Models\Config::addSection` & `editSection`: Menyimpan atribut `section_type` dan payload JSON konten terstruktur.
+304:       - `DesignController::savesection`: Validasi kontekstual per tipe section (CTA butuh teks & URL tombol, Features butuh minimal 1 item fitur), sanitasi tag input, dan kompilasi payload JSON.
+305:       - `DesignController::getsection`: Mengembalikan properti `type` dan `data` JSON yang terurai otomatis untuk dikonsumsi frontend admin modal.
+306:     * Membangun modul frontend Blade partials:
+307:       - [`resources/views/frontend/sections/cta.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sections/cta.blade.php): Banner responsif elegan dengan dukungan gradasi warna dan tombol CTA rounded pill.
+308:       - [`resources/views/frontend/sections/features.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sections/features.blade.php): Grid card modern dengan efek hover mengangkat dan ikon badge bundar transparan.
+309:       - [`resources/views/frontend/sections/latest_posts.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sections/latest_posts.blade.php): Card artikel terintegrasi dengan thumbnail cover, tanggal publikasi, dan cuplikan teks.
+310:       - [`resources/views/index.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/index.blade.php): Render kondisional delegasi partials dengan fallback sempurna untuk section HTML murni terdahulu.
+311:     * Antarmuka Admin Modal & Manajemen Section di [`resources/views/backend/setting/design.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/setting/design.blade.php):
+312:       - Menampilkan badge visual tipe komponen di daftar section (`HTML`, `CTA`, `Fitur`, `Blog`).
+313:       - Dropdown seleksi tipe section (`#select-section-type`) yang secara dinamis beralih pane (`#pane-section-html`, `#pane-section-cta`, `#pane-section-features`, `#pane-section-latest_posts`).
+314:       - Repeater tabel item fitur dinamis (tambah, edit, dan hapus baris fitur).
+315:       - Pembersihan menyeluruh `resetSectionModal()` saat modal dibuka/ditutup (anti data tertinggal).
+316:       - Pengisian data otomatis pada `editSection(section_id)` sesuai tipe komponen.
+317:     * Mengembangkan automated feature test:
+318:       - `test_section_hybrid_component_builder_crud_and_rendering` (memvalidasi CRUD simpan CTA, Features, Latest Posts, getsection API JSON, render badge di admin, dan render elemen di frontend landing page).
+319:     * Status automated test suite: 24 test cases, 185 assertions lulus 100% (Green).
 
 ---
 

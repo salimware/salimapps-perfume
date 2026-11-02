@@ -35,7 +35,20 @@
 
 @if ($data['sections']) 
   @foreach ($data['sections'] as $section)
-  {!! $section->content !!}
+    @php
+      $type = $section->section_type ?? 'html';
+      $sectionData = in_array($type, ['cta', 'features', 'latest_posts']) ? (json_decode($section->content, true) ?: []) : [];
+    @endphp
+
+    @if ($type === 'cta')
+      @include('frontend.sections.cta', ['section' => $section, 'data' => $sectionData])
+    @elseif ($type === 'features')
+      @include('frontend.sections.features', ['section' => $section, 'data' => $sectionData])
+    @elseif ($type === 'latest_posts')
+      @include('frontend.sections.latest_posts', ['section' => $section, 'data' => $sectionData])
+    @else
+      {!! $section->content !!}
+    @endif
   @endforeach
 @endif
 

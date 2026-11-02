@@ -198,7 +198,16 @@
                       <div class="card-body">
                         <ul id="myList" class="list-group">
                           @foreach ($data['sections'] as $section)
-                          <li data-id="{{ $section->section_id }}" class="list-group-item">{{ $section->section_name }}
+                          @php
+                            $secType = $section->section_type ?? 'html';
+                            $typeBadge = match($secType) {
+                              'cta' => '<span class="badge bg-primary text-white ms-2">CTA</span>',
+                              'features' => '<span class="badge bg-info text-dark ms-2">Fitur</span>',
+                              'latest_posts' => '<span class="badge bg-success text-white ms-2">Blog</span>',
+                              default => '<span class="badge bg-secondary text-white ms-2">HTML</span>',
+                            };
+                          @endphp
+                          <li data-id="{{ $section->section_id }}" class="list-group-item">{{ $section->section_name }} {!! $typeBadge !!}
                             <div class="col">
                               <div class="float-end">
                                 <button type="button" class="btn btn-success btn-sm" data-toggle="tooltip" title="{{ __('design.button_edit_section') }}" onclick="editSection('{{ $section->section_id }}')"><i class="fa fa-solid fa-edit"></i></button>
@@ -377,24 +386,130 @@
       <div class="modal-body">
         <form method="post" enctype="multipart/form-data" id="form-section">
           @csrf
-          <div class="form-group">
+          <div class="form-group mb-3">
+            <label class="col-sm-12 control-label mb-2" for="select-section-type">Tipe Komponen Section</label>
+            <div class="col-sm-12">
+              <div class="input-group-icon">
+                <div class="input-icon">
+                  <i class="fa fa-solid fa-shapes font-16"></i>
+                </div>
+                <select name="design_section_type" id="select-section-type" class="form-select">
+                  <option value="html">HTML Kustom (Rich Text / Summernote)</option>
+                  <option value="cta">Call-to-Action (Banner Ajakan / Promosi)</option>
+                  <option value="features">Grid Fitur &amp; Layanan (Icon Box)</option>
+                  <option value="latest_posts">Artikel &amp; Berita Terbaru (Blog Otomatis)</option>
+                </select>
+              </div>
+              <small class="form-text text-muted">Pilih tipe komponen untuk menyesuaikan tampilan section di beranda.</small>
+            </div>
+          </div>
+          <div class="form-group mb-3">
             <label class="col-sm-12 control-label mb-2" for="input-section-title">{{ __('design.entry_about_title') }}</label>
             <div class="col-sm-12">
               <div class="input-group-icon">
                 <div class="input-icon">
-                  <i class="fa fa-solid fa-font-awesome font-16"></i>
+                  <i class="fa fa-solid fa-heading font-16"></i>
                 </div>
                 <input type="text" name="design_section_title" value="" placeholder="{{ __('design.entry_about_title') }}" id="input-section-title" class="form-control"/>
               </div>
             </div>
           </div>
           <hr>
-          <div class="form-group">
-            <label class="col-sm-12 control-label mb-2" for="input-section-content">{{ __('design.entry_about_content') }}</label>
-            <div class="col-sm-12">
-              <textarea class="summernote" name="design_section_content" data-toggle="summernote" data-lang="id-ID" id="input-section-content"></textarea>
+
+          {{-- PANE 1: HTML Kustom --}}
+          <div id="pane-section-html" class="section-pane">
+            <div class="form-group mb-3">
+              <label class="col-sm-12 control-label mb-2" for="input-section-content">{{ __('design.entry_about_content') }}</label>
+              <div class="col-sm-12">
+                <textarea class="summernote" name="design_section_content" data-toggle="summernote" data-lang="id-ID" id="input-section-content"></textarea>
+              </div>
             </div>
           </div>
+
+          {{-- PANE 2: CTA (Call-to-Action) --}}
+          <div id="pane-section-cta" class="section-pane" style="display: none;">
+            <div class="form-group mb-3">
+              <label class="col-sm-12 control-label mb-2" for="input-cta-subtitle">Sub-judul / Deskripsi Banner</label>
+              <div class="col-sm-12">
+                <textarea name="cta_subtitle" id="input-cta-subtitle" class="form-control" rows="2" placeholder="Contoh: Mulai transformasi digital bisnis Anda bersama solusi terbaik kami."></textarea>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-6 form-group mb-3">
+                <label class="control-label mb-2" for="input-cta-button-text">Teks Tombol</label>
+                <input type="text" name="cta_button_text" id="input-cta-button-text" class="form-control" placeholder="Contoh: Mulai Sekarang" value="Mulai Sekarang">
+              </div>
+              <div class="col-md-6 form-group mb-3">
+                <label class="control-label mb-2" for="input-cta-button-url">Link URL Tombol</label>
+                <input type="text" name="cta_button_url" id="input-cta-button-url" class="form-control" placeholder="Contoh: /kontak atau https://wa.me/..." value="#">
+              </div>
+            </div>
+            <div class="form-group mb-3">
+              <label class="col-sm-12 control-label mb-2" for="select-cta-bg">Tema Warna Latar Belakang</label>
+              <div class="col-sm-12">
+                <select name="cta_bg_color" id="select-cta-bg" class="form-select">
+                  <option value="primary">Primary (Biru SalimApps)</option>
+                  <option value="dark">Dark (Gelap Modern)</option>
+                  <option value="success">Success / WhatsApp Green (Gradasi Hijau)</option>
+                  <option value="light">Light (Abu-abu Terang Bersih)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {{-- PANE 3: Fitur & Layanan (Icon Box Grid) --}}
+          <div id="pane-section-features" class="section-pane" style="display: none;">
+            <div class="form-group mb-3">
+              <label class="col-sm-12 control-label mb-2" for="input-features-subtitle">Sub-judul / Pengantar Grid Fitur</label>
+              <div class="col-sm-12">
+                <input type="text" name="features_subtitle" id="input-features-subtitle" class="form-control" placeholder="Contoh: Fitur unggulan terbaik yang kami rancang untuk kemudahan Anda">
+              </div>
+            </div>
+            <div class="form-group mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+                <label class="control-label mb-0 fw-bold">Daftar Item Fitur</label>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-add-feature"><i class="fa fa-plus me-1"></i> Tambah Item Fitur</button>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle" id="table-features">
+                  <thead class="table-light">
+                    <tr>
+                      <th style="width: 25%;">Icon Class</th>
+                      <th style="width: 30%;">Judul Fitur</th>
+                      <th>Deskripsi</th>
+                      <th style="width: 50px;" class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <!-- Item fitur ditambahkan via script JS -->
+                  </tbody>
+                </table>
+              </div>
+              <small class="text-muted">Gunakan class FontAwesome (misal: <code>fa-solid fa-star</code>, <code>fa-solid fa-shield-halved</code>, <code>fa-solid fa-bolt</code>, <code>fa-solid fa-rocket</code>).</small>
+            </div>
+          </div>
+
+          {{-- PANE 4: Artikel / Blog Terbaru --}}
+          <div id="pane-section-latest_posts" class="section-pane" style="display: none;">
+            <div class="form-group mb-3">
+              <label class="col-sm-12 control-label mb-2" for="input-posts-subtitle">Sub-judul / Pengantar Blog</label>
+              <div class="col-sm-12">
+                <input type="text" name="posts_subtitle" id="input-posts-subtitle" class="form-control" placeholder="Contoh: Temukan kabar terbaru, wawasan, dan panduan praktis dari kami">
+              </div>
+            </div>
+            <div class="form-group mb-3">
+              <label class="col-sm-12 control-label mb-2" for="select-posts-count">Jumlah Postingan Ditampilkan</label>
+              <div class="col-sm-12">
+                <select name="posts_count" id="select-posts-count" class="form-select">
+                  <option value="3">3 Postingan (1 Baris)</option>
+                  <option value="6">6 Postingan (2 Baris)</option>
+                  <option value="9">9 Postingan (3 Baris)</option>
+                </select>
+                <small class="form-text text-muted">Sistem secara dinamis memuat artikel aktif terbaru dari basis data.</small>
+              </div>
+            </div>
+          </div>
+
           <input type="hidden" name="section_id" id="input-section-id" value="">
         </form>
       </div>
@@ -532,14 +647,80 @@
     refreshEditor();
   });
 
+  let featureRowIndex = 0;
+
+  function switchSectionPane(type) {
+    $('.section-pane').hide();
+    if (type === 'cta') {
+      $('#pane-section-cta').show();
+    } else if (type === 'features') {
+      $('#pane-section-features').show();
+    } else if (type === 'latest_posts') {
+      $('#pane-section-latest_posts').show();
+    } else {
+      $('#pane-section-html').show();
+    }
+  }
+
+  $('#select-section-type').on('change', function() {
+    switchSectionPane($(this).val());
+  });
+
+  function addFeatureRow(icon = 'fa-solid fa-star', title = '', description = '') {
+    var rowHtml = `
+    <tr id="feature-row-${featureRowIndex}">
+      <td>
+        <input type="text" name="features[${featureRowIndex}][icon]" value="${icon}" class="form-control form-control-sm" placeholder="fa-solid fa-star">
+      </td>
+      <td>
+        <input type="text" name="features[${featureRowIndex}][title]" value="${title}" class="form-control form-control-sm" placeholder="Nama Fitur">
+      </td>
+      <td>
+        <input type="text" name="features[${featureRowIndex}][description]" value="${description}" class="form-control form-control-sm" placeholder="Deskripsi singkat">
+      </td>
+      <td class="text-center">
+        <button type="button" class="btn btn-danger btn-sm" onclick="$('#feature-row-${featureRowIndex}').remove()"><i class="fa fa-trash"></i></button>
+      </td>
+    </tr>`;
+    $('#table-features tbody').append(rowHtml);
+    featureRowIndex++;
+  }
+
+  $('#btn-add-feature').on('click', function() {
+    addFeatureRow('fa-solid fa-check', '', '');
+  });
+
   function resetSectionModal() {
     $('#input-section-id').val('');
     $('#input-section-title').val('');
+    $('#select-section-type').val('html');
+    switchSectionPane('html');
+
+    // Reset Summernote HTML
     if ($('#input-section-content').summernote) {
       $('#input-section-content').summernote('code', '');
     } else {
       $('#input-section-content').val('');
     }
+
+    // Reset CTA
+    $('#input-cta-subtitle').val('');
+    $('#input-cta-button-text').val('Mulai Sekarang');
+    $('#input-cta-button-url').val('#');
+    $('#select-cta-bg').val('primary');
+
+    // Reset Features
+    $('#input-features-subtitle').val('');
+    $('#table-features tbody').empty();
+    featureRowIndex = 0;
+    addFeatureRow('fa-solid fa-bolt', 'Cepat & Responsif', 'Performa website cepat dan optimal di semua perangkat.');
+    addFeatureRow('fa-solid fa-shield-halved', 'Aman & Terpercaya', 'Keamanan data terjamin dengan standar proteksi modern.');
+    addFeatureRow('fa-solid fa-headset', 'Dukungan 24/7', 'Bantuan tim teknis profesional siap melayani Anda.');
+
+    // Reset Posts
+    $('#input-posts-subtitle').val('');
+    $('#select-posts-count').val('3');
+
     $('#modal-section .modal-title').text("{{ __('design.button_add_section') }}");
     $('#form-section .alert, #form-section .text-danger').remove();
     $('#form-section .form-group').removeClass('has-error');
@@ -576,7 +757,38 @@
       success: function(json) {
         $('#input-section-id').val(section_id);
         $('#input-section-title').val(json['title']);
-        $('#input-section-content').summernote("code", json['content'] || '');
+        var secType = json['type'] || 'html';
+        $('#select-section-type').val(secType);
+        switchSectionPane(secType);
+
+        if (secType === 'html') {
+          $('#input-section-content').summernote("code", json['content'] || '');
+        } else if (secType === 'cta' && json['data']) {
+          $('#input-cta-subtitle').val(json['data']['subtitle'] || '');
+          $('#input-cta-button-text').val(json['data']['button_text'] || 'Mulai Sekarang');
+          $('#input-cta-button-url').val(json['data']['button_url'] || '#');
+          $('#select-cta-bg').val(json['data']['bg_color'] || 'primary');
+        } else if (secType === 'features') {
+          $('#table-features tbody').empty();
+          featureRowIndex = 0;
+          if (json['data']) {
+            $('#input-features-subtitle').val(json['data']['subtitle'] || '');
+            var items = json['data']['items'] || [];
+            if (items.length > 0) {
+              items.forEach(function(item) {
+                addFeatureRow(item.icon, item.title, item.description);
+              });
+            } else {
+              addFeatureRow('fa-solid fa-check', '', '');
+            }
+          } else {
+            addFeatureRow('fa-solid fa-check', '', '');
+          }
+        } else if (secType === 'latest_posts' && json['data']) {
+          $('#input-posts-subtitle').val(json['data']['subtitle'] || '');
+          $('#select-posts-count').val(json['data']['post_count'] || 3);
+        }
+
         $('#modal-section').modal('show'); 
       },
       error: function(xhr, ajaxOptions, thrownError) {
@@ -766,14 +978,21 @@
           }
 
           for (i in json['error']) {
-            var element = $('#input-' + i.replace('_', '-'));
+            var element = $('#input-' + i.replace(/_/g, '-'));
 
             if ($(element).parent().hasClass('input-group-icon')) {
               $(element).parent().after('<div class="text-danger">' + json['error'][i] + '</div>');
             } else if (element.hasClass('ul-list')) {
               $(element).after('<div class="text-danger pl-2 pb-2">' + json['error'][i] + '</div>');
-            } else {
+            } else if (element.length) {
               $(element).parent().after('<div class="text-danger">' + json['error'][i] + '</div>');
+            } else {
+              $('#form-section').prepend(`
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                  <div><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> ` + json['error'][i] + `</div>
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              `);
             }
           }
 
@@ -926,14 +1145,21 @@
           }
 
           for (i in json['error']) {
-            var element = $('#input-' + i.replace('_', '-'));
+            var element = $('#input-' + i.replace(/_/g, '-'));
 
             if ($(element).parent().hasClass('input-group-icon')) {
               $(element).parent().after('<div class="text-danger">' + json['error'][i] + '</div>');
             } else if (element.hasClass('ul-list')) {
               $(element).after('<div class="text-danger pl-2 pb-2">' + json['error'][i] + '</div>');
-            } else {
+            } else if (element.length) {
               $(element).parent().after('<div class="text-danger">' + json['error'][i] + '</div>');
+            } else {
+              $('#form-section').prepend(`
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                  <div><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> ` + json['error'][i] + `</div>
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              `);
             }
           }
 

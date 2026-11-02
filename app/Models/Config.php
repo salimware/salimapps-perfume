@@ -61,7 +61,8 @@ class Config extends Model
 
         DB::table('sections')->insert([
             'section_name' => $data['design_section_title'],
-            'content'      => $data['design_section_content'],
+            'section_type' => $data['design_section_type'] ?? 'html',
+            'content'      => $data['design_section_content'] ?? '',
             'user_id'      => $userId,
             'date_added'   => date('Y-m-d H:i:s')
         ]);
@@ -73,7 +74,8 @@ class Config extends Model
 
         DB::table('sections')->where('section_id', $data['section_id'])->update([
             'section_name' => $data['design_section_title'],
-            'content'      => $data['design_section_content'],
+            'section_type' => $data['design_section_type'] ?? 'html',
+            'content'      => $data['design_section_content'] ?? '',
             'user_id'      => $userId
         ]);
     }

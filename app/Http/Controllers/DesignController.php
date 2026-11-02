@@ -154,19 +154,67 @@ class DesignController extends Controller
     public function savesection(Request $request)
     {
         $json = array();
+        $type = $request->input('design_section_type', 'html');
 
         if (empty($request->input('design_section_title'))) {
             $json['error']['section_title'] = __('design.error_about_title');
         }
 
-        if (empty($request->input('design_section_content'))) {
-            $json['error']['section_content'] = __('design.error_about_content');
+        if ($type === 'html') {
+            if (empty($request->input('design_section_content'))) {
+                $json['error']['section_content'] = __('design.error_about_content');
+            }
+        } elseif ($type === 'cta') {
+            if (empty($request->input('cta_button_text'))) {
+                $json['error']['cta_button_text'] = 'Teks tombol tidak boleh kosong';
+            }
+            if (empty($request->input('cta_button_url'))) {
+                $json['error']['cta_button_url'] = 'Link tombol tidak boleh kosong';
+            }
+        } elseif ($type === 'features') {
+            $features = $request->input('features', []);
+            if (empty($features) || !is_array($features)) {
+                $json['error']['features'] = 'Minimal tambahkan 1 item fitur';
+            }
         }
 
         if (!$json) {
             $data = $request->all();
-            // Sanitize raw HTML from Summernote against Stored XSS and broken tags
-            $data['design_section_content'] = HtmlSanitizer::clean($request->input('design_section_content'));
+            $data['design_section_type'] = $type;
+
+            if ($type === 'html') {
+                $data['design_section_content'] = HtmlSanitizer::clean($request->input('design_section_content', ''));
+            } elseif ($type === 'cta') {
+                $data['design_section_content'] = json_encode([
+                    'subtitle'    => $request->input('cta_subtitle', ''),
+                    'button_text' => $request->input('cta_button_text', 'Mulai Sekarang'),
+                    'button_url'  => $request->input('cta_button_url', '#'),
+                    'bg_color'    => $request->input('cta_bg_color', 'primary'),
+                ]);
+            } elseif ($type === 'features') {
+                $cleanItems = [];
+                $rawFeatures = $request->input('features', []);
+                if (is_array($rawFeatures)) {
+                    foreach ($rawFeatures as $f) {
+                        if (!empty($f['title'])) {
+                            $cleanItems[] = [
+                                'icon'        => !empty($f['icon']) ? strip_tags($f['icon']) : 'fa-solid fa-star',
+                                'title'       => strip_tags($f['title']),
+                                'description' => !empty($f['description']) ? strip_tags($f['description']) : '',
+                            ];
+                        }
+                    }
+                }
+                $data['design_section_content'] = json_encode([
+                    'subtitle' => $request->input('features_subtitle', ''),
+                    'items'    => $cleanItems,
+                ]);
+            } elseif ($type === 'latest_posts') {
+                $data['design_section_content'] = json_encode([
+                    'subtitle'   => $request->input('posts_subtitle', ''),
+                    'post_count' => (int) $request->input('posts_count', 3),
+                ]);
+            }
 
             if ($request->input('section_id') == "") {
                 Config::addSection($data);
@@ -198,10 +246,18 @@ class DesignController extends Controller
 
         if ($result) {
             $json['title'] = $result->section_name;
+            $json['type'] = $result->section_type ?? 'html';
             $json['content'] = $result->content;
+            if (in_array($json['type'], ['cta', 'features', 'latest_posts'])) {
+                $json['data'] = json_decode($result->content, true) ?: [];
+            } else {
+                $json['data'] = null;
+            }
         } else {
             $json['title'] = '';
+            $json['type'] = 'html';
             $json['content'] = '';
+            $json['data'] = null;
         }
 
         return response()->json($json, 200);
