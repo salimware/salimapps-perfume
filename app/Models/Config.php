@@ -31,11 +31,12 @@ class Config extends Model
     public static function saveConfig($code, $data = array())
     {
         foreach ($data as $key => $value) {
+            $val = is_array($value) ? json_encode($value) : ($value ?? '');
             self::updateOrCreate(
                 ['key' => $key],
                 [
                     'code'       => $code,
-                    'value'      => is_array($value) ? json_encode($value) : $value,
+                    'value'      => $val,
                     'serialized' => is_array($value) ? 1 : 0
                 ]
             );

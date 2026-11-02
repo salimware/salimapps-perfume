@@ -278,6 +278,8 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
     * Hardening arsitektur model [`App\Models\Config`](file:///d:/site/aplikasi/salimapps/app/Models/Config.php):
       - Mengonfigurasi `$primaryKey = 'key'`, `$incrementing = false`, `$keyType = 'string'` sesuai skema database.
       - Mengubah metode `Config::saveConfig()` dari drop-and-recreate (`delete()`) menjadi `updateOrCreate()` untuk melindungi integritas data konfigurasi lainnya dari ketidaksengajaan terhapus saat parsial save.
+      - Menambahkan penanganan fallback `$value ?? ''` pada `Config::saveConfig()` dan `ConfigController::save()` untuk mencegah kegagalan `SQLSTATE[23000]: Column 'value' cannot be null` saat field kosong di-convert oleh middleware Laravel menjadi null.
+      - Menjalankan migrasi `2026_11_02_000000_make_configs_value_nullable.php` yang mengubah kolom `value` tabel `configs` menjadi `nullable()`.
     * Membagikan variabel konfigurasi WhatsApp secara global melalui [`App\Providers\ViewServiceProvider`](file:///d:/site/aplikasi/salimapps/app/Providers/ViewServiceProvider.php) dengan penanganan fallback anti-crash.
     * Membangun komponen widget interaktif [`resources/views/frontend/common/whatsapp_popup.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/common/whatsapp_popup.blade.php) yang disematkan pada layout master [`resources/views/main.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/main.blade.php):
       - Tombol floating responsif dengan animasi pulse dan ikon SVG WhatsApp independen.

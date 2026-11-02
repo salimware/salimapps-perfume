@@ -532,7 +532,10 @@ class StarterkitTest extends TestCase
         $saveResponse = $this->actingAs($user)
             ->withSession($sessionData)
             ->postJson('/admin/config/save', [
-                'config_company'             => 'SalimApps Testing',
+                'config_company'              => 'SalimApps Testing',
+                'config_image'                => null,
+                'config_favicon'              => null,
+                'config_phone'                => '',
                 'config_whatsapp_status'      => '1',
                 'config_whatsapp_phone'       => '6281234567890',
                 'config_whatsapp_title'       => 'CS SalimApps',

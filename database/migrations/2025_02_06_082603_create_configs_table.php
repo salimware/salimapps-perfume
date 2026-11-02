@@ -15,7 +15,7 @@ return new class extends Migration
             Schema::create('configs', function (Blueprint $table) {
                 $table->string('code', 191);
                 $table->string('key', 191)->unique();
-                $table->text('value');
+                $table->text('value')->nullable();
                 $table->integer('serialized')->default(0);
                 $table->timestamps();
             });

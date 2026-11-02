@@ -165,6 +165,8 @@ class ConfigController extends Controller
         if (!$json) {
             $configData = collect($request->all())->filter(function ($value, $key) {
                 return str_starts_with($key, 'config_');
+            })->map(function ($value) {
+                return $value ?? '';
             })->toArray();
 
             Config::saveConfig('config', $configData);
