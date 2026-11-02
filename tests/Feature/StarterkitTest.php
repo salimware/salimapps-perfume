@@ -242,4 +242,120 @@ class StarterkitTest extends TestCase
             ])
             ->assertJsonStructure(['status', 'url', 'message']);
     }
+
+    /**
+     * Test file manager directory traversal protection, creation, and Flysystem v3 deletion.
+     */
+    public function test_filemanager_operations_and_traversal_protection(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if (!$user) {
+            $this->markTestSkipped('No admin user found in database.');
+        }
+
+        $sessionData = [
+            'user' => $user->toArray(),
+        ];
+
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        // Test path traversal attempt is neutralized
+        $response = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->get('/filemanager?directory=../../etc/passwd');
+        $response->assertStatus(200);
+
+        // Test create folder
+        $createResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/filemanager/folder', [
+                'folder' => 'test-gallery',
+            ]);
+        $createResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        // Verify folder exists
+        $this->assertTrue(\Illuminate\Support\Facades\Storage::disk('public')->directoryExists('uploads/images/default/test-gallery'));
+
+        // Put a dummy file in the folder
+        \Illuminate\Support\Facades\Storage::disk('public')->put('uploads/images/default/test-gallery/dummy.jpg', 'fake-image-bytes');
+        $this->assertTrue(\Illuminate\Support\Facades\Storage::disk('public')->fileExists('uploads/images/default/test-gallery/dummy.jpg'));
+
+        // Delete file and folder via remove endpoint (Flysystem v3 compatible)
+        $deleteResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/filemanager/remove', [
+                'path' => [
+                    'uploads/images/default/test-gallery/dummy.jpg',
+                    'uploads/images/default/test-gallery',
+                ],
+            ]);
+
+        $deleteResponse->assertStatus(200)->assertJson(['status' => 'success']);
+        $this->assertFalse(\Illuminate\Support\Facades\Storage::disk('public')->fileExists('uploads/images/default/test-gallery/dummy.jpg'));
+        $this->assertFalse(\Illuminate\Support\Facades\Storage::disk('public')->directoryExists('uploads/images/default/test-gallery'));
+
+        // Attempting to delete root or traversal path must be blocked
+        $blockedResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/filemanager/remove', [
+                'path' => [
+                    'uploads/images/default',
+                    '../../outside.php',
+                ],
+            ]);
+        $blockedResponse->assertStatus(200)->assertJson(['status' => 'partial']);
+    }
+
+    /**
+     * Test mail template save, delete, and broadcast submit validation.
+     */
+    public function test_mail_template_lifecycle_and_delete(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if (!$user) {
+            $this->markTestSkipped('No admin user found in database.');
+        }
+
+        $sessionData = [
+            'user' => $user->toArray(),
+        ];
+
+        // 1. Save mail template
+        $saveResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/admin/mailtemplate/save', [
+                'template_name' => 'Newsletter Test 2026',
+                'content' => '<p>Hello {customer_name}, welcome!</p>',
+                'primary_key' => '',
+            ]);
+
+        $saveResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        $template = \App\Models\Email::where('template_name', 'Newsletter Test 2026')->first();
+        $this->assertNotNull($template);
+
+        // 2. Broadcast submit with nonexistent template returns 404
+        $broadcastResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/admin/mail/submit', [
+                'template_id' => 999999,
+                'customer_id' => [1],
+            ]);
+        $broadcastResponse->assertStatus(404);
+
+        // 3. Delete mail template via template.delete
+        $deleteResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/admin/mailtemplate/delete', [
+                'selected' => [$template->template_id],
+            ]);
+
+        $deleteResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        // Verify template was deleted from mail_template table
+        $checkTemplate = \App\Models\Email::where('template_id', $template->template_id)->first();
+        $this->assertNull($checkTemplate);
+    }
 }

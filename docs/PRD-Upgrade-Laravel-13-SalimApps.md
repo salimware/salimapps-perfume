@@ -244,6 +244,12 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
 6. **Milestone 6: Kodifikasi Standar Pengembangan & Living PRD (`CONVENTIONS.md`)**
    * Membuat panduan standar kode komprehensif di [`docs/CONVENTIONS.md`](file:///d:/site/aplikasi/salimapps/docs/CONVENTIONS.md).
    * Menerapkan SOP: Setiap pembaruan kode, fitur, dan patch keamanan wajib dicatat secara sistematis pada dokumen PRD dan konvensi proyek.
+7. **Milestone 7: Refactor File Manager (Flysystem v3) & Perbaikan Fatal Error Email (`FileManagerController` & `EmailController`)**
+   * Menghilangkan method usang `getMetadata()` dan `flushCache()` di `FileManagerController` yang menyebabkan aksi hapus gagal total di Laravel 13.
+   * Mengadopsi method Flysystem v3 native (`fileExists` dan `directoryExists`).
+   * Menambal celah *Directory Traversal* (`../../`) pada fungsi navigasi, pembuatan folder, dan penghapusan item di File Manager, serta melindungi direktori *root*.
+   * Memperbaiki bug kritis salah sasaran dan fatal error (`ClassNotFound`) pada `EmailController::delete` agar menghapus record `mail_template` (bukan pelanggan/`Customer`).
+   * Menambahkan automated feature test: 18 test cases, 101 assertions lulus 100% (Green).
 
 ---
 

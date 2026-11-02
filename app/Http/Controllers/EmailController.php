@@ -85,7 +85,7 @@ class EmailController extends Controller
                 'template_id'       => $template->template_id,
                 'template_name'     => $template->template_name,
                 'full_name'         => $template->full_name,
-                'created_at'   		=> $template->created_at,
+                'created_at'        => $template->created_at,
                 'edit'              => 'mailtemplate/edit?primary_key=' . Crypt::encryptString($template->template_id)
             ];
         });
@@ -154,8 +154,6 @@ class EmailController extends Controller
 
     public function save(Request $request)
     {
-        date_default_timezone_set("Asia/Jakarta");
-
         $json = array();
 
         if (empty($request->input('template_name'))) {
@@ -167,13 +165,15 @@ class EmailController extends Controller
         }
 
         if (!$json) {
+            $userId = auth()->id() ?? session('user.user_id') ?? 1;
+
             if (empty($request->input('primary_key'))) {
                 Email::create([
                     'template_name' => $request->input('template_name'),
                     'content'       => $request->input('content'),
                     'created_at'    => date('Y-m-d H:i:s'),
                     'updated_at'    => date('Y-m-d H:i:s'),
-                    'user_id'       => session('user')['user_id']
+                    'user_id'       => $userId
                 ]);    
             } else {
                 $primary_key = Crypt::decryptString($request->input('primary_key'));
@@ -182,7 +182,7 @@ class EmailController extends Controller
                     'template_name' => $request->input('template_name'),
                     'content'       => $request->input('content'),
                     'updated_at'    => date('Y-m-d H:i:s'),
-                    'user_id'       => session('user')['user_id']
+                    'user_id'       => $userId
                 ]);
             }
             
@@ -212,13 +212,19 @@ class EmailController extends Controller
         }
 
         if (!$json) {
-
             $template = DB::table('mail_template')
                 ->where('template_id', $template_id)
                 ->first();
 
+            if (!$template) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Template email tidak ditemukan.',
+                ], 404);
+            }
+
             $customerList = DB::table('customers')
-                ->whereIn('customer_id', $customers)
+                ->whereIn('customer_id', (array) $customers)
                 ->where('status', 1)
                 ->get();
 
@@ -230,7 +236,6 @@ class EmailController extends Controller
                 );
 
                 Mail::to($customer->email)->queue(new BroadcastMail($template->template_name, $content));
-                // Mail::to($customer->email)->send(new BroadcastMail($template->template_name, $content));
             }
 
             $json['status'] = 'success';
@@ -252,9 +257,9 @@ class EmailController extends Controller
         }
 
         if (!$json) {
-            $selectedIds = $request->input('selected');
+            $selectedIds = (array) $request->input('selected');
 
-            Customer::whereIn('customer_id', $selectedIds)->delete();
+            Email::whereIn('template_id', $selectedIds)->delete();
 
             $json['status'] = 'success';
             $json['message'] = __('email.text_deleted');

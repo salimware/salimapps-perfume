@@ -137,6 +137,20 @@ Saat membangun method pencarian, pengurutan, dan paginasi server-side (`getDataT
 * **Proteksi CSRF:** Seluruh form HTML dan request AJAX berbasis method non-GET (POST, PUT, DELETE) wajib menyertakan token CSRF melalui header `X-CSRF-TOKEN` atau input `_token`.
 * **Session Verification:** Seluruh controller di area backend wajib berada di balik middleware `check.session` dan memeriksa hak akses menu via `Permissions` middleware.
 
+### 4.5 Standar Keamanan File Manager & Flysystem v3
+* **Kompatibilitas Flysystem v3 (Laravel 13):**
+  * Dilarang memanggil method `getMetadata()` dan `flushCache()` pada instance `Storage` (method ini telah dihentikan/dihapus).
+  * Gunakan `Storage::disk('public')->fileExists($path)` untuk memeriksa file dan `Storage::disk('public')->directoryExists($path)` untuk memeriksa folder.
+* **Pencegahan Directory Traversal:**
+  * Seluruh input parameter direktori (`?directory=...`) dan path penghapusan (`path[]`) wajib disanitasi:
+    1. Membuang karakter `..`, null bytes (`\0`), dan tanda `*`.
+    2. Memastikan path selalu berawalan dan berada di dalam direktori upload publik (`uploads/`).
+  * Direktori root esensial (`uploads`, `uploads/images`, `uploads/images/default`) **dilindungi dari aksi hapus** (*protected roots*).
+
+### 4.6 Pengelolaan Template Email & Broadcast
+* **Penghapusan Template:** Aksi hapus template email (`POST /admin/mailtemplate/delete`) wajib mengoperasikan model `Email` pada tabel `mail_template` (bukan model `Customer`).
+* **Validasi Target Template:** Method broadcast wajib memvalidasi keberadaan record template sebelum mengeksekusi antrean kirim email untuk mencegah crash null object.
+
 ---
 
 ## 5. Konvensi Database & Migrasi
@@ -211,3 +225,4 @@ Sesuai instruksi proyek, **setiap ada fitur baru, refactoring, atau pembaruan ko
    * `refactor: ...` untuk restrukturisasi kode tanpa mengubah fungsionalitas.
    * `docs: ...` untuk pembaruan dokumentasi.
    * `test: ...` untuk penambahan test case.
+

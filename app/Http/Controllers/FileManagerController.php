@@ -9,278 +9,314 @@ use App\Helpers\Pagination;
 
 class FileManagerController extends Controller
 {
-	public function index(Request $request)
-	{
-	    $directory = env('DIR_IMAGE', 'uploads/images/default');
+    /**
+     * Get the base directory for image management.
+     */
+    protected function getBaseDirectory(): string
+    {
+        return trim(config('filesystems.dir_image') ?? env('DIR_IMAGE', 'uploads/images/default'), '/');
+    }
 
-	    if (null !== $request->query('directory')) {
-	        $directory = rtrim($directory . '/' . str_replace('*', '', $request->query('directory')), '/');
-	    }
+    /**
+     * Sanitize relative directory path to prevent directory traversal.
+     */
+    protected function sanitizeRelativeDirectory(?string $dir): string
+    {
+        if (empty($dir)) {
+            return '';
+        }
 
-	    if (!Storage::disk('public')->exists($directory)) {
-	        $directory = '';
-	    }
+        $dir = str_replace(["\0", '\\'], ['', '/'], urldecode($dir));
+        $segments = [];
 
-	    $directories = Storage::disk('public')->directories($directory);
-	    $files = Storage::disk('public')->files($directory);
+        foreach (explode('/', $dir) as $segment) {
+            $segment = trim($segment);
+            if ($segment === '' || $segment === '.' || $segment === '..') {
+                continue;
+            }
+            $cleanSegment = preg_replace('/[^a-zA-Z0-9_\-\s]/', '', $segment);
+            if ($cleanSegment !== '') {
+                $segments[] = $cleanSegment;
+            }
+        }
 
-	    $images = array_merge($directories, $files);
+        return implode('/', $segments);
+    }
 
-	    $filterName = $request->query('filter_name', '');
-	    $filteredImages = [];
+    /**
+     * Resolve the absolute relative path within the public disk safely.
+     */
+    protected function resolveFullPath(?string $relativeDir): string
+    {
+        $base = $this->getBaseDirectory();
+        $cleanRel = $this->sanitizeRelativeDirectory($relativeDir);
 
-	    foreach ($images as $image) {
-	        if ($filterName === '' || stripos(basename($image), $filterName) !== false) {
-	            $filteredImages[] = $image;
-	        }
-	    }
+        if ($cleanRel === '') {
+            return $base;
+        }
 
-	    $perPage = 16;
-	    $page = $request->query('page', 1);
-	    $offset = ($page - 1) * $perPage;
-	    $total = count($filteredImages);
-	    $paginatedImages = array_slice($filteredImages, $offset, $perPage);
+        return $base . '/' . $cleanRel;
+    }
 
-	    $data['images'] = [];
+    public function index(Request $request)
+    {
+        $relativeDir = $this->sanitizeRelativeDirectory($request->query('directory'));
+        $directory = $this->resolveFullPath($relativeDir);
 
-	    foreach ($paginatedImages as $image) {
-	        $name = str_split(basename($image), 14);
-	        $ext1 = pathinfo($image, PATHINFO_EXTENSION);
+        if (!Storage::disk('public')->exists($directory)) {
+            $directory = $this->getBaseDirectory();
+            $relativeDir = '';
+        }
 
-	        if (in_array($image, $directories)) {
-	            $url = '';
-	            
-	            if (null !== $request->query('target')) {
-			        $url .= '&target=' . $request->query('target');
-			    }
+        $directories = Storage::disk('public')->directories($directory);
+        $files = Storage::disk('public')->files($directory);
 
-			    if (null !== $request->query('thumb')) {
-			        $url .= '&thumb=' . $request->query('thumb');
-			    }
+        $images = array_merge($directories, $files);
 
-	            $data['images'][] = [
-	                'thumb' => '',
-	                'name'  => implode(' ', $name),
-	                'type'  => 'directory',
-	                'ext'   => $ext1,
-	                'path'  => $image,
-	                'href'  => route('filemanager') . '?directory=' . implode(' ', $name) . $url
-	            ];
-	        } else {
-	            $data['images'][] = [
-	                'thumb' => Storage::url($image),
-	                'name'  => implode(' ', $name),
-	                'type'  => 'image',
-	                'ext'   => $ext1,
-	                'path'  => $image,
-	                'href'  => Storage::url($image)
-	            ];
-	        }
-	    }
+        $filterName = trim((string) $request->query('filter_name', ''));
+        $filteredImages = [];
 
-	    if (null !== $request->query('directory')) {
-	        $data['directory'] = $request->query('directory');
-	    } else {
-	        $data['directory'] = '';
-	    }
+        foreach ($images as $image) {
+            if ($filterName === '' || stripos(basename($image), $filterName) !== false) {
+                $filteredImages[] = $image;
+            }
+        }
 
-	    if (null !== $request->query('target')) {
-	        $data['target'] = $request->query('target');
-	    } else {
-	        $data['target'] = '';
-	    }
+        $perPage = 16;
+        $page = max(1, (int) $request->query('page', 1));
+        $offset = ($page - 1) * $perPage;
+        $total = count($filteredImages);
+        $paginatedImages = array_slice($filteredImages, $offset, $perPage);
 
-	    if (null !== $request->query('thumb')) {
-	        $data['thumb'] = $request->query('thumb');
-	    } else {
-	        $data['thumb'] = '';
-	    }
+        $targetThumbUrl = '';
+        if ($request->filled('target')) {
+            $targetThumbUrl .= '&target=' . urlencode($request->query('target'));
+        }
+        if ($request->filled('thumb')) {
+            $targetThumbUrl .= '&thumb=' . urlencode($request->query('thumb'));
+        }
 
-	    if (null !== $request->query('filter_name')) {
-	        $data['filter_name'] = $request->query('filter_name');
-	    } else {
-	        $data['filter_name'] = '';
-	    }
+        $data['images'] = [];
 
-	    $url = '';
+        foreach ($paginatedImages as $image) {
+            $baseName = basename($image);
+            $nameChunks = str_split($baseName, 14);
+            $ext = pathinfo($image, PATHINFO_EXTENSION);
 
-	    if (null !== $request->query('target')) {
-	        $url .= '&target=' . $request->query('target');
-	    }
+            if (in_array($image, $directories, true)) {
+                $subDirRelative = $relativeDir !== '' ? $relativeDir . '/' . $baseName : $baseName;
 
-	    if (null !== $request->query('thumb')) {
-	        $url .= '&thumb=' . $request->query('thumb');
-	    }
+                $data['images'][] = [
+                    'thumb' => '',
+                    'name'  => implode(' ', $nameChunks),
+                    'type'  => 'directory',
+                    'ext'   => $ext,
+                    'path'  => $image,
+                    'href'  => route('filemanager') . '?directory=' . urlencode($subDirRelative) . $targetThumbUrl
+                ];
+            } else {
+                $data['images'][] = [
+                    'thumb' => Storage::url($image),
+                    'name'  => implode(' ', $nameChunks),
+                    'type'  => 'image',
+                    'ext'   => $ext,
+                    'path'  => $image,
+                    'href'  => Storage::url($image)
+                ];
+            }
+        }
 
-	    $data['parent'] = route('filemanager') . '?id=sws' . $url;
+        $data['directory'] = $relativeDir;
+        $data['target'] = $request->query('target', '');
+        $data['thumb'] = $request->query('thumb', '');
+        $data['filter_name'] = $filterName;
 
-	    $url = '';
+        // Determine parent directory link
+        $parentRelative = '';
+        if ($relativeDir !== '') {
+            $parts = explode('/', $relativeDir);
+            array_pop($parts);
+            $parentRelative = implode('/', $parts);
+        }
 
-	    if (null !== $request->query('directory')) {
-	        $url .= '&directory=' . $request->query('directory');
-	    }
+        $parentUrl = route('filemanager') . '?id=sws';
+        if ($parentRelative !== '') {
+            $parentUrl .= '&directory=' . urlencode($parentRelative);
+        }
+        $data['parent'] = $parentUrl . $targetThumbUrl;
 
-	    if (null !== $request->query('target')) {
-	        $url .= '&target=' . $request->query('target');
-	    }
+        // Determine refresh link
+        $refreshUrl = route('filemanager') . '?id=sws';
+        if ($relativeDir !== '') {
+            $refreshUrl .= '&directory=' . urlencode($relativeDir);
+        }
+        $data['refresh'] = $refreshUrl . $targetThumbUrl;
 
-	    if (null !== $request->query('thumb')) {
-	        $url .= '&thumb=' . $request->query('thumb');
-	    }
+        // Build pagination
+        $paginationUrl = route('filemanager') . '?id=sws';
+        if ($relativeDir !== '') {
+            $paginationUrl .= '&directory=' . urlencode($relativeDir);
+        }
+        if ($filterName !== '') {
+            $paginationUrl .= '&filter_name=' . urlencode($filterName);
+        }
+        $paginationUrl .= $targetThumbUrl . '&page={page}';
 
-	    $data['refresh'] = route('filemanager') . '?id=sws' . $url;
+        $pagination = new Pagination();
+        $pagination->total = $total;
+        $pagination->page = $page;
+        $pagination->limit = $perPage;
+        $pagination->url = $paginationUrl;
 
-	    $url = '';
+        $data['pagination'] = $pagination->render();
 
-	    if (null !== $request->query('directory')) {
-	        $url .= '&directory=' . urlencode(html_entity_decode($request->query('directory'), ENT_QUOTES, 'UTF-8'));
-	    }
+        return view('backend.common.filemanager', [
+            'title' => 'File Manager',
+            'data'  => $data
+        ]);
+    }
 
-	    if (null !== $request->query('filter_name')) {
-	        $url .= '&filter_name=' . urlencode(html_entity_decode($request->query('filter_name'), ENT_QUOTES, 'UTF-8'));
-	    }
+    public function uploadImage(Request $request)
+    {
+        $directory = $this->resolveFullPath($request->query('directory'));
 
-	    if (null !== $request->query('target')) {
-	        $url .= '&target=' . $request->query('target');
-	    }
+        $validator = Validator::make($request->all(), [
+            'file'   => 'required|array',
+            'file.*' => 'required|file|mimes:jpeg,png,jpg,gif,webp|max:3072',
+        ]);
 
-	    if (null !== $request->query('thumb')) {
-	        $url .= '&thumb=' . $request->query('thumb');
-	    }
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi gagal. Pastikan format file gambar (jpeg, png, jpg, gif, webp) dan maks 3MB.',
+                'errors' => $validator->errors(),
+            ], 400);
+        }
 
-	    $pagination = new Pagination();
-		$pagination->total = $total;
-		$pagination->page = $page;
-		$pagination->limit = 16;
-		$pagination->url = route('filemanager') . '?id=sws' . $url . '&page={page}';
+        $files = $request->file('file');
+        $uploadedPaths = [];
 
-		$data['pagination'] = $pagination->render();
+        foreach ($files as $file) {
+            $mimeType = $file->getMimeType();
+            $originalName = $file->getClientOriginalName();
 
-	    return view('backend.common.filemanager', [
-	        'title' => 'File Manager',
-	        'data'  => $data
-	    ]);
-	}
+            if (!in_array($mimeType, ['image/jpeg', 'image/png', 'image/jpg', 'image/gif', 'image/webp'], true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tipe file tidak valid. Hanya gambar yang diizinkan.'
+                ], 400);
+            }
 
-	public function uploadImage(Request $request)
-	{
-		$directory = null !== $request->query('directory') 
-		? rtrim(env('DIR_IMAGE') . '/' . str_replace('*', '', $request->query('directory')), '/')
-		: env('DIR_IMAGE');
-		
-		$validator = Validator::make($request->all(), [
-			'file.*' => 'required|mimes:jpeg,png,jpg,gif|max:2048',
-		]);
+            $safeName = pathinfo($originalName, PATHINFO_FILENAME);
+            $safeName = preg_replace('/[^a-zA-Z0-9-_]/', '', $safeName);
+            $safeName .= '_' . time() . '.' . $file->getClientOriginalExtension();
 
-		if ($validator->fails()) {
-			return response()->json([
-				'success' => false,
-				'message' => 'Validation failed. Please check the uploaded files.',
-				'errors' => $validator->errors(),
-			], 400);
-		}
+            $path = $file->storeAs($directory, $safeName, 'public');
+            $uploadedPaths[] = $path;
+        }
 
-		$files = $request->file('file');
-		$uploadedPaths = [];
+        return response()->json([
+            'success' => true,
+            'message' => 'File berhasil diunggah!',
+            'paths' => $uploadedPaths,
+        ]);
+    }
 
-		foreach ($files as $file) {
-			$mimeType = $file->getMimeType();
-			$originalName = $file->getClientOriginalName();
+    public function createFolder(Request $request)
+    {
+        $targetDir = $this->resolveFullPath($request->query('directory'));
+        $rawFolder = html_entity_decode((string) $request->input('folder'), ENT_QUOTES, 'UTF-8');
+        $folder = trim(preg_replace('/[^a-zA-Z0-9_\-\s]/', '', $rawFolder));
 
-			if (!in_array($mimeType, ['image/jpeg', 'image/png', 'image/jpg', 'image/gif'])) {
-				return response()->json(['error' => 'Invalid file type. Only images are allowed.'], 400);
-			}
+        if (strlen($folder) < 3 || strlen($folder) > 128) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Nama folder harus antara 3 hingga 128 karakter alfabetis/angka!',
+            ]);
+        }
 
-			$safeName = pathinfo($originalName, PATHINFO_FILENAME);
-			$safeName = preg_replace('/[^a-zA-Z0-9-_]/', '', $safeName);
-			$safeName .= '.' . $file->getClientOriginalExtension();
+        $dir = $targetDir . '/' . $folder;
 
-			$path = $file->storeAs($directory, $safeName, 'public');
-			$uploadedPaths[] = $path;
-		}
+        if (Storage::disk('public')->exists($dir)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Folder tersebut sudah ada!',
+            ]);
+        }
 
-		return response()->json([
-			'success' => true,
-			'message' => 'File uploaded successfully!',
-			'paths' => $uploadedPaths,
-		]);
-	}
+        try {
+            Storage::disk('public')->makeDirectory($dir);
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Folder berhasil dibuat!',
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Terjadi kesalahan saat membuat folder: ' . $e->getMessage(),
+            ]);
+        }
+    }
 
-	public function createFolder(Request $request)
-	{
-		$directory = $request->query('directory') ? trim($request->query('directory')) : env('DIR_IMAGE', 'uploads/images');
+    public function deleteItems(Request $request)
+    {
+        $paths = $request->input('path', []);
+        $failedDeletions = [];
+        $successDeletions = [];
 
-		$folder = basename(html_entity_decode($request->input('folder'), ENT_QUOTES, 'UTF-8'));
+        if (empty($paths) || !is_array($paths)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Centang file atau folder yang akan dihapus!',
+            ]);
+        }
 
-		if (strlen($folder) < 3 || strlen($folder) > 128) {
-			return response()->json([
-				'status' => "error",
-				'message' => 'Nama folder harus antara 3 hingga 128 karakter!',
-			]);
-		}
+        $base = $this->getBaseDirectory();
+        $protectedRoots = [
+            'uploads',
+            'uploads/images',
+            'uploads/images/default',
+            $base
+        ];
 
-		$dir = $directory . '/' . $folder;
+        foreach ($paths as $path) {
+            $cleanPath = str_replace(["\0", '\\'], ['', '/'], (string) $path);
 
-		if (Storage::exists($dir)) {
-			return response()->json([
-				'status' => "error",
-				'message' => 'Folder tersebut sudah ada!',
-			]);
-		}
+            // Path traversal rejection
+            if (str_contains($cleanPath, '..') || !str_starts_with($cleanPath, 'uploads/')) {
+                $failedDeletions[] = $path;
+                continue;
+            }
 
-		try {
-			Storage::disk('public')->makeDirectory($dir);
-			return response()->json([
-				'status' => "success",
-				'message' => 'Folder berhasil dibuat!',
-			]);
-		} catch (\Exception $e) {
-			return response()->json([
-				'status' => "error",
-				'message' => 'Terjadi kesalahan internal saat membuat folder: ' . $e->getMessage(),
-			]);
-		}
-	}
+            // Reject deleting protected root directory
+            if (in_array(rtrim($cleanPath, '/'), $protectedRoots, true)) {
+                $failedDeletions[] = $path;
+                continue;
+            }
 
-	public function deleteItems(Request $request)
-	{
-		$paths = $request->input('path', []);
-		$failedDeletions = [];
-		$successDeletions = [];
+            try {
+                // Laravel 13 / Flysystem v3 compatible check
+                if (Storage::disk('public')->fileExists($cleanPath)) {
+                    Storage::disk('public')->delete($cleanPath);
+                    $successDeletions[] = $path;
+                } elseif (Storage::disk('public')->directoryExists($cleanPath)) {
+                    Storage::disk('public')->deleteDirectory($cleanPath);
+                    $successDeletions[] = $path;
+                } else {
+                    $failedDeletions[] = $path;
+                }
+            } catch (\Throwable $e) {
+                $failedDeletions[] = $path;
+            }
+        }
 
-		if (empty($paths) || !is_array($paths)) {
-			return response()->json([
-				'status' => 'error',
-				'message' => 'Centang file atau folder yang akan dihapus!',
-			]);
-		}
-
-		foreach ($paths as $path) {
-			try {
-				$metadata = Storage::disk('public')->getMetadata($path);
-
-				if (isset($metadata['type']) && $metadata['type'] === 'file') {
-					Storage::disk('public')->delete($path);
-					$successDeletions[] = $path;
-				} elseif (isset($metadata['type']) && $metadata['type'] === 'dir') {
-					Storage::disk('public')->deleteDirectory($path);
-					Storage::disk('public')->flushCache();
-					$successDeletions[] = $path;
-				} else {
-					$failedDeletions[] = $path;
-				}
-			} catch (\Exception $e) {
-				$failedDeletions[] = $path;
-			}
-		}
-
-		return response()->json([
-			'status' => count($failedDeletions) === 0 ? 'success' : 'partial',
-			'message' => count($failedDeletions) === 0
-			? 'Semua file/folder berhasil dihapus.'
-			: 'Beberapa file/folder gagal dihapus.',
-			'deleted' => $successDeletions,
-			'failed' => $failedDeletions,
-		]);
-	}
+        return response()->json([
+            'status' => count($failedDeletions) === 0 ? 'success' : 'partial',
+            'message' => count($failedDeletions) === 0
+                ? 'Semua file/folder berhasil dihapus.'
+                : 'Beberapa file/folder gagal dihapus.',
+            'deleted' => $successDeletions,
+            'failed'  => $failedDeletions,
+        ]);
+    }
 }
