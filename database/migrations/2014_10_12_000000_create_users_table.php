@@ -4,34 +4,36 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class CreateUsersTable extends Migration
+return new class extends Migration
 {
     /**
      * Run the migrations.
-     *
-     * @return void
      */
-    public function up()
+    public function up(): void
     {
-        Schema::create('users', function (Blueprint $table) {
-            $table->bigIncrements('user_id');
-            $table->string('user_name');
-            $table->string('email')->unique();
-            $table->string('phone')->unique();
-            $table->string('password');
-            $table->integer('user_group_id');
-            $table->rememberToken();
-            $table->timestamps();
-        });
+        if (!Schema::hasTable('users')) {
+            Schema::create('users', function (Blueprint $table) {
+                $table->bigIncrements('user_id');
+                $table->string('user_name', 191);
+                $table->string('full_name', 191)->nullable();
+                $table->string('email', 191)->nullable()->unique();
+                $table->string('phone', 191)->nullable()->unique();
+                $table->string('password', 191);
+                $table->integer('user_group_id')->default(1);
+                $table->string('role', 50)->default('admin');
+                $table->text('image')->nullable();
+                $table->integer('status')->default(1);
+                $table->rememberToken();
+                $table->timestamps();
+            });
+        }
     }
 
     /**
      * Reverse the migrations.
-     *
-     * @return void
      */
-    public function down()
+    public function down(): void
     {
         Schema::dropIfExists('users');
     }
-}
+};

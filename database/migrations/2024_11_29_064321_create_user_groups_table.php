@@ -4,30 +4,28 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class CreateUserGroupsTable extends Migration
+return new class extends Migration
 {
     /**
      * Run the migrations.
-     *
-     * @return void
      */
-    public function up()
+    public function up(): void
     {
-        Schema::create('user_groups', function (Blueprint $table) {
-            $table->bigIncrements('user_group_id');
-            $table->string('user_group_name');
-            $table->text('permissions');
-            $table->timestamps();
-        });
+        if (!Schema::hasTable('user_groups')) {
+            Schema::create('user_groups', function (Blueprint $table) {
+                $table->bigIncrements('user_group_id');
+                $table->string('user_group_name', 191);
+                $table->text('permissions');
+                $table->timestamps();
+            });
+        }
     }
 
     /**
      * Reverse the migrations.
-     *
-     * @return void
      */
-    public function down()
+    public function down(): void
     {
         Schema::dropIfExists('user_groups');
     }
-}
+};
