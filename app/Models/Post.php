@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+
+class Post extends Model
+{
+    use HasFactory;
+
+    protected $table = 'posts';
+    protected $primaryKey = 'post_id';
+
+    protected $fillable = [
+        'title',
+        'slug',
+        'content',
+        'image',
+        'post_category_id',
+        'user_id'
+    ];
+
+    public static function getDataTable($params)
+    {
+        $filter = $params['filter'];
+        $search = $params['search'];
+        $start = $params['start'];
+        $length = $params['length'];
+        $orderColumnIndex = $params['orderColumnIndex'];
+        $orderDirection = $params['orderDirection'];
+
+        $columns = ['posts.post_id', 'posts.created_at', 'posts.title', 'posts.status', 'users.full_name'];
+        $orderColumn = $columns[$orderColumnIndex];
+
+        $query = DB::table('posts')
+            ->join('users', 'users.user_id', '=', 'posts.user_id')
+            ->select('posts.*', 'users.full_name');
+
+        if ($filter > 0) {
+            $query->where('posts.status', $filter);
+        }
+
+        if (!empty($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('users.full_name', 'like', "%$search%")
+                  ->orWhere('posts.title', 'like', "%$search%")
+                  ->orWhere('posts.created_at', 'like', "%$search%")
+                  ->orWhere('posts.status', 'like', "%$search%");
+            });
+        }
+
+        $totalData = $query->count();
+
+        $query->orderBy($orderColumn, $orderDirection)
+              ->offset($start)
+              ->limit($length);
+
+        $data = $query->get();
+
+        return [
+            'data' => $data,
+            'total' => $totalData,
+        ];
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id', 'user_id');
+    }
+
+    public function categories()
+    {
+        return $this->belongsToMany(
+            PostCategory::class,
+            'post_tags',
+            'post_id',
+            'post_category_id'
+        );
+    }
+}

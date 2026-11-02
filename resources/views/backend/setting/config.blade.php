@@ -1,0 +1,445 @@
+@extends('backend.common.main')
+
+@section('title', $title)
+
+@section('content')
+<div class="content-wrapper">
+  <div class="page-heading">
+    <h1 class="page-title">{{ $title }}</h1>
+    <div class="card">
+      <div class="card-body">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            @foreach ($breadcrumbs as $breadcrumb)
+            @if ($breadcrumb['href'] !== '')
+            <li class="breadcrumb-item">
+              <a href="{{ $breadcrumb['href'] }}"><i class="fa {{ $breadcrumb['icon'] }}"></i> {{ $breadcrumb['text'] }}</a>
+            </li>
+            @else
+            <li class="breadcrumb-item">{{ $breadcrumb['icon'] }} {{ $breadcrumb['text'] }}</li>
+            @endif
+            @endforeach
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+  <div class="page-content fade-in-up">
+    <div class="row">
+      <div class="col-md-12">
+        <div class="ibox">
+          <div class="ibox-head">
+            <div class="ibox-title">{{ $subtitle }}</div>
+            <div class="ml-auto">
+            </div>
+          </div>
+          <div class="ibox-body">
+            <form action="#" method="post" enctype="multipart/form-data" id="form-config">
+              @csrf
+              <ul class="nav nav-tabs tabs-line" id="pills-tab" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <a class="nav-link active" id="pills-general-tab" data-bs-toggle="pill" href="#tab-general" role="tab" aria-controls="pills-general" aria-selected="true"><i class="fa fa-cubes"></i> {{ __('config.tab_general') }}</a>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <a class="nav-link" id="pills-mail-tab" data-bs-toggle="pill" href="#tab-mail" role="tab" aria-controls="pills-mail" aria-selected="false"><i class="fa fa-envelope-open"></i> {{ __('config.tab_email') }}</a>
+                </li>
+              </ul>
+              <div class="tab-content">
+                <div class="tab-pane active" id="tab-general" role="tabpanel" aria-labelledby="content-tab">
+                  <fieldset>
+                    <legend class="mb-3">{{ __('config.text_company_info') }}</legend>
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-company">{{ __('config.entry_company') }}</label>
+                      <div class="col-sm-10">
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa fa-bank font-16"></i>
+                          </div>
+                          <input type="text" name="config_company" value="{{ $data['config_company'] }}" placeholder="{{ __('config.entry_company') }}" id="input-company" class="form-control"/>
+                        </div>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-phone">{{ __('config.entry_phone') }}</label>
+                      <div class="col-sm-10">
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa fa-phone font-16"></i>
+                          </div>
+                          <input type="text" name="config_phone" value="{{ $data['config_phone'] }}" placeholder="{{ __('config.entry_phone') }}" id="input-phone" class="form-control"/>
+                        </div>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-email">{{ __('config.entry_email') }}</label>
+                      <div class="col-sm-10">
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa fa-envelope font-16"></i>
+                          </div>
+                          <input type="text" name="config_email" value="{{ $data['config_email'] }}" placeholder="{{ __('config.entry_email') }}" id="input-email" class="form-control"/>
+                        </div>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="form-group row">
+                      <label class="col-sm-2 control-label" for="input-address">{{ __('config.entry_address') }}</label>
+                      <div class="col-sm-10">
+                        <textarea id="input-address" name="config_address" class="form-control" rows="4">{{ $data['config_address'] }}</textarea>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="form-group row">
+                      <label class="col-sm-2 control-label" for="input-description">{{ __('config.entry_description') }}</label>
+                      <div class="col-sm-10">
+                        <textarea id="input-description" name="config_description" class="form-control" rows="4">{{ $data['config_description'] }}</textarea>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="form-group row">
+                      <label class="col-sm-2 control-label" for="input-image">{{ __('config.entry_logo') }}</label>
+                      <div class="col-sm-10">
+                        <a href="" id="thumb-image" data-bs-toggle="image">
+                          <img src="{{ $data['thumb'] }}" class="img-fluid img-thumbnail" width="150px" height="150px" alt="" title="" data-placeholder="{{ $data['placeholder'] }}" />
+                        </a>
+                        <input type="hidden" name="config_image" value="{{ $data['config_image'] }}" id="input-image"/>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="form-group row">
+                      <label class="col-sm-2 control-label" for="input-favicon">{{ __('config.entry_favicon') }}</label>
+                      <div class="col-sm-10">
+                        <a href="" id="thumb-favicon" data-bs-toggle="image">
+                          <img src="{{ $data['favicon'] }}" class="img-fluid img-thumbnail" width="90px" height="90px" alt="" title="" data-placeholder="{{ $data['placeholder'] }}" />
+                        </a>
+                        <input type="hidden" name="config_favicon" value="{{ $data['config_favicon'] }}" id="input-favicon"/>
+                      </div>
+                    </div>
+                  </fieldset>
+                </div>
+                <div class="tab-pane" id="tab-mail" role="tabpanel" aria-labelledby="content-tab">
+                  <fieldset>
+                    <legend class="mb-3">{{ __('config.text_email_config') }}</legend>
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-email-engine">{{ __('config.entry_email_engine') }}</label>
+                      <div class="col-sm-10">
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa fa-envelope font-16"></i>
+                          </div>
+                          <select id="input-email-engine" name="config_email_engine" class="form-select">
+                            <option value="smpt">SMPT</option>
+                            <option value="mail">Mail</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-email-host">{{ __('config.entry_email_host') }}</label>
+                      <div class="col-sm-10">
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa fa-envelope font-16"></i>
+                          </div>
+                          <input type="text" name="config_email_host" value="{{ $data['config_email_host'] }}" placeholder="{{ __('config.entry_email_host') }}" id="input-email-host" class="form-control"/>
+                        </div>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-email-port">{{ __('config.entry_email_post') }}</label>
+                      <div class="col-sm-10">
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa fa-envelope font-16"></i>
+                          </div>
+                          <input type="text" name="config_email_port" value="{{ $data['config_email_port'] }}" placeholder="{{ __('config.entry_email_post') }}" id="input-email-port" class="form-control"/>
+                        </div>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-email-username">{{ __('config.entry_email_user') }}</label>
+                      <div class="col-sm-10">
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa fa-envelope font-16"></i>
+                          </div>
+                          <input type="text" name="config_email_username" value="{{ $data['config_email_username'] }}" placeholder="{{ __('config.entry_email_user') }}" id="input-email-username" class="form-control"/>
+                        </div>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-email-password">{{ __('config.entry_email_password') }}</label>
+                      <div class="col-sm-10">
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa fa-envelope font-16"></i>
+                          </div>
+                          <input type="text" name="config_email_password" value="{{ $data['config_email_password'] }}" placeholder="{{ __('config.entry_email_password') }}" id="input-email-password" class="form-control"/>
+                        </div>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-email-encryption">{{ __('config.entry_email_encrypt') }}</label>
+                      <div class="col-sm-10">
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa fa-envelope font-16"></i>
+                          </div>
+                          <input type="text" name="config_email_encryption" value="{{ $data['config_email_encryption'] }}" placeholder="{{ __('config.entry_email_encrypt') }}" id="input-email-encryption" class="form-control"/>
+                        </div>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-email-address">{{ __('config.entry_email_address') }}</label>
+                      <div class="col-sm-10">
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa fa-envelope font-16"></i>
+                          </div>
+                          <input type="text" name="config_email_address" value="{{ $data['config_email_address'] }}" placeholder="{{ __('config.entry_email_address') }}" id="input-email-address" class="form-control"/>
+                        </div>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-email-sender">{{ __('config.entry_email_sender') }}</label>
+                      <div class="col-sm-10">
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa fa-envelope font-16"></i>
+                          </div>
+                          <input type="text" name="config_email_sender" value="{{ $data['config_email_sender'] }}" placeholder="{{ __('config.entry_email_sender') }}" id="input-email-sender" class="form-control"/>
+                        </div>
+                      </div>
+                    </div>
+                  </fieldset>
+                  <hr>
+                  <fieldset>
+                    <legend class="mb-3">{{ __('config.text_send_mail') }}</legend>
+                    <div class="form-group row align-items-center mb-3">
+                      <label class="col-sm-2 control-label" for="input-receiver">{{ __('config.entry_receiver') }}</label>
+                      <div class="col-sm-10">
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa fa-envelope font-16"></i>
+                          </div>
+                          <input type="text" name="receiver" value="" placeholder="{{ __('config.entry_receiver') }}" id="input-receiver" class="form-control"/>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="form-group row align-items-center mb-3">
+                      <label class="col-sm-2 control-label" for="input-subject">{{ __('config.entry_subject') }}</label>
+                      <div class="col-sm-10">
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa fa-envelope font-16"></i>
+                          </div>
+                          <input type="text" name="subject" value="" placeholder="{{ __('config.entry_subject') }}" id="input-subject" class="form-control"/>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="form-group row mb-3">
+                      <label class="col-sm-2 control-label" for="input-message">{{ __('config.entry_message') }}</label>
+                      <div class="col-sm-10">
+                        <textarea id="input-message" name="message" class="form-control" rows="4" placeholder="Masukkan pesan..."></textarea>
+                      </div>
+                    </div>
+                    <div class="form-group row">
+                      <div class="col-sm-2"></div>
+                      <div class="col-sm-10">
+                        <button id="button-send" data-toggle="tooltip" title="{{ __('config.button_send') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-warning" type="button">{{ __('config.button_send') }}</button>
+                      </div>
+                    </div>
+                  </fieldset>
+                </div>
+              </div>
+            </form>
+            <hr>
+            <div class="form-group row">
+              <div class="col-sm-12 ml-sm-auto">
+                <button id="button-save" data-toggle="tooltip" title="{{ __('user.button_save') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-info" type="button">{{ __('user.button_save') }}</button>
+                <button id="button-cancel" data-toggle="tooltip" title="{{ __('user.button_cancel') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-danger" type="button">{{ __('user.button_cancel') }}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+@endsection
+
+@push('scripts')
+
+<script type="text/javascript">
+
+  $(document).ready(function() {
+
+  });
+
+  $('#button-save').on('click', function() {
+    var button = $(this);
+    var last = button.html();
+    var html = '';
+
+    $.ajax({
+      url: '{{ route("config.save") }}',
+      type: 'post',
+      data: $('#form-config').serialize(),
+      dataType: 'json',
+      beforeSend: function() {
+        button.html(button.attr("data-loading-text"));
+        button.prop('disabled', true);
+      },
+      complete: function() {
+        button.html(last);
+        button.prop('disabled', false);
+      },
+      success: function(json) {
+        $('#div-warning').remove();
+        $('.alert-dismissible, .text-danger').remove();
+        $('.form-group').removeClass('has-error');
+
+        if (json['status'] == 'error') {
+          if (json['message']) {
+            $('#form-config').prepend(`
+              <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                <div><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> ` + json['message'] + `</div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            `);
+          }
+
+          for (i in json['error']) {
+            var element = $('#input-' + i.replace('_', '-'));
+
+            if ($(element).parent().hasClass('input-group-icon')) {
+              $(element).parent().after('<div class="text-danger">' + json['error'][i] + '</div>');
+            } else if (element.hasClass('ul-list')) {
+              $(element).after('<div class="text-danger pl-2 pb-2">' + json['error'][i] + '</div>');
+            } else {
+              $(element).parent().after('<div class="text-danger">' + json['error'][i] + '</div>');
+            }
+          }
+
+          $('.text-danger').parent().parent().addClass('has-error');
+          $('#form-config').removeClass('has-error');
+        } else {
+          Swal.fire({
+            icon: "success",
+            title: json['message'],
+            showConfirmButton: false,
+            timer: 1500
+          }).then((result) => {
+            // window.location.href = "{{ route('config') }}";
+          });
+        }
+      },
+      error: function(xhr, ajaxOptions, thrownError) {
+        $('#div-warning').remove();
+        $('#form-config').prepend(`
+          <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <div><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> ` + xhr.responseText + `</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        `);
+      }
+    });
+  });
+
+  $('#button-send').click(function () {
+    var button = $(this);
+    var last = button.html();
+
+    $.ajax({
+      url: '{{ route("email.send") }}',
+      type: 'POST',
+      data: {
+        _token: '{{ csrf_token() }}',
+        receiver: $('#input-receiver').val(),
+        subject: $('#input-subject').val(),
+        message: $('#input-message').val()
+      },
+      beforeSend: function() {
+        button.html(button.attr("data-loading-text"));
+        button.prop('disabled', true);
+      },
+      complete: function() {
+        button.html(last);
+        button.prop('disabled', false);
+      },
+      success: function (json) {
+        $('#div-warning').remove();
+        $('.alert-dismissible, .text-danger').remove();
+        $('.form-group').removeClass('has-error');
+        
+        if (json['status'] == 'error') {
+          if (json['message']) {
+            $('#form-config').prepend(`
+              <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                <div><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> ` + json['message'] + `</div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            `);
+          }
+
+          for (i in json['error']) {
+            var element = $('#input-' + i.replace('_', '-'));
+
+            if ($(element).parent().hasClass('input-group-icon')) {
+              $(element).parent().after('<div class="text-danger">' + json['error'][i] + '</div>');
+            } else if (element.hasClass('ul-list')) {
+              $(element).after('<div class="text-danger pl-2 pb-2">' + json['error'][i] + '</div>');
+            } else {
+              $(element).after('<div class="text-danger">' + json['error'][i] + '</div>');
+            }
+          }
+
+          $('.text-danger').parent().addClass('has-error');
+          $('#form-config').removeClass('has-error');
+        } else {
+          Swal.fire({
+            icon: "success",
+            title: json.message,
+            showConfirmButton: false,
+            timer: 1500
+          });
+        }
+      },
+      error: function(xhr, ajaxOptions, thrownError) {
+        $('#div-warning').remove();
+        $('#form-config').prepend(`
+          <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <div><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> ` + xhr.responseText + `</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        `);
+      }
+    });
+  });
+
+  $('#button-cancel').on('click', function(event) {
+    var button = $(this);
+    var last = button.html();
+
+    button.html(button.attr("data-loading-text"));
+    button.prop('disabled', true);
+
+    setTimeout(function () { 
+      location = "{{ route('dashboard.index') }}";
+      button.html(last);
+      button.prop('disabled', false);
+    }, 300);
+  });
+
+</script>
+
+@endpush

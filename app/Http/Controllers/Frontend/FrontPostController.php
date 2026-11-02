@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Http\Controllers\Frontend;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
+use App\Http\Controllers\Controller;
+use App\Models\Config;
+use App\Models\Post;
+use SEO;
+
+class FrontPostController extends Controller
+{
+	public function index($slug) {
+		$post = Post::join('users', 'users.user_id', '=', 'posts.user_id')
+		->where('posts.slug', $slug)
+		->select('posts.*', 'users.full_name')
+		->first();
+
+		if ($post) {
+			$results = DB::table('post_tags')
+			->join('post_category', 'post_category.post_category_id', '=', 'post_tags.post_category_id')
+			->select('post_category.*')
+			->where('post_tags.post_id', $post->post_id)->get();
+
+			$tags = array();
+
+			SEO::setTitle($post->title);
+			SEO::setDescription(substr(strip_tags($post->content), 0, 150));
+			SEO::opengraph()->setUrl(url('/post/' . $post->slug));
+			SEO::addImages(asset('storage/' . $post->image));
+
+			foreach ($results as $result) {
+				$tags[] = array(
+					'title'	=> $result->post_category_title,
+					'url'	=> '/post/search?query=' . $result->slug
+				);
+			}
+
+			return view('frontend.info.post', [
+				'title'   	=> $post->title,
+				'content' 	=> $post->content,
+				'author' 	=> $post->full_name,
+				'date' 		=> date('d-m-Y', strtotime($post->created_at)),
+				'url' 		=> '/post/' . $post->slug,
+				'tags'		=> $tags,
+				'share' 	=> Config::getConfig('design_share')
+			]);
+		}
+
+		abort(404);
+	}
+
+	public function search(Request $request)
+	{
+	    $query = $request->input('query');
+
+	    SEO::setTitle(__('post.text_query'));
+	    SEO::setDescription(substr(strip_tags(Config::getConfig('config_company')), 0, 150));
+	    SEO::opengraph()->setUrl(url('/post/search'));
+	    SEO::addImages(asset('storage/' . Config::getConfig('config_image')));
+
+	    $results = Post::with(['user', 'categories'])
+	    ->where('status', 1)
+	    ->where(function ($q) use ($query) {
+	        $q->where('slug', 'like', "%{$query}%")
+	          ->orWhere('content', 'like', "%{$query}%")
+	          ->orWhereHas('categories', function ($q2) use ($query) {
+	              $q2->where('post_category_title', 'like', "%{$query}%");
+	          });
+	    })
+	    ->distinct()
+	    ->paginate(6)
+	    ->appends(['query' => $query]);
+
+	    $placeholder = Storage::url('uploads/images/no-image.png');
+
+	    $mapped = $results->getCollection()->map(function ($post) use ($placeholder) {
+	        $image = $post->image ? Storage::url($post->image) : $placeholder;
+	        $photo = $post->user->image ? Storage::url($post->user->image) : $placeholder;
+	        $category = $post->categories->first();
+
+	        return [
+	            'title'    => $post->title,
+	            'category' => $category ? $category->post_category_title : 'Uncategorized',
+	            'author'   => $post->user->full_name ?? 'Anonymous',
+	            'url'      => '/post/' . $post->slug,
+	            'date'     => $post->created_at->format('d-m-Y'),
+	            'image'    => $image,
+	            'photo'    => $photo,
+	        ];
+	    });
+
+	    $results->setCollection($mapped);
+
+	    return view('frontend.info.post_category', [
+	        'title'     => __('post.text_query'),
+	        'result'    => sprintf('Result for : %s', $query),
+	        'posts'     => $results,
+	        'url'       => '/post/search?query=' . $query,
+	        'tags'      => [],
+	    ]);
+	}
+}

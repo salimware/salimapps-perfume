@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'text_home'         => 'Dashboard',
+    'text_email_list'   => 'Template List',
+    'text_email'        => 'Mail Template',
+    'text_add'          => 'Add Template',
+    'text_edit'         => 'Edit Template',
+    'text_success'      => 'Template has been saved!',
+    'text_broadcast'    => 'Email Broadcast',
+    'button_cancel'     => 'Cancel',
+    'button_broadcast'  => 'Broadcast',
+    'column_name'       => 'Template Name',
+    'column_created_at' => 'Create At',
+    'column_created_by' => 'Create By',
+    'column_action'     => 'Action',
+    'entry_template'    => 'Template Name',
+    'entry_select_template'    => 'Select Template',
+    'entry_customer'    => 'Customers',
+    'error_name'        => 'Template name cannot be empty!',
+    'error_content'     => 'Content cannot be empty!',
+    'error_template'    => 'Select template!',
+    'error_customer'    => 'Select customer!',
+    'error_warning'     => 'Pay attention to the error message that appears',
+];

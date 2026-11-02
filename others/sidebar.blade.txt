@@ -1,0 +1,42 @@
+<nav class="page-sidebar" id="sidebar">
+  <div id="sidebar-collapse">
+    <div class="admin-block d-flex">
+      <div>
+        @if(session()->has('user'))
+        <img style="border-radius: 50px;" src="{{ Storage::url(session('user')['image']) }}" width="45px" />
+        @else
+        <img style="border-radius: 50px;" src="{{ Storage::url('uploads/images/user.png') }}" width="45px" />
+        @endif
+      </div>
+      <div class="admin-info">
+        <div class="font-strong">{{ session('user')['full_name'] }}</div><small>{{ session('user')['user_group']['user_group_name'] }}</small>
+      </div>
+    </div>
+    <ul id="menu" class="side-menu metismenu">
+      @php $i = 1; @endphp
+      @foreach ($menus as $menu)
+      <li id="{{ $menu['id'] }}">
+        @if ($menu['href'] !== '#')
+        <a href="{{ $menu['href'] }}"><i class="sidebar-item-icon fa {{ $menu['icon'] }}"></i><span class="nav-label">{{ $menu['name'] }}</span></a>
+        @else
+        <a href="javascript:;" data-toggle="collapse" class="parent collapsed">
+          <i class="sidebar-item-icon fa {{ $menu['icon'] }}"></i>
+          <span class="nav-label">{{ $menu['name'] }}</span>
+          <i class="fa fa-angle-left arrow"></i>
+        </a>
+        @if (!empty($menu['children']))
+        <ul id="collapse{{ $i }}" class="nav-2-level collapse">
+          @foreach ($menu['children'] as $child)
+          <li>
+            <a href="{{ $child['href'] }}">{{ $child['name'] }}</a>
+          </li>
+          @endforeach
+        </ul>
+        @endif
+        @endif
+      </li>
+      @php $i++; @endphp
+      @endforeach
+    </ul>
+  </div>
+</nav>

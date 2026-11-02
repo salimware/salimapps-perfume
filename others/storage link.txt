@@ -1,0 +1,3 @@
+rmdir /s /q D:\site\aplikasi\salimapps\public\storage
+
+php artisan storage:link

@@ -1,0 +1,216 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\DB;
+use App\Models\Config;
+
+class DesignController extends Controller
+{
+    public function index()
+    {   
+        $breadcrumbs[] = array(
+            'text'      => __('design.text_home'),
+            'href'      => route('dashboard.index'),
+            'icon'      => 'fa-home',
+            'sparator'  => '<li class="separator"><i class="flaticon-right-arrow"></i></li>'
+        );
+
+        $breadcrumbs[] = array(
+            'text'  => __('design.text_design'),
+            'icon'  => '',
+            'href'  => route('design')
+        );
+
+        $data = array();
+        $placeholder = Storage::url('uploads/images/no-image.png');
+
+        $sliders = Config::getConfig('design_slider');
+
+        if (!empty($sliders)) {
+            foreach ($sliders as $slider) {
+                if (Storage::disk('public')->exists($slider['image'])) {
+                    $image = $slider['image'];
+                    $thumb = Storage::url($slider['image']);
+                } else {
+                    $image = '';
+                    $thumb = $placeholder;
+                }
+
+                $data['sliders'][] = array(
+                    'image'         => $image,
+                    'thumb'         => $thumb,
+                    'title'         => $slider['title'],
+                    'description'   => $slider['description'],
+                    'url'           => $slider['url']
+                );
+            }
+        } else {
+            $data['sliders'] = array();
+        }
+
+        $socmeds = Config::getConfig('design_socmed');
+
+        if (!empty($socmeds)) {
+            foreach ($socmeds as $socmed) {
+                $data['socmeds'][] = array(
+                    'title'         => $socmed['title'],
+                    'icon'          => $socmed['icon'],
+                    'url'           => $socmed['url']
+                );
+            }
+        } else {
+            $data['socmeds'] = array();
+        }
+
+        $footers = Config::getConfig('design_footer');
+
+        if (!empty($footers)) {
+            foreach ($footers as $footer) {
+                $data['footers'][] = array(
+                    'page_id'       => $footer['page_id']
+                );
+            }
+        } else {
+            $data['footers'] = array();
+        }
+
+        $data['sections'] = Config::getSections();
+        $data['menus'] = Config::getConfig('design_menu');
+        $data['placeholder'] = $placeholder;
+
+        if (!empty(Config::getConfig('design_interval'))) {
+            $data['design_interval'] = Config::getConfig('design_interval');
+        } else {
+            $data['design_interval'] = '1000';
+        }
+
+        if (!empty(Config::getConfig('design_about_title'))) {
+            $data['design_about_title'] = Config::getConfig('design_about_title');
+        } else {
+            $data['design_about_title'] = '';
+        }
+
+        if (!empty(Config::getConfig('design_about_content'))) {
+            $data['design_about_content'] = Config::getConfig('design_about_content');
+        } else {
+            $data['design_about_content'] = '';
+        }
+
+        if (!empty(Config::getConfig('design_client'))) {
+            $data['design_client'] = Config::getConfig('design_client');
+        } else {
+            $data['design_client'] = '0';
+        }
+
+        if (!empty(Config::getConfig('design_share'))) {
+            $data['design_share'] = Config::getConfig('design_share');
+        } else {
+            $data['design_share'] = '0';
+        }
+
+        $data['pages'] = DB::table('pages')->select('page_id', 'title', 'slug')->where('status', '1')->get();
+        
+        return view('backend.setting.design', 
+            [
+                'title'         => __('design.text_setting'),
+                'subtitle'      => __('design.text_design'),
+                'breadcrumbs'   => $breadcrumbs,
+                'data'          => $data
+            ]
+        );
+    }
+
+    public function save(Request $request)
+    {
+        $json = array();
+
+        if (!$json) {
+            $configData = collect($request->all())->filter(function ($value, $key) {
+                return str_starts_with($key, 'design_');
+            })->toArray();
+
+            Config::saveConfig('design', $configData);
+
+            if (!empty($request->input('sections'))) {
+                Config::orderSection($request->input('sections'));
+            }
+
+            $json['status'] = 'success';
+            $json['message'] = __('design.text_success');
+        } else {
+            $json['status'] = 'error';
+            $json['message'] = __('design.error_warning');
+        }
+
+        return response()->json($json, 200);
+    }
+
+    public function savesection(Request $request)
+    {
+        $json = array();
+
+        if (empty($request->input('design_section_title'))) {
+            $json['error']['section_title'] = __('design.error_about_title');
+        }
+
+        if (empty($request->input('design_section_content'))) {
+            $json['error']['section_content'] = __('design.error_about_content');
+        }
+
+        if (!$json) {
+            if ($request->input('section_id') == "") {
+                Config::addSection($request->all());
+            } else {
+                Config::editSection($request->all());
+            }
+
+            $json['status'] = 'success';
+            $json['message'] = __('design.text_success');
+        } else {
+            $json['status'] = 'error';
+            $json['message'] = __('design.error_warning');
+        }
+
+        return response()->json($json, 200);
+    }
+
+    public function getsection(Request $request)
+    {
+        $json = array();
+
+        if (!empty($request->input('section_id'))) {
+            $section_id = $request->input('section_id');
+        } else {
+            $section_id = 0;
+        }
+
+        $result = Config::getSection($section_id);
+
+        $json['title'] = $result->section_name;
+        $json['content'] = $result->content;
+
+        return response()->json($json, 200);
+    }
+
+    public function deletesection(Request $request)
+    {
+        $json = array();
+
+        if (!empty($request->input('section_id'))) {
+            $section_id = $request->input('section_id');
+        } else {
+            $section_id = 0;
+        }
+
+        $result = Config::deleteSection($section_id);
+
+        $json['status'] = 'success';
+        $json['message'] = __('design.text_success');
+
+        return response()->json($json, 200);
+    }
+}

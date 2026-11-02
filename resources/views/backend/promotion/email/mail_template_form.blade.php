@@ -1,0 +1,202 @@
+@extends('backend.common.main')
+
+@section('title', $title)
+
+@section('content')
+<div class="content-wrapper">
+  <div class="page-heading">
+    <h1 class="page-title">{{ $title }}</h1>
+    <div class="card">
+      <div class="card-body">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            @foreach ($breadcrumbs as $breadcrumb)
+            @if ($breadcrumb['href'] !== '')
+            <li class="breadcrumb-item">
+              <a href="{{ $breadcrumb['href'] }}"><i class="fa {{ $breadcrumb['icon'] }}"></i> {{ $breadcrumb['text'] }}</a>
+            </li>
+            @else
+            <li class="breadcrumb-item">{{ $breadcrumb['icon'] }} {{ $breadcrumb['text'] }}</li>
+            @endif
+            @endforeach
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+  <div class="page-content fade-in-up">
+    <div class="row">
+      <div class="col-md-12">
+        <div class="ibox">
+          <div class="ibox-head">
+            <div class="ibox-title">{{ $subtitle }}</div>
+            <div class="ml-auto">
+              <button type="button" id="button-back" data-toggle="tooltip" title="Back" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-success"><i class="fa fa-reply"></i></button>
+            </div>
+          </div>
+          <div class="ibox-body">
+            <form action="#" method="post" enctype="multipart/form-data" id="form-template">
+              @csrf
+              <input type="hidden" name="primary_key" value="{{ $data['primary_key'] }}">
+              <div class="form-group row">
+                <label class="col-sm-12 control-label mb-2" for="input-name">{{ __('page.entry_title') }}</label>
+                <div class="col-sm-12">
+                  <div class="input-group-icon">
+                    <div class="input-icon">
+                      <i class="fa fa-tag font-16"></i>
+                    </div>
+                    <input type="text" name="template_name" value="{{ $data['template_name'] }}" placeholder="{{ __('page.entry_title') }}" id="input-name" class="form-control"/>
+                  </div>
+                </div>
+              </div>
+              <hr>
+              <div class="form-group">
+                <label class="col-sm-12 control-label mb-2" for="input-content">{{ __('page.entry_content') }}</label>
+                <div class="col-sm-12">
+                  <textarea class="summernote" name="content" data-toggle="summernote" data-lang="id-ID" id="input-content">{{ $data['content'] }}</textarea>
+                </div>
+              </div>
+            </form>
+            <hr>
+            <div class="form-group row">
+              <div class="col-sm-12 ml-sm-auto">
+                <button id="button-save" data-toggle="tooltip" title="{{ __('page.button_save') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-info" type="button">{{ __('page.button_save') }}</button>
+                <button id="button-cancel" data-toggle="tooltip" title="{{ __('page.button_cancel') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-danger" type="button">{{ __('page.button_cancel') }}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+@endsection
+
+@push('styles')
+
+<link type="text/css" href="{{ asset('assets/vendors/summernote/summernote.min.css') }}" rel="stylesheet" />
+<link type="text/css" href="{{ asset('assets/vendors/summernote/summernote-lite.min.css') }}" rel="stylesheet" />
+
+@endpush
+
+@push('scripts')
+
+<script src="{{ asset('assets/vendors/summernote/summernote-lite.min.js') }}"></script>
+<script src="{{ asset('assets/vendors/summernote/salimwaresolution.js') }}"></script>
+
+<script type="text/javascript">
+
+  $(document).ready(function() {
+    $("#input-content").summernote({
+      height: 300,
+      focus: true
+    });
+
+    $('.dropdown-toggle').dropdown();
+    $('span.note-icon-caret').remove();
+  });
+
+  $('#button-save').on('click', function() {
+    var button = $(this);
+    var last = button.html();
+    var html = '';
+
+    $.ajax({
+      url: '{{ route("template.save") }}',
+      type: 'post',
+      data: $('#form-template').serialize(),
+      dataType: 'json',
+      beforeSend: function() {
+        button.html(button.attr("data-loading-text"));
+        button.prop('disabled', true);
+      },
+      complete: function() {
+        button.html(last);
+        button.prop('disabled', false);
+      },
+      success: function(json) {
+        $('#div-warning').remove();
+        $('.alert-dismissible, .text-danger').remove();
+        $('.form-group').removeClass('has-error');
+        $('.note-editor').removeClass('is-invalid');
+        $('.note-editing-area').removeClass('form-control is-invalid');
+        $('.invalid-feedback').remove();
+
+        if (json['status'] == 'error') {
+          if (json['message']) {
+            $('#form-template').prepend(`
+              <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                <div><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> ` + json['message'] + `</div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            `);
+          }
+
+          for (i in json['error']) {
+            var element = $('#input-' + i.replace('_', '-'));
+
+            if ($(element).parent().hasClass('input-group-icon')) {
+              $(element).parent().after('<div class="text-danger">' + json['error'][i] + '</div>');
+            } else if (element.next().hasClass('note-editor')) {
+              $(element).next().addClass('is-invalid');
+              $(element).next().find('.note-editing-area').addClass('form-control is-invalid');
+              $(element).next().after('<div class="invalid-feedback">' + json['error'][i] + '</div>');
+            } else {
+              $(element).parent().after('<div class="text-danger">' + json['error'][i] + '</div>');
+            }
+          }
+
+          $('.text-danger').parent().parent().addClass('has-error');
+          $('#form-template').removeClass('has-error');
+        } else {
+          Swal.fire({
+            icon: "success",
+            title: json['message'],
+            showConfirmButton: false,
+            timer: 1500
+          }).then((result) => {
+            window.location.href = "{{ route('email') }}";
+          });
+        }
+      },
+      error: function(xhr, ajaxOptions, thrownError) {
+        $('#div-warning').remove();
+        $('#form-page').prepend(
+          `<div id="div-warning" class="alert alert-danger alert-dismissable fade show">
+          <button class="close" data-dismiss="alert" aria-label="Close">×</button><strong>
+          Warning!</strong>` + thrownError + `</div>`);
+      }
+    });
+  });
+
+  $('#button-back').on('click', function(event) {
+    var button = $(this);
+    var last = button.html();
+
+    button.html(button.attr("data-loading-text"));
+    button.prop('disabled', true);
+
+    setTimeout(function () { 
+      location = "{{ route('email') }}";
+      button.html(last);
+      button.prop('disabled', false);
+    }, 300);
+  });
+
+  $('#button-cancel').on('click', function(event) {
+    var button = $(this);
+    var last = button.html();
+
+    button.html(button.attr("data-loading-text"));
+    button.prop('disabled', true);
+
+    setTimeout(function () { 
+      location = "{{ route('email') }}";
+      button.html(last);
+      button.prop('disabled', false);
+    }, 300);
+  });
+
+</script>
+
+@endpush

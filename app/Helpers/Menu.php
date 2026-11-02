@@ -1,0 +1,296 @@
+<?php
+
+namespace App\Helpers;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Session;
+
+class Menu {
+
+	public static function getListMenu()
+	{
+		$menus = [];
+
+		$menus[] = [
+			'id' 		=> 'menu-dashboard',
+			'icon' 		=> 'fa-home',
+			'name' 		=> __('sidebar.text_dashboard'),
+			'permission'=> 'access_dashboard',
+			'href' 		=> route('dashboard.index'),
+			'children' 	=> []
+		];
+
+		$info = [];
+
+		$info[] = [
+			'id'		=> 'menu-page',
+			'name'		=> __('sidebar.text_page'),
+			'permission'=> 'access_page',
+			'href'		=> route('pages'),
+			'children' 	=> []
+		];
+
+		$info[] = [
+			'id'		=> 'menu-post',
+			'name'		=> __('sidebar.text_post'),
+			'permission'=> 'access_post',
+			'href'		=> route('posts'),
+			'children' 	=> []
+		];
+
+		if (!empty($info)) {
+			$menus[] = [
+				'id' 		=> 'menu-info',
+				'icon' 		=> 'fa-solid fa-gift',
+				'name' 		=> __('sidebar.text_info'),
+				'permission'=> 'access_info',
+				'href' 		=> '#',
+				'children' 	=> $info
+			];
+		}
+
+		$general = [];
+
+		$catalog = [];
+
+		$catalog[] = [
+	        'id'        => 'menu-product',
+	        'name'      => __('sidebar.text_product'),
+	        'permission'=> 'access_product',
+	        'href'      => '#',
+	        'children'  => []
+	    ];
+
+	    $catalog[] = [
+	        'id'        => 'menu-unit',
+	        'name'      => __('sidebar.text_unit'),
+	        'permission'=> 'access_unit',
+	        'href'      => '#',
+	        'children'  => []
+	    ];
+
+		$general[] = [
+	        'id'        => 'menu-catalog',
+	        'name'      => __('sidebar.text_catalog'),
+	        'permission'=> 'access_catalog',
+	        'href'      => '#',
+	        'children'  => $catalog
+	    ];
+
+		$general[] = [
+			'id'		=> 'menu-customer',
+			'name'		=> __('sidebar.text_customer'),
+			'permission'=> 'access_customer',
+			'href'		=> route('customers'),
+			'children' 	=> []
+		];
+
+		if (!empty($general)) {
+			$menus[] = [
+				'id' 		=> 'menu-general',
+				'icon' 		=> 'fa-solid fa-globe',
+				'name' 		=> __('sidebar.text_general'),
+				'permission'=> 'access_general',
+				'href' 		=> '#',
+				'children' 	=> $general
+			];
+		}
+
+		$management = [];
+
+		$management[] = [
+			'id'		=> 'menu-user',
+			'name'		=> __('sidebar.text_users'),
+			'permission'=> 'access_users',
+			'href'		=> route('users'),
+			'children' 	=> []
+		];
+
+		$management[] = [
+			'id'		=> 'menu-usergroup',
+			'name'		=> __('sidebar.text_group'),
+			'permission'=> 'access_usergroup',
+			'href'		=> route('usergroup'),
+			'children' 	=> []
+		];
+
+		if (!empty($management)) {
+			$menus[] = [
+				'id' 		=> 'menu-management',
+				'icon' 		=> 'fa-users',
+				'name' 		=> __('sidebar.text_management'),
+				'permission'=> 'access_management',
+				'href' 		=> '#',
+				'children' 	=> $management
+			];
+		}
+
+		$setting = [];
+
+		$setting[] = [
+			'id'		=> 'menu-config',
+			'name'		=> __('sidebar.text_config'),
+			'permission'=> 'access_config',
+			'href'		=> route('config'),
+			'children' 	=> []
+		];
+
+		$setting[] = [
+			'id'		=> 'menu-design',
+			'name'		=> __('sidebar.text_design'),
+			'permission'=> 'access_design',
+			'href'		=> route('design'),
+			'children' 	=> []
+		];
+
+		$setting[] = [
+			'id'		=> 'menu-update',
+			'name'		=> __('sidebar.text_update'),
+			'permission'=> 'access_update',
+			'href'		=> route('update'),
+			'children' 	=> []
+		];
+
+		// $tools = [];
+
+		// $tools[] = [
+		// 	'id'		=> 'menu-email',
+		// 	'name'		=> __('sidebar.text_email'),
+		// 	'permission'=> 'access_email',
+		// 	'href'		=> route('update'),
+		// 	'children' 	=> []
+		// ];
+
+		// $setting[] = [
+		// 	'id'		=> 'menu-tools',
+		// 	'name'		=> __('sidebar.text_tools'),
+		// 	'permission'=> 'access_tools',
+		// 	'href'		=> '#',
+		// 	'children' 	=> $tools
+		// ];
+
+		if (!empty($setting)) {
+			$menus[] = [
+				'id' 		=> 'menu-setting',
+				'icon' 		=> 'fa-cog',
+				'name' 		=> __('sidebar.text_setting'),
+				'permission'=> 'access_setting',
+				'href' 		=> '#',
+				'children' 	=> $setting
+			];
+		}
+
+		$promotion = [];
+
+		$email = [];
+
+		$email[] = [
+			'id'		=> 'menu-mailtemplate',
+			'name'		=> __('sidebar.text_mailtemplate'),
+			'permission'=> 'access_mailtemplate',
+			'href'		=> route('email'),
+			'children' 	=> []
+		];
+
+		$email[] = [
+			'id'		=> 'menu-mailbroadcast',
+			'name'		=> __('sidebar.text_mailbroadcast'),
+			'permission'=> 'access_mailbroadcast',
+			'href'		=> route('mail.broadcast'),
+			'children' 	=> []
+		];
+
+		$promotion[] = [
+			'id'		=> 'menu-email',
+			'name'		=> __('sidebar.text_email'),
+			'permission'=> 'access_email',
+			'href'		=> '#',
+			'children' 	=> $email
+		];
+
+		if (!empty($promotion)) {
+			$menus[] = [
+				'id' 		=> 'menu-promotion',
+				'icon' 		=> 'fa-bullhorn',
+				'name' 		=> __('sidebar.text_promotion'),
+				'permission'=> 'access_promotion',
+				'href' 		=> '#',
+				'children' 	=> $promotion
+			];
+		}
+
+		return $menus;
+	}
+
+	public static function applyAccess(&$menus, $group_access)
+	{
+	    foreach ($menus as &$menu) {
+	        $menu['checked'] = in_array($menu['id'], $group_access);
+
+	        if (!empty($menu['children'])) {
+	            self::applyAccess($menu['children'], $group_access);
+	        }
+	    }
+	}
+
+	public static function getListMenuWithAccess(array $group_access)
+	{
+	    $menus = self::getListMenu();
+	    self::applyAccess($menus, $group_access);
+	    return $menus;
+	}
+
+	public static function getListMenuWithAccess_(array $group_access)
+	{
+		$menus = self::getListMenu();
+
+		foreach ($menus as &$menu) {
+			$menu['checked'] = in_array($menu['id'], $group_access);
+
+			if (!empty($menu['children'])) {
+				foreach ($menu['children'] as &$child) {
+					$child['checked'] = in_array($child['id'], $group_access);
+				}
+			}
+		}
+
+		return $menus;
+	}
+
+	public static function getFilteredMenu($permissions)
+	{
+	    $menus = self::getListMenu();
+
+	    return self::filterMenuByPermission($menus, $permissions);
+	}
+
+	private static function filterMenuByPermission($menus, $permissions)
+	{
+	    $filteredMenus = [];
+
+	    if (!empty($menus) && !empty($permissions)) {
+		    foreach ($menus as $menu) {
+		        if (in_array($menu['id'], $permissions)) {
+		            if (!empty($menu['children'])) {
+		                $menu['children'] = self::filterMenuByPermission($menu['children'], $permissions);
+		            }
+		            $filteredMenus[] = $menu;
+		        }
+		    }
+		}
+
+	    return $filteredMenus;
+	}
+
+
+	public static function hasPermission($value) {
+		$access = session('user.user_group.permissions');
+        $permissions = json_decode($access, true);
+
+	    if (isset($permissions)) {
+	        return in_array($value, $permissions);
+	    }
+
+	    return false;
+	}
+}

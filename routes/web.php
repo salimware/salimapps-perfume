@@ -1,0 +1,197 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\ConfigController;
+use App\Http\Controllers\DesignController;
+use App\Http\Controllers\UserGroupController;
+use App\Http\Controllers\PageController;
+use App\Http\Controllers\PostController;
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\FileManagerController;
+use App\Http\Controllers\DeniedController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\IndexController;
+use App\Http\Controllers\UpdateController;
+use App\Http\Controllers\EmailController;
+use App\Http\Controllers\Frontend\FrontPageController;
+use App\Http\Controllers\Frontend\FrontPostController;
+
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+|
+| Here is where you can register web routes for your application. These
+| routes are loaded by the RouteServiceProvider within a group which
+| contains the "web" middleware group. Now create something great!
+|
+*/
+
+Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () {
+
+	Route::middleware('permission:menu-management')->group(function () {
+		Route::get('/admin/categories', [HomeController::class, 'index'])->name('PostCategories');
+		Route::get('/admin/posts', [HomeController::class, 'index'])->name('Post');
+	});
+
+	Route::middleware('permission:menu-page')->group(function () {
+		Route::get('/admin/pages', [PageController::class, 'index'])->name('pages');
+		Route::get('/admin/pages/add', [PageController::class, 'showForm'])->name('pages.add');
+		Route::get('/admin/pages/edit', [PageController::class, 'showForm'])->name('pages.edit');
+		Route::get('/admin/pages/datatables', [PageController::class, 'getPages'])->name('pages.datatables');
+		Route::post('/admin/pages/save', [PageController::class, 'save'])->name('pages.save');
+		Route::post('/admin/pages/delete', [PageController::class, 'delete'])->name('pages.delete');
+		Route::post('/admin/pages/duplicate', [PageController::class, 'duplicate'])->name('pages.duplicate');
+		Route::post('/admin/pages/trash', [PageController::class, 'trash'])->name('pages.trash');
+		Route::post('/admin/pages/bulk', [PageController::class, 'bulk'])->name('pages.bulk');
+	});
+
+	Route::middleware('permission:menu-post')->group(function () {
+		Route::get('/admin/posts', [PostController::class, 'index'])->name('posts');
+		Route::get('/admin/posts/add', [PostController::class, 'showForm'])->name('posts.add');
+		Route::get('/admin/posts/edit', [PostController::class, 'showForm'])->name('posts.edit');
+		Route::get('/admin/posts/datatables', [PostController::class, 'getPosts'])->name('posts.datatables');
+		Route::post('/admin/posts/save', [PostController::class, 'save'])->name('posts.save');
+		Route::post('/admin/posts/delete', [PostController::class, 'delete'])->name('posts.delete');
+		Route::post('/admin/posts/duplicate', [PostController::class, 'duplicate'])->name('posts.duplicate');
+		Route::post('/admin/posts/trash', [PostController::class, 'trash'])->name('posts.trash');
+		Route::post('/admin/posts/bulk', [PostController::class, 'bulk'])->name('posts.bulk');
+		Route::post('/admin/posts/category', [PostController::class, 'category'])->name('posts.category');
+	});
+
+	Route::middleware('permission:menu-customer')->group(function () {
+		Route::get('/admin/customers', [CustomerController::class, 'index'])->name('customers');
+		Route::get('/admin/customers/add', [CustomerController::class, 'showForm'])->name('customers.add');
+		Route::get('/admin/customers/edit', [CustomerController::class, 'showForm'])->name('customers.edit');
+		Route::get('/admin/customers/datatables', [CustomerController::class, 'getCustomers'])->name('customers.datatables');
+		Route::post('/admin/customers/save', [CustomerController::class, 'save'])->name('customers.save');
+		Route::post('/admin/customers/delete', [CustomerController::class, 'delete'])->name('customers.delete');
+	});
+
+	Route::middleware('permission:menu-user')->group(function () {
+		Route::get('/admin/users', [UserController::class, 'index'])->name('users');
+		Route::get('/admin/users/add', [UserController::class, 'showForm'])->name('users.add');
+		Route::get('/admin/users/edit', [UserController::class, 'showForm'])->name('users.edit');
+		Route::get('/admin/users/datatables', [UserController::class, 'getUsers'])->name('users.datatables');
+		Route::post('/admin/users/save', [UserController::class, 'save'])->name('users.save');
+		Route::post('/admin/users/delete', [UserController::class, 'delete'])->name('users.delete');
+	});
+
+	Route::middleware('permission:menu-usergroup')->group(function () {
+		Route::get('/admin/usergroup', [UserGroupController::class, 'index'])->name('usergroup');
+		Route::get('/admin/usergroup/add', [UserGroupController::class, 'showForm'])->name('usergroup.add');
+		Route::get('/admin/usergroup/edit', [UserGroupController::class, 'showForm'])->name('usergroup.edit');
+		Route::get('/admin/usergroup/datatables', [UserGroupController::class, 'getUserGroups'])->name('usergroup.datatables');
+		Route::post('/admin/usergroup/save', [UserGroupController::class, 'save'])->name('usergroup.save');
+		Route::post('/admin/usergroup/delete', [UserGroupController::class, 'delete'])->name('usergroup.delete');
+		Route::post('/admin/usergroup/permissions', [UserGroupController::class, 'permission'])->name('usergroup.permission');
+	});
+
+	Route::middleware('permission:menu-config')->group(function () {
+		Route::get('/admin/config', [ConfigController::class, 'index'])->name('config');
+		Route::post('/admin/config/save', [ConfigController::class, 'save'])->name('config.save');
+	});
+
+	Route::middleware('permission:menu-update')->group(function () {
+		Route::get('/admin/update', [UpdateController::class, 'index'])->name('update');
+		Route::post('/admin/update/upload', [UpdateController::class, 'upload'])->name('update.upload');
+		Route::get('/admin/update/unzip/{token}', [UpdateController::class, 'unzip'])->name('update.unzip');
+		Route::get('/admin/update/move/{token}', [UpdateController::class, 'move'])->name('update.move');
+		Route::get('/admin/update/sql/{token}', [UpdateController::class, 'sql'])->name('update.sql');
+		Route::get('/admin/update/clean/{token}', [UpdateController::class, 'clean'])->name('update.clean');
+	});
+
+	Route::middleware('permission:menu-design')->group(function () {
+		Route::get('/admin/design', [DesignController::class, 'index'])->name('design');
+		Route::post('/admin/design/save', [DesignController::class, 'save'])->name('design.save');
+		Route::post('/admin/design/savesection', [DesignController::class, 'savesection'])->name('design.savesection');
+		Route::post('/admin/design/getsection', [DesignController::class, 'getsection'])->name('design.getsection');
+		Route::post('/admin/design/deletesection', [DesignController::class, 'deletesection'])->name('design.deletesection');
+	});
+
+	Route::middleware('permission:menu-email')->group(function () {
+		Route::get('/admin/email', [EmailController::class, 'index'])->name('email');
+		Route::get('/admin/mailtemplate/add', [EmailController::class, 'showForm'])->name('template.add');
+		Route::get('/admin/mailtemplate/edit', [EmailController::class, 'showForm'])->name('template.edit');
+		Route::get('/admin/mailtemplate/datatables', [EmailController::class, 'getTemplates'])->name('template.datatables');
+		Route::post('/admin/mailtemplate/save', [EmailController::class, 'save'])->name('template.save');
+		Route::post('/admin/mailtemplate/delete', [EmailController::class, 'delete'])->name('template.delete');
+
+		Route::get('/admin/mail/broadcast', [EmailController::class, 'broadcast'])->name('mail.broadcast');
+		Route::post('/admin/mail/submit', [EmailController::class, 'submit'])->name('broadcast.submit');
+	});
+
+	Route::get('/filemanager', [FileManagerController::class, 'index'])->name('filemanager');
+	Route::post('/filemanager/upload', [FileManagerController::class, 'uploadImage'])->name('filemanager.upload');
+	Route::post('/filemanager/folder', [FileManagerController::class, 'createFolder'])->name('filemanager.folder');
+	Route::post('/filemanager/remove', [FileManagerController::class, 'deleteItems'])->name('filemanager.remove');
+	Route::get('/admin/profile', [UserController::class, 'profile'])->name('profile');
+	Route::post('/admin/profile/save', [UserController::class, 'save'])->name('profile.save');
+	Route::get('/admin/dashboard', [HomeController::class, 'index'])->name('dashboard.index');
+	Route::get('/admin', [HomeController::class, 'index']);
+	Route::post('/admin/send-email', [ConfigController::class, 'sendmail'])->name('email.send');
+
+	Route::get('/admin/denied', function () {
+		$breadcrumbs[] = array(
+            'text'      => 'Beranda',
+            'href'      => route('dashboard.index'),
+            'icon'      => 'fa-home',
+            'sparator'  => '<li class="separator"><i class="flaticon-right-arrow"></i></li>'
+        );
+
+        $breadcrumbs[] = array(
+            'text'  => 'Akses Ditolak',
+            'icon'  => '',
+            'href'  => route('error.denied')
+        );
+
+		return response()->view('backend.error.notfound', 
+			[
+				'title'         => 'Permission',
+                'subtitle'      => 'Akses Ditolak',
+                'denied'        => 'Anda tidak punya akses untuk halaman tersebut!',
+                'breadcrumbs'   => $breadcrumbs
+			], 404);
+	})->name('error.denied');
+
+	Route::get('/admin/not-found', function () {
+		$breadcrumbs[] = array(
+			'text'      => 'Beranda',
+			'href'      => route('dashboard.index'),
+			'icon'      => 'fa-home',
+			'sparator'  => '<li class="separator"><i class="flaticon-right-arrow"></i></li>'
+		);
+
+		$breadcrumbs[] = array(
+			'text'  => 'Tidak Ditemukan',
+			'icon'  => '',
+			'href'  => route('admin.error.notfound')
+		);
+
+		return response()->view('backend.error.notfound', 
+			[
+				'title'         => 'Tidak Ditemukan',
+				'subtitle'      => 'Halaman Tidak Ditemukan',
+				'denied'        => 'Halaman yang anda tuju tidak ditemukan!',
+				'breadcrumbs'   => $breadcrumbs
+			], 404);
+	})->name('admin.error.notfound');
+});
+
+Route::post('/login', [LoginController::class, 'login'])->name('login');
+Route::get('/logout', [LoginController::class, 'logout'])->name('logout');
+Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login.form');
+
+Route::get('/page/{slug}', [FrontPageController::class, 'index'])->name('index.page');
+Route::get('/post/search', [FrontPostController::class, 'search'])->name('post.search');
+Route::get('/post/{slug}', [FrontPostController::class, 'index'])->name('index.post');
+
+Route::get('/check-session', function () {
+	return response()->json([
+		'user' => session('user')
+	]);
+})->middleware('auth');
+
+Route::get('/', [IndexController::class, 'index'])->name('index');
