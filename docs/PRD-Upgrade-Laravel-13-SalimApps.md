@@ -1,0 +1,221 @@
+# Product Requirements Document (PRD)
+## Upgrade Arsitektur Starterkit SalimApps: Laravel 8 &rarr; Laravel 13 (PHP 8.5)
+
+---
+
+### 1. Dokumen Kontrol & Ringkasan Eksekutif
+
+| Metadata | Keterangan |
+| :--- | :--- |
+| **Nama Proyek** | SalimApps Starterkit Modernization |
+| **Versi Dokumen** | 1.0.0 |
+| **Status** | Approved by User (Proceed to Migration) |
+| **Target Runtime** | PHP `8.5.12` (`D:\laragon\bin\php\php-8.5.12-nts-Win32-vs17-x64`) |
+| **Target Framework** | Laravel `13.x` (Streamlined Lean Skeleton) |
+| **Metode Migrasi** | **Opsi 1: Fresh Skeleton Migration** (Arsitektur Bersih & Paralel) |
+
+#### 1.1 Latar Belakang
+SalimApps adalah *starterkit* berbasis **Laravel 8, Blade, dan jQuery** yang memiliki modul fungsional lengkap (CMS, Role-Based Access Control / RBAC, File Manager, Dynamic Section & Design Builder, serta Email Broadcast). 
+
+Untuk memastikan keberlanjutan aplikasi dalam jangka panjang, efisiensi eksekusi PHP 8.5, serta eliminasi *legacy technical debt*, sistem perlu dimigrasikan ke **Laravel 13** tanpa merusak fungsionalitas UI yang sudah stabil berbasis Blade dan jQuery.
+
+---
+
+### 2. Perbandingan Stack Teknologi (Current vs Target)
+
+```mermaid
+flowchart LR
+    subgraph Legacy ["Legacy Stack (Current)"]
+        L_PHP["PHP 7.4.9"]
+        L_LV["Laravel 8.75"]
+        L_Skel["Multi-Kernel (App/Http/Kernel.php)"]
+        L_Dep["fruitcake/cors, facade/ignition"]
+        L_Assets["Laravel Mix 6 (Webpack)"]
+    end
+
+    subgraph Modern ["Target Stack (Laravel 13)"]
+        M_PHP["PHP 8.5.12 (OPcache)"]
+        M_LV["Laravel 13.x"]
+        M_Skel["Streamlined bootstrap/app.php"]
+        M_Dep["Native CORS, spatie/ignition, Sanctum v4"]
+        M_Assets["Vite / Direct Asset Pipeline (Blade + jQuery Safe)"]
+    end
+
+    Legacy -->|Fresh Skeleton Migration| Modern
+```
+
+| Komponen | Status Saat Ini (Legacy) | Target Upgrade (Laravel 13) | Dampak & Alasan |
+| :--- | :--- | :--- | :--- |
+| **PHP Version** | `7.4.9` | `8.5.12` | Kompatibilitas Laravel 13, performa JIT/OPcache jauh lebih tinggi, native typed properties & match syntax. |
+| **Framework Core** | `laravel/framework:^8.75` | `laravel/framework:^13.0` | Dukungan keamanan aktif, modern pipeline, asynchronous / concurrency support. |
+| **Arsitektur Skeleton** | Kernel HTTP/Console ganda, `RouteServiceProvider` | Slim Skeleton (`bootstrap/app.php`) | Sesuai standar modern Laravel 11/12/13; registrasi middleware dan exception lebih ringkas. |
+| **CORS Handler** | `fruitcake/laravel-cors:^2.0` | Native Laravel CORS | `fruitcake/laravel-cors` sudah *abandoned*; digantikan konfigurasi internal `config/cors.php`. |
+| **Error Handling (Dev)**| `facade/ignition:^2.5` | `spatie/laravel-ignition` | Paket `facade/ignition` sudah tidak kompatibel di PHP 8.2+. |
+| **Asset Pipeline** | Laravel Mix (Webpack) | Preserved Assets + Modern Hybrid | Memastikan template jQuery/Atlantis Admin di `public/assets` tetap bekerja 100% tanpa regresi. |
+
+---
+
+### 3. Inventarisasi Fitur yang Sudah Ada (Existing Features)
+
+Berdasarkan audit menyeluruh pada *codebase*, berikut modul dan kapabilitas yang aktif di SalimApps:
+
+#### 3.1 Autentikasi & Sesi Pengguna
+* **Login AJAX:** Form login via modal/halaman dengan respons JSON, validasi kustom, dan penanganan sesi otomatis.
+* **Session Persistence:** Penyimpanan array user ke session (`session(['user' => ...])`) dan verifikasi melalui middleware `check.session`.
+* **Profile Management:** Pengubahan data profil user yang sedang login beserta foto profil.
+
+#### 3.2 Role & Permission Management (RBAC)
+* **Hierarki Menu:** Generator struktur menu multi-level via `App\Helpers\Menu`.
+* **User Groups:** Pengaturan grup pengguna dan penugasan *permission matrix* berbasis JSON string.
+* **Middleware Otorisasi:** `Permissions` middleware (`permission:menu-...`) dan `AdminMiddleware` untuk membatasi akses URL admin.
+
+#### 3.3 Content Management System (CMS)
+* **Page Management (`pages`):** CRUD halaman statis/dinamis, generate slug, status publishing, duplikasi halaman, sistem *trash* (soft-delete), dan aksi massal (*bulk action*).
+* **Post & Blog Management (`posts` & `post_categories`):** CRUD artikel berita/blog, kategorisasi, status publikasi, filter, dan duplikasi artikel.
+* **Custom DataTables:** Query builder server-side kustom (tanpa dependensi paket eksternal) untuk pencarian, sorting, dan pagination.
+
+#### 3.4 Media & File Manager
+* **In-App Explorer:** Manajemen file dan gambar kustom (`FileManagerController`), pembuatan folder dinamis, upload file, thumbnail generation, dan integrasi picker ke form CMS.
+
+#### 3.5 Design & Dynamic Section Builder
+* **Slider Management:** Konfigurasi banner slider homepage dengan tautan dan deskripsi.
+* **Social Media Links:** Konfigurasi channel media sosial.
+* **Dynamic Section Builder:** Penyimpanan konfigurasi layout dan komponen halaman berbasis JSON di tabel `configs`.
+* **Menu & Footer Builder:** Penyusunan navigasi header dan footer dinamis.
+
+#### 3.6 Promosi & Email System
+* **Email Templates:** Editor template email WYSIWYG untuk kebutuhan transaksional dan promosi.
+* **Mail Broadcast:** Pengiriman email massal ke database pelanggan (`customers`) menggunakan Mailable `BroadcastMail`.
+
+#### 3.7 Konfigurasi Sistem & Updater
+* **General Settings:** Pengaturan profil perusahaan, alamat, kontak, logo, favicon, dan integrasi SMTP dengan fitur uji kirim email.
+* **System In-App Updater:** Wizard update berbasis upload `.zip`, ekstraksi otomatis, eksekusi file migrasi SQL, dan pembersihan file sementara.
+
+#### 3.8 Frontend Publik
+* **Landing Page Dinamis:** Menampilkan dynamic sections, banner slider, dan konten konfigurasi.
+* **Halaman Artikel & Detail:** Routing `/page/{slug}` dan `/post/{slug}` dengan pencarian `/post/search`.
+* **SEO Metadata:** Integrasi `artesaos/seotools` untuk OpenGraph, Twitter Card, dan meta tags.
+
+---
+
+### 4. Analisis Delta: Apa yang Diperbarui, Ditambahkan, & Dihapus
+
+```mermaid
+flowchart TD
+    subgraph Tetap ["1. Tetap Dipertahankan (No Breaking UI)"]
+        UI["Blade Views & Layouts"]
+        JQ["jQuery & Plugins Admin Atlantis"]
+        DT["Custom DataTables Logic"]
+        Schema["Struktur Tabel Database"]
+    end
+
+    subgraph Diperbarui ["2. Diperbarui (Refactored / Modernized)"]
+        SK["bootstrap/app.php (Slim Skeleton)"]
+        MD["Middleware Pipeline"]
+        PR["ViewServiceProvider Session Timing"]
+        MOD["Model Casts via method casts()"]
+        SEC["Argon2id / Modern Bcrypt Password"]
+    end
+
+    subgraph Dihapus ["3. Dihapus / Diganti (Deprecated Removed)"]
+        D1["fruitcake/laravel-cors"]
+        D2["facade/ignition"]
+        D3["App/Http/Kernel.php"]
+        D4["App/Console/Kernel.php"]
+        D5["RouteServiceProvider.php"]
+    end
+```
+
+#### 4.1 Apa yang Diperbarui (Refactored)
+1. **Pendaftaran Middleware & Exception Handling:**
+   * Di L13, middleware kustom (`admin`, `check.session`, `permission`) didaftarkan langsung di `bootstrap/app.php` menggunakan callback `$middleware->alias([...])`.
+   * Penanganan *error page* (`404`, `403/denied`) diintegrasikan dengan rapi ke `$exceptions->render(...)`.
+2. **Perbaikan *Bug Lifecycle* di `ViewServiceProvider`:**
+   * *Legacy Issue:* Pemeriksaan `Session::has('user')` langsung di method `boot()` berisiko dieksekusi sebelum middleware session berjalan.
+   * *Perbaikan:* Dipindahkan ke dalam closure `View::composer('*', function ($view) { ... })` sehingga selalu valid dan aman dari crash.
+3. **Modernisasi Model Eloquent (PHP 8.5):**
+   * Migrasi dari property `$casts = [...]` ke method native `protected function casts(): array`.
+   * Penambahan *type-hinting* ketat pada method model dan controller untuk memanfaatkan optimasi Zend Engine v4.5.
+4. **Pembaruan Dependensi Composer:**
+   * `laravel/framework`: `^13.0`
+   * `spatie/laravel-ignition`: `^2.4` (menggantikan `facade/ignition`)
+   * `artesaos/seotools`: versi kompatibel L13
+   * `laravel/sanctum`: `^4.0`
+   * `guzzlehttp/guzzle`: `^7.8.2`
+
+#### 4.2 Apa yang Ditambahkan (New Features & Hardening)
+1. **Environment Compatibility Bridge:** Konfigurasi eksekusi Artisan yang otomatis mengarah ke runtime `php-8.5.12`.
+2. **Standardized Response Helper / Trait:** Peningkatan standarisasi respons AJAX JSON agar lebih konsisten di seluruh Controller.
+3. **Optimasi Asset & Caching:** Konfigurasi route, config, dan view caching yang kompatibel penuh dengan Laravel 13.
+4. **Keamanan Ekstra:** Sanitasi input query builder pada method `getDataTable` di semua Model untuk mencegah blind SQL injection.
+
+#### 4.3 Apa yang Dihapus / Dihentikan (Deprecated)
+1. `fruitcake/laravel-cors` (dihapus total; diganti konfigurasi bawaan Laravel).
+2. `facade/ignition` (dihapus).
+3. File skeleton usang: `app/Http/Kernel.php`, `app/Console/Kernel.php`, `app/Providers/RouteServiceProvider.php` (digantikan arsitektur terpadu di `bootstrap/app.php`).
+
+---
+
+### 5. Roadmap Pelaksanaan Migrasi (Opsi 1: Fresh Skeleton)
+
+Tahapan migrasi disusun agar risiko regresi nol (*zero regression*):
+
+```mermaid
+flowchart TD
+    Step1["Tahap 1: Inisialisasi Skeleton L13 Bersih"] --> Step2["Tahap 2: Setup Database & Migrations"]
+    Step2 --> Step3["Tahap 3: Migrasi Helper & Model (PHP 8.5)"]
+    Step3 --> Step4["Tahap 4: Migrasi Middleware & bootstrap/app.php"]
+    Step4 --> Step5["Tahap 5: Migrasi Controllers & Routes"]
+    Step5 --> Step6["Tahap 6: Migrasi Blade Views & Static Assets"]
+    Step6 --> Step7["Tahap 7: Testing End-to-End & Smoke Test"]
+```
+
+#### Tahap 1: Persiapan & Inisialisasi Skeleton
+* Menginisiasi konfigurasi `composer.json` baru untuk Laravel 13 dengan PHP 8.5.
+* Memastikan semua dependensi kompatibel tanpa konflik versi.
+* Menyiapkan file `bootstrap/app.php` standar L13.
+
+#### Tahap 2: Database & Model
+* Memvalidasi seluruh migration di `database/migrations/` agar sesuai format *anonymous migrations* (`return new class extends Migration`).
+* Memindahkan dan merefaktor model: `User`, `UserGroup`, `Page`, `Post`, `PostCategory`, `Customer`, `Config`, `Email`.
+
+#### Tahap 3: Providers, Helpers, & Middleware
+* Mengonfigurasi `HelperServiceProvider` dan `ViewServiceProvider`.
+* Memindahkan helpers: `Menu.php`, `Pagination.php`, `Cryptography.php`.
+* Mendaftarkan middleware di `bootstrap/app.php`: `AdminMiddleware`, `CheckUserSession`, `Permissions`.
+
+#### Tahap 4: Controllers & Routing
+* Memindahkan seluruh Controller (Auth, Backend, Frontend).
+* Memindahkan `routes/web.php` dan `routes/api.php`.
+* Memastikan Mailable `BroadcastMail` berjalan sempurna di Symfony Mailer (Laravel 13).
+
+#### Tahap 5: Views, Static Assets, & jQuery
+* Memindahkan seluruh direktori `resources/views/` (auth, backend, frontend, errors).
+* Memastikan aset `public/assets/` (CSS, JS, Fonts, Vendors) terhubung tanpa jalur yang rusak (*broken links*).
+* Menjaga file manager dan direktori upload `public/uploads/` tetap utuh.
+
+#### Tahap 6: Verification & Smoke Testing
+* Uji coba alur autentikasi (Login AJAX, Session check, Logout).
+* Uji coba CRUD Page, Post, Customer, dan User Group.
+* Uji coba DataTables server-side (sorting, pagination, search).
+* Uji coba File Manager (upload, folder, thumbnail).
+* Uji coba Design Section Builder & Config settings.
+* Uji coba halaman publik (Homepage, `/page/{slug}`, `/post/{slug}`).
+
+---
+
+### 6. Matriks Risiko & Mitigasi
+
+| Potensi Risiko | Tingkat | Rencana Mitigasi |
+| :--- | :---: | :--- |
+| **Konflik Path Asset jQuery/CSS** | Sedang | Direktori `public/assets` tetap dipertahankan strukturnya tanpa mengubah path referensi pada template Blade. |
+| **Perubahan Format Mailer (SwiftMailer ke Symfony Mailer)** | Rendah | Mengadaptasi Mailable `BroadcastMail` dan method `sendmail` di `ConfigController` ke sintaks modern Laravel Mail. |
+| **Session Loss saat AJAX Request** | Sedang | Memastikan middleware `web` menyertakan `StartSession` dan token CSRF dikirim otomatis pada setiap request jQuery AJAX. |
+| **Kegagalan Dependency Tidak Kompatibel** | Rendah | Melakukan sanitasi `composer.json` awal dengan membuang library lama yang tidak terpakai (seperti `fruitcake/laravel-cors`). |
+
+---
+
+### 7. Status Eksekusi
+
+Dokumen PRD ini telah disetujui oleh User dan disimpan di folder proyek sebagai referensi utama proses upgrade.
+

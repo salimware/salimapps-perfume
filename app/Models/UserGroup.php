@@ -10,6 +10,9 @@ class UserGroup extends Model
 {
     use HasFactory;
 
+    protected $table = 'user_groups';
+    protected $primaryKey = 'user_group_id';
+
     protected $fillable = [
         'user_group_name',
         'permissions',
