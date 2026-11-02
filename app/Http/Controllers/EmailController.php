@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use App\Models\Email;
 use App\Mail\BroadcastMail;
+use App\Helpers\HtmlSanitizer;
 
 class EmailController extends Controller
 {
@@ -166,13 +167,14 @@ class EmailController extends Controller
 
         if (!$json) {
             $userId = auth()->id() ?? session('user.user_id') ?? 1;
+            $cleanContent = HtmlSanitizer::clean($request->input('content'));
 
             if (empty($request->input('primary_key'))) {
                 Email::create([
                     'template_name' => $request->input('template_name'),
-                    'content'       => $request->input('content'),
-                    'created_at'    => date('Y-m-d H:i:s'),
-                    'updated_at'    => date('Y-m-d H:i:s'),
+                    'content'       => $cleanContent,
+                    'created_at'    => now(),
+                    'updated_at'    => now(),
                     'user_id'       => $userId
                 ]);    
             } else {
@@ -180,8 +182,8 @@ class EmailController extends Controller
 
                 Email::where('template_id', $primary_key)->update([
                     'template_name' => $request->input('template_name'),
-                    'content'       => $request->input('content'),
-                    'updated_at'    => date('Y-m-d H:i:s'),
+                    'content'       => $cleanContent,
+                    'updated_at'    => now(),
                     'user_id'       => $userId
                 ]);
             }

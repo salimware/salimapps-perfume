@@ -358,4 +358,111 @@ class StarterkitTest extends TestCase
         $checkTemplate = \App\Models\Email::where('template_id', $template->template_id)->first();
         $this->assertNull($checkTemplate);
     }
+
+    /**
+     * Test page save cleans HTML and duplicate functions properly.
+     */
+    public function test_page_save_sanitizes_html_and_duplicate_works(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if (!$user) {
+            $this->markTestSkipped('No admin user found in database.');
+        }
+
+        $sessionData = [
+            'user' => $user->toArray(),
+        ];
+
+        // 1. Create page with XSS
+        $saveResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/admin/pages/save', [
+                'title' => 'Security Audit Page',
+                'content' => '<h1>Valid Title</h1><script>alert("hack")</script><img src="x" onerror="evil()"><p>Safe description</p>',
+                'primary_key' => '',
+            ]);
+
+        $saveResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        $page = \App\Models\Page::where('title', 'Security Audit Page')->first();
+        $this->assertNotNull($page);
+        $this->assertStringNotContainsString('<script', $page->content);
+        $this->assertStringNotContainsString('onerror', $page->content);
+        $this->assertStringContainsString('Safe description', $page->content);
+
+        // 2. Duplicate page
+        $dupResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/admin/pages/duplicate', [
+                'primary_key' => \Illuminate\Support\Facades\Crypt::encryptString($page->page_id),
+            ]);
+
+        $dupResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        // Clean up test pages
+        \App\Models\Page::where('title', 'Security Audit Page')->delete();
+    }
+
+    /**
+     * Test post save cleans HTML and delete handles array without query error.
+     */
+    public function test_post_save_sanitizes_html_and_delete_array_succeeds(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if (!$user) {
+            $this->markTestSkipped('No admin user found in database.');
+        }
+
+        $sessionData = [
+            'user' => $user->toArray(),
+        ];
+
+        // Ensure at least one category exists
+        $catId = \Illuminate\Support\Facades\DB::table('post_category')->value('post_category_id');
+        if (!$catId) {
+            $catId = \Illuminate\Support\Facades\DB::table('post_category')->insertGetId([
+                'post_category_title' => 'Tech News',
+                'slug' => 'tech-news',
+                'user_id' => $user->user_id,
+                'created_at' => now(),
+            ]);
+        }
+
+        // 1. Save post with XSS and category
+        $saveResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/admin/posts/save', [
+                'title' => 'Blog Security Review',
+                'content' => '<p>Good content</p><script>alert("stored xss")</script><iframe src="javascript:alert(1)"></iframe>',
+                'category_id' => [$catId],
+                'primary_key' => '',
+            ]);
+
+        $saveResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        $post = \App\Models\Post::where('title', 'Blog Security Review')->first();
+        $this->assertNotNull($post);
+        $this->assertStringNotContainsString('<script', $post->content);
+        $this->assertStringNotContainsString('javascript:', $post->content);
+        $this->assertStringContainsString('Good content', $post->content);
+
+        // Verify post_tags was populated
+        $tagCount = \Illuminate\Support\Facades\DB::table('post_tags')->where('post_id', $post->post_id)->count();
+        $this->assertGreaterThan(0, $tagCount);
+
+        // 2. Delete post using array of selected IDs (testing the whereIn bug fix)
+        $deleteResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/admin/posts/delete', [
+                'selected' => [$post->post_id],
+            ]);
+
+        $deleteResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        // Verify post and tags deleted
+        $this->assertNull(\App\Models\Post::where('post_id', $post->post_id)->first());
+        $this->assertEquals(0, \Illuminate\Support\Facades\DB::table('post_tags')->where('post_id', $post->post_id)->count());
+    }
 }

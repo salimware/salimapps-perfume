@@ -8,33 +8,32 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 use App\Models\Post;
+use App\Helpers\HtmlSanitizer;
 
 class PostController extends Controller
 {
     public function index()
     {
-        $data['breadcrumbs'] = array();
+        $breadcrumbs = [];
         
-        $breadcrumbs[] = array(
+        $breadcrumbs[] = [
             'text'      => __('post.text_home'),
             'href'      => route('dashboard.index'),
             'icon'      => 'fa-home',
             'sparator'  => '<li class="separator"><i class="flaticon-right-arrow"></i></li>'
-        );
+        ];
 
-        $breadcrumbs[] = array(
+        $breadcrumbs[] = [
             'text'  => __('post.text_post_list'),
             'icon'  => '',
             'href'  => route('posts')
-        );
+        ];
 
-        return view('backend.info.post', 
-            [
-                'title'         => __('post.text_post'),
-                'subtitle'      => __('post.text_post_list'),
-                'breadcrumbs'   => $breadcrumbs
-            ]
-        );
+        return view('backend.info.post', [
+            'title'         => __('post.text_post'),
+            'subtitle'      => __('post.text_post_list'),
+            'breadcrumbs'   => $breadcrumbs
+        ]);
     }
 
     public function getPosts(Request $request)
@@ -73,54 +72,51 @@ class PostController extends Controller
 
     public function showForm(Request $request)
     {
-        $data = array();
+        $data = [];
 
         if (!empty($request->query('primary_key'))) {
-            $primary_key = Crypt::decryptString($request->query('primary_key'));
-            $post = Post::where('post_id', $primary_key)->first();
+            try {
+                $primary_key = Crypt::decryptString($request->query('primary_key'));
+                $post = Post::where('post_id', $primary_key)->first();
+            } catch (\Throwable $e) {
+                $post = null;
+                $primary_key = 0;
+            }
             $data['primary_key'] = $request->query('primary_key');
             $subtitle = __('post.text_edit');
         } else {
             $data['primary_key'] = "";
             $subtitle = __('post.text_add');
             $primary_key = 0;
+            $post = null;
         }
 
-        $breadcrumbs[] = array(
+        $breadcrumbs[] = [
             'text'      => __('post.text_home'),
             'href'      => route('dashboard.index'),
             'icon'      => 'fa-home'
-        );
+        ];
 
-        $breadcrumbs[] = array(
+        $breadcrumbs[] = [
             'text'  => __('post.text_post_list'),
             'icon'  => '',
             'href'  => route('posts')
-        );
+        ];
 
-        $breadcrumbs[] = array(
+        $breadcrumbs[] = [
             'text'  => $subtitle,
             'icon'  => '',
             'href'  => ''
-        );
+        ];
 
         $placeholder = Storage::url('uploads/images/no-image.png');
 
-        if (!empty($post)) {
-            $data['title'] = $post['title'];
-        } else {
-            $data['title'] = "";
-        }
+        $data['title'] = $post ? $post->title : '';
+        $data['content'] = $post ? $post->content : '';
 
-        if (!empty($post)) {
-            $data['content'] = $post['content'];
-        } else {
-            $data['content'] = "";
-        }
-
-        if (!empty($post)) {
-            $data['image'] = $post['image'];
-            $data['thumb'] = !empty($post['image']) ? Storage::url($post['image']) : $placeholder;
+        if ($post && !empty($post->image)) {
+            $data['image'] = $post->image;
+            $data['thumb'] = Storage::url($post->image);
         } else {
             $data['image'] = "";
             $data['thumb'] = $placeholder;
@@ -128,42 +124,38 @@ class PostController extends Controller
 
         $data['placeholder'] = $placeholder;
         $data['categories'] = DB::table('post_category')->get();
-        $data['tags'] = DB::table('post_tags')->where('post_id', $primary_key)->get();
+        $data['tags'] = $primary_key > 0 ? DB::table('post_tags')->where('post_id', $primary_key)->get() : collect();
 
-        return view('backend.info.post_form', 
-            [
-                'title'         => __('post.text_post'),
-                'subtitle'      => $subtitle,
-                'breadcrumbs'   => $breadcrumbs,
-                'data'          => $data
-            ]
-        );
+        return view('backend.info.post_form', [
+            'title'         => __('post.text_post'),
+            'subtitle'      => $subtitle,
+            'breadcrumbs'   => $breadcrumbs,
+            'data'          => $data
+        ]);
     }
 
     public function save(Request $request)
     {
-        date_default_timezone_set("Asia/Jakarta");
-
-        $json = array();
+        $json = [];
 
         if (empty($request->input('title'))) {
             $json['error']['title'] = __('post.error_title');
         }
 
         if (!$json) {
-            $primary_key = 0;
-            $categories = $request->input('category_id', []);
+            $userId = auth()->id() ?? session('user.user_id') ?? 1;
+            $categories = (array) $request->input('category_id', []);
+            $cleanContent = HtmlSanitizer::clean($request->input('content'));
 
-            
             if (empty($request->input('primary_key'))) {
                 $post = Post::create([
                     'title'         => $request->input('title'),
                     'slug'          => $this->generateUniqueSlug($request->input('title'), 0),
-                    'content'       => $request->input('content'),
+                    'content'       => $cleanContent,
                     'image'         => $request->input('image'),
-                    'created_at'    => date('Y-m-d H:i:s'),
-                    'updated_at'    => date('Y-m-d H:i:s'),
-                    'user_id'       => session('user')['user_id']
+                    'created_at'    => now(),
+                    'updated_at'    => now(),
+                    'user_id'       => $userId
                 ]);
 
                 $primary_key = $post->post_id;
@@ -173,10 +165,10 @@ class PostController extends Controller
                 Post::where('post_id', $primary_key)->update([
                     'title'         => $request->input('title'),
                     'slug'          => $this->generateUniqueSlug($request->input('title'), $primary_key),
-                    'content'       => $request->input('content'),
+                    'content'       => $cleanContent,
                     'image'         => $request->input('image'),
-                    'updated_at'    => date('Y-m-d H:i:s'),
-                    'user_id'       => session('user')['user_id']
+                    'updated_at'    => now(),
+                    'user_id'       => $userId
                 ]);
             }
 
@@ -203,34 +195,39 @@ class PostController extends Controller
 
     public function duplicate(Request $request)
     {
-        date_default_timezone_set("Asia/Jakarta");
-
-        $json = array();
+        $json = [];
 
         if (empty($request->input('primary_key'))) {
             $json['error']['warning'] = __('post.error_primary');
         }
 
         if (!$json) {
-            $primary_key = Crypt::decryptString($request->input('primary_key'), 0);
-            $data = Post::findOrFail($primary_key);
-            $slug = $this->generateUniqueSlug($data->title);
-            $post = $data->replicate();
-            $post->slug = $slug;
-            $post->created_at = now();
-            $post->updated_at = now();
-            $post->user_id = session('user')['user_id'];
-            $post->status = 2;
-            $post->save();
+            try {
+                $primary_key = Crypt::decryptString($request->input('primary_key'));
+                $data = Post::findOrFail($primary_key);
+                $slug = $this->generateUniqueSlug($data->title);
+                $post = $data->replicate();
+                $post->slug = $slug;
+                $post->created_at = now();
+                $post->updated_at = now();
+                $post->user_id = auth()->id() ?? session('user.user_id') ?? 1;
+                $post->status = 2;
+                $post->save();
 
-            DB::table('post_tags')->insertUsing(['post_id', 'post_category_id'],
-                DB::table('post_tags')
-                    ->select(DB::raw($post->post_id . ' AS post_id'), 'post_category_id')
-                    ->where('post_id', $primary_key)
-            );
+                $existingTags = DB::table('post_tags')->where('post_id', $primary_key)->pluck('post_category_id');
+                foreach ($existingTags as $catId) {
+                    DB::table('post_tags')->insert([
+                        'post_id'          => $post->post_id,
+                        'post_category_id' => $catId,
+                    ]);
+                }
 
-            $json['status'] = 'success';
-            $json['message'] = __('post.text_duplicated');
+                $json['status'] = 'success';
+                $json['message'] = __('post.text_duplicated');
+            } catch (\Throwable $e) {
+                $json['status'] = 'error';
+                $json['message'] = __('post.error_warning');
+            }
         } else {
             $json['status'] = 'error';
             $json['message'] = __('post.error_warning');
@@ -241,21 +238,27 @@ class PostController extends Controller
 
     public function trash(Request $request)
     {
-        $json = array();
+        $json = [];
 
         if (empty($request->input('primary_key'))) {
             $json['error']['warning'] = __('post.error_primary');
         }
 
         if (!$json) {
-            Post::where('post_id', Crypt::decryptString($request->input('primary_key')))->update([
-                'status'        => 3,
-                'updated_at'    => date('Y-m-d H:i:s'),
-                'user_id'       => session('user')['user_id']
-            ]);
+            try {
+                $primary_key = Crypt::decryptString($request->input('primary_key'));
+                Post::where('post_id', $primary_key)->update([
+                    'status'        => 3,
+                    'updated_at'    => now(),
+                    'user_id'       => auth()->id() ?? session('user.user_id') ?? 1
+                ]);
 
-            $json['status'] = 'success';
-            $json['message'] = __('post.text_trashed');
+                $json['status'] = 'success';
+                $json['message'] = __('post.text_trashed');
+            } catch (\Throwable $e) {
+                $json['status'] = 'error';
+                $json['message'] = __('post.error_warning');
+            }
         } else {
             $json['status'] = 'error';
             $json['message'] = __('post.error_warning');
@@ -266,17 +269,17 @@ class PostController extends Controller
 
     public function delete(Request $request)
     {
-        $json = array();
+        $json = [];
 
         if (empty($request->input('selected'))) {
             $json['error']['warning'] = __('post.error_selected');
         }
 
         if (!$json) {
-            $selectedIds = $request->input('selected');
+            $selectedIds = (array) $request->input('selected');
 
             Post::whereIn('post_id', $selectedIds)->delete();
-            DB::table('post_tags')->where('post_id', $selectedIds)->delete();
+            DB::table('post_tags')->whereIn('post_id', $selectedIds)->delete();
 
             $json['status'] = 'success';
             $json['message'] = __('post.text_deleted');
@@ -290,7 +293,7 @@ class PostController extends Controller
 
     public function bulk(Request $request)
     {
-        $json = array();
+        $json = [];
 
         if (empty($request->input('selected'))) {
             $json['error']['warning'] = __('post.error_selected');
@@ -301,13 +304,13 @@ class PostController extends Controller
         }
 
         if (!$json) {
-            $selectedIds = $request->input('selected');
-            $bulk = $request->input('bulk');
+            $selectedIds = (array) $request->input('selected');
+            $bulk = (int) $request->input('bulk');
 
             Post::whereIn('post_id', $selectedIds)->update([
                 'status'        => $bulk,
-                'updated_at'    => date('Y-m-d H:i:s'),
-                'user_id'       => session('user')['user_id']
+                'updated_at'    => now(),
+                'user_id'       => auth()->id() ?? session('user.user_id') ?? 1
             ]);
 
             $json['status'] = 'success';
@@ -322,9 +325,7 @@ class PostController extends Controller
 
     public function category(Request $request)
     {
-        date_default_timezone_set("Asia/Jakarta");
-
-        $json = array();
+        $json = [];
 
         if (empty($request->input('category_name'))) {
             $json['error']['catname'] = __('post.error_category');
@@ -334,8 +335,8 @@ class PostController extends Controller
             DB::table('post_category')->insert([
                 'post_category_title'   => $request->input('category_name'),
                 'slug'                  => $this->slugCategory($request->input('category_name')),
-                'user_id'               => session('user')['user_id'],
-                'created_at'            => date('Y-m-d H:i:s')
+                'user_id'               => auth()->id() ?? session('user.user_id') ?? 1,
+                'created_at'            => now()
             ]);
 
             $json['categories'] = DB::table('post_category')->get();
@@ -354,7 +355,7 @@ class PostController extends Controller
         $slug = Str::slug($title, '-');
 
         if ($post_id > 0) {
-            $count = Post::where('slug', 'like', "$slug%")->Where('post_id', '<>', $post_id)->count();
+            $count = Post::where('slug', 'like', "$slug%")->where('post_id', '<>', $post_id)->count();
         } else {
             $count = Post::where('slug', 'like', "$slug%")->count();
         }

@@ -250,6 +250,12 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
    * Menambal celah *Directory Traversal* (`../../`) pada fungsi navigasi, pembuatan folder, dan penghapusan item di File Manager, serta melindungi direktori *root*.
    * Memperbaiki bug kritis salah sasaran dan fatal error (`ClassNotFound`) pada `EmailController::delete` agar menghapus record `mail_template` (bukan pelanggan/`Customer`).
    * Menambahkan automated feature test: 18 test cases, 101 assertions lulus 100% (Green).
+8. **Milestone 8: Sanitasi WYSIWYG & Perbaikan Query Builder (`PageController`, `PostController`, & `EmailController`)**
+   * Menerapkan sanitasi `HtmlSanitizer::clean` untuk seluruh input editor WYSIWYG pada modul Pages, Posts, dan Mail Template (anti-Stored XSS).
+   * Memperbaiki bug query array-to-string pada `PostController::delete` (`post_tags` kini dihapus menggunakan `whereIn`).
+   * Memperbaiki duplikasi kategori tag pada `PostController::duplicate` tanpa menggunakan direct raw string concatenation.
+   * Menghilangkan argumen deprecated `Crypt::decryptString(..., 0)` dan menstandardisasi fallback sesi user `auth()->id() ?? session('user.user_id') ?? 1`.
+   * Menambahkan automated feature test: 20 test cases, 120 assertions lulus 100% (Green).
 
 ---
 
