@@ -234,4 +234,8 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
    * Memasang proteksi whitelist index kolom dengan fallback default saat index out-of-bounds.
    * Membatasi range limit/offset untuk mencegah DoS query.
    * Uji coba automated test: 9 test case, 58 assertions lulus 100% (Green).
+4. **Milestone 4: Section HTML Sanitizer & Summernote Image Upload (`4ec5880`)**
+   * Membuat helper `App\Helpers\HtmlSanitizer` untuk membersihkan Stored XSS, script injection, on* event handlers, serta auto-close tag rusak.
+   * Mengintegrasikan endpoint `POST /admin/design/upload-image` dan callback Summernote `onImageUpload` untuk mencegah bloat data Base64 di database.
+   * Menambahkan unit & feature test: 16 test case, 83 assertions lulus 100% (Green).
 
