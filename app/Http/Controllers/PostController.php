@@ -371,4 +371,31 @@ class PostController extends Controller
 
         return $count ? "{$slug}_{$count}" : $slug;
     }
+
+    /**
+     * Upload an image from Summernote editor to public storage instead of embedding Base64.
+     */
+    public function uploadImage(Request $request)
+    {
+        $request->validate([
+            'image' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+        ]);
+
+        if ($request->hasFile('image')) {
+            $file = $request->file('image');
+            $filename = time() . '_' . Str::random(10) . '.' . $file->getClientOriginalExtension();
+            $path = $file->storeAs('uploads/images/posts', $filename, 'public');
+
+            return response()->json([
+                'status'  => 'success',
+                'url'     => Storage::url($path),
+                'message' => 'Image uploaded successfully',
+            ]);
+        }
+
+        return response()->json([
+            'status'  => 'error',
+            'message' => 'No image uploaded',
+        ], 400);
+    }
 }

@@ -127,7 +127,6 @@
 
 @push('styles')
 
-</style>
 <link type="text/css" href="{{ asset('assets/vendors/summernote/summernote.min.css') }}" rel="stylesheet" />
 <link type="text/css" href="{{ asset('assets/vendors/summernote/summernote-lite.min.css') }}" rel="stylesheet" />
 
@@ -143,8 +142,42 @@
   $(document).ready(function() {
     $("#input-content").summernote({
       height: 300,
-      focus: true
+      focus: true,
+      callbacks: {
+        onImageUpload: function(files) {
+          for (var i = 0; i < files.length; i++) {
+            uploadPostImage(files[i]);
+          }
+        }
+      }
     });
+
+    function uploadPostImage(file) {
+      var data = new FormData();
+      data.append("image", file);
+      data.append("_token", "{{ csrf_token() }}");
+
+      $.ajax({
+        url: "{{ route('posts.upload.image') }}",
+        type: "POST",
+        data: data,
+        cache: false,
+        contentType: false,
+        processData: false,
+        success: function(response) {
+          if (response.status === 'success') {
+            $('#input-content').summernote('insertImage', response.url);
+          }
+        },
+        error: function(xhr) {
+          Swal.fire({
+            icon: 'error',
+            title: 'Upload Gagal',
+            text: 'Gagal mengunggah gambar. Pastikan format valid (jpg, png, webp) dan ukuran maks 5MB.'
+          });
+        }
+      });
+    }
 
     $('.dropdown-toggle').dropdown();
     $('span.note-icon-caret').remove();

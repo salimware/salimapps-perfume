@@ -46,6 +46,7 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/pages/duplicate', [PageController::class, 'duplicate'])->name('pages.duplicate');
 		Route::post('/admin/pages/trash', [PageController::class, 'trash'])->name('pages.trash');
 		Route::post('/admin/pages/bulk', [PageController::class, 'bulk'])->name('pages.bulk');
+		Route::post('/admin/pages/upload-image', [PageController::class, 'uploadImage'])->name('pages.upload.image');
 	});
 
 	Route::middleware('permission:menu-post')->group(function () {
@@ -59,6 +60,7 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/posts/trash', [PostController::class, 'trash'])->name('posts.trash');
 		Route::post('/admin/posts/bulk', [PostController::class, 'bulk'])->name('posts.bulk');
 		Route::post('/admin/posts/category', [PostController::class, 'category'])->name('posts.category');
+		Route::post('/admin/posts/upload-image', [PostController::class, 'uploadImage'])->name('posts.upload.image');
 	});
 
 	Route::middleware('permission:menu-customer')->group(function () {
@@ -119,6 +121,7 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::get('/admin/mailtemplate/datatables', [EmailController::class, 'getTemplates'])->name('template.datatables');
 		Route::post('/admin/mailtemplate/save', [EmailController::class, 'save'])->name('template.save');
 		Route::post('/admin/mailtemplate/delete', [EmailController::class, 'delete'])->name('template.delete');
+		Route::post('/admin/mailtemplate/upload-image', [EmailController::class, 'uploadImage'])->name('template.upload.image');
 
 		Route::get('/admin/mail/broadcast', [EmailController::class, 'broadcast'])->name('mail.broadcast');
 		Route::post('/admin/mail/submit', [EmailController::class, 'submit'])->name('broadcast.submit');

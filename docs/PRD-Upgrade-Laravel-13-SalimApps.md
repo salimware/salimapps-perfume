@@ -256,6 +256,11 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
    * Memperbaiki duplikasi kategori tag pada `PostController::duplicate` tanpa menggunakan direct raw string concatenation.
    * Menghilangkan argumen deprecated `Crypt::decryptString(..., 0)` dan menstandardisasi fallback sesi user `auth()->id() ?? session('user.user_id') ?? 1`.
    * Menambahkan automated feature test: 20 test cases, 120 assertions lulus 100% (Green).
+9. **Milestone 9: Asynchronous Summernote Image Upload & Database Bloat Prevention (`Pages`, `Posts`, & `Email Templates`)**
+   * Mengintegrasikan endpoint AJAX upload terproteksi untuk Summernote: `POST /admin/pages/upload-image`, `POST /admin/posts/upload-image`, dan `POST /admin/mailtemplate/upload-image`.
+   * Menyimpan gambar secara rapi dan terisolasi ke storage disk publik (`uploads/images/pages`, `uploads/images/posts`, `uploads/images/emails`).
+   * Memasang callback `onImageUpload` di `page_form.blade.php`, `post_form.blade.php`, dan `mail_template_form.blade.php` sehingga gambar yang di-drag/drop/paste otomatis diunggah dan disisipkan sebagai URL publik (bukan Base64).
+   * Menambahkan automated feature test: 21 test cases, 135 assertions lulus 100% (Green).
 
 ---
 

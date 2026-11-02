@@ -465,4 +465,52 @@ class StarterkitTest extends TestCase
         $this->assertNull(\App\Models\Post::where('post_id', $post->post_id)->first());
         $this->assertEquals(0, \Illuminate\Support\Facades\DB::table('post_tags')->where('post_id', $post->post_id)->count());
     }
+
+    /**
+     * Test asynchronous image uploads for Pages, Posts, and Mail Templates (preventing Base64).
+     */
+    public function test_pages_posts_and_mail_image_upload_endpoints(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if (!$user) {
+            $this->markTestSkipped('No admin user found in database.');
+        }
+
+        $sessionData = [
+            'user' => $user->toArray(),
+        ];
+
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        // 1. Pages upload
+        $pageImage = \Illuminate\Http\UploadedFile::fake()->image('page_banner.png', 640, 480);
+        $pageResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/admin/pages/upload-image', ['image' => $pageImage]);
+
+        $pageResponse->assertStatus(200)
+            ->assertJson(['status' => 'success'])
+            ->assertJsonStructure(['status', 'url', 'message']);
+
+        // 2. Posts upload
+        $postImage = \Illuminate\Http\UploadedFile::fake()->image('post_featured.jpg', 800, 600);
+        $postResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/admin/posts/upload-image', ['image' => $postImage]);
+
+        $postResponse->assertStatus(200)
+            ->assertJson(['status' => 'success'])
+            ->assertJsonStructure(['status', 'url', 'message']);
+
+        // 3. Mail template upload
+        $mailImage = \Illuminate\Http\UploadedFile::fake()->image('mail_header.webp', 600, 300);
+        $mailResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/admin/mailtemplate/upload-image', ['image' => $mailImage]);
+
+        $mailResponse->assertStatus(200)
+            ->assertJson(['status' => 'success'])
+            ->assertJsonStructure(['status', 'url', 'message']);
+    }
 }
