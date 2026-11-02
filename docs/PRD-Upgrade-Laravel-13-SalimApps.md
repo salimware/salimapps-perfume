@@ -215,7 +215,23 @@ flowchart TD
 
 ---
 
-### 7. Status Eksekusi
+### 7. Status Eksekusi & Riwayat Milestone
 
-Dokumen PRD ini telah disetujui oleh User dan disimpan di folder proyek sebagai referensi utama proses upgrade.
+Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat pada branch `salimapps-php85`:
+
+1. **Milestone 1: Core Upgrade & Lean Architecture (`d49e523`)**
+   * Upgrade Laravel 8.75 ke Laravel 13.39.0 di atas runtime PHP 8.5.12.
+   * Mengadopsi struktur `bootstrap/app.php` & `bootstrap/providers.php`.
+   * Menghapus seluruh berkas kernel legacy (`Http/Kernel.php`, `Console/Kernel.php`, `RouteServiceProvider.php`).
+   * Mengonfigurasi `dev.bat` dan `run-dev.bat` dengan isolasi engine PHP 8.5.12.
+2. **Milestone 2: Database Migrations Synchronization (`592849a`)**
+   * Mengubah seluruh migrasi menjadi anonymous migrations (`return new class extends Migration`).
+   * Menambahkan seluruh skema tabel riil dari SQL dump (`post_category`, `post_tags`, `sections`, `customers`, dll.).
+   * Memasang proteksi `hasTable()` sehingga aman untuk existing database dan fresh deployment.
+   * Status migrasi: 13 dari 13 berstatus `[Ran]`.
+3. **Milestone 3: Security Hardening DataTables Query Builder (`8084248`)**
+   * Menerapkan sanitasi arah sorting strictly `asc` | `desc`.
+   * Memasang proteksi whitelist index kolom dengan fallback default saat index out-of-bounds.
+   * Membatasi range limit/offset untuk mencegah DoS query.
+   * Uji coba automated test: 9 test case, 58 assertions lulus 100% (Green).
 
