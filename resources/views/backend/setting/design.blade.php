@@ -192,7 +192,7 @@
                   <fieldset>
                     <legend class="mb-3">{{ __('design.text_about_section') }}</legend>
                     <div class="ml-auto">
-                      <button type="button" title="{{ __('design.button_add_section') }}" data-bs-toggle="modal" data-bs-target="#modal-section" class="btn btn-warning"><i class="fa fa-solid fa-plus"></i> {{ __('design.button_add_section') }}</button>
+                      <button type="button" id="button-add-section" title="{{ __('design.button_add_section') }}" class="btn btn-warning"><i class="fa fa-solid fa-plus"></i> {{ __('design.button_add_section') }}</button>
                     </div>
                     <div class="card mt-3">
                       <div class="card-body">
@@ -376,6 +376,7 @@
       </div>
       <div class="modal-body">
         <form method="post" enctype="multipart/form-data" id="form-section">
+          @csrf
           <div class="form-group">
             <label class="col-sm-12 control-label mb-2" for="input-section-title">{{ __('design.entry_about_title') }}</label>
             <div class="col-sm-12">
@@ -531,21 +532,51 @@
     refreshEditor();
   });
 
+  function resetSectionModal() {
+    $('#input-section-id').val('');
+    $('#input-section-title').val('');
+    if ($('#input-section-content').summernote) {
+      $('#input-section-content').summernote('code', '');
+    } else {
+      $('#input-section-content').val('');
+    }
+    $('#modal-section .modal-title').text("{{ __('design.button_add_section') }}");
+    $('#form-section .alert, #form-section .text-danger').remove();
+    $('#form-section .form-group').removeClass('has-error');
+    $('#form-section .is-invalid').removeClass('is-invalid');
+  }
+
+  $('#button-add-section').on('click', function() {
+    resetSectionModal();
+    $('#modal-section').modal('show');
+  });
+
+  $('#modal-section').on('hidden.bs.modal', function () {
+    resetSectionModal();
+  });
+
   function editSection(section_id) {
+    resetSectionModal();
+    $('#modal-section .modal-title').text("{{ __('design.text_modify_section') }}");
+
     $.ajax({
       url: '{{ route("design.getsection") }}',
       type: 'post',
-      data: 'section_id=' + section_id,
+      data: {
+        _token: '{{ csrf_token() }}',
+        section_id: section_id
+      },
       dataType: 'json',
       beforeSend: function() {
-        $('#input-section-id').val('');
-        $('#input-section-title').val('');
-        $('#input-section-content').val('');
+        $('#button-section').prop('disabled', true);
+      },
+      complete: function() {
+        $('#button-section').prop('disabled', false);
       },
       success: function(json) {
         $('#input-section-id').val(section_id);
         $('#input-section-title').val(json['title']);
-        $('#input-section-content').summernote("code", json['content']);
+        $('#input-section-content').summernote("code", json['content'] || '');
         $('#modal-section').modal('show'); 
       },
       error: function(xhr, ajaxOptions, thrownError) {
@@ -575,7 +606,10 @@
           $.ajax({
             url: '{{ route("design.deletesection") }}',
             type: 'post',
-            data: 'section_id=' + section_id,
+            data: {
+              _token: '{{ csrf_token() }}',
+              section_id: section_id
+            },
             dataType: 'json',
             success: function(json) {
               $('#div-warning').remove();
@@ -912,7 +946,8 @@
             showConfirmButton: false,
             timer: 1500
           }).then((result) => {
-            $('#modal-section').modal('toggle');
+            $('#modal-section').modal('hide');
+            location.reload();
           });
         }
       },

@@ -261,6 +261,11 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
    * Menyimpan gambar secara rapi dan terisolasi ke storage disk publik (`uploads/images/pages`, `uploads/images/posts`, `uploads/images/emails`).
    * Memasang callback `onImageUpload` di `page_form.blade.php`, `post_form.blade.php`, dan `mail_template_form.blade.php` sehingga gambar yang di-drag/drop/paste otomatis diunggah dan disisipkan sebagai URL publik (bukan Base64).
    * Menambahkan automated feature test: 21 test cases, 135 assertions lulus 100% (Green).
+10. **Milestone 10: Perbaikan State Form & Modal Reset Section Builder (`design.blade.php`)**
+    * Memperbaiki bug residual state pada modal Section Builder saat beralih dari aksi edit ke penambahan section baru (*add new section*).
+    * Mengimplementasikan `resetSectionModal()` yang membersihkan `section_id`, judul, dan isi editor Summernote secara otomatis.
+    * Menghubungkan listener `hidden.bs.modal` dan trigger tombol `button-add-section` agar form selalu dalam keadaan bersih dan judul modal dinamis sesuai konteks (*Tambah Section* vs *Ubah Section*).
+    * Mencegah risiko penimpaan data (*accidental overwrite*) pada ID section sebelumnya.
 
 ---
 
