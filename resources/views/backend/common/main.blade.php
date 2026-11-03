@@ -59,6 +59,9 @@
       @yield('content')
     </main>
 
+    @if (Route::currentRouteName() != 'login.form')
+    @include('backend.common.footer')
+    @endif
   </div>
 
   @if (Route::currentRouteName() != 'login.form')

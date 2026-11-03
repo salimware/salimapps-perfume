@@ -1348,4 +1348,41 @@ class StarterkitTest extends TestCase
             $contact->delete();
         }
     }
+
+    /**
+     * Test admin footer renders on admin pages and not on login page.
+     */
+    public function test_admin_footer_renders_on_admin_pages_and_not_on_login(): void
+    {
+        // 1. Login page should not render page-footer
+        $loginResponse = $this->get('/login');
+        $loginResponse->assertStatus(200);
+        $loginResponse->assertDontSee('class="page-footer"', false);
+
+        // 2. Admin dashboard should render page-footer and back-to-top button
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+        if ($user) {
+            $sessionData = [
+                'user' => [
+                    'user_id'    => $user->user_id,
+                    'username'   => $user->username,
+                    'full_name'  => $user->full_name,
+                    'role'       => $user->role,
+                    'email'      => $user->email,
+                    'user_group' => [
+                        'user_group_id' => $user->userGroup ? $user->userGroup->user_group_id : 1,
+                        'name'          => $user->userGroup ? $user->userGroup->name : 'Administrator',
+                        'permissions'   => $user->userGroup ? $user->userGroup->permissions : '[]',
+                    ],
+                ],
+            ];
+
+            $response = $this->actingAs($user)->withSession($sessionData)->get('/admin');
+            $response->assertStatus(200)
+                     ->assertSee('class="page-footer"', false)
+                     ->assertSee('to-top', false)
+                     ->assertSee('All rights reserved', false)
+                     ->assertSee('Lihat Website', false);
+        }
+    }
 }
