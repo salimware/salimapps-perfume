@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Contact;
+use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 
@@ -113,6 +114,8 @@ class ContactController extends Controller
             $contact->status = $status;
             $contact->save();
 
+            ActivityLog::record('status_change', 'contact', 'Mengubah status pesan kontak ID ' . $id . ' (' . $contact->name . ') menjadi status ' . $status);
+
             return response()->json([
                 'status'  => 'success',
                 'message' => __('contact.text_success_status'),
@@ -134,6 +137,8 @@ class ContactController extends Controller
         }
 
         Contact::whereIn('contact_id', $selected)->delete();
+
+        ActivityLog::record('delete', 'contact', 'Menghapus pesan kontak ID: ' . implode(', ', $selected));
 
         return response()->json([
             'status'  => 'success',

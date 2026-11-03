@@ -61,6 +61,11 @@ class ViewServiceProvider extends ServiceProvider
                 $view->with('config_turnstile_status', Config::getConfig('config_turnstile_status') ?? '0');
                 $view->with('config_turnstile_site_key', Config::getConfig('config_turnstile_site_key') ?? '');
 
+                // Analytics & Custom Scripts
+                $view->with('config_ga_id', Config::getConfig('config_ga_id') ?? '');
+                $view->with('config_custom_head', Config::getConfig('config_custom_head') ?? '');
+                $view->with('config_custom_body', Config::getConfig('config_custom_body') ?? '');
+
                 $footers = Config::getConfig('design_footer');
                 $apps = [];
 
@@ -110,6 +115,9 @@ class ViewServiceProvider extends ServiceProvider
                     'config_cookie_consent_policy_text' => 'Kebijakan Privasi',
                     'config_turnstile_status'   => '0',
                     'config_turnstile_site_key' => '',
+                    'config_ga_id'              => '',
+                    'config_custom_head'        => '',
+                    'config_custom_body'        => '',
                 ]);
             }
 

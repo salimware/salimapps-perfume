@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 use App\Models\Post;
+use App\Models\ActivityLog;
 use App\Helpers\HtmlSanitizer;
 
 class PostController extends Controller
@@ -195,6 +196,12 @@ class PostController extends Controller
                     ]);
                 }    
             }
+
+            if (empty($request->input('primary_key'))) {
+                ActivityLog::record('create', 'post', 'Membuat artikel baru "' . $request->input('title') . '"', ['title' => $request->input('title'), 'id' => $primary_key]);
+            } else {
+                ActivityLog::record('update', 'post', 'Memperbarui artikel "' . $request->input('title') . '"', ['title' => $request->input('title'), 'id' => $primary_key]);
+            }
             
             $json['status'] = 'success';
             $json['message'] = __('post.text_success');
@@ -293,6 +300,8 @@ class PostController extends Controller
 
             Post::whereIn('post_id', $selectedIds)->delete();
             DB::table('post_tags')->whereIn('post_id', $selectedIds)->delete();
+
+            ActivityLog::record('delete', 'post', 'Menghapus permanen artikel ID: ' . implode(', ', $selectedIds));
 
             $json['status'] = 'success';
             $json['message'] = __('post.text_deleted');

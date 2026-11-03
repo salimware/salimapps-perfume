@@ -1189,4 +1189,120 @@ class StarterkitTest extends TestCase
         $this->assertStringContainsString('<priority>1.0</priority>', $content);
         $this->assertStringContainsString('<priority>0.8</priority>', $content);
     }
+
+    /**
+     * Test Google Analytics (GA4) and Custom Tracking Scripts configuration and frontend injection.
+     */
+    public function test_google_analytics_and_custom_scripts_config_and_frontend_injection(): void
+    {
+        $user = User::first();
+        if ($user) {
+            $sessionData = ['user' => $user->toArray()];
+
+            // 1. Save GA4 and custom script configuration
+            $saveResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/config/save', [
+                'config_company'     => 'SalimApps Priority 3 Corp',
+                'config_ga_id'       => 'G-TRACK999TEST',
+                'config_custom_head' => '<meta name="test-verification-header" content="verified-12345">',
+                'config_custom_body' => '<div id="test-custom-body-beacon">Custom Script Beacon</div>',
+            ]);
+
+            $saveResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+            // 2. Verify stored in database
+            $this->assertEquals('G-TRACK999TEST', \App\Models\Config::getConfig('config_ga_id'));
+            $this->assertEquals('<meta name="test-verification-header" content="verified-12345">', \App\Models\Config::getConfig('config_custom_head'));
+            $this->assertEquals('<div id="test-custom-body-beacon">Custom Script Beacon</div>', \App\Models\Config::getConfig('config_custom_body'));
+
+            // 3. Frontend Homepage renders GA4 and custom scripts
+            $homeResponse = $this->get('/');
+            $homeResponse->assertStatus(200)
+                         ->assertSee('googletagmanager.com/gtag/js?id=G-TRACK999TEST', false)
+                         ->assertSee("gtag('config', 'G-TRACK999TEST')", false)
+                         ->assertSee('<meta name="test-verification-header" content="verified-12345">', false)
+                         ->assertSee('<div id="test-custom-body-beacon">Custom Script Beacon</div>', false);
+
+            // Cleanup / reset
+            \App\Models\Config::saveConfig('config', [
+                'config_ga_id'       => '',
+                'config_custom_head' => '',
+                'config_custom_body' => '',
+            ]);
+        }
+    }
+
+    /**
+     * Test Activity Log audit trail CRUD, DataTables endpoint, filtering, and authorization.
+     */
+    public function test_activity_log_audit_trail_crud_filtering_and_security(): void
+    {
+        // 1. Unauthenticated user cannot access activity log
+        $unauth = $this->get('/admin/activity-log');
+        $unauth->assertRedirect('/login');
+
+        $user = User::first();
+        if ($user) {
+            $sessionData = ['user' => $user->toArray()];
+
+            // 2. Record manual test log entry
+            $createdLog = \App\Models\ActivityLog::record(
+                'update',
+                'test_module',
+                'Pengujian pencatatan log aktivitas otomatis',
+                ['param1' => 'value1'],
+                ['param1' => 'old_value']
+            );
+            $this->assertNotNull($createdLog);
+            $this->assertEquals('test_module', $createdLog->module);
+            $this->assertEquals('update', $createdLog->action);
+
+            // 3. Authenticated admin can view activity log page
+            $pageResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/activity-log');
+            $pageResponse->assertStatus(200)
+                         ->assertSee('Log Aktivitas')
+                         ->assertSee('table-activity-logs');
+
+            // 4. DataTables endpoint returns JSON with formatted records
+            $dtResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/activity-log/data', [
+                'draw'          => 1,
+                'start'         => 0,
+                'length'        => 10,
+                'filter_module' => 'test_module',
+                'filter_action' => 'update',
+            ]);
+
+            $dtResponse->assertStatus(200)
+                       ->assertJsonStructure([
+                           'draw',
+                           'recordsTotal',
+                           'recordsFiltered',
+                           'data',
+                       ]);
+
+            $jsonContent = $dtResponse->json();
+            $this->assertGreaterThanOrEqual(1, $jsonContent['recordsFiltered']);
+
+            // 5. Show detail endpoint returns log metadata and payload
+            $detailResponse = $this->actingAs($user)->withSession($sessionData)->getJson('/admin/activity-log/' . $createdLog->log_id);
+            $detailResponse->assertStatus(200)
+                           ->assertJson([
+                               'status' => 'success',
+                               'data'   => [
+                                   'log_id'      => $createdLog->log_id,
+                                   'module'      => 'test_module',
+                                   'action'      => 'update',
+                                   'description' => 'Pengujian pencatatan log aktivitas otomatis',
+                               ],
+                           ]);
+
+            // 6. Delete selected log endpoint
+            $delResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/activity-log/delete', [
+                'selected' => [$createdLog->log_id],
+            ]);
+            $delResponse->assertStatus(200)
+                        ->assertJson(['status' => 'success']);
+
+            $this->assertNull(\App\Models\ActivityLog::find($createdLog->log_id));
+        }
+    }
 }

@@ -404,6 +404,23 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - `test_section_faq_and_testimonials_component_builder_crud_and_rendering`
       - `test_xml_sitemap_generation`
     * **Status automated test suite:** 31 test cases, 309 assertions lulus 100% (Green).
+17. **Milestone 17: Fitur Prioritas 3 — Google Analytics (GA4) & Custom Scripts serta Admin Activity Log (Audit Trail)**
+    * **Google Analytics 4 & Custom Tracking Scripts:**
+      - Menambahkan tab navigasi baru *Analytics & Script* di [`resources/views/backend/setting/config.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/setting/config.blade.php).
+      - Menyediakan input untuk GA4 Measurement ID (`config_ga_id`), Custom Head Scripts sebelum `</head>` (`config_custom_head`), dan Custom Body Scripts sebelum `</body>` (`config_custom_body`).
+      - Menyuntikkan script dinamis secara aman di [`resources/views/main.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/main.blade.php) via `ViewServiceProvider`.
+    * **Admin Activity Log / Audit Trail Enterprise:**
+      - Menjalankan migrasi `2026_11_03_000004_create_activity_logs_table.php` (`log_id`, `user_id`, `username`, `action`, `module`, `description`, `old_values`, `new_values`, `ip_address`, `user_agent`, timestamps).
+      - Menjalankan migrasi `2026_11_03_000005_add_activity_log_permission_to_admin_groups.php` untuk izin `menu-activity-log` Super Admin.
+      - Membangun model [`App\Models\ActivityLog`](file:///d:/site/aplikasi/salimapps/app/Models/ActivityLog.php) dengan helper logging statis `ActivityLog::record()` dan sanitasi query DataTables `getDataTable()`.
+      - Membangun controller [`App\Http\Controllers\ActivityLogController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/ActivityLogController.php) dengan server-side DataTables, filter modul & aksi, detail modal dengan JSON viewer perubahan data, bulk delete, dan clear all logs.
+      - Membangun antarmuka admin di [`resources/views/backend/setting/activity_log.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/setting/activity_log.blade.php).
+      - Mengintegrasikan logging otomatis di `LoginController` (login/logout), `ConfigController` (perubahan konfigurasi), `PageController` (buat/ubah/hapus halaman), `PostController` (buat/ubah/hapus artikel), `DesignController` (buat/ubah/hapus section), dan `ContactController` (ubah status/hapus pesan).
+      - Menambahkan menu `menu-activity-log` di [`App\Helpers\Menu`](file:///d:/site/aplikasi/salimapps/app/Helpers/Menu.php) dan kamus bahasa Indonesia/Inggris (`activity_log.php`, `sidebar.php`, `config.php`).
+    * **Automated Feature Tests:**
+      - `test_google_analytics_and_custom_scripts_config_and_frontend_injection`
+      - `test_activity_log_audit_trail_crud_filtering_and_security`
+    * **Status automated test suite:** 33 test cases, 339 assertions lulus 100% (Green).
 
 ---
 

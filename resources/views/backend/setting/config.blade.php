@@ -71,6 +71,9 @@
                 <li class="nav-item" role="presentation">
                   <a class="nav-link" id="pills-captcha-tab" data-bs-toggle="pill" href="#tab-captcha" role="tab" aria-controls="pills-captcha" aria-selected="false"><i class="fa fa-robot"></i> {{ __('config.tab_captcha') }}</a>
                 </li>
+                <li class="nav-item" role="presentation">
+                  <a class="nav-link" id="pills-analytics-tab" data-bs-toggle="pill" href="#tab-analytics" role="tab" aria-controls="pills-analytics" aria-selected="false"><i class="fa fa-line-chart"></i> {{ __('config.tab_analytics') }}</a>
+                </li>
               </ul>
               <div class="tab-content">
                 <div class="tab-pane active" id="tab-general" role="tabpanel" aria-labelledby="content-tab">
@@ -508,6 +511,37 @@
                           <input type="password" name="config_turnstile_secret_key" value="{{ $data['config_turnstile_secret_key'] }}" placeholder="0x4AAAAAA..." id="input-turnstile-secret-key" class="form-control font-monospace"/>
                         </div>
                         <small class="text-muted"><i class="fa fa-info-circle"></i> {{ __('config.help_turnstile_secret_key') }}</small>
+                      </div>
+                    </div>
+                  </fieldset>
+                </div>
+                <div class="tab-pane" id="tab-analytics" role="tabpanel" aria-labelledby="content-tab">
+                  <fieldset>
+                    <legend class="mb-3">{{ __('config.text_analytics_settings') }}</legend>
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-ga-id">{{ __('config.entry_ga_id') }}</label>
+                      <div class="col-sm-10">
+                        <div class="input-group-icon">
+                          <div class="input-icon"><i class="fa fa-line-chart font-16"></i></div>
+                          <input type="text" name="config_ga_id" value="{{ $data['config_ga_id'] ?? '' }}" placeholder="G-XXXXXXXXXX" id="input-ga-id" class="form-control font-monospace"/>
+                        </div>
+                        <small class="text-muted"><i class="fa fa-info-circle"></i> {{ __('config.help_ga_id') }}</small>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="form-group row">
+                      <label class="col-sm-2 control-label pt-2" for="input-custom-head">{{ __('config.entry_custom_head') }}</label>
+                      <div class="col-sm-10">
+                        <textarea name="config_custom_head" id="input-custom-head" rows="5" class="form-control font-monospace" placeholder="<!-- Masukkan script custom sebelum </head> (misal Google Tag Manager, Meta Pixel, custom CSS) -->">{{ $data['config_custom_head'] ?? '' }}</textarea>
+                        <small class="text-muted"><i class="fa fa-info-circle"></i> {{ __('config.help_custom_head') }}</small>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="form-group row">
+                      <label class="col-sm-2 control-label pt-2" for="input-custom-body">{{ __('config.entry_custom_body') }}</label>
+                      <div class="col-sm-10">
+                        <textarea name="config_custom_body" id="input-custom-body" rows="5" class="form-control font-monospace" placeholder="<!-- Masukkan script custom sebelum </body> (misal noscript GTM, chat widget eksternal) -->">{{ $data['config_custom_body'] ?? '' }}</textarea>
+                        <small class="text-muted"><i class="fa fa-info-circle"></i> {{ __('config.help_custom_body') }}</small>
                       </div>
                     </div>
                   </fieldset>

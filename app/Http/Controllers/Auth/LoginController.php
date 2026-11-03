@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use App\Models\User;
 use App\Models\Config;
+use App\Models\ActivityLog;
 
 class LoginController extends Controller
 {
@@ -46,6 +47,8 @@ class LoginController extends Controller
 
                 // Session::save();
                 session(['user' => $user->toArray()]);
+
+                ActivityLog::record('login', 'auth', 'Pengguna "' . $user->username . '" berhasil login.');
                 
                 $json['status'] = 'success';
                 $json['message'] = __('login.text_success');
@@ -65,6 +68,10 @@ class LoginController extends Controller
 
     public function logout(Request $request)
     {
+        if (auth()->check()) {
+            ActivityLog::record('logout', 'auth', 'Pengguna "' . (auth()->user()->username ?? auth()->user()->email) . '" melakukan logout.');
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

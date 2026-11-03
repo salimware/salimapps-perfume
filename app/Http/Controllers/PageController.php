@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 use App\Models\Page;
+use App\Models\ActivityLog;
 use App\Helpers\HtmlSanitizer;
 
 class PageController extends Controller
@@ -148,7 +149,7 @@ class PageController extends Controller
             $cleanContent = HtmlSanitizer::clean($request->input('content'));
 
             if (empty($request->input('primary_key'))) {
-                Page::create([
+                $page = Page::create([
                     'title'            => $request->input('title'),
                     'slug'             => $this->generateUniqueSlug($request->input('title'), 0),
                     'meta_title'       => $request->input('meta_title'),
@@ -160,7 +161,9 @@ class PageController extends Controller
                     'created_at'       => now(),
                     'updated_at'       => now(),
                     'user_id'          => $userId
-                ]);    
+                ]);
+
+                ActivityLog::record('create', 'page', 'Membuat halaman baru "' . $request->input('title') . '"', ['title' => $request->input('title'), 'id' => $page->page_id]);
             } else {
                 $primary_key = Crypt::decryptString($request->input('primary_key'));
 
@@ -176,6 +179,8 @@ class PageController extends Controller
                     'updated_at'       => now(),
                     'user_id'          => $userId
                 ]);
+
+                ActivityLog::record('update', 'page', 'Memperbarui halaman "' . $request->input('title') . '"', ['title' => $request->input('title'), 'id' => $primary_key]);
             }
             
             $json['status'] = 'success';
@@ -266,6 +271,8 @@ class PageController extends Controller
             $selectedIds = (array) $request->input('selected');
 
             Page::whereIn('page_id', $selectedIds)->delete();
+
+            ActivityLog::record('delete', 'page', 'Menghapus permanen halaman ID: ' . implode(', ', $selectedIds));
 
             $json['status'] = 'success';
             $json['message'] = __('page.text_deleted');

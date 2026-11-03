@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Mail;
 use App\Models\Config;
+use App\Models\ActivityLog;
 
 class ConfigController extends Controller
 {
@@ -167,6 +168,11 @@ class ConfigController extends Controller
         $data['config_turnstile_site_key'] = Config::getConfig('config_turnstile_site_key') ?? '';
         $data['config_turnstile_secret_key'] = Config::getConfig('config_turnstile_secret_key') ?? '';
 
+        // Analytics & Custom Scripts
+        $data['config_ga_id'] = Config::getConfig('config_ga_id') ?? '';
+        $data['config_custom_head'] = Config::getConfig('config_custom_head') ?? '';
+        $data['config_custom_body'] = Config::getConfig('config_custom_body') ?? '';
+
         return view('backend.setting.config', 
             [
                 'title'         => __('config.text_setting'),
@@ -193,6 +199,8 @@ class ConfigController extends Controller
             })->toArray();
 
             Config::saveConfig('config', $configData);
+
+            ActivityLog::record('config_change', 'config', 'Memperbarui konfigurasi sistem website.');
 
             $json['status'] = 'success';
             $json['message'] = __('config.text_success');

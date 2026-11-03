@@ -23,3 +23,4 @@ class SitemapController extends Controller
             ->header('Content-Type', 'text/xml; charset=utf-8');
     }
 }
+

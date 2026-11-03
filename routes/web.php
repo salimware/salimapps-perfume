@@ -17,6 +17,7 @@ use App\Http\Controllers\UpdateController;
 use App\Http\Controllers\EmailController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Frontend\FrontPageController;
 use App\Http\Controllers\Frontend\FrontPostController;
 use App\Http\Controllers\Frontend\FrontContactController;
@@ -106,6 +107,14 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 	Route::middleware('permission:menu-config')->group(function () {
 		Route::get('/admin/config', [ConfigController::class, 'index'])->name('config');
 		Route::post('/admin/config/save', [ConfigController::class, 'save'])->name('config.save');
+	});
+
+	Route::middleware('permission:menu-activity-log')->group(function () {
+		Route::get('/admin/activity-log', [ActivityLogController::class, 'index'])->name('activity-log');
+		Route::post('/admin/activity-log/data', [ActivityLogController::class, 'getDataTable'])->name('activity-log.datatable');
+		Route::get('/admin/activity-log/{id}', [ActivityLogController::class, 'show'])->name('activity-log.show');
+		Route::post('/admin/activity-log/delete', [ActivityLogController::class, 'delete'])->name('activity-log.delete');
+		Route::post('/admin/activity-log/clear', [ActivityLogController::class, 'clear'])->name('activity-log.clear');
 	});
 
 	Route::middleware('permission:menu-update')->group(function () {

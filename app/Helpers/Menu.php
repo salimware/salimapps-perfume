@@ -152,6 +152,14 @@ class Menu {
 		];
 
 		$setting[] = [
+			'id'		=> 'menu-activity-log',
+			'name'		=> __('sidebar.text_activity_log'),
+			'permission'=> 'access_activity_log',
+			'href'		=> route('activity-log'),
+			'children' 	=> []
+		];
+
+		$setting[] = [
 			'id'		=> 'menu-update',
 			'name'		=> __('sidebar.text_update'),
 			'permission'=> 'access_update',

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Models\Config;
+use App\Models\ActivityLog;
 use App\Helpers\HtmlSanitizer;
 
 class DesignController extends Controller
@@ -262,10 +263,14 @@ class DesignController extends Controller
                 ]);
             }
 
+            $sectionTitle = $request->input('design_section_title', 'Section');
+
             if ($request->input('section_id') == "") {
                 Config::addSection($data);
+                ActivityLog::record('create', 'section', 'Membuat section beranda baru "' . $sectionTitle . '" (Tipe: ' . $type . ')');
             } else {
                 Config::editSection($data);
+                ActivityLog::record('update', 'section', 'Memperbarui section beranda "' . $sectionTitle . '" (ID: ' . $request->input('section_id') . ', Tipe: ' . $type . ')');
             }
 
             $json['status'] = 'success';
@@ -320,6 +325,8 @@ class DesignController extends Controller
         }
 
         $result = Config::deleteSection($section_id);
+
+        ActivityLog::record('delete', 'section', 'Menghapus section beranda ID: ' . $section_id);
 
         $json['status'] = 'success';
         $json['message'] = __('design.text_success');

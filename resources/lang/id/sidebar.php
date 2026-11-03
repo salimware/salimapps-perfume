@@ -8,6 +8,7 @@ return [
     'text_config'        => 'Konfigurasi',
     'text_setting'       => 'Pengaturan',
     'text_design'        => 'Desain Tema',
+    'text_activity_log'  => 'Log Aktivitas',
     'text_update'        => 'Pembaruan Sistem',
     'text_info'          => 'Informasi',
     'text_page'          => 'Halaman',

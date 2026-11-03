@@ -8,6 +8,7 @@ return [
     'text_config'        => 'Configuration',
     'text_setting'       => 'Settings',
     'text_design'        => 'Theme Design',
+    'text_activity_log'  => 'Activity Log',
     'text_update'        => 'System Update',
     'text_info'          => 'Information',
     'text_page'          => 'Pages',

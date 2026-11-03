@@ -32,6 +32,21 @@
   @stack('styles')
 
   <script src="{{ asset('assets/vendors/jquery/jquery.min.js') }}" type="text/javascript"></script>
+
+  @if(!empty($config_ga_id))
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ $config_ga_id }}"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', '{{ $config_ga_id }}');
+    </script>
+  @endif
+
+  @if(!empty($config_custom_head))
+    {!! $config_custom_head !!}
+  @endif
 </head>
 <body>
   @include('frontend.common.announcement_bar')
@@ -150,5 +165,9 @@
   <script src="{{ asset('assets/js/main.js') }}"></script>
 
   @stack('scripts')
+
+  @if(!empty($config_custom_body))
+    {!! $config_custom_body !!}
+  @endif
 </body>
 </html>
