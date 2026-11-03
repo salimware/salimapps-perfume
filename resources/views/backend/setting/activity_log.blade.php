@@ -2,6 +2,83 @@
 
 @section('title', $title)
 
+@push('styles')
+<style>
+  #table-activity-logs {
+    border-collapse: separate !important;
+    border-spacing: 0;
+  }
+  #table-activity-logs thead th {
+    background-color: #f8fafc;
+    color: #334155;
+    font-weight: 600;
+    vertical-align: middle;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  #table-activity-logs tbody td {
+    vertical-align: middle !important;
+  }
+  .dataTables_wrapper .dataTables_length {
+    display: inline-flex;
+    align-items: center;
+  }
+  .dataTables_wrapper .dataTables_length label {
+    display: inline-flex;
+    align-items: center;
+    font-weight: 500;
+    color: #475569;
+    margin-bottom: 0;
+    gap: 8px;
+  }
+  .dataTables_wrapper .dataTables_length select {
+    margin: 0 4px;
+    min-width: 75px;
+    height: 34px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 2px 8px;
+    outline: none;
+    font-size: 13px;
+  }
+  .dataTables_wrapper .dataTables_filter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .dataTables_wrapper .dataTables_filter label {
+    display: inline-flex;
+    align-items: center;
+    font-weight: 500;
+    color: #475569;
+    margin-bottom: 0;
+    gap: 8px;
+  }
+  .dataTables_wrapper .dataTables_filter input {
+    margin-left: 0;
+    width: 220px;
+    height: 34px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 4px 10px;
+    outline: none;
+    font-size: 13px;
+  }
+  .dataTables_wrapper .dataTables_filter input:focus,
+  .dataTables_wrapper .dataTables_length select:focus {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+  }
+  .dataTables_wrapper .dataTables_info {
+    color: #64748b;
+    font-size: 13px;
+    padding-top: 8px;
+  }
+  .dataTables_wrapper .dataTables_paginate {
+    padding-top: 4px;
+  }
+</style>
+@endpush
+
 @section('content')
 <div class="content-wrapper">
   <div class="page-heading">
@@ -67,11 +144,11 @@
                 </th>
                 <th width="60">{{ __('activity_log.column_id') }}</th>
                 <th width="150">{{ __('activity_log.column_date') }}</th>
-                <th width="120">{{ __('activity_log.column_user') }}</th>
-                <th width="90">{{ __('activity_log.column_module') }}</th>
-                <th width="90">{{ __('activity_log.column_action') }}</th>
+                <th width="140">{{ __('activity_log.column_user') }}</th>
+                <th width="100" class="text-center">{{ __('activity_log.column_module') }}</th>
+                <th width="100" class="text-center">{{ __('activity_log.column_action') }}</th>
                 <th>{{ __('activity_log.column_description') }}</th>
-                <th width="120">{{ __('activity_log.column_ip') }}</th>
+                <th width="120" class="text-center">{{ __('activity_log.column_ip') }}</th>
                 <th width="90" class="text-center">{{ __('activity_log.column_actions') }}</th>
               </tr>
             </thead>
@@ -131,7 +208,7 @@
 
         <div class="mb-3">
           <label class="form-label fw-bold text-muted">{{ __('activity_log.detail_desc') }}:</label>
-          <div id="modal-desc" class="p-3 bg-light border rounded"></div>
+          <div id="modal-desc" class="p-3 bg-light border rounded" style="line-height: 1.6;"></div>
         </div>
 
         <div id="wrapper-payloads" style="display: none;">
@@ -165,6 +242,9 @@
       serverSide: true,
       pageLength: 20,
       order: [[1, 'desc']], // Order by log_id desc
+      dom: "<'row mb-3 align-items-center'<'col-sm-12 col-md-6 d-flex align-items-center'l><'col-sm-12 col-md-6 d-flex justify-content-md-end align-items-center'f>>" +
+           "<'row'<'col-sm-12'tr>>" +
+           "<'row mt-3 align-items-center'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7 d-flex justify-content-md-end'p>>",
       ajax: {
         url: "{{ route('activity-log.datatable') }}",
         type: "POST",
@@ -186,11 +266,13 @@
         { data: 'actions', orderable: false, searchable: false, className: 'text-center' }
       ],
       language: {
-        search: "{{ __('pagination.search') ?? 'Cari:' }}",
-        lengthMenu: "{{ __('pagination.lengthMenu') ?? 'Tampilkan _MENU_ data' }}",
-        info: "{{ __('pagination.info') ?? 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data' }}",
-        infoEmpty: "{{ __('pagination.infoEmpty') ?? 'Tidak ada data' }}",
-        zeroRecords: "{{ __('pagination.zeroRecords') ?? 'Tidak ada data yang cocok' }}",
+        search: "{{ __('activity_log.dt_search') }}",
+        searchPlaceholder: "{{ __('activity_log.dt_search_placeholder') }}",
+        lengthMenu: "{{ __('activity_log.dt_length_menu') }}",
+        info: "{{ __('activity_log.dt_info') }}",
+        infoEmpty: "{{ __('activity_log.dt_info_empty') }}",
+        zeroRecords: "{{ __('activity_log.dt_zero_records') }}",
+        emptyTable: "{{ __('activity_log.dt_empty_table') }}",
         paginate: {
           previous: "<i class='fa fa-angle-left'></i>",
           next: "<i class='fa fa-angle-right'></i>"
@@ -226,9 +308,9 @@
             var data = res.data;
             $('#modal-log-id').text('#' + data.log_id);
             $('#modal-time').text(data.created_at);
-            $('#modal-user').html('<i class="fa fa-user-circle text-primary"></i> ' + data.username);
-            $('#modal-module').html('<span class="badge badge-light border text-uppercase">' + data.module + '</span>');
-            $('#modal-action').html('<span class="badge badge-info">' + data.action + '</span>');
+            $('#modal-user').html('<div class="d-inline-flex align-items-center"><i class="fa fa-user-circle text-primary me-2 mr-2 font-16"></i> <strong>' + data.username + '</strong></div>');
+            $('#modal-module').html(data.module_badge || ('<span class="badge badge-dark">' + data.module + '</span>'));
+            $('#modal-action').html(data.action_badge || ('<span class="badge badge-info">' + data.action + '</span>'));
             $('#modal-ip').text(data.ip_address || '-');
             $('#modal-ua').text(data.user_agent || '-');
             $('#modal-desc').text(data.description);

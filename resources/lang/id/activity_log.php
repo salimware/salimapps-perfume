@@ -37,4 +37,12 @@ return [
     'error_unauthorized'   => 'Anda tidak memiliki hak akses untuk tindakan ini.',
     'confirm_delete'       => 'Apakah Anda yakin ingin menghapus log aktivitas yang dipilih?',
     'confirm_clear_all'    => 'PERINGATAN: Semua riwayat log aktivitas akan dihapus permanen. Lanjutkan?',
+    'dt_search'            => 'Cari:',
+    'dt_search_placeholder'=> 'Ketik kata kunci...',
+    'dt_length_menu'       => 'Tampilkan _MENU_ data',
+    'dt_info'              => 'Menampilkan _START_ sampai _END_ dari _TOTAL_ log',
+    'dt_info_empty'        => 'Menampilkan 0 sampai 0 dari 0 log',
+    'dt_zero_records'      => 'Tidak ada log aktivitas yang cocok',
+    'dt_empty_table'       => 'Tidak ada riwayat log aktivitas',
 ];
+

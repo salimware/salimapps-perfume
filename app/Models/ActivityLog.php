@@ -120,3 +120,4 @@ class ActivityLog extends Model
         ];
     }
 }
+

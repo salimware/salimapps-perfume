@@ -37,4 +37,12 @@ return [
     'error_unauthorized'   => 'You are not authorized to perform this action.',
     'confirm_delete'       => 'Are you sure you want to delete selected activity logs?',
     'confirm_clear_all'    => 'WARNING: All activity log history will be permanently wiped. Continue?',
+    'dt_search'            => 'Search:',
+    'dt_search_placeholder'=> 'Type keyword to search...',
+    'dt_length_menu'       => 'Show _MENU_ entries',
+    'dt_info'              => 'Showing _START_ to _END_ of _TOTAL_ logs',
+    'dt_info_empty'        => 'Showing 0 to 0 of 0 logs',
+    'dt_zero_records'      => 'No matching activity logs found',
+    'dt_empty_table'       => 'No activity log history available',
 ];
+
