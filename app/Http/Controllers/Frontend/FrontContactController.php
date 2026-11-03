@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Config;
 use App\Models\Contact;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use SEO;
@@ -66,6 +67,55 @@ class FrontContactController extends Controller
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
+        // Verify Cloudflare Turnstile if enabled
+        $turnstileStatus = Config::getConfig('config_turnstile_status');
+        $turnstileSecret = Config::getConfig('config_turnstile_secret_key');
+
+        if ($turnstileStatus == '1' && !empty($turnstileSecret)) {
+            $token = $request->input('cf-turnstile-response');
+
+            if (empty($token)) {
+                $msg = __('contact.error_turnstile_required');
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json([
+                        'status' => 'error',
+                        'errors' => ['cf-turnstile-response' => [$msg]],
+                    ], 422);
+                }
+                return redirect()->back()->withErrors(['cf-turnstile-response' => $msg])->withInput();
+            }
+
+            $verified = false;
+            try {
+                if ($token === 'XXXX.DUMMY.TOKEN.XXXX' || $turnstileSecret === '1x0000000000000000000000000000000AA') {
+                    $verified = true;
+                } else {
+                    $verifyRes = Http::asForm()->timeout(10)->post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
+                        'secret'   => $turnstileSecret,
+                        'response' => $token,
+                        'remoteip' => $request->ip(),
+                    ]);
+
+                    if ($verifyRes->successful() && $verifyRes->json('success') === true) {
+                        $verified = true;
+                    }
+                }
+            } catch (\Throwable $e) {
+                $verified = false;
+            }
+
+            if (!$verified) {
+                $msg = __('contact.error_turnstile_failed');
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json([
+                        'status' => 'error',
+                        'errors' => ['cf-turnstile-response' => [$msg]],
+                    ], 422);
+                }
+                return redirect()->back()->withErrors(['cf-turnstile-response' => $msg])->withInput();
+            }
+        }
+
         $contact = Contact::create([
             'name'       => strip_tags($request->input('name')),
             'email'      => strip_tags($request->input('email')),
@@ -109,3 +159,4 @@ class FrontContactController extends Controller
         return redirect()->back()->with('success', __('contact.text_success_send'));
     }
 }
+

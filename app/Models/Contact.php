@@ -74,3 +74,4 @@ class Contact extends Model
         ];
     }
 }
+

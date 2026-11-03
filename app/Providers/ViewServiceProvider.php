@@ -57,6 +57,10 @@ class ViewServiceProvider extends ServiceProvider
                 $view->with('config_cookie_consent_policy_url', Config::getConfig('config_cookie_consent_policy_url') ?? '');
                 $view->with('config_cookie_consent_policy_text', Config::getConfig('config_cookie_consent_policy_text') ?? 'Kebijakan Privasi');
 
+                // Cloudflare Turnstile config
+                $view->with('config_turnstile_status', Config::getConfig('config_turnstile_status') ?? '0');
+                $view->with('config_turnstile_site_key', Config::getConfig('config_turnstile_site_key') ?? '');
+
                 $footers = Config::getConfig('design_footer');
                 $apps = [];
 
@@ -104,6 +108,8 @@ class ViewServiceProvider extends ServiceProvider
                     'config_cookie_consent_btn'   => 'Saya Setuju',
                     'config_cookie_consent_policy_url' => '',
                     'config_cookie_consent_policy_text' => 'Kebijakan Privasi',
+                    'config_turnstile_status'   => '0',
+                    'config_turnstile_site_key' => '',
                 ]);
             }
 

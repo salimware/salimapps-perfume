@@ -365,6 +365,25 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - `test_seo_meta_per_page_and_post`
       - `test_contact_form_submission_and_admin_inbox`
     * **Status automated test suite:** 28 test cases, 260 assertions lulus 100% (Green).
+15. **Milestone 15: Integrasi Cloudflare Turnstile Captcha pada Formulir Kontak & Tab Konfigurasi Admin**
+    * **Tab Konfigurasi Captcha Admin (`admin/config`):**
+      - Menambahkan tab navigasi baru *Cloudflare Turnstile* dengan ikon robot di [`resources/views/backend/setting/config.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/setting/config.blade.php).
+      - Dilengkapi toggle switch status (`config_turnstile_status`), input text Site Key (`config_turnstile_site_key`), dan input password Secret Key (`config_turnstile_secret_key`).
+      - Menyediakan petunjuk konfigurasi dan panduan dummy testing key resmi Cloudflare Turnstile.
+      - Data tersimpan otomatis dan persisten ke tabel `sws_configs` melalui `ConfigController::save()`.
+    * **Widget Turnstile Frontend & Integrasi AJAX:**
+      - Di [`resources/views/frontend/info/contact.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/info/contact.blade.php), script `api.js` Cloudflare dan container widget `<div class="cf-turnstile">` dimuat secara kondisional hanya saat status captcha aktif dan Site Key terisi.
+      - AJAX form submission mereset widget (`turnstile.reset()`) baik saat pengiriman berhasil maupun saat terjadi kesalahan validasi.
+      - Error validasi token captcha ditampilkan secara inline pada feedback field.
+    * **Verifikasi Server-Side Anti-Bot:**
+      - Pada [`App\Http\Controllers\Frontend\FrontContactController::send()`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/Frontend/FrontContactController.php), token `cf-turnstile-response` divalidasi ke endpoint resmi Cloudflare siteverify (`https://challenges.cloudflare.com/turnstile/v0/siteverify`) via `Illuminate\Support\Facades\Http`.
+      - Mendukung verifikasi dummy token (`XXXX.DUMMY.TOKEN.XXXX`) atau dummy secret Cloudflare (`1x0000000000000000000000000000000AA`) untuk kebutuhan local development dan automated testing.
+    * **Lokalisasi Bahasa (ID & EN):**
+      - Menambahkan key konfigurasi pada `resources/lang/id/config.php` dan `resources/lang/en/config.php`.
+      - Menambahkan pesan galat `error_turnstile_required` dan `error_turnstile_failed` pada `resources/lang/id/contact.php` dan `resources/lang/en/contact.php`.
+    * **Automated Feature Test:**
+      - `test_cloudflare_turnstile_captcha_and_contact_validation` di [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php) (memvalidasi tab admin, penyimpanan konfigurasi, render widget frontend, kegagalan saat token kosong, kegagalan saat verifikasi gagal, keberhasilan saat token valid, dan disable safeguard).
+    * **Status automated test suite:** 29 test cases, 280 assertions lulus 100% (Green).
 
 ---
 

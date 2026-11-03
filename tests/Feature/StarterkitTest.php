@@ -965,4 +965,106 @@ class StarterkitTest extends TestCase
             $this->assertNull(\App\Models\Contact::find($contact->contact_id));
         }
     }
+
+    /**
+     * Test Cloudflare Turnstile Captcha integration on Contact form and Admin Config.
+     */
+    public function test_cloudflare_turnstile_captcha_and_contact_validation(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+        $sessionData = $user ? ['user' => $user->toArray(), 'locale' => 'id'] : ['locale' => 'id'];
+
+        // 1. Admin config page displays Turnstile Captcha tab
+        if ($user) {
+            $configPage = $this->actingAs($user)->withSession($sessionData)->get('/admin/config');
+            $configPage->assertStatus(200)
+                       ->assertSee('Cloudflare Turnstile')
+                       ->assertSee('config_turnstile_site_key')
+                       ->assertSee('config_turnstile_secret_key');
+
+            // Save Turnstile configs via admin
+            $saveResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/config/save', [
+                'config_company'              => 'SalimApps Corp',
+                'config_turnstile_status'     => '1',
+                'config_turnstile_site_key'   => '0x4AAAAAAtestkey123',
+                'config_turnstile_secret_key' => '1x0000000000000000000000000000000AA',
+            ]);
+            $saveResponse->assertStatus(200)->assertJson(['status' => 'success']);
+        } else {
+            \App\Models\Config::saveConfig('config', [
+                'config_turnstile_status'     => '1',
+                'config_turnstile_site_key'   => '0x4AAAAAAtestkey123',
+                'config_turnstile_secret_key' => '1x0000000000000000000000000000000AA',
+            ]);
+        }
+
+        // 2. Frontend contact page renders the Turnstile widget
+        $contactPage = $this->get('/contact');
+        $contactPage->assertStatus(200)
+                    ->assertSee('challenges.cloudflare.com/turnstile/v0/api.js')
+                    ->assertSee('0x4AAAAAAtestkey123')
+                    ->assertSee('cf-turnstile');
+
+        // 3. Submission fails if Turnstile token is missing
+        $failMissingToken = $this->postJson('/contact/send', [
+            'name'    => 'Budi Test',
+            'email'   => 'budi@example.com',
+            'subject' => 'Tes Pertanyaan',
+            'message' => 'Pesan tanpa captcha token',
+        ]);
+        $failMissingToken->assertStatus(422)
+                         ->assertJsonValidationErrors(['cf-turnstile-response']);
+
+        // 4. Submission fails if Turnstile verification fails
+        \App\Models\Config::saveConfig('config', [
+            'config_turnstile_status'     => '1',
+            'config_turnstile_site_key'   => '0x4AAAAAAtestkey123',
+            'config_turnstile_secret_key' => 'secret_fail_key',
+        ]);
+        \Illuminate\Support\Facades\Http::fake([
+            'https://challenges.cloudflare.com/*' => function ($request) {
+                if ($request['secret'] === 'secret_fail_key') {
+                    return \Illuminate\Support\Facades\Http::response(['success' => false], 200);
+                }
+                return \Illuminate\Support\Facades\Http::response(['success' => true], 200);
+            },
+        ]);
+
+        $failVerify = $this->postJson('/contact/send', [
+            'name'                  => 'Budi Test',
+            'email'                 => 'budi@example.com',
+            'subject'               => 'Tes Pertanyaan',
+            'message'               => 'Pesan dengan token tidak valid',
+            'cf-turnstile-response' => 'invalid-token-here',
+        ]);
+        $failVerify->assertStatus(422)
+                   ->assertJsonValidationErrors(['cf-turnstile-response']);
+
+        // 5. Submission succeeds with valid token (Cloudflare verification passes)
+        \App\Models\Config::saveConfig('config', [
+            'config_turnstile_status'     => '1',
+            'config_turnstile_site_key'   => '0x4AAAAAAtestkey123',
+            'config_turnstile_secret_key' => 'secret_valid_key',
+        ]);
+
+        $successResponse = $this->postJson('/contact/send', [
+            'name'                  => 'Siti Rahma',
+            'email'                 => 'siti@example.com',
+            'phone'                 => '081299887766',
+            'subject'               => 'Pertanyaan Layanan',
+            'message'               => 'Halo admin, pesan ini terverifikasi captcha.',
+            'cf-turnstile-response' => 'valid-turnstile-token',
+        ]);
+        $successResponse->assertStatus(200)
+                        ->assertJson(['status' => 'success']);
+
+        $savedContact = \App\Models\Contact::where('email', 'siti@example.com')->first();
+        $this->assertNotNull($savedContact);
+        $this->assertEquals('Pertanyaan Layanan', $savedContact->subject);
+
+        // 6. Reset Turnstile status to disabled so other tests are not affected
+        \App\Models\Config::saveConfig('config', [
+            'config_turnstile_status' => '0',
+        ]);
+    }
 }

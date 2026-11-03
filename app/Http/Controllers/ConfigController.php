@@ -161,6 +161,12 @@ class ConfigController extends Controller
         $data['config_cookie_consent_policy_url'] = Config::getConfig('config_cookie_consent_policy_url') ?? '';
         $data['config_cookie_consent_policy_text'] = Config::getConfig('config_cookie_consent_policy_text') ?? 'Kebijakan Privasi';
 
+        // Cloudflare Turnstile Captcha
+        $turnstile_status = Config::getConfig('config_turnstile_status');
+        $data['config_turnstile_status'] = ($turnstile_status !== null && $turnstile_status !== '') ? $turnstile_status : '0';
+        $data['config_turnstile_site_key'] = Config::getConfig('config_turnstile_site_key') ?? '';
+        $data['config_turnstile_secret_key'] = Config::getConfig('config_turnstile_secret_key') ?? '';
+
         return view('backend.setting.config', 
             [
                 'title'         => __('config.text_setting'),

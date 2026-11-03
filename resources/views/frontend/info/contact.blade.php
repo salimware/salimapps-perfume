@@ -93,6 +93,13 @@
                 <div class="invalid-feedback" id="error-message"></div>
               </div>
 
+              @if(!empty($config_turnstile_status) && $config_turnstile_status == '1' && !empty($config_turnstile_site_key))
+              <div class="col-12">
+                <div class="cf-turnstile mb-2" data-sitekey="{{ $config_turnstile_site_key }}" data-theme="auto" id="cf-turnstile-widget"></div>
+                <div class="text-danger small" id="error-cf-turnstile-response" style="display: none;"></div>
+              </div>
+              @endif
+
               <div class="col-12 text-end">
                 <button type="submit" id="btn-submit-contact" class="btn btn-primary px-4 py-2 fw-semibold rounded-pill">
                   <i class="bi bi-send-fill me-1"></i> {{ __('contact.text_send_message') }}
@@ -110,6 +117,9 @@
 @endsection
 
 @push('scripts')
+@if(!empty($config_turnstile_status) && $config_turnstile_status == '1' && !empty($config_turnstile_site_key))
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+@endif
 <script>
   $(document).ready(function() {
     $('#form-contact').on('submit', function(e) {
@@ -120,6 +130,7 @@
 
       // Reset errors
       $('.invalid-feedback').text('').hide();
+      $('#error-cf-turnstile-response').text('').hide();
       $('.form-control').removeClass('is-invalid');
       $('#contact-alert').hide().html('');
 
@@ -134,6 +145,9 @@
           btn.prop('disabled', false).html(originalBtnHtml);
           if (response.status === 'success') {
             form[0].reset();
+            if (typeof turnstile !== 'undefined') {
+              turnstile.reset();
+            }
             $('#contact-alert').html(`
               <div class="alert alert-success alert-dismissible fade show" role="alert">
                 <i class="bi bi-check-circle-fill me-2"></i> ${response.message}
@@ -144,13 +158,20 @@
         },
         error: function(xhr) {
           btn.prop('disabled', false).html(originalBtnHtml);
+          if (typeof turnstile !== 'undefined') {
+            turnstile.reset();
+          }
           if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors) {
             var errors = xhr.responseJSON.errors;
             $.each(errors, function(field, messages) {
-              var input = $('#contact-' + field);
-              var feedback = $('#error-' + field);
-              if (input.length) input.addClass('is-invalid');
-              if (feedback.length) feedback.text(messages[0]).show();
+              if (field === 'cf-turnstile-response') {
+                $('#error-cf-turnstile-response').text(messages[0]).show();
+              } else {
+                var input = $('#contact-' + field);
+                var feedback = $('#error-' + field);
+                if (input.length) input.addClass('is-invalid');
+                if (feedback.length) feedback.text(messages[0]).show();
+              }
             });
           } else {
             $('#contact-alert').html(`
@@ -166,3 +187,4 @@
   });
 </script>
 @endpush
+

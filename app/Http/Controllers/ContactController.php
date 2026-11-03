@@ -141,3 +141,4 @@ class ContactController extends Controller
         ]);
     }
 }
+
