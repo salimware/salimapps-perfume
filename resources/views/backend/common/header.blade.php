@@ -31,11 +31,12 @@
   }
   .header .dropdown-notification > a.dropdown-toggle {
     position: relative;
-    padding: 0 16px;
+    padding: 15px 16px;
     display: flex;
     align-items: center;
     color: #64748b;
     transition: color 0.15s ease;
+    cursor: pointer;
   }
   .header .dropdown-notification > a.dropdown-toggle:hover {
     color: #1e293b;
@@ -45,7 +46,7 @@
   }
   .header .dropdown-notification .notify-badge {
     position: absolute;
-    top: 6px;
+    top: 8px;
     right: 8px;
     font-size: 10px;
     font-weight: 700;
@@ -127,7 +128,7 @@
   <div class="page-brand">
     <a class="link" href="{{ route('dashboard.index') }}">
       <img src="{{ Storage::url('uploads/images/navbar-logo.png') }}" width="200px" alt="navbar brand" class="navbar-brand">
-      <span class="brand-mini text-center"><i class="fa fa-user-circle-o"></i></span>
+      <span class="brand-mini text-center"><i class="fa fa-user-circle"></i></span>
     </a>
   </div>
   <div class="flexbox flex-1">
@@ -140,7 +141,7 @@
       <!-- NOTIFICATION DROPDOWN -->
       <li class="dropdown dropdown-notification">
         <a class="nav-link dropdown-toggle link" data-bs-toggle="dropdown" href="javascript:;" role="button" aria-expanded="false" title="{{ __('header.text_notifications') }}">
-          <i class="fa fa-bell-o" style="font-size: 18px;"></i>
+          <i class="fa-solid fa-bell" style="font-size: 17px;"></i>
           @if(($header_unread_contacts_count ?? 0) > 0)
             <span class="notify-badge" id="header-unread-badge">{{ $header_unread_contacts_count }}</span>
           @endif
@@ -148,7 +149,7 @@
         <div class="dropdown-menu dropdown-menu-end dropdown-menu-right">
           <div class="dropdown-menu-header">
             <div class="fw-bold text-dark" style="font-size: 13.5px;">
-              <i class="fa fa-bell text-primary me-1 mr-1"></i> {{ __('header.text_notifications') }}
+              <i class="fa-solid fa-bell text-primary me-1 mr-1"></i> {{ __('header.text_notifications') }}
               @if(($header_unread_contacts_count ?? 0) > 0)
                 <span class="badge bg-danger text-white rounded-pill ms-1 font-11" id="header-unread-count-text">{{ $header_unread_contacts_count }} {{ __('header.text_new') }}</span>
               @endif
@@ -164,7 +165,7 @@
           <ul class="nav nav-tabs nav-fill" role="tablist">
             <li class="nav-item">
               <button class="nav-link active" id="tab-btn-inbox" data-bs-toggle="tab" data-bs-target="#pane-notif-inbox" type="button" role="tab">
-                <i class="fa fa-envelope-o mr-1 me-1"></i> {{ __('header.tab_inbox') }}
+                <i class="fa-solid fa-envelope mr-1 me-1"></i> {{ __('header.tab_inbox') }}
                 @if(($header_unread_contacts_count ?? 0) > 0)
                   <span class="badge bg-danger text-white rounded-pill" style="font-size: 10px;">{{ $header_unread_contacts_count }}</span>
                 @endif
@@ -202,7 +203,7 @@
                   </a>
                 @empty
                   <div class="p-4 text-center text-muted" id="empty-contacts-placeholder">
-                    <i class="fa fa-envelope-open-o font-24 mb-2 text-muted" style="display: block; opacity: 0.4;"></i>
+                    <i class="fa-solid fa-envelope-open font-24 mb-2 text-muted" style="display: block; opacity: 0.4;"></i>
                     <span style="font-size: 12.5px;">{{ __('header.text_no_unread') }}</span>
                   </div>
                 @endforelse
@@ -234,8 +235,8 @@
                           $iconClass = match($log->module) {
                             'auth' => 'fa-shield',
                             'config' => 'fa-cog',
-                            'page' => 'fa-file-text-o',
-                            'post' => 'fa-newspaper-o',
+                            'page' => 'fa-file-text',
+                            'post' => 'fa-newspaper',
                             'section' => 'fa-th-large',
                             'contact' => 'fa-envelope',
                             default => 'fa-history',
@@ -337,7 +338,7 @@
             $('#btn-mark-all-read').fadeOut();
             $('#header-contacts-list').html(`
               <div class="p-4 text-center text-muted" id="empty-contacts-placeholder">
-                <i class="fa fa-envelope-open-o font-24 mb-2 text-muted" style="display: block; opacity: 0.4;"></i>
+                <i class="fa-solid fa-envelope-open font-24 mb-2 text-muted" style="display: block; opacity: 0.4;"></i>
                 <span style="font-size: 12.5px;">{{ __('header.text_no_unread') }}</span>
               </div>
             `);

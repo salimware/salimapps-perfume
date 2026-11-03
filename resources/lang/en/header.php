@@ -13,3 +13,4 @@ return [
     'text_profile'            => 'Profile',
     'text_logout'             => 'Logout',
 ];
+
