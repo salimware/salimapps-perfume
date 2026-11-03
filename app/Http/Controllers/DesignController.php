@@ -176,6 +176,16 @@ class DesignController extends Controller
             if (empty($features) || !is_array($features)) {
                 $json['error']['features'] = 'Minimal tambahkan 1 item fitur';
             }
+        } elseif ($type === 'faq') {
+            $faqItems = $request->input('faq', []);
+            if (empty($faqItems) || !is_array($faqItems)) {
+                $json['error']['faq'] = 'Minimal tambahkan 1 item pertanyaan & jawaban';
+            }
+        } elseif ($type === 'testimonials') {
+            $testimonials = $request->input('testimonials', []);
+            if (empty($testimonials) || !is_array($testimonials)) {
+                $json['error']['testimonials'] = 'Minimal tambahkan 1 item testimoni';
+            }
         }
 
         if (!$json) {
@@ -214,6 +224,42 @@ class DesignController extends Controller
                     'subtitle'   => $request->input('posts_subtitle', ''),
                     'post_count' => (int) $request->input('posts_count', 3),
                 ]);
+            } elseif ($type === 'faq') {
+                $cleanFaq = [];
+                $rawFaq = $request->input('faq', []);
+                if (is_array($rawFaq)) {
+                    foreach ($rawFaq as $f) {
+                        if (!empty($f['question']) && !empty($f['answer'])) {
+                            $cleanFaq[] = [
+                                'question' => strip_tags($f['question']),
+                                'answer'   => strip_tags($f['answer']),
+                            ];
+                        }
+                    }
+                }
+                $data['design_section_content'] = json_encode([
+                    'subtitle' => $request->input('faq_subtitle', ''),
+                    'items'    => $cleanFaq,
+                ]);
+            } elseif ($type === 'testimonials') {
+                $cleanTestimonials = [];
+                $rawTestimonials = $request->input('testimonials', []);
+                if (is_array($rawTestimonials)) {
+                    foreach ($rawTestimonials as $t) {
+                        if (!empty($t['name']) && !empty($t['quote'])) {
+                            $cleanTestimonials[] = [
+                                'name'   => strip_tags($t['name']),
+                                'role'   => !empty($t['role']) ? strip_tags($t['role']) : '',
+                                'rating' => isset($t['rating']) ? max(1, min(5, (int) $t['rating'])) : 5,
+                                'quote'  => strip_tags($t['quote']),
+                            ];
+                        }
+                    }
+                }
+                $data['design_section_content'] = json_encode([
+                    'subtitle' => $request->input('testimonials_subtitle', ''),
+                    'items'    => $cleanTestimonials,
+                ]);
             }
 
             if ($request->input('section_id') == "") {
@@ -248,7 +294,7 @@ class DesignController extends Controller
             $json['title'] = $result->section_name;
             $json['type'] = $result->section_type ?? 'html';
             $json['content'] = $result->content;
-            if (in_array($json['type'], ['cta', 'features', 'latest_posts'])) {
+            if (in_array($json['type'], ['cta', 'features', 'latest_posts', 'faq', 'testimonials'])) {
                 $json['data'] = json_decode($result->content, true) ?: [];
             } else {
                 $json['data'] = null;

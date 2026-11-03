@@ -384,6 +384,26 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
     * **Automated Feature Test:**
       - `test_cloudflare_turnstile_captcha_and_contact_validation` di [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php) (memvalidasi tab admin, penyimpanan konfigurasi, render widget frontend, kegagalan saat token kosong, kegagalan saat verifikasi gagal, keberhasilan saat token valid, dan disable safeguard).
     * **Status automated test suite:** 29 test cases, 280 assertions lulus 100% (Green).
+16. **Milestone 16: Fitur Prioritas 2 — Section FAQ & Testimoni (Component Builder) serta XML Sitemap Otomatis**
+    * **Section Tipe FAQ (`faq`) pada Dynamic Component Builder:**
+      - Menambahkan tipe komponen `faq` dengan badge oranye `FAQ` pada [`resources/views/backend/setting/design.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/setting/design.blade.php).
+      - Repeater pertanyaan & jawaban dinamis pada modal admin Section Builder dengan penanganan input otomatis.
+      - Membangun view partial frontend [`resources/views/frontend/sections/faq.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sections/faq.blade.php) yang mengadopsi styling Accordion `.faq .faq-list` bawaan template Anyar (Bootstrap 5 collapse data attributes & ikon chevron otomatis).
+    * **Section Tipe Testimoni (`testimonials`):**
+      - Menambahkan tipe komponen `testimonials` dengan badge ungu `Testimoni` pada modal admin Section Builder.
+      - Repeater ulasan klien: nama, peran/instansi, rating bintang (1-5), dan isi ulasan.
+      - Membangun view partial frontend [`resources/views/frontend/sections/testimonials.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sections/testimonials.blade.php) yang memanfaatkan slider carousel `Swiper.js` bawaan template (`.testimonials-slider.swiper`) lengkap dengan quote icons dan pagination bullets.
+    * **Wiring Backend & Delegasi Beranda:**
+      - Memperbarui [`App\Http\Controllers\DesignController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/DesignController.php) (`savesection` & `getsection`) untuk validasi, sanitasi, dan encoding JSON terstruktur tipe `faq` dan `testimonials`.
+      - Menghubungkan delegasi partial ke [`resources/views/index.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/index.blade.php).
+    * **XML Sitemap Otomatis (`/sitemap.xml`) & `robots.txt`:**
+      - Membuat controller publik [`App\Http\Controllers\Frontend\SitemapController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/Frontend/SitemapController.php) dan route `GET /sitemap.xml` di [`routes/web.php`](file:///d:/site/aplikasi/salimapps/routes/web.php).
+      - Membangun template sitemap XML standar schema `http://www.sitemaps.org/schemas/sitemap/0.9` di [`resources/views/frontend/sitemap.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sitemap.blade.php) yang mengindeks Homepage (`priority 1.0`), Contact (`priority 0.8`), seluruh Pages terbit (`priority 0.8`, `weekly`), dan seluruh Posts terbit (`priority 0.7`, `weekly`) dengan timestamp `<lastmod>`.
+      - Memperbarui [`public/robots.txt`](file:///d:/site/aplikasi/salimapps/public/robots.txt) dengan arahan `Sitemap: /sitemap.xml`.
+    * **Automated Feature Tests:**
+      - `test_section_faq_and_testimonials_component_builder_crud_and_rendering`
+      - `test_xml_sitemap_generation`
+    * **Status automated test suite:** 31 test cases, 309 assertions lulus 100% (Green).
 
 ---
 

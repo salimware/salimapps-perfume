@@ -20,6 +20,7 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\Frontend\FrontPageController;
 use App\Http\Controllers\Frontend\FrontPostController;
 use App\Http\Controllers\Frontend\FrontContactController;
+use App\Http\Controllers\Frontend\SitemapController;
 
 /*
 |--------------------------------------------------------------------------
@@ -203,6 +204,8 @@ Route::get('/lang/{locale}', [LocaleController::class, 'switch'])->name('lang.sw
 
 Route::get('/contact', [FrontContactController::class, 'index'])->name('contact');
 Route::post('/contact/send', [FrontContactController::class, 'send'])->name('contact.send');
+
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 
 Route::get('/page/{slug}', [FrontPageController::class, 'index'])->name('index.page');
 Route::get('/post/search', [FrontPostController::class, 'search'])->name('post.search');

@@ -204,6 +204,8 @@
                               'cta' => '<span class="badge bg-primary text-white ms-2">CTA</span>',
                               'features' => '<span class="badge bg-info text-dark ms-2">Fitur</span>',
                               'latest_posts' => '<span class="badge bg-success text-white ms-2">Blog</span>',
+                              'faq' => '<span class="badge bg-warning text-dark ms-2">FAQ</span>',
+                              'testimonials' => '<span class="badge text-white ms-2" style="background-color: #6f42c1;">Testimoni</span>',
                               default => '<span class="badge bg-secondary text-white ms-2">HTML</span>',
                             };
                           @endphp
@@ -398,6 +400,8 @@
                   <option value="cta">Call-to-Action (Banner Ajakan / Promosi)</option>
                   <option value="features">Grid Fitur &amp; Layanan (Icon Box)</option>
                   <option value="latest_posts">Artikel &amp; Berita Terbaru (Blog Otomatis)</option>
+                  <option value="faq">FAQ (Tanya Jawab Accordion)</option>
+                  <option value="testimonials">Testimoni Klien (Slider Carousel)</option>
                 </select>
               </div>
               <small class="form-text text-muted">Pilih tipe komponen untuk menyesuaikan tampilan section di beranda.</small>
@@ -506,6 +510,68 @@
                   <option value="9">9 Postingan (3 Baris)</option>
                 </select>
                 <small class="form-text text-muted">Sistem secara dinamis memuat artikel aktif terbaru dari basis data.</small>
+              </div>
+            </div>
+          </div>
+
+          {{-- PANE 5: FAQ (Tanya Jawab Accordion) --}}
+          <div id="pane-section-faq" class="section-pane" style="display: none;">
+            <div class="form-group mb-3">
+              <label class="col-sm-12 control-label mb-2" for="input-faq-subtitle">Sub-judul / Pengantar FAQ</label>
+              <div class="col-sm-12">
+                <input type="text" name="faq_subtitle" id="input-faq-subtitle" class="form-control" placeholder="Contoh: Temukan jawaban cepat atas pertanyaan yang sering diajukan">
+              </div>
+            </div>
+            <div class="form-group mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+                <label class="control-label mb-0 fw-bold">Daftar Pertanyaan &amp; Jawaban</label>
+                <button type="button" class="btn btn-warning btn-sm" id="btn-add-faq"><i class="fa fa-plus me-1"></i> Tambah Pertanyaan</button>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle" id="table-faq">
+                  <thead class="table-light">
+                    <tr>
+                      <th style="width: 40%;">Pertanyaan</th>
+                      <th>Jawaban</th>
+                      <th style="width: 50px;" class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <!-- Item FAQ ditambahkan via script JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          {{-- PANE 6: Testimoni Klien --}}
+          <div id="pane-section-testimonials" class="section-pane" style="display: none;">
+            <div class="form-group mb-3">
+              <label class="col-sm-12 control-label mb-2" for="input-testimonials-subtitle">Sub-judul / Pengantar Testimoni</label>
+              <div class="col-sm-12">
+                <input type="text" name="testimonials_subtitle" id="input-testimonials-subtitle" class="form-control" placeholder="Contoh: Apa kata mereka tentang pengalaman dan solusi kami">
+              </div>
+            </div>
+            <div class="form-group mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+                <label class="control-label mb-0 fw-bold">Daftar Testimoni Klien</label>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-add-testimonial"><i class="fa fa-plus me-1"></i> Tambah Testimoni</button>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle" id="table-testimonials">
+                  <thead class="table-light">
+                    <tr>
+                      <th style="width: 25%;">Nama Klien</th>
+                      <th style="width: 20%;">Peran / Instansi</th>
+                      <th style="width: 15%;">Rating (1-5)</th>
+                      <th>Isi Ulasan</th>
+                      <th style="width: 50px;" class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <!-- Item Testimoni ditambahkan via script JS -->
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
@@ -648,6 +714,8 @@
   });
 
   let featureRowIndex = 0;
+  let faqRowIndex = 0;
+  let testimonialRowIndex = 0;
 
   function switchSectionPane(type) {
     $('.section-pane').hide();
@@ -657,6 +725,10 @@
       $('#pane-section-features').show();
     } else if (type === 'latest_posts') {
       $('#pane-section-latest_posts').show();
+    } else if (type === 'faq') {
+      $('#pane-section-faq').show();
+    } else if (type === 'testimonials') {
+      $('#pane-section-testimonials').show();
     } else {
       $('#pane-section-html').show();
     }
@@ -690,6 +762,64 @@
     addFeatureRow('fa-solid fa-check', '', '');
   });
 
+  function addFaqRow(question = '', answer = '') {
+    var safeQ = (question || '').replace(/"/g, '&quot;');
+    var rowHtml = `
+    <tr id="faq-row-${faqRowIndex}">
+      <td>
+        <input type="text" name="faq[${faqRowIndex}][question]" value="${safeQ}" class="form-control form-control-sm" placeholder="Pertanyaan">
+      </td>
+      <td>
+        <textarea name="faq[${faqRowIndex}][answer]" class="form-control form-control-sm" rows="2" placeholder="Jawaban">${answer || ''}</textarea>
+      </td>
+      <td class="text-center">
+        <button type="button" class="btn btn-danger btn-sm" onclick="$('#faq-row-${faqRowIndex}').remove()"><i class="fa fa-trash"></i></button>
+      </td>
+    </tr>`;
+    $('#table-faq tbody').append(rowHtml);
+    faqRowIndex++;
+  }
+
+  $('#btn-add-faq').on('click', function() {
+    addFaqRow('', '');
+  });
+
+  function addTestimonialRow(name = '', role = '', quote = '', rating = 5) {
+    var safeN = (name || '').replace(/"/g, '&quot;');
+    var safeR = (role || '').replace(/"/g, '&quot;');
+    var r = parseInt(rating) || 5;
+    var rowHtml = `
+    <tr id="testimonial-row-${testimonialRowIndex}">
+      <td>
+        <input type="text" name="testimonials[${testimonialRowIndex}][name]" value="${safeN}" class="form-control form-control-sm" placeholder="Nama Klien">
+      </td>
+      <td>
+        <input type="text" name="testimonials[${testimonialRowIndex}][role]" value="${safeR}" class="form-control form-control-sm" placeholder="Jabatan / Perusahaan">
+      </td>
+      <td>
+        <select name="testimonials[${testimonialRowIndex}][rating]" class="form-select form-select-sm">
+          <option value="5" ${r === 5 ? 'selected' : ''}>⭐⭐⭐⭐⭐ (5)</option>
+          <option value="4" ${r === 4 ? 'selected' : ''}>⭐⭐⭐⭐ (4)</option>
+          <option value="3" ${r === 3 ? 'selected' : ''}>⭐⭐⭐ (3)</option>
+          <option value="2" ${r === 2 ? 'selected' : ''}>⭐⭐ (2)</option>
+          <option value="1" ${r === 1 ? 'selected' : ''}>⭐ (1)</option>
+        </select>
+      </td>
+      <td>
+        <textarea name="testimonials[${testimonialRowIndex}][quote]" class="form-control form-control-sm" rows="2" placeholder="Isi ulasan">${quote || ''}</textarea>
+      </td>
+      <td class="text-center">
+        <button type="button" class="btn btn-danger btn-sm" onclick="$('#testimonial-row-${testimonialRowIndex}').remove()"><i class="fa fa-trash"></i></button>
+      </td>
+    </tr>`;
+    $('#table-testimonials tbody').append(rowHtml);
+    testimonialRowIndex++;
+  }
+
+  $('#btn-add-testimonial').on('click', function() {
+    addTestimonialRow('', '', '', 5);
+  });
+
   function resetSectionModal() {
     $('#input-section-id').val('');
     $('#input-section-title').val('');
@@ -720,6 +850,20 @@
     // Reset Posts
     $('#input-posts-subtitle').val('');
     $('#select-posts-count').val('3');
+
+    // Reset FAQ
+    $('#input-faq-subtitle').val('');
+    $('#table-faq tbody').empty();
+    faqRowIndex = 0;
+    addFaqRow('Bagaimana cara memesan layanan kami?', 'Anda dapat menghubungi kami melalui formulir kontak atau langsung via WhatsApp.');
+    addFaqRow('Berapa lama proses pengerjaan proyek?', 'Waktu pengerjaan bergantung pada kompleksitas modul, rata-rata 1 hingga 4 minggu.');
+
+    // Reset Testimonials
+    $('#input-testimonials-subtitle').val('');
+    $('#table-testimonials tbody').empty();
+    testimonialRowIndex = 0;
+    addTestimonialRow('Budi Santoso', 'CEO, PT Maju Bersama', 'SalimApps sangat membantu mempercepat transformasi digital sistem perusahaan kami.', 5);
+    addTestimonialRow('Siti Rahma', 'Founder, Kreasi Digital', 'Tampilan responsif, modern, dan didukung tim support yang sangat responsif.', 5);
 
     $('#modal-section .modal-title').text("{{ __('design.button_add_section') }}");
     $('#form-section .alert, #form-section .text-danger').remove();
@@ -787,6 +931,38 @@
         } else if (secType === 'latest_posts' && json['data']) {
           $('#input-posts-subtitle').val(json['data']['subtitle'] || '');
           $('#select-posts-count').val(json['data']['post_count'] || 3);
+        } else if (secType === 'faq') {
+          $('#table-faq tbody').empty();
+          faqRowIndex = 0;
+          if (json['data']) {
+            $('#input-faq-subtitle').val(json['data']['subtitle'] || '');
+            var faqItems = json['data']['items'] || [];
+            if (faqItems.length > 0) {
+              faqItems.forEach(function(item) {
+                addFaqRow(item.question, item.answer);
+              });
+            } else {
+              addFaqRow('', '');
+            }
+          } else {
+            addFaqRow('', '');
+          }
+        } else if (secType === 'testimonials') {
+          $('#table-testimonials tbody').empty();
+          testimonialRowIndex = 0;
+          if (json['data']) {
+            $('#input-testimonials-subtitle').val(json['data']['subtitle'] || '');
+            var tItems = json['data']['items'] || [];
+            if (tItems.length > 0) {
+              tItems.forEach(function(item) {
+                addTestimonialRow(item.name, item.role, item.quote, item.rating || 5);
+              });
+            } else {
+              addTestimonialRow('', '', '', 5);
+            }
+          } else {
+            addTestimonialRow('', '', '', 5);
+          }
         }
 
         $('#modal-section').modal('show'); 

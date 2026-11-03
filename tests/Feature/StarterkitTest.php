@@ -896,6 +896,11 @@ class StarterkitTest extends TestCase
      */
     public function test_contact_form_submission_and_admin_inbox(): void
     {
+        // Ensure Turnstile is disabled for basic contact test
+        \App\Models\Config::saveConfig('config', [
+            'config_turnstile_status' => '0',
+        ]);
+
         // 1. Frontend contact page is accessible
         $contactPage = $this->withSession(['locale' => 'id'])->get('/contact');
         $contactPage->assertStatus(200)->assertSee('Hubungi Kami');
@@ -1066,5 +1071,122 @@ class StarterkitTest extends TestCase
         \App\Models\Config::saveConfig('config', [
             'config_turnstile_status' => '0',
         ]);
+    }
+
+    /**
+     * Test FAQ and Testimonials dynamic section types in Component Builder.
+     */
+    public function test_section_faq_and_testimonials_component_builder_crud_and_rendering(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+        $sessionData = $user ? ['user' => $user->toArray(), 'locale' => 'id'] : ['locale' => 'id'];
+
+        if ($user) {
+            // 1. Save FAQ Section
+            $faqResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/design/savesection', [
+                'design_section_title' => 'Pertanyaan yang Sering Diajukan',
+                'design_section_type'  => 'faq',
+                'faq_subtitle'         => 'Jawaban cepat seputar layanan kami',
+                'faq'                  => [
+                    [
+                        'question' => 'Apakah ada garansi layanan?',
+                        'answer'   => 'Ya, kami memberikan garansi pemeliharaan 3 bulan.',
+                    ],
+                    [
+                        'question' => 'Bagaimana skema pembayaran?',
+                        'answer'   => 'Pembayaran bertahap sesuai milestone proyek.',
+                    ],
+                ],
+            ]);
+            $faqResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+            $faqSection = \Illuminate\Support\Facades\DB::table('sections')->where('section_name', 'Pertanyaan yang Sering Diajukan')->first();
+            $this->assertNotNull($faqSection);
+            $this->assertEquals('faq', $faqSection->section_type);
+
+            // 2. Get FAQ Section JSON
+            $getFaq = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/design/getsection', [
+                'section_id' => $faqSection->section_id,
+            ]);
+            $getFaq->assertStatus(200)
+                   ->assertJson([
+                       'title' => 'Pertanyaan yang Sering Diajukan',
+                       'type'  => 'faq',
+                       'data'  => [
+                           'subtitle' => 'Jawaban cepat seputar layanan kami',
+                       ],
+                   ]);
+
+            // 3. Save Testimonials Section
+            $testiResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/design/savesection', [
+                'design_section_title'  => 'Ulasan Klien Kami',
+                'design_section_type'   => 'testimonials',
+                'testimonials_subtitle' => 'Kesan dan pengalaman bersama tim kami',
+                'testimonials'          => [
+                    [
+                        'name'   => 'Budi Hartono',
+                        'role'   => 'CTO PT Maju Sejahtera',
+                        'rating' => 5,
+                        'quote'  => 'Solusi yang sangat cepat, handal, dan profesional.',
+                    ],
+                    [
+                        'name'   => 'Lestari Putri',
+                        'role'   => 'Product Lead FinTech',
+                        'rating' => 5,
+                        'quote'  => 'Desain modern dan performa website luar biasa.',
+                    ],
+                ],
+            ]);
+            $testiResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+            $testiSection = \Illuminate\Support\Facades\DB::table('sections')->where('section_name', 'Ulasan Klien Kami')->first();
+            $this->assertNotNull($testiSection);
+            $this->assertEquals('testimonials', $testiSection->section_type);
+
+            // 4. Get Testimonials Section JSON
+            $getTesti = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/design/getsection', [
+                'section_id' => $testiSection->section_id,
+            ]);
+            $getTesti->assertStatus(200)
+                     ->assertJson([
+                         'title' => 'Ulasan Klien Kami',
+                         'type'  => 'testimonials',
+                         'data'  => [
+                             'subtitle' => 'Kesan dan pengalaman bersama tim kami',
+                         ],
+                     ]);
+
+            // 5. Frontend Homepage renders both sections
+            $homeResponse = $this->get('/');
+            $homeResponse->assertStatus(200)
+                         ->assertSee('Pertanyaan yang Sering Diajukan')
+                         ->assertSee('Apakah ada garansi layanan?')
+                         ->assertSee('Ya, kami memberikan garansi pemeliharaan 3 bulan.')
+                         ->assertSee('Ulasan Klien Kami')
+                         ->assertSee('Budi Hartono')
+                         ->assertSee('Solusi yang sangat cepat, handal, dan profesional.')
+                         ->assertSee('testimonials-slider');
+
+            // Cleanup test sections
+            \Illuminate\Support\Facades\DB::table('sections')->whereIn('section_id', [$faqSection->section_id, $testiSection->section_id])->delete();
+        }
+    }
+
+    /**
+     * Test XML Sitemap generation endpoint (/sitemap.xml).
+     */
+    public function test_xml_sitemap_generation(): void
+    {
+        $response = $this->get('/sitemap.xml');
+        $response->assertStatus(200)
+                 ->assertHeader('Content-Type', 'text/xml; charset=utf-8');
+
+        $content = $response->getContent();
+        $this->assertStringContainsString('<?xml version="1.0" encoding="UTF-8"?>', $content);
+        $this->assertStringContainsString('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', $content);
+        $this->assertStringContainsString('<loc>' . url('/') . '</loc>', $content);
+        $this->assertStringContainsString('<loc>' . route('contact') . '</loc>', $content);
+        $this->assertStringContainsString('<priority>1.0</priority>', $content);
+        $this->assertStringContainsString('<priority>0.8</priority>', $content);
     }
 }
