@@ -230,3 +230,4 @@ class LoginLogController extends Controller
         ]);
     }
 }
+

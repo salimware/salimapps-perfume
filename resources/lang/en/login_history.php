@@ -72,3 +72,4 @@ return [
     'confirm_btn_yes'       => 'Yes, Delete Now',
     'confirm_btn_cancel'    => 'Cancel',
 ];
+

@@ -72,3 +72,4 @@ return [
     'confirm_btn_yes'       => 'Ya, Hapus Sekarang',
     'confirm_btn_cancel'    => 'Batal',
 ];
+
