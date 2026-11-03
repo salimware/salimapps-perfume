@@ -115,11 +115,11 @@ class ActivityLogController extends Controller
             'auth'         => '<span class="badge text-white px-2 py-1 shadow-sm" style="background-color: #4f46e5; font-size: 11px; font-weight: 600; letter-spacing: 0.5px;"><i class="fa fa-shield mr-1 me-1"></i> AUTH</span>',
             'config'       => '<span class="badge text-white px-2 py-1 shadow-sm" style="background-color: #0284c7; font-size: 11px; font-weight: 600; letter-spacing: 0.5px;"><i class="fa fa-cog mr-1 me-1"></i> CONFIG</span>',
             'page'         => '<span class="badge text-white px-2 py-1 shadow-sm" style="background-color: #059669; font-size: 11px; font-weight: 600; letter-spacing: 0.5px;"><i class="fa fa-file-text mr-1 me-1"></i> PAGE</span>',
-            'post'         => '<span class="badge text-white px-2 py-1 shadow-sm" style="background-color: #d97706; font-size: 11px; font-weight: 600; letter-spacing: 0.5px;"><i class="fa fa-newspaper-o mr-1 me-1"></i> POST</span>',
+            'post'         => '<span class="badge text-white px-2 py-1 shadow-sm" style="background-color: #d97706; font-size: 11px; font-weight: 600; letter-spacing: 0.5px;"><i class="fa fa-newspaper mr-1 me-1"></i> POST</span>',
             'section'      => '<span class="badge text-white px-2 py-1 shadow-sm" style="background-color: #7c3aed; font-size: 11px; font-weight: 600; letter-spacing: 0.5px;"><i class="fa fa-th-large mr-1 me-1"></i> SECTION</span>',
             'contact'      => '<span class="badge text-white px-2 py-1 shadow-sm" style="background-color: #0d9488; font-size: 11px; font-weight: 600; letter-spacing: 0.5px;"><i class="fa fa-envelope mr-1 me-1"></i> CONTACT</span>',
             'activity_log' => '<span class="badge text-white px-2 py-1 shadow-sm" style="background-color: #475569; font-size: 11px; font-weight: 600; letter-spacing: 0.5px;"><i class="fa fa-history mr-1 me-1"></i> LOG</span>',
-            default        => '<span class="badge badge-dark px-2 py-1 shadow-sm" style="font-size: 11px; font-weight: 600;">' . e(strtoupper($module)) . '</span>',
+            default        => '<span class="badge text-white bg-dark px-2 py-1 shadow-sm" style="font-size: 11px; font-weight: 600;">' . e(strtoupper($module)) . '</span>',
         };
     }
 

@@ -230,6 +230,7 @@
                             'post' => '#d97706',
                             'section' => '#7c3aed',
                             'contact' => '#0d9488',
+                            'activity_log' => '#475569',
                             default => '#64748b',
                           };
                           $iconClass = match($log->module) {
@@ -239,6 +240,7 @@
                             'post' => 'fa-newspaper',
                             'section' => 'fa-th-large',
                             'contact' => 'fa-envelope',
+                            'activity_log' => 'fa-history',
                             default => 'fa-history',
                           };
                         @endphp
@@ -248,7 +250,7 @@
                       </div>
                       <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
                         <div class="d-flex align-items-center justify-content-between mb-1">
-                          <span class="badge badge-light border text-uppercase" style="font-size: 10px;">{{ $log->module }}</span>
+                          <span class="badge text-white text-uppercase shadow-sm" style="background-color: {{ $iconColor }}; font-size: 9.5px; font-weight: 600; letter-spacing: 0.4px; padding: 3px 7px; border-radius: 4px;">{{ $log->module == 'activity_log' ? 'LOG' : $log->module }}</span>
                           <span class="text-muted" style="font-size: 11px;">
                             {{ $log->created_at ? $log->created_at->diffForHumans() : '' }}
                           </span>
@@ -302,12 +304,12 @@
       <!-- USER PROFILE DROPDOWN -->
       <li class="dropdown dropdown-user">
         <a class="nav-link dropdown-toggle link" data-bs-toggle="dropdown">
-          @if(session('user')['image'] != '')
-          <img src="{{ Storage::url(session('user')['image']) }}" alt="User Avatar" class="rounded-circle">
+          @if(!empty(session('user.image')))
+          <img src="{{ Storage::url(session('user.image')) }}" alt="User Avatar" class="rounded-circle">
           @else
           <img src="{{ Storage::url('uploads/images/user.png') }}" alt="Default Avatar" class="rounded-circle">
           @endif
-          <span></span>{{ session('user')['full_name'] }}<i class="fa fa-angle-down m-l-5"></i></a>
+          <span></span>{{ session('user.full_name') ?? 'Admin' }}<i class="fa fa-angle-down m-l-5"></i></a>
           <ul class="dropdown-menu dropdown-menu-right">
             <a class="dropdown-item" href="{{ route('profile') }}"><i class="fa fa-user"></i>{{ __('header.text_profile') }}</a>
             <li class="dropdown-divider"></li>
