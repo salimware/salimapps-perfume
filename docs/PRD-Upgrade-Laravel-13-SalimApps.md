@@ -290,54 +290,81 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - `test_whatsapp_config_can_be_saved_and_rendered_in_admin`
       - `test_frontend_renders_whatsapp_popup_widget`
     * Status automated test suite: 23 test cases, 150 assertions lulus 100% (Green).
-293: 12. **Milestone 12: Hybrid Component Builder untuk Dynamic Sections (`design.blade.php`, `DesignController`, & `index.blade.php`)**
-294:     * Mengembangkan arsitektur **Hybrid Component Builder** yang mendukung beragam tipe section tanpa mengubah skema penyimpanan konten (100% backward compatible):
-295:       - `html`: Editor Rich Text Summernote dengan sanitasi HTML otomatis (`HtmlSanitizer::clean`).
-296:       - `cta`: Call-to-Action banner interaktif dengan pengaturan judul, subjudul, teks & tautan tombol, serta palet tema (Primary, Dark, Success/WhatsApp Green, Light).
-297:       - `features`: Grid fitur/layanan modern dengan icon repeater dinamis (tambah/hapus baris icon, judul, & deskripsi secara fleksibel).
-298:       - `latest_posts`: Grid artikel & berita terkini yang ditarik otomatis secara dinamis dari basis data blog (opsi 3, 6, 9 postingan).
-299:     * Migrasi database idempotent:
-300:       - Menambahkan kolom `section_type` (default `'html'`) pada tabel `sections` via migrasi `2026_11_02_000001_add_section_type_to_sections_table.php`.
-301:       - Memperbarui skema dasar `database/migrations/2025_03_25_000000_create_sections_table.php`.
-302:     * Hardening backend model & controller:
-303:       - `App\Models\Config::addSection` & `editSection`: Menyimpan atribut `section_type` dan payload JSON konten terstruktur.
-304:       - `DesignController::savesection`: Validasi kontekstual per tipe section (CTA butuh teks & URL tombol, Features butuh minimal 1 item fitur), sanitasi tag input, dan kompilasi payload JSON.
-305:       - `DesignController::getsection`: Mengembalikan properti `type` dan `data` JSON yang terurai otomatis untuk dikonsumsi frontend admin modal.
-306:     * Membangun modul frontend Blade partials:
-307:       - [`resources/views/frontend/sections/cta.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sections/cta.blade.php): Banner responsif elegan dengan dukungan gradasi warna dan tombol CTA rounded pill.
-308:       - [`resources/views/frontend/sections/features.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sections/features.blade.php): Grid card modern dengan efek hover mengangkat dan ikon badge bundar transparan.
-309:       - [`resources/views/frontend/sections/latest_posts.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sections/latest_posts.blade.php): Card artikel terintegrasi dengan thumbnail cover, tanggal publikasi, dan cuplikan teks.
-310:       - [`resources/views/index.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/index.blade.php): Render kondisional delegasi partials dengan fallback sempurna untuk section HTML murni terdahulu.
-311:     * Antarmuka Admin Modal & Manajemen Section di [`resources/views/backend/setting/design.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/setting/design.blade.php):
-312:       - Menampilkan badge visual tipe komponen di daftar section (`HTML`, `CTA`, `Fitur`, `Blog`).
-313:       - Dropdown seleksi tipe section (`#select-section-type`) yang secara dinamis beralih pane (`#pane-section-html`, `#pane-section-cta`, `#pane-section-features`, `#pane-section-latest_posts`).
-314:       - Repeater tabel item fitur dinamis (tambah, edit, dan hapus baris fitur).
-315:       - Pembersihan menyeluruh `resetSectionModal()` saat modal dibuka/ditutup (anti data tertinggal).
-316:       - Pengisian data otomatis pada `editSection(section_id)` sesuai tipe komponen.
-317:     * Mengembangkan automated feature test:
-318:       - `test_section_hybrid_component_builder_crud_and_rendering` (memvalidasi CRUD simpan CTA, Features, Latest Posts, getsection API JSON, render badge di admin, dan render elemen di frontend landing page).
-319:     * Status automated test suite: 24 test cases, 185 assertions lulus 100% (Green).
-320: 13. **Milestone 13: Multiple Language (i18n) UI Localization & Language Switcher (`LocalizationMiddleware`, `LocaleController`, & `header.blade.php`)**
-321:     * Menerapkan sistem multi-bahasa Level 1 (Antarmuka UI & Teks Statis) berbasis Clean URL (Opsi A) dengan penyimpanan sesi (`session('locale')`):
-322:       - Mendukung bahasa Indonesia (`id`) dan Inggris (`en`).
-323:       - Membuat middleware global [`App\Http\Middleware\LocalizationMiddleware`](file:///d:/site/aplikasi/salimapps/app/Http/Middleware/LocalizationMiddleware.php) yang didaftarkan pada grup `web` di [`bootstrap/app.php`](file:///d:/site/aplikasi/salimapps/bootstrap/app.php).
-324:       - Membuat controller switch bahasa [`App\Http\Controllers\LocaleController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/LocaleController.php) dan route `GET /lang/{locale}` di [`routes/web.php`](file:///d:/site/aplikasi/salimapps/routes/web.php) dengan validasi whitelist locale dan redirect back otomatis.
-325:     * Melengkapi seluruh kamus bahasa Indonesia (`resources/lang/id/`) dengan paritas 100% terhadap `resources/lang/en/`:
-326:       - `resources/lang/id/home.php`: Menu header, footer, pesanan, dan pencarian.
-327:       - `resources/lang/id/sidebar.php`: Menu dasbor, halaman, postingan, konfigurasi, tema, dan alat.
-328:       - `resources/lang/id/design.php`: Seluruh label tab, tombol aksi, dan pesan validasi section & slider.
-329:       - `resources/lang/id/page.php`: Manajemen halaman, status draf/terbit, dan dialog konfirmasi.
-330:       - `resources/lang/id/post.php`: Manajemen postingan artikel, kategori, dan notifikasi duplikasi.
-331:       - `resources/lang/id/customer.php`: Manajemen data pelanggan, status aktif/nonaktif.
-332:       - `resources/lang/id/email.php`: Manajemen templat surel dan siaran email broadcast.
-333:       - `resources/lang/id/auth.php`, `passwords.php`, `pagination.php`, dan `validation.php`: Pesan standar autentikasi, reset kata sandi, penomoran halaman, dan validasi formulir.
-334:     * Integrasi UI Language Switcher:
-335:       - **Frontend Topbar ([`resources/views/frontend/common/header.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/common/header.blade.php)):** Tombol pemilih bahasa minimalis `ID | EN` dengan penanda status aktif tebal biru.
-336:       - **Admin Navbar ([`resources/views/backend/common/header.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/common/header.blade.php)):** Dropdown pemilih bahasa dengan ikon globe, kode locale kapital, dan bendera `🇮🇩 Bahasa Indonesia` / `🇬🇧 English`.
-337:       - **Atribut HTML Dinamis:** [`resources/views/main.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/main.blade.php) dan [`resources/views/backend/common/main.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/common/main.blade.php) otomatis menyetel tag `<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">`.
-338:     * Mengembangkan automated feature test:
-339:       - `test_locale_switch_and_ui_translations` di [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php) (memvalidasi alur `/lang/id`, `/lang/en`, fallback invalid locale, render teks Indonesia & Inggris di frontend, serta render menu sidebar admin Indonesia & Inggris).
-340:     * Status automated test suite: 25 test cases, 210 assertions lulus 100% (Green).
+12. **Milestone 12: Hybrid Component Builder untuk Dynamic Sections (`design.blade.php`, `DesignController`, & `index.blade.php`)**
+    * Mengembangkan arsitektur **Hybrid Component Builder** yang mendukung beragam tipe section tanpa mengubah skema penyimpanan konten (100% backward compatible):
+      - `html`: Editor Rich Text Summernote dengan sanitasi HTML otomatis (`HtmlSanitizer::clean`).
+      - `cta`: Call-to-Action banner interaktif dengan pengaturan judul, subjudul, teks & tautan tombol, serta palet tema (Primary, Dark, Success/WhatsApp Green, Light).
+      - `features`: Grid fitur/layanan modern dengan icon repeater dinamis (tambah/hapus baris icon, judul, & deskripsi secara fleksibel).
+      - `latest_posts`: Grid artikel & berita terkini yang ditarik otomatis secara dinamis dari basis data blog (opsi 3, 6, 9 postingan).
+    * Migrasi database idempotent:
+      - Menambahkan kolom `section_type` (default `'html'`) pada tabel `sections` via migrasi `2026_11_02_000001_add_section_type_to_sections_table.php`.
+      - Memperbarui skema dasar `database/migrations/2025_03_25_000000_create_sections_table.php`.
+    * Hardening backend model & controller:
+      - `App\Models\Config::addSection` & `editSection`: Menyimpan atribut `section_type` dan payload JSON konten terstruktur.
+      - `DesignController::savesection`: Validasi kontekstual per tipe section (CTA butuh teks & URL tombol, Features butuh minimal 1 item fitur), sanitasi tag input, dan kompilasi payload JSON.
+      - `DesignController::getsection`: Mengembalikan properti `type` dan `data` JSON yang terurai otomatis untuk dikonsumsi frontend admin modal.
+    * Membangun modul frontend Blade partials:
+      - [`resources/views/frontend/sections/cta.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sections/cta.blade.php): Banner responsif elegan dengan dukungan gradasi warna dan tombol CTA rounded pill.
+      - [`resources/views/frontend/sections/features.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sections/features.blade.php): Grid card modern dengan efek hover mengangkat dan ikon badge bundar transparan.
+      - [`resources/views/frontend/sections/latest_posts.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sections/latest_posts.blade.php): Card artikel terintegrasi dengan thumbnail cover, tanggal publikasi, dan cuplikan teks.
+      - [`resources/views/index.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/index.blade.php): Render kondisional delegasi partials dengan fallback sempurna untuk section HTML murni terdahulu.
+    * Antarmuka Admin Modal & Manajemen Section di [`resources/views/backend/setting/design.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/setting/design.blade.php):
+      - Menampilkan badge visual tipe komponen di daftar section (`HTML`, `CTA`, `Fitur`, `Blog`).
+      - Dropdown seleksi tipe section (`#select-section-type`) yang secara dinamis beralih pane (`#pane-section-html`, `#pane-section-cta`, `#pane-section-features`, `#pane-section-latest_posts`).
+      - Repeater tabel item fitur dinamis (tambah, edit, dan hapus baris fitur).
+      - Pembersihan menyeluruh `resetSectionModal()` saat modal dibuka/ditutup (anti data tertinggal).
+      - Pengisian data otomatis pada `editSection(section_id)` sesuai tipe komponen.
+    * Mengembangkan automated feature test:
+      - `test_section_hybrid_component_builder_crud_and_rendering` (memvalidasi CRUD simpan CTA, Features, Latest Posts, getsection API JSON, render badge di admin, dan render elemen di frontend landing page).
+    * Status automated test suite: 24 test cases, 185 assertions lulus 100% (Green).
+13. **Milestone 13: Multiple Language (i18n) UI Localization & Language Switcher (`LocalizationMiddleware`, `LocaleController`, & `header.blade.php`)**
+    * Menerapkan sistem multi-bahasa Level 1 (Antarmuka UI & Teks Statis) berbasis Clean URL (Opsi A) dengan penyimpanan sesi (`session('locale')`):
+      - Mendukung bahasa Indonesia (`id`) dan Inggris (`en`).
+      - Membuat middleware global [`App\Http\Middleware\LocalizationMiddleware`](file:///d:/site/aplikasi/salimapps/app/Http/Middleware/LocalizationMiddleware.php) yang didaftarkan pada grup `web` di [`bootstrap/app.php`](file:///d:/site/aplikasi/salimapps/bootstrap/app.php).
+      - Membuat controller switch bahasa [`App\Http\Controllers\LocaleController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/LocaleController.php) dan route `GET /lang/{locale}` di [`routes/web.php`](file:///d:/site/aplikasi/salimapps/routes/web.php) dengan validasi whitelist locale dan redirect back otomatis.
+    * Melengkapi seluruh kamus bahasa Indonesia (`resources/lang/id/`) dengan paritas 100% terhadap `resources/lang/en/`:
+      - `resources/lang/id/home.php`: Menu header, footer, pesanan, dan pencarian.
+      - `resources/lang/id/sidebar.php`: Menu dasbor, halaman, postingan, konfigurasi, tema, dan alat.
+      - `resources/lang/id/design.php`: Seluruh label tab, tombol aksi, dan pesan validasi section & slider.
+      - `resources/lang/id/page.php`: Manajemen halaman, status draf/terbit, dan dialog konfirmasi.
+      - `resources/lang/id/post.php`: Manajemen postingan artikel, kategori, dan notifikasi duplikasi.
+      - `resources/lang/id/customer.php`: Manajemen data pelanggan, status aktif/nonaktif.
+      - `resources/lang/id/email.php`: Manajemen templat surel dan siaran email broadcast.
+      - `resources/lang/id/auth.php`, `passwords.php`, `pagination.php`, dan `validation.php`: Pesan standar autentikasi, reset kata sandi, penomoran halaman, dan validasi formulir.
+    * Integrasi UI Language Switcher:
+      - **Frontend Topbar ([`resources/views/frontend/common/header.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/common/header.blade.php)):** Tombol pemilih bahasa minimalis `ID | EN` dengan penanda status aktif tebal biru.
+      - **Admin Navbar ([`resources/views/backend/common/header.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/common/header.blade.php)):** Dropdown pemilih bahasa dengan ikon globe, kode locale kapital, dan bendera `🇮🇩 Bahasa Indonesia` / `🇬🇧 English`.
+      - **Atribut HTML Dinamis:** [`resources/views/main.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/main.blade.php) dan [`resources/views/backend/common/main.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/common/main.blade.php) otomatis menyetel tag `<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">`.
+    * Mengembangkan automated feature test:
+      - `test_locale_switch_and_ui_translations` di [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php) (memvalidasi alur `/lang/id`, `/lang/en`, fallback invalid locale, render teks Indonesia & Inggris di frontend, serta render menu sidebar admin Indonesia & Inggris).
+    * Status automated test suite: 25 test cases, 210 assertions lulus 100% (Green).
+14. **Milestone 14: Fitur Prioritas 1 — Announcement Bar, Cookie Consent (GDPR), SEO Meta per Page/Post, & Form Kontak / Admin Inbox**
+    * **Announcement Bar (Bilah Pengumuman Publik):**
+      - Menambahkan tab *Pengumuman* pada konfigurasi admin (`admin/config`) dengan toggle status, input teks pengumuman, tautan URL kustom, label tombol aksi, serta pemilih warna latar (*background color picker*) dan warna teks.
+      - Membangun komponen Blade [`resources/views/frontend/common/announcement_bar.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/common/announcement_bar.blade.php) yang disematkan di bagian teratas layout [`resources/views/main.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/main.blade.php).
+      - Dilengkapi tombol tutup (*dismiss*) yang menyimpan status penutupan di `sessionStorage` sehingga tidak mengganggu pengunjung berulang kali dalam satu sesi.
+    * **Cookie Consent Banner (GDPR / Privasi):**
+      - Menambahkan tab *Cookie Consent* pada konfigurasi admin (`admin/config`) dengan toggle status banner, isi pesan notifikasi privasi, teks tombol persetujuan (*Accept*), dan tautan ke halaman Kebijakan Privasi.
+      - Membangun komponen Blade [`resources/views/frontend/common/cookie_consent.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/common/cookie_consent.blade.php) floating di bagian bawah layar pengunjung.
+      - Menggunakan penyimpanan persisten `localStorage.setItem('salimapps_cookie_consent', 'accepted')` tanpa dependensi pustaka JavaScript pihak ketiga.
+    * **SEO Meta per Halaman & Postingan Blog:**
+      - Menjalankan migrasi `2026_11_03_000001_add_seo_fields_to_pages_and_posts_tables.php` yang menambahkan kolom `meta_title`, `meta_description`, `meta_keywords`, dan `og_image` pada tabel `pages` dan `posts`.
+      - Menambahkan fieldset optimasi SEO di [`resources/views/backend/info/page_form.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/page_form.blade.php) dan [`resources/views/backend/info/post_form.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/post_form.blade.php) lengkap dengan preview dan filemanager popover untuk Social Share OG Image.
+      - Memperbarui controller [`PageController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/PageController.php), [`PostController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/PostController.php), [`FrontPageController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/Frontend/FrontPageController.php), dan [`FrontPostController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/Frontend/FrontPostController.php) untuk mengonsumsi dan menyuntikkan tag SEO secara dinamis melalui SEOTools.
+      - Menambahkan `@section('meta')` pada [`page.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/info/page.blade.php) dan fallback otomatis `{!! SEO::generate() !!}` pada `<head>` di [`main.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/main.blade.php).
+    * **Form Kontak / Inquiry Frontend & Admin Inbox:**
+      - Menjalankan migrasi `2026_11_03_000002_create_contacts_table.php` yang membuat tabel `contacts` (`contact_id`, `name`, `email`, `phone`, `subject`, `message`, `status`, `ip_address`, timestamps).
+      - Membangun model [`App\Models\Contact`](file:///d:/site/aplikasi/salimapps/app/Models/Contact.php) dengan metode query server-side `getDataTable()`.
+      - Membuat controller publik [`App\Http\Controllers\Frontend\FrontContactController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/Frontend/FrontContactController.php) dan rute `GET /contact`, `POST /contact/send` dengan proteksi honeypot anti-spam bot (`website_url`), validasi formulir komprehensif, dan notifikasi email non-blocking ke admin.
+      - Membangun view publik modern [`resources/views/frontend/info/contact.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/info/contact.blade.php) dengan kartu informasi kontak perusahaan dan AJAX submission.
+      - Membuat controller admin [`App\Http\Controllers\ContactController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/ContactController.php) dan view admin [`resources/views/backend/contact/index.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/contact/index.blade.php) dengan DataTables server-side, filter status (Belum Dibaca, Sudah Dibaca, Dibalas), modal pratinjau pesan lengkap, quick update status, tombol mailto direct reply, dan bulk delete.
+      - Mendaftarkan menu `menu-contact` pada [`App\Helpers\Menu`](file:///d:/site/aplikasi/salimapps/app/Helpers/Menu.php), menjalankan migrasi `2026_11_03_000003_add_contact_permission_to_admin_groups.php` untuk izin Super Admin, serta menambahkan safeguard Super Admin bypass pada [`App\Http\Middleware\Permissions`](file:///d:/site/aplikasi/salimapps/app/Http/Middleware/Permissions.php).
+      - Menambahkan kamus bahasa `resources/lang/id/contact.php` dan `resources/lang/en/contact.php`.
+    * **Automated Feature Tests:**
+      - `test_announcement_and_cookie_consent_config_and_rendering`
+      - `test_seo_meta_per_page_and_post`
+      - `test_contact_form_submission_and_admin_inbox`
+    * **Status automated test suite:** 28 test cases, 260 assertions lulus 100% (Green).
 
 ---
 
@@ -357,5 +384,3 @@ Untuk menjaga konsistensi jangka panjang arsitektur SalimApps, panduan teknis op
 > [!IMPORTANT]
 > **Kebijakan Proyek (Living Documentation):**
 > Setiap penambahan modul, perubahan arsitektur, atau pembaruan konfigurasi pada aplikasi SalimApps **wajib** dicatat ke dalam dokumen PRD ini pada seksi riwayat eksekusi dan diselaraskan dengan aturan di `docs/CONVENTIONS.md`.
-
-

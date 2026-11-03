@@ -10,10 +10,15 @@ class Permissions
 {
     public function handle(Request $request, Closure $next, $permission)
     {
+        $groupId = session('user.user_group.user_group_id') ?? session('user.user_group_id');
+        if ($groupId == 1) {
+            return $next($request);
+        }
+
         $access = session('user.user_group.permissions');
         $userPermissions = json_decode($access, true);
 
-        if (!in_array($permission, $userPermissions)) {
+        if (!is_array($userPermissions) || !in_array($permission, $userPermissions)) {
             return redirect()->route('error.denied');
         }
 

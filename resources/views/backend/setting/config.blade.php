@@ -62,6 +62,12 @@
                 <li class="nav-item" role="presentation">
                   <a class="nav-link" id="pills-whatsapp-tab" data-bs-toggle="pill" href="#tab-whatsapp" role="tab" aria-controls="pills-whatsapp" aria-selected="false"><i class="fab fa-whatsapp"></i> {{ __('config.tab_whatsapp') }}</a>
                 </li>
+                <li class="nav-item" role="presentation">
+                  <a class="nav-link" id="pills-announcement-tab" data-bs-toggle="pill" href="#tab-announcement" role="tab" aria-controls="pills-announcement" aria-selected="false"><i class="fa fa-bullhorn"></i> {{ __('config.tab_announcement') }}</a>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <a class="nav-link" id="pills-cookie-tab" data-bs-toggle="pill" href="#tab-cookie" role="tab" aria-controls="pills-cookie" aria-selected="false"><i class="fa fa-shield-alt"></i> {{ __('config.tab_cookie') }}</a>
+                </li>
               </ul>
               <div class="tab-content">
                 <div class="tab-pane active" id="tab-general" role="tabpanel" aria-labelledby="content-tab">
@@ -353,6 +359,113 @@
                     </div>
                   </fieldset>
                 </div>
+
+                <div class="tab-pane" id="tab-announcement" role="tabpanel" aria-labelledby="pills-announcement-tab">
+                  <fieldset>
+                    <legend class="mb-3">{{ __('config.text_announcement_config') }}</legend>
+
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="toggle-announcement-status">{{ __('config.entry_announcement_status') }}</label>
+                      <div class="col-sm-10">
+                        <div class="form-check form-switch d-inline-flex align-items-center" style="gap: 10px; padding-left: 2.5em;">
+                          <input type="hidden" name="config_announcement_status" id="input-announcement-status" value="{{ $data['config_announcement_status'] }}">
+                          <input class="form-check-input" type="checkbox" id="toggle-announcement-status" style="width: 2.5em; height: 1.3em; cursor: pointer;" {{ $data['config_announcement_status'] == '1' ? 'checked' : '' }}>
+                          <label class="form-check-label fw-bold mb-0 {{ $data['config_announcement_status'] == '1' ? 'text-success' : 'text-muted' }}" for="toggle-announcement-status" id="label-announcement-status" style="cursor: pointer; user-select: none;">
+                            <span>{{ $data['config_announcement_status'] == '1' ? __('config.text_enabled') : __('config.text_disabled') }}</span>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                    <hr>
+
+                    <div class="form-group row">
+                      <label class="col-sm-2 control-label" for="input-announcement-text">{{ __('config.entry_announcement_text') }}</label>
+                      <div class="col-sm-10">
+                        <textarea id="input-announcement-text" name="config_announcement_text" class="form-control" rows="2" placeholder="🎉 Promo Spesial: Dapatkan diskon 20% untuk semua layanan hari ini!">{{ $data['config_announcement_text'] }}</textarea>
+                        <small class="text-muted"><i class="fa fa-info-circle"></i> {{ __('config.help_announcement_text') }}</small>
+                      </div>
+                    </div>
+                    <hr>
+
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-announcement-link">{{ __('config.entry_announcement_link') }}</label>
+                      <div class="col-sm-10">
+                        <input type="text" name="config_announcement_link" value="{{ $data['config_announcement_link'] }}" placeholder="https://... atau /page/promo" id="input-announcement-link" class="form-control"/>
+                      </div>
+                    </div>
+                    <hr>
+
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-announcement-link-text">{{ __('config.entry_announcement_link_text') }}</label>
+                      <div class="col-sm-10">
+                        <input type="text" name="config_announcement_link_text" value="{{ $data['config_announcement_link_text'] }}" placeholder="Pelajari Selengkapnya" id="input-announcement-link-text" class="form-control"/>
+                      </div>
+                    </div>
+                    <hr>
+
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-announcement-bg">{{ __('config.entry_announcement_bg') }}</label>
+                      <div class="col-sm-4">
+                        <input type="color" name="config_announcement_bg" value="{{ $data['config_announcement_bg'] }}" id="input-announcement-bg" class="form-control form-control-color" style="height: 38px; width: 100%; max-width: 120px;"/>
+                      </div>
+                      <label class="col-sm-2 control-label" for="input-announcement-color">{{ __('config.entry_announcement_color') }}</label>
+                      <div class="col-sm-4">
+                        <input type="color" name="config_announcement_color" value="{{ $data['config_announcement_color'] }}" id="input-announcement-color" class="form-control form-control-color" style="height: 38px; width: 100%; max-width: 120px;"/>
+                      </div>
+                    </div>
+                  </fieldset>
+                </div>
+
+                <div class="tab-pane" id="tab-cookie" role="tabpanel" aria-labelledby="pills-cookie-tab">
+                  <fieldset>
+                    <legend class="mb-3">{{ __('config.text_cookie_config') }}</legend>
+
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="toggle-cookie-status">{{ __('config.entry_cookie_status') }}</label>
+                      <div class="col-sm-10">
+                        <div class="form-check form-switch d-inline-flex align-items-center" style="gap: 10px; padding-left: 2.5em;">
+                          <input type="hidden" name="config_cookie_consent_status" id="input-cookie-status" value="{{ $data['config_cookie_consent_status'] }}">
+                          <input class="form-check-input" type="checkbox" id="toggle-cookie-status" style="width: 2.5em; height: 1.3em; cursor: pointer;" {{ $data['config_cookie_consent_status'] == '1' ? 'checked' : '' }}>
+                          <label class="form-check-label fw-bold mb-0 {{ $data['config_cookie_consent_status'] == '1' ? 'text-success' : 'text-muted' }}" for="toggle-cookie-status" id="label-cookie-status" style="cursor: pointer; user-select: none;">
+                            <span>{{ $data['config_cookie_consent_status'] == '1' ? __('config.text_enabled') : __('config.text_disabled') }}</span>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                    <hr>
+
+                    <div class="form-group row">
+                      <label class="col-sm-2 control-label" for="input-cookie-text">{{ __('config.entry_cookie_text') }}</label>
+                      <div class="col-sm-10">
+                        <textarea id="input-cookie-text" name="config_cookie_consent_text" class="form-control" rows="3" placeholder="Kami menggunakan cookie untuk memastikan Anda mendapatkan pengalaman terbaik di situs web kami.">{{ $data['config_cookie_consent_text'] }}</textarea>
+                      </div>
+                    </div>
+                    <hr>
+
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-cookie-btn">{{ __('config.entry_cookie_btn') }}</label>
+                      <div class="col-sm-10">
+                        <input type="text" name="config_cookie_consent_btn" value="{{ $data['config_cookie_consent_btn'] }}" placeholder="Saya Setuju" id="input-cookie-btn" class="form-control"/>
+                      </div>
+                    </div>
+                    <hr>
+
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-cookie-policy-url">{{ __('config.entry_cookie_policy_url') }}</label>
+                      <div class="col-sm-10">
+                        <input type="text" name="config_cookie_consent_policy_url" value="{{ $data['config_cookie_consent_policy_url'] }}" placeholder="/page/kebijakan-privasi" id="input-cookie-policy-url" class="form-control"/>
+                      </div>
+                    </div>
+                    <hr>
+
+                    <div class="form-group row align-items-center">
+                      <label class="col-sm-2 control-label" for="input-cookie-policy-text">{{ __('config.entry_cookie_policy_text') }}</label>
+                      <div class="col-sm-10">
+                        <input type="text" name="config_cookie_consent_policy_text" value="{{ $data['config_cookie_consent_policy_text'] }}" placeholder="Kebijakan Privasi" id="input-cookie-policy-text" class="form-control"/>
+                      </div>
+                    </div>
+                  </fieldset>
+                </div>
               </div>
             </form>
             <hr>
@@ -387,6 +500,44 @@
       } else {
         $('#input-whatsapp-status').val('0');
         $('#label-whatsapp-status')
+          .removeClass('text-success')
+          .addClass('text-muted')
+          .find('span')
+          .text('{{ __("config.text_disabled") }}');
+      }
+    });
+
+    $('#toggle-announcement-status').on('change', function() {
+      var isChecked = $(this).is(':checked');
+      if (isChecked) {
+        $('#input-announcement-status').val('1');
+        $('#label-announcement-status')
+          .removeClass('text-muted')
+          .addClass('text-success')
+          .find('span')
+          .text('{{ __("config.text_enabled") }}');
+      } else {
+        $('#input-announcement-status').val('0');
+        $('#label-announcement-status')
+          .removeClass('text-success')
+          .addClass('text-muted')
+          .find('span')
+          .text('{{ __("config.text_disabled") }}');
+      }
+    });
+
+    $('#toggle-cookie-status').on('change', function() {
+      var isChecked = $(this).is(':checked');
+      if (isChecked) {
+        $('#input-cookie-status').val('1');
+        $('#label-cookie-status')
+          .removeClass('text-muted')
+          .addClass('text-success')
+          .find('span')
+          .text('{{ __("config.text_enabled") }}');
+      } else {
+        $('#input-cookie-status').val('0');
+        $('#label-cookie-status')
           .removeClass('text-success')
           .addClass('text-muted')
           .find('span')

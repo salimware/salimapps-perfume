@@ -42,6 +42,21 @@ class ViewServiceProvider extends ServiceProvider
                 $view->with('config_whatsapp_message', Config::getConfig('config_whatsapp_message') ?? 'Halo Admin, saya tertarik dengan informasi di website.');
                 $view->with('config_whatsapp_position', Config::getConfig('config_whatsapp_position') ?? 'right');
 
+                // Announcement bar config
+                $view->with('config_announcement_status', Config::getConfig('config_announcement_status') ?? '0');
+                $view->with('config_announcement_text', Config::getConfig('config_announcement_text') ?? '');
+                $view->with('config_announcement_link', Config::getConfig('config_announcement_link') ?? '');
+                $view->with('config_announcement_link_text', Config::getConfig('config_announcement_link_text') ?? 'Pelajari Selengkapnya');
+                $view->with('config_announcement_bg', Config::getConfig('config_announcement_bg') ?? '#0d6efd');
+                $view->with('config_announcement_color', Config::getConfig('config_announcement_color') ?? '#ffffff');
+
+                // Cookie consent config
+                $view->with('config_cookie_consent_status', Config::getConfig('config_cookie_consent_status') ?? '0');
+                $view->with('config_cookie_consent_text', Config::getConfig('config_cookie_consent_text') ?? 'Kami menggunakan cookie untuk memastikan Anda mendapatkan pengalaman terbaik di situs web kami.');
+                $view->with('config_cookie_consent_btn', Config::getConfig('config_cookie_consent_btn') ?? 'Saya Setuju');
+                $view->with('config_cookie_consent_policy_url', Config::getConfig('config_cookie_consent_policy_url') ?? '');
+                $view->with('config_cookie_consent_policy_text', Config::getConfig('config_cookie_consent_policy_text') ?? 'Kebijakan Privasi');
+
                 $footers = Config::getConfig('design_footer');
                 $apps = [];
 
@@ -78,6 +93,17 @@ class ViewServiceProvider extends ServiceProvider
                     'config_whatsapp_description' => 'Halo! Ada yang bisa kami bantu?',
                     'config_whatsapp_message'     => 'Halo Admin, saya tertarik dengan informasi di website.',
                     'config_whatsapp_position'    => 'right',
+                    'config_announcement_status'  => '0',
+                    'config_announcement_text'    => '',
+                    'config_announcement_link'    => '',
+                    'config_announcement_link_text' => 'Pelajari Selengkapnya',
+                    'config_announcement_bg'      => '#0d6efd',
+                    'config_announcement_color'   => '#ffffff',
+                    'config_cookie_consent_status' => '0',
+                    'config_cookie_consent_text'  => 'Kami menggunakan cookie untuk memastikan Anda mendapatkan pengalaman terbaik di situs web kami.',
+                    'config_cookie_consent_btn'   => 'Saya Setuju',
+                    'config_cookie_consent_policy_url' => '',
+                    'config_cookie_consent_policy_text' => 'Kebijakan Privasi',
                 ]);
             }
 

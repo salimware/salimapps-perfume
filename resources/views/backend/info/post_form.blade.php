@@ -89,6 +89,48 @@
                   </a>
                   <input type="hidden" name="image" value="{{ $data['image'] }}" id="input-image"/>
                 </div>
+              </div>
+
+              <div class="card mt-4 border-info">
+                <div class="card-header bg-light d-flex align-items-center">
+                  <i class="fa fa-search text-info me-2"></i>
+                  <h5 class="mb-0 fw-bold">{{ __('post.tab_seo') }}</h5>
+                </div>
+                <div class="card-body">
+                  <div class="form-group row mb-3">
+                    <label class="col-sm-12 control-label mb-1" for="input-meta-title">{{ __('post.entry_meta_title') }}</label>
+                    <div class="col-sm-12">
+                      <input type="text" name="meta_title" value="{{ $data['meta_title'] }}" placeholder="{{ __('post.entry_meta_title') }}" id="input-meta-title" class="form-control"/>
+                      <small class="text-muted">{{ __('post.help_meta_title') }}</small>
+                    </div>
+                  </div>
+
+                  <div class="form-group row mb-3">
+                    <label class="col-sm-12 control-label mb-1" for="input-meta-desc">{{ __('post.entry_meta_desc') }}</label>
+                    <div class="col-sm-12">
+                      <textarea name="meta_description" rows="3" placeholder="{{ __('post.entry_meta_desc') }}" id="input-meta-desc" class="form-control">{{ $data['meta_description'] }}</textarea>
+                      <small class="text-muted">{{ __('post.help_meta_desc') }}</small>
+                    </div>
+                  </div>
+
+                  <div class="form-group row mb-3">
+                    <label class="col-sm-12 control-label mb-1" for="input-meta-keywords">{{ __('post.entry_meta_keywords') }}</label>
+                    <div class="col-sm-12">
+                      <input type="text" name="meta_keywords" value="{{ $data['meta_keywords'] }}" placeholder="cms, artikel, teknologi" id="input-meta-keywords" class="form-control"/>
+                      <small class="text-muted">{{ __('post.help_meta_keywords') }}</small>
+                    </div>
+                  </div>
+
+                  <div class="form-group row">
+                    <label class="col-sm-12 control-label mb-1" for="input-og-image">{{ __('post.entry_og_image') }}</label>
+                    <div class="col-sm-12">
+                      <a href="javascript:void(0);" id="thumb-og-image" data-bs-toggle="image">
+                        <img src="{{ $data['thumb_og'] }}" class="img-fluid img-thumbnail" width="180px" alt="OG Image" title="OG Image" data-placeholder="{{ $data['placeholder'] }}" />
+                      </a>
+                      <input type="hidden" name="og_image" value="{{ $data['og_image'] }}" id="input-og-image"/>
+                    </div>
+                  </div>
+                </div>
               </div>             
             </form>
             <hr>

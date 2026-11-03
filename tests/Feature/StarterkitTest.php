@@ -782,4 +782,187 @@ class StarterkitTest extends TestCase
                 ->assertSee('Information');
         }
     }
+
+    /**
+     * Test announcement bar and cookie consent config saving and frontend rendering.
+     */
+    public function test_announcement_and_cookie_consent_config_and_rendering(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if (!$user) {
+            $this->markTestSkipped('No admin user found.');
+        }
+
+        $sessionData = ['user' => $user->toArray()];
+
+        // 1. Save announcement and cookie configs
+        $saveResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/admin/config/save', [
+                'config_company'                => 'SalimApps Corp',
+                'config_announcement_status'    => '1',
+                'config_announcement_text'      => 'Diskon Spesial 50% Khusus Hari Ini',
+                'config_announcement_link'      => '/contact',
+                'config_announcement_link_text' => 'Klaim Sekarang',
+                'config_cookie_consent_status'  => '1',
+                'config_cookie_consent_text'    => 'Situs ini menggunakan cookie untuk pengalaman optimal.',
+                'config_cookie_consent_btn'     => 'Saya Setuju',
+            ]);
+
+        $saveResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        // 2. Verify rendering on frontend
+        $homeResponse = $this->get('/');
+        $homeResponse->assertStatus(200)
+            ->assertSee('id="site-announcement-bar"', false)
+            ->assertSee('Diskon Spesial 50% Khusus Hari Ini')
+            ->assertSee('Klaim Sekarang')
+            ->assertSee('id="cookie-consent-banner"', false)
+            ->assertSee('Situs ini menggunakan cookie untuk pengalaman optimal.')
+            ->assertSee('Saya Setuju');
+    }
+
+    /**
+     * Test SEO Meta tags customization for Pages and Posts.
+     */
+    public function test_seo_meta_per_page_and_post(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if (!$user) {
+            $this->markTestSkipped('No admin user found.');
+        }
+
+        $sessionData = ['user' => $user->toArray()];
+
+        // 1. Create a page with custom SEO meta
+        $pageResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/admin/pages/save', [
+                'title'            => 'Tentang Kami SEO Test',
+                'meta_title'       => 'Tentang Kami - SalimApps Digital Leader',
+                'meta_description' => 'Pelajari profil perusahaan kami yang berpengalaman di bidang IT.',
+                'meta_keywords'    => 'tentang kami, salimapps, software',
+                'content'          => '<p>Halaman tentang kami resmi.</p>',
+                'primary_key'      => '',
+            ]);
+
+        $pageResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        $page = \App\Models\Page::where('title', 'Tentang Kami SEO Test')->first();
+        $this->assertNotNull($page);
+        $this->assertEquals('Tentang Kami - SalimApps Digital Leader', $page->meta_title);
+
+        // 2. View page on frontend and verify SEO tags
+        $viewPageResponse = $this->get('/page/' . $page->slug);
+        $viewPageResponse->assertStatus(200)
+            ->assertSee('Tentang Kami - SalimApps Digital Leader')
+            ->assertSee('Pelajari profil perusahaan kami yang berpengalaman di bidang IT.')
+            ->assertSee('tentang kami, salimapps, software');
+
+        // 3. Create a post with custom SEO meta
+        $postResponse = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->postJson('/admin/posts/save', [
+                'title'            => 'Artikel SEO Modern 2026',
+                'meta_title'       => 'Artikel SEO Modern Terbaik 2026',
+                'meta_description' => 'Panduan lengkap optimasi website dengan teknik SEO terkini.',
+                'meta_keywords'    => 'seo, panduan, tutorial',
+                'content'          => '<p>Isi artikel mendalam tentang SEO.</p>',
+                'primary_key'      => '',
+            ]);
+
+        $postResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        $post = \App\Models\Post::where('title', 'Artikel SEO Modern 2026')->first();
+        $this->assertNotNull($post);
+        $this->assertEquals('Artikel SEO Modern Terbaik 2026', $post->meta_title);
+
+        // 4. View post on frontend and verify SEO tags
+        $viewPostResponse = $this->get('/post/' . $post->slug);
+        $viewPostResponse->assertStatus(200)
+            ->assertSee('Artikel SEO Modern Terbaik 2026')
+            ->assertSee('Panduan lengkap optimasi website dengan teknik SEO terkini.')
+            ->assertSee('seo, panduan, tutorial');
+
+        // Cleanup
+        $page->delete();
+        $post->delete();
+    }
+
+    /**
+     * Test contact form frontend submission and admin inbox operations.
+     */
+    public function test_contact_form_submission_and_admin_inbox(): void
+    {
+        // 1. Frontend contact page is accessible
+        $contactPage = $this->withSession(['locale' => 'id'])->get('/contact');
+        $contactPage->assertStatus(200)->assertSee('Hubungi Kami');
+
+        // 2. Honeypot traps bots
+        $botResponse = $this->postJson('/contact/send', [
+            'name'        => 'Spam Bot',
+            'email'       => 'bot@spam.com',
+            'subject'     => 'Spam Subject',
+            'message'     => 'Buy crypto here',
+            'website_url' => 'http://spam-link.com',
+        ]);
+        $botResponse->assertStatus(200)->assertJson(['status' => 'success']);
+        $this->assertNull(\App\Models\Contact::where('email', 'bot@spam.com')->first());
+
+        // 3. Validation failure
+        $failResponse = $this->postJson('/contact/send', [
+            'name' => '',
+        ]);
+        $failResponse->assertStatus(422)->assertJson(['status' => 'error']);
+
+        // 4. Successful submission
+        $sendResponse = $this->postJson('/contact/send', [
+            'name'    => 'Ahmad Salim',
+            'email'   => 'ahmad@example.com',
+            'phone'   => '08123456789',
+            'subject' => 'Tanya Layanan Custom CMS',
+            'message' => 'Halo, saya ingin bertanya mengenai kustomisasi fitur starterkit ini.',
+        ]);
+        $sendResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        $contact = \App\Models\Contact::where('email', 'ahmad@example.com')->first();
+        $this->assertNotNull($contact);
+        $this->assertEquals(0, $contact->status); // Unread
+
+        // 5. Admin can view contact in Datatables
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+        if ($user) {
+            $sessionData = ['user' => $user->toArray()];
+
+            $adminPage = $this->actingAs($user)->withSession(array_merge($sessionData, ['locale' => 'id']))->get('/admin/contacts');
+            $adminPage->assertStatus(200)->assertSee('Pesan Masuk (Kontak)');
+
+            $dtResponse = $this->actingAs($user)->withSession($sessionData)->getJson('/admin/contacts/datatables');
+            $dtResponse->assertStatus(200)->assertJsonStructure(['data', 'recordsTotal']);
+
+            // 6. Admin views detail -> marks as read (status = 1)
+            $detailResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/contacts/detail', [
+                'contact_id' => $contact->contact_id,
+            ]);
+            $detailResponse->assertStatus(200)->assertJson(['status' => 'success']);
+            $this->assertEquals(1, $contact->fresh()->status);
+
+            // 7. Admin updates status to replied (status = 2)
+            $statusResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/contacts/status', [
+                'contact_id' => $contact->contact_id,
+                'status'     => 2,
+            ]);
+            $statusResponse->assertStatus(200)->assertJson(['status' => 'success']);
+            $this->assertEquals(2, $contact->fresh()->status);
+
+            // 8. Admin deletes contact
+            $deleteResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/contacts/delete', [
+                'selected' => [$contact->contact_id],
+            ]);
+            $deleteResponse->assertStatus(200)->assertJson(['status' => 'success']);
+            $this->assertNull(\App\Models\Contact::find($contact->contact_id));
+        }
+    }
 }

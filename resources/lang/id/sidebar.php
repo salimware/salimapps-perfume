@@ -12,6 +12,7 @@ return [
     'text_info'          => 'Informasi',
     'text_page'          => 'Halaman',
     'text_post'          => 'Artikel / Postingan',
+    'text_contact'       => 'Pesan Masuk (Kontak)',
     'text_customer'      => 'Pelanggan',
     'text_general'       => 'Umum',
     'text_tools'         => 'Alat',
@@ -23,4 +24,3 @@ return [
     'text_mailtemplate'  => 'Templat Surel',
     'text_mailbroadcast' => 'Siaran Surel',
 ];
-

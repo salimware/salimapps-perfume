@@ -16,6 +16,10 @@ class Post extends Model
     protected $fillable = [
         'title',
         'slug',
+        'meta_title',
+        'meta_description',
+        'meta_keywords',
+        'og_image',
         'content',
         'image',
         'post_category_id',

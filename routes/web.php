@@ -16,8 +16,10 @@ use App\Http\Controllers\IndexController;
 use App\Http\Controllers\UpdateController;
 use App\Http\Controllers\EmailController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\Frontend\FrontPageController;
 use App\Http\Controllers\Frontend\FrontPostController;
+use App\Http\Controllers\Frontend\FrontContactController;
 
 /*
 |--------------------------------------------------------------------------
@@ -62,6 +64,14 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/posts/bulk', [PostController::class, 'bulk'])->name('posts.bulk');
 		Route::post('/admin/posts/category', [PostController::class, 'category'])->name('posts.category');
 		Route::post('/admin/posts/upload-image', [PostController::class, 'uploadImage'])->name('posts.upload.image');
+	});
+
+	Route::middleware('permission:menu-contact')->group(function () {
+		Route::get('/admin/contacts', [ContactController::class, 'index'])->name('contacts');
+		Route::get('/admin/contacts/datatables', [ContactController::class, 'getContacts'])->name('contacts.datatables');
+		Route::post('/admin/contacts/detail', [ContactController::class, 'detail'])->name('contacts.detail');
+		Route::post('/admin/contacts/status', [ContactController::class, 'updateStatus'])->name('contacts.status');
+		Route::post('/admin/contacts/delete', [ContactController::class, 'delete'])->name('contacts.delete');
 	});
 
 	Route::middleware('permission:menu-customer')->group(function () {
@@ -190,6 +200,9 @@ Route::get('/logout', [LoginController::class, 'logout'])->name('logout');
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login.form');
 
 Route::get('/lang/{locale}', [LocaleController::class, 'switch'])->name('lang.switch');
+
+Route::get('/contact', [FrontContactController::class, 'index'])->name('contact');
+Route::post('/contact/send', [FrontContactController::class, 'send'])->name('contact.send');
 
 Route::get('/page/{slug}', [FrontPageController::class, 'index'])->name('index.page');
 Route::get('/post/search', [FrontPostController::class, 'search'])->name('post.search');

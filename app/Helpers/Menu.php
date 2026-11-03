@@ -38,6 +38,14 @@ class Menu {
 			'children' 	=> []
 		];
 
+		$info[] = [
+			'id'		=> 'menu-contact',
+			'name'		=> __('sidebar.text_contact'),
+			'permission'=> 'access_contact',
+			'href'		=> route('contacts'),
+			'children' 	=> []
+		];
+
 		if (!empty($info)) {
 			$menus[] = [
 				'id' 		=> 'menu-info',
@@ -150,24 +158,6 @@ class Menu {
 			'href'		=> route('update'),
 			'children' 	=> []
 		];
-
-		// $tools = [];
-
-		// $tools[] = [
-		// 	'id'		=> 'menu-email',
-		// 	'name'		=> __('sidebar.text_email'),
-		// 	'permission'=> 'access_email',
-		// 	'href'		=> route('update'),
-		// 	'children' 	=> []
-		// ];
-
-		// $setting[] = [
-		// 	'id'		=> 'menu-tools',
-		// 	'name'		=> __('sidebar.text_tools'),
-		// 	'permission'=> 'access_tools',
-		// 	'href'		=> '#',
-		// 	'children' 	=> $tools
-		// ];
 
 		if (!empty($setting)) {
 			$menus[] = [

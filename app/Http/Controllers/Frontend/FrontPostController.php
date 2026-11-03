@@ -26,10 +26,19 @@ class FrontPostController extends Controller
 
 			$tags = array();
 
-			SEO::setTitle($post->title);
-			SEO::setDescription(substr(strip_tags($post->content), 0, 150));
+			$seoTitle = !empty($post->meta_title) ? $post->meta_title : $post->title;
+			$seoDesc = !empty($post->meta_description) ? $post->meta_description : substr(strip_tags($post->content), 0, 160);
+			$seoImage = !empty($post->og_image) ? Storage::url($post->og_image) : (!empty($post->image) ? asset('storage/' . $post->image) : asset('storage/' . Config::getConfig('config_image')));
+
+			SEO::setTitle($seoTitle);
+			SEO::setDescription($seoDesc);
 			SEO::opengraph()->setUrl(url('/post/' . $post->slug));
-			SEO::addImages(asset('storage/' . $post->image));
+			SEO::addImages($seoImage);
+
+			if (!empty($post->meta_keywords)) {
+				$keywords = array_map('trim', explode(',', $post->meta_keywords));
+				SEO::metatags()->addKeyword($keywords);
+			}
 
 			foreach ($results as $result) {
 				$tags[] = array(

@@ -38,9 +38,16 @@ return [
     'entry_content'       => 'Konten',
     'entry_image'         => 'Gambar Sampul',
     'entry_category'      => 'Kategori',
+    'tab_seo'             => 'Optimasi Mesin Pencari (SEO)',
+    'entry_meta_title'    => 'Meta Title',
+    'entry_meta_desc'     => 'Meta Description',
+    'entry_meta_keywords' => 'Meta Keywords',
+    'entry_og_image'      => 'OG Image (Social Share)',
+    'help_meta_title'     => 'Judul spesifik untuk mesin pencari & tab browser (kosongkan untuk pakai judul default).',
+    'help_meta_desc'      => 'Ringkasan isi halaman yang muncul di hasil pencarian Google/Bing.',
+    'help_meta_keywords'  => 'Kata kunci dipisahkan dengan tanda koma (contoh: cms, starterkit, laravel).',
     'error_title'         => 'Judul halaman tidak boleh kosong!',
     'error_warning'       => 'Perhatikan pesan kesalahan yang muncul!',
     'error_bulk'          => 'Silakan pilih tindakan massal!',
     'error_selected'      => 'Silakan pilih data yang akan diproses!',
 ];
-

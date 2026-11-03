@@ -2,6 +2,10 @@
 
 @section('title', $title)
 
+@section('meta')
+  {!! SEO::generate() !!}
+@endsection
+
 @section('content')
 
 <section id="blog" class="blog">

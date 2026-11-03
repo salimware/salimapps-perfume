@@ -1,7 +1,11 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
-  @yield('meta')
+  @hasSection('meta')
+    @yield('meta')
+  @else
+    {!! SEO::generate() !!}
+  @endif
   <title>@yield('title', env('VENDOR_TITLE'))</title>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -30,6 +34,7 @@
   <script src="{{ asset('assets/vendors/jquery/jquery.min.js') }}" type="text/javascript"></script>
 </head>
 <body>
+  @include('frontend.common.announcement_bar')
   @include('frontend.common.header')
 
   <main>
@@ -134,6 +139,7 @@
   <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
 
   @include('frontend.common.whatsapp_popup')
+  @include('frontend.common.cookie_consent')
 
   <script src="{{ asset('assets/vendors/aos/aos.js') }}"></script>
   <script src="{{ asset('assets/vendors/bootstrap/js/bootstrap.min.js') }}"></script>

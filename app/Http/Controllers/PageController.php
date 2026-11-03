@@ -111,6 +111,11 @@ class PageController extends Controller
         $data['title'] = $page ? $page->title : '';
         $data['content'] = $page ? $page->content : '';
         $data['is_page'] = $page ? ($page->is_page ?? 1) : 1;
+        $data['meta_title'] = $page ? ($page->meta_title ?? '') : '';
+        $data['meta_description'] = $page ? ($page->meta_description ?? '') : '';
+        $data['meta_keywords'] = $page ? ($page->meta_keywords ?? '') : '';
+        $data['og_image'] = $page ? ($page->og_image ?? '') : '';
+        $data['thumb_og'] = ($page && !empty($page->og_image)) ? Storage::url($page->og_image) : $placeholder;
 
         if ($page && !empty($page->image)) {
             $data['image'] = $page->image;
@@ -144,24 +149,32 @@ class PageController extends Controller
 
             if (empty($request->input('primary_key'))) {
                 Page::create([
-                    'title'         => $request->input('title'),
-                    'slug'          => $this->generateUniqueSlug($request->input('title'), 0),
-                    'content'       => $cleanContent,
-                    'image'         => $request->input('image'),
-                    'created_at'    => now(),
-                    'updated_at'    => now(),
-                    'user_id'       => $userId
+                    'title'            => $request->input('title'),
+                    'slug'             => $this->generateUniqueSlug($request->input('title'), 0),
+                    'meta_title'       => $request->input('meta_title'),
+                    'meta_description' => $request->input('meta_description'),
+                    'meta_keywords'    => $request->input('meta_keywords'),
+                    'og_image'         => $request->input('og_image'),
+                    'content'          => $cleanContent,
+                    'image'            => $request->input('image'),
+                    'created_at'       => now(),
+                    'updated_at'       => now(),
+                    'user_id'          => $userId
                 ]);    
             } else {
                 $primary_key = Crypt::decryptString($request->input('primary_key'));
 
                 Page::where('page_id', $primary_key)->update([
-                    'title'         => $request->input('title'),
-                    'slug'          => $this->generateUniqueSlug($request->input('title'), $primary_key),
-                    'content'       => $cleanContent,
-                    'image'         => $request->input('image'),
-                    'updated_at'    => now(),
-                    'user_id'       => $userId
+                    'title'            => $request->input('title'),
+                    'slug'             => $this->generateUniqueSlug($request->input('title'), $primary_key),
+                    'meta_title'       => $request->input('meta_title'),
+                    'meta_description' => $request->input('meta_description'),
+                    'meta_keywords'    => $request->input('meta_keywords'),
+                    'og_image'         => $request->input('og_image'),
+                    'content'          => $cleanContent,
+                    'image'            => $request->input('image'),
+                    'updated_at'       => now(),
+                    'user_id'          => $userId
                 ]);
             }
             

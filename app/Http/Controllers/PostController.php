@@ -113,6 +113,11 @@ class PostController extends Controller
 
         $data['title'] = $post ? $post->title : '';
         $data['content'] = $post ? $post->content : '';
+        $data['meta_title'] = $post ? ($post->meta_title ?? '') : '';
+        $data['meta_description'] = $post ? ($post->meta_description ?? '') : '';
+        $data['meta_keywords'] = $post ? ($post->meta_keywords ?? '') : '';
+        $data['og_image'] = $post ? ($post->og_image ?? '') : '';
+        $data['thumb_og'] = ($post && !empty($post->og_image)) ? Storage::url($post->og_image) : $placeholder;
 
         if ($post && !empty($post->image)) {
             $data['image'] = $post->image;
@@ -149,13 +154,17 @@ class PostController extends Controller
 
             if (empty($request->input('primary_key'))) {
                 $post = Post::create([
-                    'title'         => $request->input('title'),
-                    'slug'          => $this->generateUniqueSlug($request->input('title'), 0),
-                    'content'       => $cleanContent,
-                    'image'         => $request->input('image'),
-                    'created_at'    => now(),
-                    'updated_at'    => now(),
-                    'user_id'       => $userId
+                    'title'            => $request->input('title'),
+                    'slug'             => $this->generateUniqueSlug($request->input('title'), 0),
+                    'meta_title'       => $request->input('meta_title'),
+                    'meta_description' => $request->input('meta_description'),
+                    'meta_keywords'    => $request->input('meta_keywords'),
+                    'og_image'         => $request->input('og_image'),
+                    'content'          => $cleanContent,
+                    'image'            => $request->input('image'),
+                    'created_at'       => now(),
+                    'updated_at'       => now(),
+                    'user_id'          => $userId
                 ]);
 
                 $primary_key = $post->post_id;
@@ -163,12 +172,16 @@ class PostController extends Controller
                 $primary_key = Crypt::decryptString($request->input('primary_key'));
 
                 Post::where('post_id', $primary_key)->update([
-                    'title'         => $request->input('title'),
-                    'slug'          => $this->generateUniqueSlug($request->input('title'), $primary_key),
-                    'content'       => $cleanContent,
-                    'image'         => $request->input('image'),
-                    'updated_at'    => now(),
-                    'user_id'       => $userId
+                    'title'            => $request->input('title'),
+                    'slug'             => $this->generateUniqueSlug($request->input('title'), $primary_key),
+                    'meta_title'       => $request->input('meta_title'),
+                    'meta_description' => $request->input('meta_description'),
+                    'meta_keywords'    => $request->input('meta_keywords'),
+                    'og_image'         => $request->input('og_image'),
+                    'content'          => $cleanContent,
+                    'image'            => $request->input('image'),
+                    'updated_at'       => now(),
+                    'user_id'          => $userId
                 ]);
             }
 

@@ -14,6 +14,22 @@ return [
     'tab_general'                  => 'Umum',
     'tab_email'                    => 'Email',
     'tab_whatsapp'                 => 'WhatsApp',
+    'tab_announcement'             => 'Pengumuman',
+    'tab_cookie'                   => 'Cookie Consent',
+    'text_announcement_config'     => 'Pengaturan Bilah Pengumuman (Announcement Bar)',
+    'entry_announcement_status'    => 'Status Pengumuman',
+    'entry_announcement_text'      => 'Teks Pengumuman',
+    'entry_announcement_link'      => 'Tautan (URL)',
+    'entry_announcement_link_text' => 'Label Tombol / Tautan',
+    'entry_announcement_bg'        => 'Warna Latar (Background)',
+    'entry_announcement_color'     => 'Warna Teks',
+    'help_announcement_text'       => 'Pesan singkat yang muncul di bilah paling atas situs web.',
+    'text_cookie_config'           => 'Pengaturan Persetujuan Cookie (GDPR / Privasi)',
+    'entry_cookie_status'          => 'Status Cookie Banner',
+    'entry_cookie_text'            => 'Pesan Pemberitahuan Cookie',
+    'entry_cookie_btn'             => 'Teks Tombol Setuju',
+    'entry_cookie_policy_url'      => 'Tautan Kebijakan Privasi',
+    'entry_cookie_policy_text'     => 'Label Tautan Privasi',
     'button_cancel'                => 'Batal',
     'button_save'                  => 'Simpan',
     'button_send'                  => 'Kirim',
@@ -57,4 +73,3 @@ return [
     'error_send'                   => 'Pesan gagal dikirim, ',
     'help_upload'                  => 'Unggah file pembaruan Anda di sini.'
 ];
-

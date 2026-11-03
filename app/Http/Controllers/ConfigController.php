@@ -144,6 +144,23 @@ class ConfigController extends Controller
         $whatsapp_pos = Config::getConfig('config_whatsapp_position');
         $data['config_whatsapp_position'] = !empty($whatsapp_pos) ? $whatsapp_pos : 'right';
 
+        // Announcement Bar
+        $announcement_status = Config::getConfig('config_announcement_status');
+        $data['config_announcement_status'] = ($announcement_status !== null && $announcement_status !== '') ? $announcement_status : '0';
+        $data['config_announcement_text'] = Config::getConfig('config_announcement_text') ?? '';
+        $data['config_announcement_link'] = Config::getConfig('config_announcement_link') ?? '';
+        $data['config_announcement_link_text'] = Config::getConfig('config_announcement_link_text') ?? 'Pelajari Selengkapnya';
+        $data['config_announcement_bg'] = Config::getConfig('config_announcement_bg') ?? '#0d6efd';
+        $data['config_announcement_color'] = Config::getConfig('config_announcement_color') ?? '#ffffff';
+
+        // Cookie Consent GDPR
+        $cookie_status = Config::getConfig('config_cookie_consent_status');
+        $data['config_cookie_consent_status'] = ($cookie_status !== null && $cookie_status !== '') ? $cookie_status : '0';
+        $data['config_cookie_consent_text'] = Config::getConfig('config_cookie_consent_text') ?? 'Kami menggunakan cookie untuk memastikan Anda mendapatkan pengalaman terbaik di situs web kami.';
+        $data['config_cookie_consent_btn'] = Config::getConfig('config_cookie_consent_btn') ?? 'Saya Setuju';
+        $data['config_cookie_consent_policy_url'] = Config::getConfig('config_cookie_consent_policy_url') ?? '';
+        $data['config_cookie_consent_policy_text'] = Config::getConfig('config_cookie_consent_policy_text') ?? 'Kebijakan Privasi';
+
         return view('backend.setting.config', 
             [
                 'title'         => __('config.text_setting'),
