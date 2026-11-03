@@ -469,49 +469,6 @@
                     </div>
                   </fieldset>
                 </div>
-                <div class="tab-pane" id="tab-captcha" role="tabpanel" aria-labelledby="pills-captcha-tab">
-                  <fieldset>
-                    <legend class="mb-3">{{ __('config.text_captcha_config') }}</legend>
-
-                    <div class="form-group row align-items-center">
-                      <label class="col-sm-2 control-label" for="toggle-turnstile-status">{{ __('config.entry_turnstile_status') }}</label>
-                      <div class="col-sm-10">
-                        <div class="form-check form-switch d-inline-flex align-items-center" style="gap: 10px; padding-left: 2.5em;">
-                          <input type="hidden" name="config_turnstile_status" id="input-turnstile-status" value="{{ $data['config_turnstile_status'] }}">
-                          <input class="form-check-input" type="checkbox" id="toggle-turnstile-status" style="width: 2.5em; height: 1.3em; cursor: pointer;" {{ $data['config_turnstile_status'] == '1' ? 'checked' : '' }}>
-                          <label class="form-check-label fw-bold mb-0 {{ $data['config_turnstile_status'] == '1' ? 'text-success' : 'text-muted' }}" for="toggle-turnstile-status" id="label-turnstile-status" style="cursor: pointer; user-select: none;">
-                            <span>{{ $data['config_turnstile_status'] == '1' ? __('config.text_enabled') : __('config.text_disabled') }}</span>
-                          </label>
-                        </div>
-                        <small class="text-muted d-block mt-1">{{ __('config.help_turnstile_status') }}</small>
-                      </div>
-                    </div>
-                    <hr>
-
-                    <div class="form-group row align-items-center">
-                      <label class="col-sm-2 control-label" for="input-turnstile-site-key">{{ __('config.entry_turnstile_site_key') }}</label>
-                      <div class="col-sm-10">
-                        <div class="input-group-icon">
-                          <div class="input-icon"><i class="fa fa-key font-16"></i></div>
-                          <input type="text" name="config_turnstile_site_key" value="{{ $data['config_turnstile_site_key'] }}" placeholder="0x4AAAAAA..." id="input-turnstile-site-key" class="form-control font-monospace"/>
-                        </div>
-                        <small class="text-muted"><i class="fa fa-info-circle"></i> {{ __('config.help_turnstile_site_key') }}</small>
-                      </div>
-                    </div>
-                    <hr>
-
-                    <div class="form-group row align-items-center">
-                      <label class="col-sm-2 control-label" for="input-turnstile-secret-key">{{ __('config.entry_turnstile_secret_key') }}</label>
-                      <div class="col-sm-10">
-                        <div class="input-group-icon">
-                          <div class="input-icon"><i class="fa fa-lock font-16"></i></div>
-                          <input type="password" name="config_turnstile_secret_key" value="{{ $data['config_turnstile_secret_key'] }}" placeholder="0x4AAAAAA..." id="input-turnstile-secret-key" class="form-control font-monospace"/>
-                        </div>
-                        <small class="text-muted"><i class="fa fa-info-circle"></i> {{ __('config.help_turnstile_secret_key') }}</small>
-                      </div>
-                    </div>
-                  </fieldset>
-                </div>
               </div>
             </form>
             <hr>
@@ -584,25 +541,6 @@
       } else {
         $('#input-cookie-status').val('0');
         $('#label-cookie-status')
-          .removeClass('text-success')
-          .addClass('text-muted')
-          .find('span')
-          .text('{{ __("config.text_disabled") }}');
-      }
-    });
-
-    $('#toggle-turnstile-status').on('change', function() {
-      var isChecked = $(this).is(':checked');
-      if (isChecked) {
-        $('#input-turnstile-status').val('1');
-        $('#label-turnstile-status')
-          .removeClass('text-muted')
-          .addClass('text-success')
-          .find('span')
-          .text('{{ __("config.text_enabled") }}');
-      } else {
-        $('#input-turnstile-status').val('0');
-        $('#label-turnstile-status')
           .removeClass('text-success')
           .addClass('text-muted')
           .find('span')
