@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Hash;
 use App\Models\User;
 use App\Models\Config;
 use App\Models\ActivityLog;
+use App\Models\LoginLog;
 
 class LoginController extends Controller
 {
@@ -40,21 +41,27 @@ class LoginController extends Controller
         }
 
         if (!$json) {
-            $user = User::with('userGroup')->where('email', $request->input('username'))->first();
+            $inputUser = $request->input('username');
+            $user = User::with('userGroup')
+                ->where('email', $inputUser)
+                ->orWhere('user_name', $inputUser)
+                ->first();
 
             if ($user && Hash::check($request->input('password'), $user->password)) {
                 Auth::login($user, true);
 
-                // Session::save();
                 session(['user' => $user->toArray()]);
 
-                ActivityLog::record('login', 'auth', 'Pengguna "' . $user->username . '" berhasil login.');
+                LoginLog::record('success', $user->user_name ?? $user->email, $user->user_id, __('login_history.msg_login_success'), $request);
                 
                 $json['status'] = 'success';
                 $json['message'] = __('login.text_success');
                 $json['session'] = session()->all();
                 $json['redirect'] = route('dashboard.index');
             } else {
+                $reason = $user ? __('login_history.msg_invalid_password') : __('login_history.msg_user_not_found');
+                LoginLog::record('failed', $inputUser, $user?->user_id, $reason, $request);
+
                 $json['status'] = 'error';
                 $json['message'] = __('login.error_login');
             }
@@ -68,9 +75,10 @@ class LoginController extends Controller
 
     public function logout(Request $request)
     {
-        if (auth()->check()) {
-            ActivityLog::record('logout', 'auth', 'Pengguna "' . (auth()->user()->username ?? auth()->user()->email) . '" melakukan logout.');
-        }
+        $username = auth()->user()->user_name ?? auth()->user()->email ?? session('user.user_name') ?? session('user.username') ?? 'Unknown';
+        $userId = auth()->id() ?? session('user.user_id');
+
+        LoginLog::record('logout', $username, $userId, __('login_history.msg_logout'), $request);
 
         Auth::logout();
         $request->session()->invalidate();

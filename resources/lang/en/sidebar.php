@@ -4,6 +4,7 @@ return [
     'text_dashboard'     => 'Dashboard',
     'text_users'         => 'User List',
     'text_group'         => 'User Groups',
+    'text_login_history' => 'User Login History',
     'text_management'    => 'Management',
     'text_config'        => 'Configuration',
     'text_setting'       => 'Settings',

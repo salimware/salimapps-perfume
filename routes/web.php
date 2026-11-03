@@ -18,6 +18,7 @@ use App\Http\Controllers\EmailController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\LoginLogController;
 use App\Http\Controllers\Frontend\FrontPageController;
 use App\Http\Controllers\Frontend\FrontPostController;
 use App\Http\Controllers\Frontend\FrontContactController;
@@ -103,6 +104,14 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/usergroup/save', [UserGroupController::class, 'save'])->name('usergroup.save');
 		Route::post('/admin/usergroup/delete', [UserGroupController::class, 'delete'])->name('usergroup.delete');
 		Route::post('/admin/usergroup/permissions', [UserGroupController::class, 'permission'])->name('usergroup.permission');
+	});
+
+	Route::middleware('permission:menu-login-history')->group(function () {
+		Route::get('/admin/login-history', [LoginLogController::class, 'index'])->name('login-history');
+		Route::post('/admin/login-history/datatables', [LoginLogController::class, 'getDataTable'])->name('login-history.datatables');
+		Route::get('/admin/login-history/{id}', [LoginLogController::class, 'show'])->name('login-history.show');
+		Route::post('/admin/login-history/delete', [LoginLogController::class, 'delete'])->name('login-history.delete');
+		Route::post('/admin/login-history/clear', [LoginLogController::class, 'clear'])->name('login-history.clear');
 	});
 
 	Route::middleware('permission:menu-config')->group(function () {

@@ -4,6 +4,7 @@ return [
     'text_dashboard'     => 'Dasbor',
     'text_users'         => 'Daftar Pengguna',
     'text_group'         => 'Grup Pengguna',
+    'text_login_history' => 'Histori Login User',
     'text_management'    => 'Manajemen',
     'text_config'        => 'Konfigurasi',
     'text_setting'       => 'Pengaturan',

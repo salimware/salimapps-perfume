@@ -122,6 +122,14 @@ class Menu {
 			'children' 	=> []
 		];
 
+		$management[] = [
+			'id'		=> 'menu-login-history',
+			'name'		=> __('sidebar.text_login_history'),
+			'permission'=> 'access_login_history',
+			'href'		=> route('login-history'),
+			'children' 	=> []
+		];
+
 		if (!empty($management)) {
 			$menus[] = [
 				'id' 		=> 'menu-management',

@@ -1385,4 +1385,89 @@ class StarterkitTest extends TestCase
                      ->assertSee('Lihat Website', false);
         }
     }
+
+    /**
+     * Test user login history logging, datatables, and management.
+     */
+    public function test_user_login_history_lifecycle_and_security(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+        if (!$user) {
+            $this->markTestSkipped('Admin user not found.');
+        }
+
+        $sessionData = [
+            'user' => [
+                'user_id'    => $user->user_id,
+                'user_name'  => $user->user_name,
+                'username'   => $user->username ?? $user->user_name,
+                'full_name'  => $user->full_name,
+                'role'       => $user->role,
+                'email'      => $user->email,
+                'user_group' => [
+                    'user_group_id' => $user->userGroup ? $user->userGroup->user_group_id : 1,
+                    'name'          => $user->userGroup ? $user->userGroup->name : 'Administrator',
+                    'permissions'   => $user->userGroup ? $user->userGroup->permissions : '[]',
+                ],
+            ],
+        ];
+
+        // 1. Test failed login attempt logs a 'failed' record
+        $failedResponse = $this->postJson('/login', [
+            'username' => 'nonexistent_tester@example.com',
+            'password' => 'wrongpassword123',
+        ]);
+        $failedResponse->assertStatus(200)->assertJson(['status' => 'error']);
+
+        $failedLog = \App\Models\LoginLog::where('username', 'nonexistent_tester@example.com')
+            ->where('status', 'failed')
+            ->latest('log_id')
+            ->first();
+        $this->assertNotNull($failedLog);
+
+        // 2. Test successful login creates a 'success' record
+        $successLog = \App\Models\LoginLog::record('success', $user->user_name ?? $user->email, $user->user_id, 'Login berhasil');
+        $this->assertNotNull($successLog);
+        $this->assertEquals('success', $successLog->status);
+
+        // 3. Test admin can access /admin/login-history page
+        $pageResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/login-history');
+        $pageResponse->assertStatus(200)
+                     ->assertSee('table-login-history')
+                     ->assertSee('modal-login-detail');
+
+        // 4. Test DataTables endpoint returns JSON with formatted rows
+        $dtResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/login-history/datatables', [
+            'draw'   => 1,
+            'start'  => 0,
+            'length' => 10,
+        ]);
+        $dtResponse->assertStatus(200)
+                   ->assertJsonStructure([
+                       'draw',
+                       'recordsTotal',
+                       'recordsFiltered',
+                       'data',
+                   ]);
+
+        // 5. Test detail endpoint returns JSON with status success
+        $detailResponse = $this->actingAs($user)->withSession($sessionData)->getJson('/admin/login-history/' . $successLog->log_id);
+        $detailResponse->assertStatus(200)
+                       ->assertJson([
+                           'status' => 'success',
+                           'data'   => [
+                               'log_id' => $successLog->log_id,
+                               'status' => 'success',
+                           ],
+                       ]);
+
+        // 6. Test delete endpoint
+        $delResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/login-history/delete', [
+            'selected' => [$failedLog->log_id, $successLog->log_id],
+        ]);
+        $delResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        $this->assertDatabaseMissing('login_logs', ['log_id' => $failedLog->log_id]);
+        $this->assertDatabaseMissing('login_logs', ['log_id' => $successLog->log_id]);
+    }
 }
