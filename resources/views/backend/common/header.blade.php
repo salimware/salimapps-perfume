@@ -140,7 +140,7 @@
     <ul class="nav navbar-toolbar">
       <!-- NOTIFICATION DROPDOWN -->
       <li class="dropdown dropdown-notification">
-        <a class="nav-link dropdown-toggle link" data-bs-toggle="dropdown" href="javascript:;" role="button" aria-expanded="false" title="{{ __('header.text_notifications') }}">
+        <a class="nav-link dropdown-toggle link" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-auto-close="outside" href="javascript:;" role="button" aria-expanded="false" title="{{ __('header.text_notifications') }}">
           <i class="fa-solid fa-bell" style="font-size: 17px;"></i>
           @if(($header_unread_contacts_count ?? 0) > 0)
             <span class="notify-badge" id="header-unread-badge">{{ $header_unread_contacts_count }}</span>
@@ -163,17 +163,17 @@
 
           <!-- Tabs -->
           <ul class="nav nav-tabs nav-fill" role="tablist">
-            <li class="nav-item">
-              <button class="nav-link active" id="tab-btn-inbox" data-bs-toggle="tab" data-bs-target="#pane-notif-inbox" type="button" role="tab">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="tab-btn-inbox" data-bs-toggle="tab" data-bs-target="#pane-notif-inbox" type="button" role="tab" aria-controls="pane-notif-inbox" aria-selected="true">
                 <i class="fa-solid fa-envelope mr-1 me-1"></i> {{ __('header.tab_inbox') }}
                 @if(($header_unread_contacts_count ?? 0) > 0)
                   <span class="badge bg-danger text-white rounded-pill" style="font-size: 10px;">{{ $header_unread_contacts_count }}</span>
                 @endif
               </button>
             </li>
-            <li class="nav-item">
-              <button class="nav-link" id="tab-btn-activity" data-bs-toggle="tab" data-bs-target="#pane-notif-activity" type="button" role="tab">
-                <i class="fa fa-history mr-1 me-1"></i> {{ __('header.tab_activity') }}
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tab-btn-activity" data-bs-toggle="tab" data-bs-target="#pane-notif-activity" type="button" role="tab" aria-controls="pane-notif-activity" aria-selected="false">
+                <i class="fa-solid fa-clock-rotate-left mr-1 me-1"></i> {{ __('header.tab_activity') }}
               </button>
             </li>
           </ul>
@@ -259,7 +259,7 @@
                   </a>
                 @empty
                   <div class="p-4 text-center text-muted">
-                    <i class="fa fa-history font-24 mb-2 text-muted" style="display: block; opacity: 0.4;"></i>
+                    <i class="fa-solid fa-clock-rotate-left font-24 mb-2 text-muted" style="display: block; opacity: 0.4;"></i>
                     <span style="font-size: 12.5px;">{{ __('header.text_no_activity') }}</span>
                   </div>
                 @endforelse
@@ -321,6 +321,21 @@
 
 <script type="text/javascript">
   $(document).ready(function() {
+    // Explicit tab activation handler for notification dropdown tabs
+    $('.header .dropdown-notification .nav-tabs button').on('click', function(e) {
+      e.preventDefault();
+      if (typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+        var tab = bootstrap.Tab.getOrCreateInstance(this);
+        tab.show();
+      } else {
+        var target = $(this).data('bs-target') || $(this).attr('data-bs-target');
+        $('.header .dropdown-notification .nav-tabs .nav-link').removeClass('active');
+        $(this).addClass('active');
+        $('.header .dropdown-notification .tab-content .tab-pane').removeClass('show active');
+        $(target).addClass('show active');
+      }
+    });
+
     $('#btn-mark-all-read').on('click', function(e) {
       e.preventDefault();
       e.stopPropagation();
