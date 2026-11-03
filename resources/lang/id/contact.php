@@ -18,6 +18,7 @@ return [
     'text_reply'               => 'Balas via Email',
     'text_success_send'        => 'Terima kasih! Pesan Anda telah berhasil dikirim. Kami akan segera menghubungi Anda.',
     'text_success_status'      => 'Status pesan berhasil diperbarui!',
+    'text_marked_all_read'     => 'Semua pesan berhasil ditandai sebagai sudah dibaca!',
     'text_deleted'             => 'Pesan berhasil dihapus!',
     'text_confirm_delete'      => 'Apakah Anda yakin ingin menghapus pesan ini?',
     'column_date'              => 'Tanggal',

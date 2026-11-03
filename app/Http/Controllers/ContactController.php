@@ -145,5 +145,20 @@ class ContactController extends Controller
             'message' => __('contact.text_deleted'),
         ]);
     }
+
+    public function markAllAsRead(Request $request)
+    {
+        $count = Contact::where('status', 0)->update(['status' => 1]);
+
+        if ($count > 0) {
+            ActivityLog::record('status_change', 'contact', 'Menandai semua (' . $count . ') pesan kontak sebagai sudah dibaca.');
+        }
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => __('contact.text_marked_all_read'),
+            'count'   => $count,
+        ]);
+    }
 }
 

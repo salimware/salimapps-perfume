@@ -18,6 +18,7 @@ return [
     'text_reply'               => 'Reply via Email',
     'text_success_send'        => 'Thank you! Your message has been sent successfully. We will be in touch soon.',
     'text_success_status'      => 'Message status updated successfully!',
+    'text_marked_all_read'     => 'All inquiries successfully marked as read!',
     'text_deleted'             => 'Message deleted successfully!',
     'text_confirm_delete'      => 'Are you sure you want to delete this message?',
     'column_date'              => 'Date',

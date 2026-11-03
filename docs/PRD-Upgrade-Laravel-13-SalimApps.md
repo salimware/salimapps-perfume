@@ -421,6 +421,21 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - `test_google_analytics_and_custom_scripts_config_and_frontend_injection`
       - `test_activity_log_audit_trail_crud_filtering_and_security`
     * **Status automated test suite:** 33 test cases, 339 assertions lulus 100% (Green).
+18. **Milestone 18: Notification Center Dropdown pada Header Admin & Quick Mark as Read**
+    * **Komponen Dropdown Notifikasi Terpadu Header (`header.blade.php`):**
+      - Menambahkan ikon lonceng (`fa-bell-o`) pada navbar header admin dengan badge penghitung pesan masuk belum dibaca (`notify-badge`) serta animasi pulse berdenyut.
+      - Antarmuka dual-tab interaktif di dalam dropdown menu:
+        - **Tab Pesan Masuk (Inbox):** Menampilkan daftar 5 pesan kontak terbaru yang belum dibaca lengkap dengan avatar inisial, nama pengirim, subjek, pesan singkat, dan timestamp relatif (`diffForHumans()`).
+        - **Tab Aktivitas Sistem:** Menampilkan 5 riwayat log aktivitas admin terakhir dengan ikon modul berwarna dan timestamp.
+      - Fitur quick action **Tandai Semua Dibaca** via AJAX tanpa reload halaman.
+      - Tautan langsung ke halaman lengkap `/admin/contacts` dan `/admin/activity-log`.
+    * **Backend & View Composition:**
+      - Menambahkan method `markAllAsRead()` pada [`App\Http\Controllers\ContactController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/ContactController.php) dan rute `POST /admin/contacts/mark-all-read`.
+      - View composer scoped khusus untuk `backend.common.header` di [`App\Providers\ViewServiceProvider`](file:///d:/site/aplikasi/salimapps/app/Providers/ViewServiceProvider.php) yang mengagregasi data pesan belum dibaca dan log aktivitas terkini.
+      - Kamus bahasa ID & EN di `header.php` dan `contact.php`.
+    * **Automated Feature Test:**
+      - `test_header_notification_dropdown_and_mark_all_read` di [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
+    * **Status automated test suite:** 34 test cases, 346 assertions lulus 100% (Green).
 
 ---
 

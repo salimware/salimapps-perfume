@@ -74,6 +74,7 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/contacts/detail', [ContactController::class, 'detail'])->name('contacts.detail');
 		Route::post('/admin/contacts/status', [ContactController::class, 'updateStatus'])->name('contacts.status');
 		Route::post('/admin/contacts/delete', [ContactController::class, 'delete'])->name('contacts.delete');
+		Route::post('/admin/contacts/mark-all-read', [ContactController::class, 'markAllAsRead'])->name('contacts.mark-all-read');
 	});
 
 	Route::middleware('permission:menu-customer')->group(function () {

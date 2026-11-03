@@ -1305,4 +1305,44 @@ class StarterkitTest extends TestCase
             $this->assertNull(\App\Models\ActivityLog::find($createdLog->log_id));
         }
     }
+
+    /**
+     * Test Header Notification Dropdown and Mark All Contacts As Read endpoint.
+     */
+    public function test_header_notification_dropdown_and_mark_all_read(): void
+    {
+        $user = User::first();
+        if ($user) {
+            $sessionData = ['user' => $user->toArray()];
+
+            // 1. Create a dummy unread contact
+            $contact = \App\Models\Contact::create([
+                'name'       => 'Notif Tester',
+                'email'      => 'notiftester@example.com',
+                'phone'      => '081234567890',
+                'subject'    => 'Pesan Uji Notifikasi Header',
+                'message'    => 'Ini adalah pesan uji untuk notifikasi dropdown pada header.',
+                'status'     => 0,
+                'ip_address' => '127.0.0.1',
+            ]);
+
+            // 2. Admin visits dashboard, header should render notification bell with unread badge and sender name
+            $dashResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin');
+            $dashResponse->assertStatus(200)
+                         ->assertSee('dropdown-notification')
+                         ->assertSee('Notif Tester')
+                         ->assertSee('Pesan Uji Notifikasi Header');
+
+            // 3. Mark all contacts as read via AJAX
+            $markResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/contacts/mark-all-read');
+            $markResponse->assertStatus(200)
+                         ->assertJson(['status' => 'success']);
+
+            // 4. Verify contact status in DB is now read (1)
+            $this->assertEquals(1, $contact->fresh()->status);
+
+            // Cleanup
+            $contact->delete();
+        }
+    }
 }

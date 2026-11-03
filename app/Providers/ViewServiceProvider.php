@@ -133,6 +133,23 @@ class ViewServiceProvider extends ServiceProvider
             $permissions = Menu::getFilteredMenu($access);
             $view->with('menus', $permissions);
         });
+
+        // Share notification data with admin header
+        View::composer('backend.common.header', function ($view) {
+            try {
+                $unreadContactsCount = \App\Models\Contact::where('status', 0)->count();
+                $recentContacts = \App\Models\Contact::where('status', 0)->latest('contact_id')->take(5)->get();
+                $recentLogs = \App\Models\ActivityLog::latest('log_id')->take(5)->get();
+
+                $view->with('header_unread_contacts_count', $unreadContactsCount);
+                $view->with('header_recent_contacts', $recentContacts);
+                $view->with('header_recent_logs', $recentLogs);
+            } catch (\Throwable $e) {
+                $view->with('header_unread_contacts_count', 0);
+                $view->with('header_recent_contacts', collect());
+                $view->with('header_recent_logs', collect());
+            }
+        });
     }
 
     /**
