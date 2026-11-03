@@ -115,6 +115,32 @@ class DesignController extends Controller
             $data['design_share'] = '0';
         }
 
+        // WhatsApp Popup
+        $whatsapp_status = Config::getConfig('config_whatsapp_status');
+        $data['config_whatsapp_status'] = ($whatsapp_status !== null && $whatsapp_status !== '') ? $whatsapp_status : '0';
+        $data['config_whatsapp_phone'] = Config::getConfig('config_whatsapp_phone') ?? '';
+        $data['config_whatsapp_title'] = Config::getConfig('config_whatsapp_title') ?? 'Customer Support';
+        $data['config_whatsapp_description'] = Config::getConfig('config_whatsapp_description') ?? 'Halo! Ada yang bisa kami bantu?';
+        $data['config_whatsapp_message'] = Config::getConfig('config_whatsapp_message') ?? 'Halo Admin, saya tertarik dengan informasi di website.';
+        $data['config_whatsapp_position'] = Config::getConfig('config_whatsapp_position') ?? 'right';
+
+        // Announcement Bar
+        $announcement_status = Config::getConfig('config_announcement_status');
+        $data['config_announcement_status'] = ($announcement_status !== null && $announcement_status !== '') ? $announcement_status : '0';
+        $data['config_announcement_text'] = Config::getConfig('config_announcement_text') ?? '';
+        $data['config_announcement_link'] = Config::getConfig('config_announcement_link') ?? '';
+        $data['config_announcement_link_text'] = Config::getConfig('config_announcement_link_text') ?? 'Pelajari Selengkapnya';
+        $data['config_announcement_bg'] = Config::getConfig('config_announcement_bg') ?? '#0d6efd';
+        $data['config_announcement_color'] = Config::getConfig('config_announcement_color') ?? '#ffffff';
+
+        // Cookie Consent GDPR
+        $cookie_status = Config::getConfig('config_cookie_consent_status');
+        $data['config_cookie_consent_status'] = ($cookie_status !== null && $cookie_status !== '') ? $cookie_status : '0';
+        $data['config_cookie_consent_text'] = Config::getConfig('config_cookie_consent_text') ?? 'Kami menggunakan cookie untuk memastikan Anda mendapatkan pengalaman terbaik di situs web kami.';
+        $data['config_cookie_consent_btn'] = Config::getConfig('config_cookie_consent_btn') ?? 'Saya Setuju';
+        $data['config_cookie_consent_policy_url'] = Config::getConfig('config_cookie_consent_policy_url') ?? '';
+        $data['config_cookie_consent_policy_text'] = Config::getConfig('config_cookie_consent_policy_text') ?? 'Kebijakan Privasi';
+
         $data['pages'] = DB::table('pages')->select('page_id', 'title', 'slug')->where('status', '1')->get();
         
         return view('backend.setting.design', 
@@ -132,15 +158,29 @@ class DesignController extends Controller
         $json = array();
 
         if (!$json) {
-            $configData = collect($request->all())->filter(function ($value, $key) {
+            $designData = collect($request->all())->filter(function ($value, $key) {
                 return str_starts_with($key, 'design_');
             })->toArray();
 
-            Config::saveConfig('design', $configData);
+            Config::saveConfig('design', $designData);
+
+            $frontendConfigData = collect($request->all())->filter(function ($value, $key) {
+                return str_starts_with($key, 'config_whatsapp_') ||
+                       str_starts_with($key, 'config_announcement_') ||
+                       str_starts_with($key, 'config_cookie_consent_');
+            })->map(function ($value) {
+                return $value ?? '';
+            })->toArray();
+
+            if (!empty($frontendConfigData)) {
+                Config::saveConfig('config', $frontendConfigData);
+            }
 
             if (!empty($request->input('sections'))) {
                 Config::orderSection($request->input('sections'));
             }
+
+            ActivityLog::record('update', 'design', 'Memperbarui konfigurasi desain tema dan widget frontend (WhatsApp, Pengumuman, Cookie).');
 
             $json['status'] = 'success';
             $json['message'] = __('design.text_success');

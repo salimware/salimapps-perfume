@@ -515,7 +515,7 @@ class StarterkitTest extends TestCase
     }
 
     /**
-     * Test saving WhatsApp configuration in admin config.
+     * Test saving WhatsApp configuration in admin themes design.
      */
     public function test_whatsapp_config_can_be_saved_and_rendered_in_admin(): void
     {
@@ -531,11 +531,7 @@ class StarterkitTest extends TestCase
 
         $saveResponse = $this->actingAs($user)
             ->withSession($sessionData)
-            ->postJson('/admin/config/save', [
-                'config_company'              => 'SalimApps Testing',
-                'config_image'                => null,
-                'config_favicon'              => null,
-                'config_phone'                => '',
+            ->postJson('/admin/design/save', [
                 'config_whatsapp_status'      => '1',
                 'config_whatsapp_phone'       => '6281234567890',
                 'config_whatsapp_title'       => 'CS SalimApps',
@@ -547,11 +543,11 @@ class StarterkitTest extends TestCase
         $saveResponse->assertStatus(200)
             ->assertJson(['status' => 'success']);
 
-        $configPage = $this->actingAs($user)
+        $designPage = $this->actingAs($user)
             ->withSession($sessionData)
-            ->get('/admin/config');
+            ->get('/admin/design');
 
-        $configPage->assertStatus(200)
+        $designPage->assertStatus(200)
             ->assertSee('pills-whatsapp-tab')
             ->assertSee('toggle-whatsapp-status')
             ->assertSee('input-whatsapp-status')
@@ -796,11 +792,10 @@ class StarterkitTest extends TestCase
 
         $sessionData = ['user' => $user->toArray()];
 
-        // 1. Save announcement and cookie configs
+        // 1. Save announcement and cookie configs via themes design
         $saveResponse = $this->actingAs($user)
             ->withSession($sessionData)
-            ->postJson('/admin/config/save', [
-                'config_company'                => 'SalimApps Corp',
+            ->postJson('/admin/design/save', [
                 'config_announcement_status'    => '1',
                 'config_announcement_text'      => 'Diskon Spesial 50% Khusus Hari Ini',
                 'config_announcement_link'      => '/contact',
@@ -811,6 +806,14 @@ class StarterkitTest extends TestCase
             ]);
 
         $saveResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        // Verify tabs rendered in /admin/design
+        $designPage = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->get('/admin/design');
+        $designPage->assertStatus(200)
+            ->assertSee('pills-announcement-tab')
+            ->assertSee('pills-cookie-tab');
 
         // 2. Verify rendering on frontend
         $homeResponse = $this->get('/');
