@@ -131,6 +131,17 @@
                     </div>
                     <hr>
                     <div class="form-group row">
+                      <label class="col-sm-2 control-label" for="input-navbar-logo">{{ __('config.entry_navbar_logo') }}</label>
+                      <div class="col-sm-10">
+                        <a href="" id="thumb-navbar-logo" data-bs-toggle="image">
+                          <img src="{{ $data['thumb_navbar_logo'] }}" class="img-fluid img-thumbnail" style="max-height: 80px; max-width: 200px; object-fit: contain;" alt="" title="" data-placeholder="{{ $data['placeholder'] }}" />
+                        </a>
+                        <input type="hidden" name="config_navbar_logo" value="{{ $data['config_navbar_logo'] }}" id="input-navbar-logo"/>
+                        <small class="form-text text-muted">{{ __('config.help_navbar_logo') }}</small>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="form-group row">
                       <label class="col-sm-2 control-label" for="input-favicon">{{ __('config.entry_favicon') }}</label>
                       <div class="col-sm-10">
                         <a href="" id="thumb-favicon" data-bs-toggle="image">

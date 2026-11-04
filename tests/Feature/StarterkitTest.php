@@ -1486,4 +1486,55 @@ class StarterkitTest extends TestCase
         $this->assertDatabaseMissing('login_logs', ['log_id' => $failedLog->log_id]);
         $this->assertDatabaseMissing('login_logs', ['log_id' => $successLog->log_id]);
     }
+
+    /**
+     * Test admin sidebar navbar logo can be configured and rendered in header.
+     */
+    public function test_admin_sidebar_navbar_logo_can_be_configured_and_rendered(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if ($user) {
+            $sessionData = [
+                'user' => [
+                    'user_id'    => $user->user_id,
+                    'user_name'  => $user->user_name,
+                    'full_name'  => $user->full_name,
+                    'email'      => $user->email,
+                    'image'      => $user->image,
+                    'user_group' => [
+                        'user_group_id'   => $user->userGroup ? $user->userGroup->user_group_id : 1,
+                        'user_group_name' => $user->userGroup ? $user->userGroup->user_group_name : 'Administrator',
+                        'permission'      => $user->userGroup && is_array($user->userGroup->permission) ? $user->userGroup->permission : []
+                    ]
+                ]
+            ];
+
+            // 1. Check field exists on admin/config page
+            $configPage = $this->actingAs($user)->withSession($sessionData)->get('/admin/config');
+            $configPage->assertStatus(200);
+            $configPage->assertSee('input-navbar-logo');
+            $configPage->assertSee('thumb-navbar-logo');
+
+            // 2. Save config_navbar_logo via admin config save endpoint
+            $saveResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/config/save', [
+                'config_company'     => 'SalimApps Priority 3 Corp',
+                'config_navbar_logo' => 'uploads/images/default/general/sws-logo.png',
+            ]);
+            $saveResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+            // 3. Verify in database
+            $this->assertEquals('uploads/images/default/general/sws-logo.png', \App\Models\Config::getConfig('config_navbar_logo'));
+
+            // 4. Verify admin layout header page-brand renders the configured navbar logo
+            $dashResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/dashboard');
+            $dashResponse->assertStatus(200);
+            $dashResponse->assertSee('/storage/uploads/images/default/general/sws-logo.png');
+
+            // 5. Cleanup
+            \App\Models\Config::saveConfig('config', [
+                'config_navbar_logo' => '',
+            ]);
+        }
+    }
 }

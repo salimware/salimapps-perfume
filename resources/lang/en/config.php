@@ -62,6 +62,8 @@ return [
     'entry_email_host'             => 'Mail Host',
     'entry_email_engine'           => 'Mail Engine',
     'entry_logo'                   => 'Logo',
+    'entry_navbar_logo'            => 'Admin Sidebar Navbar Logo',
+    'help_navbar_logo'             => 'Logo displayed at the top-left navigation bar of the admin panel (above the sidebar menu).',
     'entry_favicon'                => 'Favicon',
     'entry_address'                => 'Address',
     'entry_email'                  => 'Email',

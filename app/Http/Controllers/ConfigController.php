@@ -59,19 +59,41 @@ class ConfigController extends Controller
 
         $placeholder = Storage::url('uploads/images/no-image.png');
         $config_image = Config::getConfig('config_image');
+        $config_navbar_logo = Config::getConfig('config_navbar_logo');
         $config_favicon = Config::getConfig('config_favicon');
+
+        $resolveUrl = function ($val) use ($placeholder) {
+            if (empty($val) || str_contains($val, 'no-image.png')) {
+                return $placeholder;
+            }
+            if (str_starts_with($val, 'http://') || str_starts_with($val, 'https://') || str_starts_with($val, '/storage/')) {
+                return $val;
+            }
+            if (str_starts_with($val, 'storage/')) {
+                return '/' . $val;
+            }
+            return Storage::url($val);
+        };
 
         if (!empty($config_image)) {
             $data['config_image'] = $config_image;
-            $data['thumb'] = !empty($config_image) ? Storage::url($config_image) : $placeholder;
+            $data['thumb'] = $resolveUrl($config_image);
         } else {
             $data['config_image'] = "";
             $data['thumb'] = $placeholder;
         }
 
+        if (!empty($config_navbar_logo)) {
+            $data['config_navbar_logo'] = $config_navbar_logo;
+            $data['thumb_navbar_logo'] = $resolveUrl($config_navbar_logo);
+        } else {
+            $data['config_navbar_logo'] = "";
+            $data['thumb_navbar_logo'] = $placeholder;
+        }
+
         if (!empty($config_favicon)) {
             $data['config_favicon'] = $config_favicon;
-            $data['favicon'] = !empty($config_favicon) ? Storage::url($config_favicon) : $placeholder;
+            $data['favicon'] = $resolveUrl($config_favicon);
         } else {
             $data['config_favicon'] = "";
             $data['favicon'] = $placeholder;

@@ -62,6 +62,8 @@ return [
     'entry_email_host'             => 'Host Email',
     'entry_email_engine'           => 'Mesin Email',
     'entry_logo'                   => 'Logo',
+    'entry_navbar_logo'            => 'Logo Navbar Sidebar Admin',
+    'help_navbar_logo'             => 'Logo yang ditampilkan di pojok kiri atas bilah navigasi admin (di atas sidebar menu).',
     'entry_favicon'                => 'Favicon',
     'entry_address'                => 'Alamat',
     'entry_email'                  => 'Email',

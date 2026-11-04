@@ -127,7 +127,7 @@
 <header class="header">
   <div class="page-brand">
     <a class="link" href="{{ route('dashboard.index') }}">
-      <img src="{{ $config_image }}" width="200px" alt="navbar brand" class="navbar-brand">
+      <img src="{{ $config_navbar_logo ?? $config_image }}" onerror="this.onerror=null;this.src='{{ \Illuminate\Support\Facades\Storage::url('uploads/images/navbar-logo.png') }}';" style="max-height: 45px; width: auto; max-width: 170px; object-fit: contain;" alt="{{ $config_company ?: 'navbar brand' }}" class="navbar-brand">
       <span class="brand-mini text-center"><i class="fa fa-user-circle"></i></span>
     </a>
   </div>

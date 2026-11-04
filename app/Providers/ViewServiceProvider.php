@@ -40,6 +40,20 @@ class ViewServiceProvider extends ServiceProvider
                 }
                 $view->with('config_image', $image);
 
+                $rawConfigNavbarLogo = Config::getConfig('config_navbar_logo');
+                if (!empty($rawConfigNavbarLogo) && !str_contains($rawConfigNavbarLogo, 'no-image.png')) {
+                    if (str_starts_with($rawConfigNavbarLogo, 'http://') || str_starts_with($rawConfigNavbarLogo, 'https://') || str_starts_with($rawConfigNavbarLogo, '/storage/')) {
+                        $navbarLogo = $rawConfigNavbarLogo;
+                    } elseif (str_starts_with($rawConfigNavbarLogo, 'storage/')) {
+                        $navbarLogo = '/' . $rawConfigNavbarLogo;
+                    } else {
+                        $navbarLogo = Storage::url($rawConfigNavbarLogo);
+                    }
+                } else {
+                    $navbarLogo = $image;
+                }
+                $view->with('config_navbar_logo', $navbarLogo);
+
                 $rawConfigFavicon = Config::getConfig('config_favicon');
                 if (!empty($rawConfigFavicon) && !str_contains($rawConfigFavicon, 'no-image.png')) {
                     if (str_starts_with($rawConfigFavicon, 'http://') || str_starts_with($rawConfigFavicon, 'https://') || str_starts_with($rawConfigFavicon, '/storage/')) {
