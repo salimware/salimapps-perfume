@@ -25,9 +25,9 @@ class ViewServiceProvider extends ServiceProvider
                 $view->with('config_address', Config::getConfig('config_address'));
                 $view->with('frontmenus', json_decode(Config::getConfig('design_menu') ?? '', true) ?: []);
 
-                $placeholder = Storage::url('uploads/images/no-image.png');
+                $placeholder = Storage::url('uploads/images/navbar-logo.png');
                 $config_image = Config::getConfig('config_image');
-                $image = !empty($config_image) ? Storage::url($config_image) : $placeholder;
+                $image = (!empty($config_image) && !str_contains($config_image, 'no-image.png')) ? Storage::url($config_image) : $placeholder;
                 $view->with('config_image', $image);
 
                 $config_favicon = Config::getConfig('config_favicon');
@@ -93,7 +93,7 @@ class ViewServiceProvider extends ServiceProvider
                     'config_phone'   => '',
                     'config_address' => '',
                     'frontmenus'     => [],
-                    'config_image'   => Storage::url('uploads/images/no-image.png'),
+                    'config_image'   => Storage::url('uploads/images/navbar-logo.png'),
                     'config_favicon' => Storage::url('uploads/images/no-image.png'),
                     'service_menu'   => [],
                     'config_whatsapp_status'      => '0',

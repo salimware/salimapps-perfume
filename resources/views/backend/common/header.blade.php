@@ -127,7 +127,7 @@
 <header class="header">
   <div class="page-brand">
     <a class="link" href="{{ route('dashboard.index') }}">
-      <img src="{{ Storage::url('uploads/images/navbar-logo.png') }}" width="200px" alt="navbar brand" class="navbar-brand">
+      <img src="{{ $config_image }}" width="200px" alt="navbar brand" class="navbar-brand">
       <span class="brand-mini text-center"><i class="fa fa-user-circle"></i></span>
     </a>
   </div>

@@ -79,14 +79,15 @@
   }
 
   .login-left-logo {
-    height: 52px;
-    width: 52px;
+    max-height: 52px;
+    max-width: 160px;
+    width: auto;
     object-fit: contain;
     margin-right: 15px;
-    background-color: #000;
-    padding: 5px;
+    background-color: #ffffff;
+    padding: 5px 10px;
     border-radius: 8px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.4);
     vertical-align: middle;
   }
 
@@ -105,13 +106,12 @@
   }
 
   .brand-logo-right {
-    height: 64px;
-    width: 64px;
+    max-height: 65px;
+    max-width: 260px;
+    width: auto;
     object-fit: contain;
-    border-radius: 8px;
-    background-color: #000;
-    padding: 6px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    display: inline-block;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.08));
   }
 
   .login-title {
@@ -123,43 +123,76 @@
     text-align: center;
   }
 
-  .input-group-icon {
-    position: relative;
+  /* Form Elements & Icons (Tidy, non-overlapping) */
+  .login-input-group {
+    position: relative !important;
+    display: flex !important;
+    align-items: stretch !important;
+    width: 100% !important;
   }
 
-  .input-group-icon .input-icon {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 4 !important;
-    color: #64748b;
-    pointer-events: none;
-    line-height: 1;
+  .login-input-icon {
+    position: absolute !important;
+    left: 14px !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    width: 20px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    z-index: 10 !important;
+    color: #64748b !important;
+    pointer-events: none !important;
+    font-size: 15px !important;
+    line-height: 1 !important;
   }
 
-  .input-group-icon .form-control {
-    padding-left: 36px;
-    height: 42px;
-    border-radius: 4px;
-    border: 1px solid #cbd5e1;
-    font-size: 13.5px;
-    color: #334155;
+  .login-input-group .form-control {
+    padding-left: 45px !important;
+    padding-right: 14px !important;
+    height: 44px !important;
+    border-radius: 4px !important;
+    border: 1px solid #cbd5e1 !important;
+    font-size: 14px !important;
+    color: #1e293b !important;
+    background-color: #ffffff !important;
+    box-shadow: none !important;
+    line-height: 1.5 !important;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
   }
 
-  .input-group-icon .form-control:focus {
-    border-color: #29b6f6;
-    box-shadow: 0 0 0 2px rgba(41, 182, 246, 0.2);
+  .login-input-group .form-control:focus {
+    border-color: #29b6f6 !important;
+    box-shadow: 0 0 0 3px rgba(41, 182, 246, 0.2) !important;
+    outline: none !important;
   }
 
-  .input-group-text {
-    border: 1px solid #cbd5e1;
-    border-left: none;
-    background-color: #fff;
-    cursor: pointer;
-    color: #64748b;
-    border-top-right-radius: 4px;
-    border-bottom-right-radius: 4px;
+  .login-input-group.has-toggle .form-control {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    border-right: none !important;
+  }
+
+  .eye-toggle-addon {
+    height: 44px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-left: none !important;
+    background-color: #ffffff !important;
+    color: #64748b !important;
+    cursor: pointer !important;
+    padding: 0 14px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-top-right-radius: 4px !important;
+    border-bottom-right-radius: 4px !important;
+    font-size: 15px !important;
+    transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+  }
+
+  .eye-toggle-addon:hover {
+    background-color: #f1f5f9 !important;
+    color: #334155 !important;
   }
 
   .btn-login-action {
@@ -168,7 +201,7 @@
     color: #fff !important;
     font-weight: 600;
     font-size: 15px;
-    height: 42px;
+    height: 44px;
     border-radius: 4px;
     letter-spacing: 0.3px;
     transition: all 0.2s ease-in-out;
@@ -205,10 +238,13 @@
   }
 
   .has-error .form-control {
-    border-color: #e74c3c !important;
+    border-color: #ef4444 !important;
   }
-  .has-error .input-icon {
-    color: #e74c3c !important;
+  .has-error .eye-toggle-addon {
+    border-color: #ef4444 !important;
+  }
+  .has-error .login-input-icon {
+    color: #ef4444 !important;
   }
 </style>
 @endpush
@@ -219,9 +255,9 @@
     <!-- Panel Kiri: Informasi ERP & Ilustrasi -->
     <div class="col-lg-6 d-none d-lg-flex align-items-center justify-content-center login-left-panel">
       <div class="login-left-content">
-        <h1 class="mb-4 d-flex align-items-center justify-content-center">
-          <img src="{{ (!empty($config_image) && !str_contains($config_image, 'no-image.png')) ? $config_image : asset('assets/img/logo-today88.jpg') }}" alt="Logo" class="login-left-logo">
-          <span>{{ $config_company ? $config_company . ' ERP' : 'Today 88 ERP' }}</span>
+        <h1 class="mb-4 d-flex align-items-center justify-content-center flex-wrap">
+          <img src="{{ $config_image }}" alt="{{ $config_company ?: 'SalimApps' }}" class="login-left-logo">
+          <span>{{ $config_company ? $config_company . ' ERP' : 'SalimApps ERP' }}</span>
         </h1>
         <p class="mb-4">Sistem Enterprise Resource Planning (ERP) terintegrasi untuk mengelola operasional bisnis Anda dengan lebih efisien. Mulai dari Manajemen Inventaris, Penjualan, HRIS, hingga Keuangan, semuanya terkelola secara praktis dalam 1 sistem terpusat.</p>
         <ul class="list-unstyled">
@@ -236,8 +272,8 @@
     <div class="col-lg-6 col-12 d-flex align-items-center justify-content-center login-right-panel">
       <div class="login-form-box">
         <div class="brand text-center mb-4">
-          <a class="link" href="{{ url('/') }}">
-            <img src="{{ (!empty($config_image) && !str_contains($config_image, 'no-image.png')) ? $config_image : asset('assets/img/logo-today88.jpg') }}" alt="{{ $config_company ?: 'Today 88' }}" class="brand-logo-right">
+          <a class="link d-inline-block" href="{{ url('/') }}" title="{{ $config_company ?: 'SalimApps' }}">
+            <img src="{{ $config_image }}" alt="{{ $config_company ?: 'SalimApps' }}" class="brand-logo-right">
           </a>
         </div>
 
@@ -246,21 +282,21 @@
           <h2 class="login-title">{{ __('login.text_login') }}</h2>
 
           <div class="form-group mb-3">
-            <div class="input-group-icon left">
-              <div class="input-icon">
+            <div class="login-input-group">
+              <span class="login-input-icon">
                 <i class="fa fa-envelope"></i>
-              </div>
+              </span>
               <input class="form-control" type="text" id="input-username" name="username" value="" placeholder="{{ __('login.entry_email') }}" autocomplete="off"/>
             </div>
           </div>
 
           <div class="form-group mb-4">
-            <div class="input-group-icon input-group">
-              <div class="input-icon">
+            <div class="login-input-group has-toggle input-group">
+              <span class="login-input-icon">
                 <i class="fa fa-lock font-16"></i>
-              </div>
+              </span>
               <input class="form-control" type="password" id="input-password" name="password" value="" placeholder="{{ __('login.entry_password') }}" data-toggle="password"/>
-              <span class="input-group-addon input-group-text"><i class="fa fa-eye"></i></span>
+              <span class="input-group-addon input-group-text eye-toggle-addon" title="Toggle Password"><i class="fa fa-eye"></i></span>
             </div>
           </div>
 
@@ -306,7 +342,7 @@ $(document).ready(function() {
       },
       success: function(json) {
         $('.text-danger').remove();
-        $('.form-group').removeClass('has-error');
+        $('.form-group, .login-input-group').removeClass('has-error');
 
         if (json['status'] === 'error') {
           if (json['message']) {
@@ -325,7 +361,8 @@ $(document).ready(function() {
               var element = $('#input-' + i.replace('_', '-'));
               if (element.length) {
                 element.closest('.form-group').addClass('has-error');
-                element.closest('.input-group-icon').after('<div class="text-danger small mt-1">' + json['error'][i] + '</div>');
+                element.closest('.login-input-group').addClass('has-error');
+                element.closest('.login-input-group').after('<div class="text-danger small mt-1">' + json['error'][i] + '</div>');
               }
             }
           }
