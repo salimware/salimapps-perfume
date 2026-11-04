@@ -46,6 +46,11 @@
                     <h2 class="title">
                       <a href="{{ $post['url'] }}">{{ $post['title'] }}</a>
                     </h2>
+                    @if(!empty($post['excerpt']))
+                    <p class="post-excerpt text-muted mb-3" style="font-size: 14px; line-height: 1.6;">
+                      {{ $post['excerpt'] }}
+                    </p>
+                    @endif
                     <div class="d-flex align-items-center">
                       <img src="{{ $post['photo'] }}" alt="{{ $post['author'] }}" class="img-fluid post-author-img flex-shrink-0">
                       <div class="post-meta">

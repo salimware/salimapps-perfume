@@ -98,6 +98,7 @@ class FrontPostController extends Controller
 	            'date'     => $post->created_at->format('d-m-Y'),
 	            'image'    => $image,
 	            'photo'    => $photo,
+	            'excerpt'  => \Illuminate\Support\Str::words(trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($post->content ?? '')))), 20, '...'),
 	        ];
 	    });
 
