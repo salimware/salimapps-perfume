@@ -16,6 +16,7 @@
 
   .login-left-panel {
     position: relative;
+    background-color: #ea580c;
     background-image: url('{{ asset("assets/img/erp.webp") }}');
     background-size: cover;
     background-position: center;
@@ -29,7 +30,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.82);
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.90) 0%, rgba(194, 65, 12, 0.94) 100%);
   }
 
   .login-left-content {
@@ -46,15 +47,15 @@
     color: #fff;
     font-size: 2.3rem;
     font-weight: 800;
-    text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    text-shadow: 0 2px 6px rgba(0,0,0,0.25);
     letter-spacing: 0.5px;
   }
 
   .login-left-content p {
-    color: rgba(255,255,255,0.92);
+    color: rgba(255,255,255,0.96);
     font-size: 1.1rem;
     line-height: 1.8;
-    text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.2);
   }
 
   .login-left-content ul {
@@ -65,17 +66,19 @@
   }
 
   .login-left-content ul li {
-    color: rgba(255,255,255,0.92);
+    color: #ffffff;
     font-size: 1.05rem;
-    text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.2);
     margin-bottom: 0.75rem;
     display: flex;
     align-items: center;
   }
 
   .login-left-content ul li i {
-    font-size: 16px;
+    font-size: 17px;
     margin-right: 12px;
+    color: #ffffff;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.25));
   }
 
   .login-left-logo {
@@ -263,9 +266,9 @@
         </h1>
         <p class="mb-4">Sistem Enterprise Resource Planning (ERP) terintegrasi untuk mengelola operasional bisnis Anda dengan lebih efisien. Mulai dari Manajemen Inventaris, Penjualan, HRIS, hingga Keuangan, semuanya terkelola secara praktis dalam 1 sistem terpusat.</p>
         <ul class="list-unstyled">
-          <li class="mb-3"><i class="fa fa-check-circle text-success"></i> Real-time Monitoring &amp; Inventory</li>
-          <li class="mb-3"><i class="fa fa-check-circle text-success"></i> Manajemen Multi Outlet Terpusat</li>
-          <li class="mb-3"><i class="fa fa-check-circle text-success"></i> Laporan &amp; Analisis Data Akurat</li>
+          <li class="mb-3"><i class="fa fa-check-circle"></i> Real-time Monitoring &amp; Inventory</li>
+          <li class="mb-3"><i class="fa fa-check-circle"></i> Manajemen Multi Outlet Terpusat</li>
+          <li class="mb-3"><i class="fa fa-check-circle"></i> Laporan &amp; Analisis Data Akurat</li>
         </ul>
       </div>
     </div>
