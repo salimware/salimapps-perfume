@@ -1,10 +1,15 @@
-<section id="testimonials-{{ $section->section_id }}" class="testimonials bg-white py-5" style="background-color: #ffffff !important;">
+<section id="testimonials-{{ $section->section_id }}" class="testimonials bg-white">
   <div class="container" data-aos="fade-up">
 
     <div class="section-title text-center mb-5">
       <h2>{{ $section->section_name }}</h2>
+      <div class="section-divider">
+        <span class="line"></span>
+        <span class="dot"></span>
+        <span class="line"></span>
+      </div>
       @if(!empty($data['subtitle']))
-        <p class="text-muted">{{ $data['subtitle'] }}</p>
+        <p>{{ $data['subtitle'] }}</p>
       @endif
     </div>
 
@@ -13,15 +18,15 @@
         @foreach($data['items'] ?? [] as $item)
         <div class="swiper-slide">
           <div class="testimonial-item">
-            <div class="avatar-wrapper mb-3">
-              <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center shadow-sm" style="width: 70px; height: 70px; font-size: 26px; border: 3px solid #e2e8f0;">
+            <div class="avatar-wrapper">
+              <div class="avatar-circle">
                 <i class="fa fa-user"></i>
               </div>
             </div>
             <h3>{{ $item['name'] }}</h3>
             <h4>{{ $item['role'] }}</h4>
             @if(!empty($item['rating']))
-            <div class="stars mb-3" style="color: #ffc107;">
+            <div class="stars">
               @for($i = 1; $i <= 5; $i++)
                 <i class="fa fa-star{{ $i <= (int)$item['rating'] ? '' : '-o' }}"></i>
               @endfor
