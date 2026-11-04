@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,10 +21,26 @@ class LoginController extends Controller
             return redirect()->route('dashboard.index');
         }
 
+        $rawImage = Config::getConfig('config_image');
+        $fallback = Storage::url('uploads/images/navbar-logo.png');
+
+        if (!empty($rawImage) && !str_contains($rawImage, 'no-image.png')) {
+            if (str_starts_with($rawImage, 'http://') || str_starts_with($rawImage, 'https://') || str_starts_with($rawImage, '/storage/')) {
+                $config_image = $rawImage;
+            } elseif (str_starts_with($rawImage, 'storage/')) {
+                $config_image = '/' . $rawImage;
+            } else {
+                $config_image = Storage::url($rawImage);
+            }
+        } else {
+            $config_image = $fallback;
+        }
+
         return view('backend.common.login', 
             [
-                'title'     => __('login.text_login'),
-                'powered'   => sprintf(__('login.text_powered'), Config::getConfig('config_company') ?: 'SalimApps', date('Y', time()))
+                'title'         => __('login.text_login'),
+                'config_image'  => $config_image,
+                'powered'       => sprintf(__('login.text_powered'), Config::getConfig('config_company') ?: 'SalimApps', date('Y', time()))
             ]
         );
     }

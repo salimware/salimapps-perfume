@@ -168,6 +168,8 @@
   }
 
   .login-input-group.has-toggle .form-control {
+    border-top-left-radius: 4px !important;
+    border-bottom-left-radius: 4px !important;
     border-top-right-radius: 0 !important;
     border-bottom-right-radius: 0 !important;
     border-right: none !important;
@@ -256,7 +258,7 @@
     <div class="col-lg-6 d-none d-lg-flex align-items-center justify-content-center login-left-panel">
       <div class="login-left-content">
         <h1 class="mb-4 d-flex align-items-center justify-content-center flex-wrap">
-          <img src="{{ $config_image }}" alt="{{ $config_company ?: 'SalimApps' }}" class="login-left-logo">
+          <img src="{{ $config_image }}" onerror="this.onerror=null;this.src='{{ \Illuminate\Support\Facades\Storage::url('uploads/images/navbar-logo.png') }}';" alt="{{ $config_company ?: 'SalimApps' }}" class="login-left-logo">
           <span>{{ $config_company ? $config_company . ' ERP' : 'SalimApps ERP' }}</span>
         </h1>
         <p class="mb-4">Sistem Enterprise Resource Planning (ERP) terintegrasi untuk mengelola operasional bisnis Anda dengan lebih efisien. Mulai dari Manajemen Inventaris, Penjualan, HRIS, hingga Keuangan, semuanya terkelola secara praktis dalam 1 sistem terpusat.</p>
@@ -273,7 +275,7 @@
       <div class="login-form-box">
         <div class="brand text-center mb-4">
           <a class="link d-inline-block" href="{{ url('/') }}" title="{{ $config_company ?: 'SalimApps' }}">
-            <img src="{{ $config_image }}" alt="{{ $config_company ?: 'SalimApps' }}" class="brand-logo-right">
+            <img src="{{ $config_image }}" onerror="this.onerror=null;this.src='{{ \Illuminate\Support\Facades\Storage::url('uploads/images/navbar-logo.png') }}';" alt="{{ $config_company ?: 'SalimApps' }}" class="brand-logo-right">
           </a>
         </div>
 

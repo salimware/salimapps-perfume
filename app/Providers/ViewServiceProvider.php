@@ -26,12 +26,32 @@ class ViewServiceProvider extends ServiceProvider
                 $view->with('frontmenus', json_decode(Config::getConfig('design_menu') ?? '', true) ?: []);
 
                 $placeholder = Storage::url('uploads/images/navbar-logo.png');
-                $config_image = Config::getConfig('config_image');
-                $image = (!empty($config_image) && !str_contains($config_image, 'no-image.png')) ? Storage::url($config_image) : $placeholder;
+                $rawConfigImage = Config::getConfig('config_image');
+                if (!empty($rawConfigImage) && !str_contains($rawConfigImage, 'no-image.png')) {
+                    if (str_starts_with($rawConfigImage, 'http://') || str_starts_with($rawConfigImage, 'https://') || str_starts_with($rawConfigImage, '/storage/')) {
+                        $image = $rawConfigImage;
+                    } elseif (str_starts_with($rawConfigImage, 'storage/')) {
+                        $image = '/' . $rawConfigImage;
+                    } else {
+                        $image = Storage::url($rawConfigImage);
+                    }
+                } else {
+                    $image = $placeholder;
+                }
                 $view->with('config_image', $image);
 
-                $config_favicon = Config::getConfig('config_favicon');
-                $favicon = !empty($config_favicon) ? Storage::url($config_favicon) : $placeholder;
+                $rawConfigFavicon = Config::getConfig('config_favicon');
+                if (!empty($rawConfigFavicon) && !str_contains($rawConfigFavicon, 'no-image.png')) {
+                    if (str_starts_with($rawConfigFavicon, 'http://') || str_starts_with($rawConfigFavicon, 'https://') || str_starts_with($rawConfigFavicon, '/storage/')) {
+                        $favicon = $rawConfigFavicon;
+                    } elseif (str_starts_with($rawConfigFavicon, 'storage/')) {
+                        $favicon = '/' . $rawConfigFavicon;
+                    } else {
+                        $favicon = Storage::url($rawConfigFavicon);
+                    }
+                } else {
+                    $favicon = $placeholder;
+                }
                 $view->with('config_favicon', $favicon);
 
                 // WhatsApp popup config

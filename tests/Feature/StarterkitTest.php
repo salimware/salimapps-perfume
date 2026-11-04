@@ -17,12 +17,28 @@ class StarterkitTest extends TestCase
     }
 
     /**
-     * Test login page is accessible.
+     * Test login page is accessible and renders config_image logo dynamically.
      */
     public function test_login_page_is_accessible(): void
     {
         $response = $this->get('/login');
         $response->assertStatus(200);
+        $response->assertSee('login-left-logo');
+        $response->assertSee('brand-logo-right');
+
+        // Test with custom config_image
+        \Illuminate\Support\Facades\DB::table('configs')->where('code', 'config')->where('key', 'config_image')->update([
+            'value' => 'uploads/images/default/general/sws-logo.png'
+        ]);
+
+        $customResponse = $this->get('/login');
+        $customResponse->assertStatus(200);
+        $customResponse->assertSee('/storage/uploads/images/default/general/sws-logo.png');
+
+        // Reset to empty
+        \Illuminate\Support\Facades\DB::table('configs')->where('code', 'config')->where('key', 'config_image')->update([
+            'value' => ''
+        ]);
     }
 
     /**
