@@ -1,15 +1,45 @@
 <style type="text/css">
-
   .folder-item {
-    font-size: 130px;
+    font-size: 80px;
+    color: #f59e0b;
+    transition: transform 0.15s ease;
   }
-
+  .folder-item:hover {
+    transform: scale(1.08);
+  }
   .popover {
     z-index: 1060 !important;
     position: absolute !important;
   }
-
-
+  .filemanager-card {
+    padding: 10px 5px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    transition: background 0.15s ease;
+  }
+  .filemanager-card:hover {
+    background-color: #f1f5f9;
+  }
+  .filemanager-thumb-wrap {
+    width: 100px;
+    height: 100px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .filemanager-thumb-wrap img {
+    max-width: 94px;
+    max-height: 94px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
 </style>
 
 <div id="filemanager" class="modal-dialog modal-lg" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
@@ -39,23 +69,29 @@
       <hr>
       <div class="row">
         @foreach ($data['images'] as $image)
-        <div class="col-6 col-md-4 col-lg-4 col-xl-3 mb-75 pl-75 text-center">
+        <div class="col-6 col-md-4 col-lg-4 col-xl-3 mb-75 pl-75 text-center filemanager-card">
           @if ($image['type'] == 'directory')
           <div class="text-center">
             <a href="{{ $image['href'] }}" class="directory" style="vertical-align: middle;"><i class="fa fa-folder folder-item"></i></a>
           </div>
-          <label>
-            <input type="checkbox" name="path[]" value="{{ $image['path'] }}" />
-            {{ $image['name'] }}
-          </label>
+          <div class="mt-1">
+            <label class="text-truncate d-block small" title="{{ $image['name'] }}">
+              <input type="checkbox" name="path[]" value="{{ $image['path'] }}" />
+              {{ $image['name'] }}
+            </label>
+          </div>
           @endif
           @if ($image['type'] == 'image')
-          <a href="{{ $image['href'] }}" class="thumbnail">
-            <img src="{{ asset($image['thumb']) }}" alt="{{ $image['name'] }}" title="{{ $image['name'] }}" />
+          <a href="{{ $image['href'] }}" class="thumbnail d-inline-block">
+            <div class="filemanager-thumb-wrap">
+              <img src="{{ $image['thumb'] }}" alt="{{ $image['name'] }}" title="{{ $image['name'] }}" onerror="this.onerror=null;this.src='{{ \Illuminate\Support\Facades\Storage::url('uploads/images/no-image.png') }}';" />
+            </div>
           </a>
-          <label>
-            <input type="checkbox" name="path[]" value="{{ $image['path'] }}" /> {{ $image['name'] }}
-          </label>
+          <div class="mt-1">
+            <label class="text-truncate d-block small" title="{{ $image['name'] }}">
+              <input type="checkbox" name="path[]" value="{{ $image['path'] }}" /> {{ $image['name'] }}
+            </label>
+          </div>
           @endif
         </div>
         @endforeach

@@ -213,6 +213,17 @@ class FileManagerController extends Controller
 
             $path = $file->storeAs($directory, $safeName, 'public');
             $uploadedPaths[] = $path;
+
+            // Safeguard: if public/storage is a separate physical directory (e.g. unlinked on Windows), mirror file
+            $storageDiskPath = storage_path('app/public/' . $path);
+            $publicMirrorPath = public_path('storage/' . $path);
+            if (file_exists($storageDiskPath) && !file_exists($publicMirrorPath)) {
+                $dirName = dirname($publicMirrorPath);
+                if (!is_dir($dirName)) {
+                    @mkdir($dirName, 0777, true);
+                }
+                @copy($storageDiskPath, $publicMirrorPath);
+            }
         }
 
         return response()->json([
@@ -298,9 +309,17 @@ class FileManagerController extends Controller
                 // Laravel 13 / Flysystem v3 compatible check
                 if (Storage::disk('public')->fileExists($cleanPath)) {
                     Storage::disk('public')->delete($cleanPath);
+                    $publicMirror = public_path('storage/' . $cleanPath);
+                    if (file_exists($publicMirror)) {
+                        @unlink($publicMirror);
+                    }
                     $successDeletions[] = $path;
                 } elseif (Storage::disk('public')->directoryExists($cleanPath)) {
                     Storage::disk('public')->deleteDirectory($cleanPath);
+                    $publicMirror = public_path('storage/' . $cleanPath);
+                    if (is_dir($publicMirror)) {
+                        @rmdir($publicMirror);
+                    }
                     $successDeletions[] = $path;
                 } else {
                     $failedDeletions[] = $path;
