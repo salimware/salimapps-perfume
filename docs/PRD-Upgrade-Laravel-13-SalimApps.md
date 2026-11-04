@@ -447,6 +447,19 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - Menghapus seluruh baris cleanup destruktif di [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
       - Menetapkan aturan resmi pada [`docs/CONVENTIONS.md`](file:///d:/site/aplikasi/salimapps/docs/CONVENTIONS.md) Bagian 7.3: larangan keras mereset atau mengosongkan data konfigurasi pengguna.
     * **Status automated test suite:** 38 test cases, 396 assertions lulus 100% (Green), state konfigurasi database 100% terjaga dan aman.
+20. **Milestone 20: Desain Modern Tiap Section Frontend & Tipografi Judul Garis Tengah (Section Title Dividers)**
+    * **Desain Header Section Terpusat (`.section-title`):**
+      - Merombak total implementasi lama Style 7 di [`public/assets/css/style.css`](file:///d:/site/aplikasi/salimapps/public/assets/css/style.css) yang sebelumnya kaku (menggunakan grid baris tetap 27px, latar belakang abu-abu `#f8f8f8`, dan garis ganda merah `#c50000`).
+      - Mengimplementasikan desain tipografi modern dengan garis aksen tengah horizontal yang mengapit judul: pseudo-elemen `::before` dan `::after` menggunakan smooth linear-gradient (`linear-gradient(90deg, transparent 0%, #ff5821 100%)` dan kebalikannya) dengan flexbox alignment vertikal yang otomatis presisi di tengah, responsif di seluruh layar ponsel dan desktop.
+      - Menambahkan ornamen pemisah `.section-divider` (garis + titik aksen tema `#ff5821`) serta tipografi subjudul yang bersih dan elegan (`color: #64748b`, `max-width: 720px`).
+    * **Peningkatan Komponen Visual Tiap Section:**
+      - **Features (`features.blade.php`):** Kartu putih modern dengan radius 18px, border lembut, floating shadow, serta ikon interaktif dengan latar tema yang bertransisi dinamis saat di-hover.
+      - **Latest Posts (`latest_posts.blade.php`):** Desain kartu artikel modern dengan efek zoom gambar halus, floating date badge di sudut atas gambar, cuplikan ringkasan teks 20 kata, dan tautan baca beranimasi.
+      - **CTA (`cta.blade.php`):** Gradien warna tema modern (Primary, Dark, Success, Light), padding lapang, tipografi menonjol, dan tombol pill berefek hover shadow.
+      - **FAQ (`faq.blade.php`):** Accordion bergaya kartu dengan border radius, transisi status aktif berwarna tema, dan tata letak tengah yang rapi.
+      - **Testimonials (`testimonials.blade.php`):** Kartu testimoni terpusat dengan avatar lingkaran bergradien, bintang rating emas hangat, dan pagination swiper yang modern.
+      - **Services (`style.css`):** Kartu layanan dengan tinggi adaptif (`min-height: 310px`), ikon melingkar bertransisi warna saat hover, dan tombol aksi terstruktur rapi di bagian bawah.
+    * **Status automated test suite:** 38 test cases, 396 assertions lulus 100% (Green).
 
 ---
 
