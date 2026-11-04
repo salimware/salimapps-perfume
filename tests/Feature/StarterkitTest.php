@@ -1537,4 +1537,55 @@ class StarterkitTest extends TestCase
             ]);
         }
     }
+
+    /**
+     * Test parent menu Logs and its submenus (log login, log activity).
+     */
+    public function test_parent_menu_logs_structure_and_submenus(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if ($user) {
+            $sessionData = [
+                'user' => [
+                    'user_id'    => $user->user_id,
+                    'user_name'  => $user->user_name,
+                    'full_name'  => $user->full_name,
+                    'email'      => $user->email,
+                    'image'      => $user->image,
+                    'user_group' => [
+                        'user_group_id'   => $user->userGroup ? $user->userGroup->user_group_id : 1,
+                        'user_group_name' => $user->userGroup ? $user->userGroup->user_group_name : 'Administrator',
+                        'permissions'     => $user->userGroup && is_array($user->userGroup->permission) ? json_encode($user->userGroup->permission) : json_encode(['menu-dashboard', 'menu-logs', 'menu-login-history', 'menu-activity-log'])
+                    ]
+                ]
+            ];
+
+            // 1. Verify menu structure via Menu helper
+            $allMenus = \App\Helpers\Menu::getListMenu();
+            $menuLogs = collect($allMenus)->firstWhere('id', 'menu-logs');
+
+            $this->assertNotNull($menuLogs, 'Parent menu-logs must exist in menu list');
+            $childIds = collect($menuLogs['children'] ?? [])->pluck('id')->toArray();
+            $this->assertContains('menu-login-history', $childIds);
+            $this->assertContains('menu-activity-log', $childIds);
+
+            // Management must not contain login-history
+            $menuManagement = collect($allMenus)->firstWhere('id', 'menu-management');
+            $mgmtChildIds = collect($menuManagement['children'] ?? [])->pluck('id')->toArray();
+            $this->assertNotContains('menu-login-history', $mgmtChildIds);
+
+            // Setting must not contain activity-log
+            $menuSetting = collect($allMenus)->firstWhere('id', 'menu-setting');
+            $settingChildIds = collect($menuSetting['children'] ?? [])->pluck('id')->toArray();
+            $this->assertNotContains('menu-activity-log', $settingChildIds);
+
+            // 2. Verify dashboard renders menu-logs in sidebar
+            $dashResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/dashboard');
+            $dashResponse->assertStatus(200);
+            $dashResponse->assertSee('id="menu-logs"', false);
+            $dashResponse->assertSee('id="menu-login-history"', false);
+            $dashResponse->assertSee('id="menu-activity-log"', false);
+        }
+    }
 }

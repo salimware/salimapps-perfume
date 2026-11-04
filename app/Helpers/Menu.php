@@ -122,14 +122,6 @@ class Menu {
 			'children' 	=> []
 		];
 
-		$management[] = [
-			'id'		=> 'menu-login-history',
-			'name'		=> __('sidebar.text_login_history'),
-			'permission'=> 'access_login_history',
-			'href'		=> route('login-history'),
-			'children' 	=> []
-		];
-
 		if (!empty($management)) {
 			$menus[] = [
 				'id' 		=> 'menu-management',
@@ -138,6 +130,35 @@ class Menu {
 				'permission'=> 'access_management',
 				'href' 		=> '#',
 				'children' 	=> $management
+			];
+		}
+
+		$logs = [];
+
+		$logs[] = [
+			'id'		=> 'menu-login-history',
+			'name'		=> __('sidebar.text_log_login'),
+			'permission'=> 'access_login_history',
+			'href'		=> route('login-history'),
+			'children' 	=> []
+		];
+
+		$logs[] = [
+			'id'		=> 'menu-activity-log',
+			'name'		=> __('sidebar.text_log_activity'),
+			'permission'=> 'access_activity_log',
+			'href'		=> route('activity-log'),
+			'children' 	=> []
+		];
+
+		if (!empty($logs)) {
+			$menus[] = [
+				'id' 		=> 'menu-logs',
+				'icon' 		=> 'fa-history',
+				'name' 		=> __('sidebar.text_logs'),
+				'permission'=> 'access_logs',
+				'href' 		=> '#',
+				'children' 	=> $logs
 			];
 		}
 
@@ -156,14 +177,6 @@ class Menu {
 			'name'		=> __('sidebar.text_design'),
 			'permission'=> 'access_design',
 			'href'		=> route('design'),
-			'children' 	=> []
-		];
-
-		$setting[] = [
-			'id'		=> 'menu-activity-log',
-			'name'		=> __('sidebar.text_activity_log'),
-			'permission'=> 'access_activity_log',
-			'href'		=> route('activity-log'),
 			'children' 	=> []
 		];
 
@@ -276,10 +289,13 @@ class Menu {
 
 	    if (!empty($menus) && !empty($permissions)) {
 		    foreach ($menus as $menu) {
-		        if (in_array($menu['id'], $permissions)) {
-		            if (!empty($menu['children'])) {
-		                $menu['children'] = self::filterMenuByPermission($menu['children'], $permissions);
+		        if (!empty($menu['children'])) {
+		            $filteredChildren = self::filterMenuByPermission($menu['children'], $permissions);
+		            if (in_array($menu['id'], $permissions) || !empty($filteredChildren)) {
+		                $menu['children'] = $filteredChildren;
+		                $filteredMenus[] = $menu;
 		            }
+		        } elseif (in_array($menu['id'], $permissions)) {
 		            $filteredMenus[] = $menu;
 		        }
 		    }
