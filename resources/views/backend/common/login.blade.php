@@ -4,92 +4,279 @@
 
 @push('styles')
 <style type="text/css">
-  .input-group-icon .input-icon {
-    z-index: 4 !important;
+  body {
+    background-color: #f8fafc;
+    overflow-x: hidden;
   }
-  .brand {
-    font-size: 44px;
+
+  .login-wrapper {
+    min-height: 100vh;
+    margin: 0;
+  }
+
+  .login-left-panel {
+    position: relative;
+    background-image: url('{{ asset("assets/img/erp.webp") }}');
+    background-size: cover;
+    background-position: center;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .login-left-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.82);
+  }
+
+  .login-left-content {
+    position: relative;
+    z-index: 2;
+    padding: 3rem 2.5rem;
+    color: #fff;
     text-align: center;
-    margin: 20px 0;
+    width: 100%;
+    max-width: 620px;
   }
-  .brand img {
-    max-height: 70px;
-    max-width: 250px;
+
+  .login-left-content h1 {
+    color: #fff;
+    font-size: 2.3rem;
+    font-weight: 800;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    letter-spacing: 0.5px;
+  }
+
+  .login-left-content p {
+    color: rgba(255,255,255,0.92);
+    font-size: 1.1rem;
+    line-height: 1.8;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+  }
+
+  .login-left-content ul {
+    display: inline-block;
+    text-align: left;
+    padding-left: 0;
+    list-style: none;
+  }
+
+  .login-left-content ul li {
+    color: rgba(255,255,255,0.92);
+    font-size: 1.05rem;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+  }
+
+  .login-left-content ul li i {
+    font-size: 16px;
+    margin-right: 12px;
+  }
+
+  .login-left-logo {
+    height: 52px;
+    width: 52px;
     object-fit: contain;
+    margin-right: 15px;
+    background-color: #000;
+    padding: 5px;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    vertical-align: middle;
   }
+
+  .login-right-panel {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f8fafc;
+    padding: 2.5rem 1.5rem;
+  }
+
+  .login-form-box {
+    width: 100%;
+    max-width: 380px;
+  }
+
+  .brand-logo-right {
+    height: 64px;
+    width: 64px;
+    object-fit: contain;
+    border-radius: 8px;
+    background-color: #000;
+    padding: 6px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+  }
+
   .login-title {
+    font-size: 26px;
+    font-weight: 600;
+    color: #334155;
+    margin-top: 15px;
     margin-bottom: 25px;
-    margin-top: 20px;
     text-align: center;
   }
+
+  .input-group-icon {
+    position: relative;
+  }
+
+  .input-group-icon .input-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 4 !important;
+    color: #64748b;
+    pointer-events: none;
+    line-height: 1;
+  }
+
+  .input-group-icon .form-control {
+    padding-left: 36px;
+    height: 42px;
+    border-radius: 4px;
+    border: 1px solid #cbd5e1;
+    font-size: 13.5px;
+    color: #334155;
+  }
+
+  .input-group-icon .form-control:focus {
+    border-color: #29b6f6;
+    box-shadow: 0 0 0 2px rgba(41, 182, 246, 0.2);
+  }
+
+  .input-group-text {
+    border: 1px solid #cbd5e1;
+    border-left: none;
+    background-color: #fff;
+    cursor: pointer;
+    color: #64748b;
+    border-top-right-radius: 4px;
+    border-bottom-right-radius: 4px;
+  }
+
+  .btn-login-action {
+    background-color: #29b6f6 !important;
+    border-color: #29b6f6 !important;
+    color: #fff !important;
+    font-weight: 600;
+    font-size: 15px;
+    height: 42px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+    transition: all 0.2s ease-in-out;
+  }
+
+  .btn-login-action:hover, .btn-login-action:focus {
+    background-color: #0288d1 !important;
+    border-color: #0288d1 !important;
+    box-shadow: 0 4px 12px rgba(41, 182, 246, 0.4);
+  }
+
   hr.style8 {
     border: 0;
     height: 1px;
     background-image: linear-gradient(to right, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0));
-    margin: 20px 0;
+    margin: 22px 0 15px 0;
   }
-  .input-password-hide, .input-password-show {
-    cursor: pointer;
+
+  .login-footer-text {
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  .login-footer-text a {
+    color: #0288d1;
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .login-footer-text a:hover {
+    text-decoration: underline;
+  }
+
+  .has-error .form-control {
+    border-color: #e74c3c !important;
+  }
+  .has-error .input-icon {
+    color: #e74c3c !important;
   }
 </style>
 @endpush
 
 @section('content')
-<div class="container">
-  <div class="row align-items-center" style="min-height: 100vh;">
-    <div class="col-md-6 d-none d-md-block pt-5 text-center">
-      <img src="{{ asset('assets/img/security.svg') }}" class="img-fluid mt-5" alt="Security">
-    </div>
-    <div class="col-md-6 py-5">
-      <div class="brand">
-        <a class="link" href="{{ url('/') }}">
-          @if (!empty($config_image) && !str_contains($config_image, 'no-image.png'))
-            <img src="{{ $config_image }}" alt="{{ $config_company ?: 'SalimApps' }}">
-          @else
-            <h2 class="font-weight-bold text-dark">{{ $config_company ?: 'SalimApps' }}</h2>
-          @endif
-        </a>
+<div class="container-fluid p-0">
+  <div class="row no-gutters g-0 login-wrapper">
+    <!-- Panel Kiri: Informasi ERP & Ilustrasi -->
+    <div class="col-lg-6 d-none d-lg-flex align-items-center justify-content-center login-left-panel">
+      <div class="login-left-content">
+        <h1 class="mb-4 d-flex align-items-center justify-content-center">
+          <img src="{{ (!empty($config_image) && !str_contains($config_image, 'no-image.png')) ? $config_image : asset('assets/img/logo-today88.jpg') }}" alt="Logo" class="login-left-logo">
+          <span>{{ $config_company ? $config_company . ' ERP' : 'Today 88 ERP' }}</span>
+        </h1>
+        <p class="mb-4">Sistem Enterprise Resource Planning (ERP) terintegrasi untuk mengelola operasional bisnis Anda dengan lebih efisien. Mulai dari Manajemen Inventaris, Penjualan, HRIS, hingga Keuangan, semuanya terkelola secara praktis dalam 1 sistem terpusat.</p>
+        <ul class="list-unstyled">
+          <li class="mb-3"><i class="fa fa-check-circle text-success"></i> Real-time Monitoring &amp; Inventory</li>
+          <li class="mb-3"><i class="fa fa-check-circle text-success"></i> Manajemen Multi Outlet Terpusat</li>
+          <li class="mb-3"><i class="fa fa-check-circle text-success"></i> Laporan &amp; Analisis Data Akurat</li>
+        </ul>
       </div>
+    </div>
 
-      <form action="{{ route('login') }}" method="post" id="form-login" enctype="multipart/form-data">
-        @csrf
-        <h2 class="login-title">{{ __('login.text_login') }}</h2>
+    <!-- Panel Kanan: Form Login -->
+    <div class="col-lg-6 col-12 d-flex align-items-center justify-content-center login-right-panel">
+      <div class="login-form-box">
+        <div class="brand text-center mb-4">
+          <a class="link" href="{{ url('/') }}">
+            <img src="{{ (!empty($config_image) && !str_contains($config_image, 'no-image.png')) ? $config_image : asset('assets/img/logo-today88.jpg') }}" alt="{{ $config_company ?: 'Today 88' }}" class="brand-logo-right">
+          </a>
+        </div>
 
-        <div class="form-group mb-3">
-          <div class="input-group-icon left">
-            <div class="input-icon">
-              <i class="fa fa-envelope"></i>
+        <form action="{{ route('login') }}" method="post" id="form-login" enctype="multipart/form-data">
+          @csrf
+          <h2 class="login-title">{{ __('login.text_login') }}</h2>
+
+          <div class="form-group mb-3">
+            <div class="input-group-icon left">
+              <div class="input-icon">
+                <i class="fa fa-envelope"></i>
+              </div>
+              <input class="form-control" type="text" id="input-username" name="username" value="" placeholder="{{ __('login.entry_email') }}" autocomplete="off"/>
             </div>
-            <input class="form-control" type="text" id="input-username" name="username" value="" placeholder="{{ __('login.entry_email') }}" autocomplete="off"/>
           </div>
-        </div>
 
-        <div class="form-group mb-3">
-          <div class="input-group-icon input-group">
-            <div class="input-icon">
-              <i class="fa fa-lock font-16"></i>
+          <div class="form-group mb-4">
+            <div class="input-group-icon input-group">
+              <div class="input-icon">
+                <i class="fa fa-lock font-16"></i>
+              </div>
+              <input class="form-control" type="password" id="input-password" name="password" value="" placeholder="{{ __('login.entry_password') }}" data-toggle="password"/>
+              <span class="input-group-addon input-group-text"><i class="fa fa-eye"></i></span>
             </div>
-            <input class="form-control" type="password" id="input-password" name="password" value="" placeholder="{{ __('login.entry_password') }}" data-toggle="password"/>
-            <span class="input-group-addon input-group-text"><i class="fa fa-eye"></i></span>
           </div>
-        </div>
 
-        <div class="form-group d-flex justify-content-between mb-3">
-          <!-- <a href="#">{{ __('login.text_forgotten') }}</a> -->
-        </div>
+          <div class="form-group mb-3">
+            <button id="button-login" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-login-action btn-block w-100" type="submit">{{ __('login.button_login') }}</button>
+          </div>
 
-        <div class="form-group mb-3">
-          <button id="button-login" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-info btn-block w-100" type="submit">{{ __('login.button_login') }}</button>
-        </div>
+          <div class="pr-3 pl-3">
+            <hr class="style8">
+          </div>
 
-        <div class="pr-3 pl-3">
-          <hr class="style8">
-        </div>
-
-        <div class="small text-center mb-3">
-          {!! $powered !!}
-        </div>
-      </form>
+          <div class="login-footer-text">
+            {!! $powered !!}
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 </div>

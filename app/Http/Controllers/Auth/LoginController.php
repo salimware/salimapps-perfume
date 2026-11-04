@@ -22,8 +22,8 @@ class LoginController extends Controller
 
         return view('backend.common.login', 
             [
-                'title'     => 'Login',
-                'powered'   => sprintf(__('login.text_powered'), Config::getConfig('config_company'), date('Y', time()))
+                'title'     => __('login.text_login'),
+                'powered'   => sprintf(__('login.text_powered'), Config::getConfig('config_company') ?: 'Today88 Perfume', date('Y', time()))
             ]
         );
     }

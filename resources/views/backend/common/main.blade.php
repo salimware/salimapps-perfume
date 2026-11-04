@@ -46,7 +46,7 @@
 
   </script>
 </head>
-<body class="fixed-navbar">
+<body class="{{ Route::currentRouteName() == 'login.form' ? 'empty-layout' : 'fixed-navbar' }}">
   <div class="page-wrapper">
     @if (Route::currentRouteName() != 'login.form')
 
