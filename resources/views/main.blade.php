@@ -142,11 +142,16 @@
         </div>
       </div>
     </div>
-    <div class="bg-dark py-4">
-      <div class="social-links text-center text-lg-right pt-3 pt-lg-0">
-        @foreach ($socmeds as $socmed)
-        <a href="{{ $socmed['url'] }}" target="_blank"><i class="{{ $socmed['icon'] }}" title="{{ $socmed['title'] }}"></i></a>
-        @endforeach
+    <div class="footer-bottom-bar py-3">
+      <div class="container d-md-flex justify-content-between align-items-center">
+        <div class="text-center text-md-start font-13 mb-2 mb-md-0" style="color: #94a3b8;">
+          {{ date('Y') }} &copy; <b class="text-white">{{ $config_company ?: 'SalimApps' }}</b>. All rights reserved.
+        </div>
+        <div class="social-links text-center text-md-end">
+          @foreach ($socmeds as $socmed)
+          <a href="{{ $socmed['url'] }}" target="_blank"><i class="{{ $socmed['icon'] }}" title="{{ $socmed['title'] }}"></i></a>
+          @endforeach
+        </div>
       </div>
     </div>
   </footer>
