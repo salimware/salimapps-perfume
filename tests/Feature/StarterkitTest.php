@@ -35,10 +35,7 @@ class StarterkitTest extends TestCase
         $customResponse->assertStatus(200);
         $customResponse->assertSee('/storage/uploads/images/default/general/sws-logo.png');
 
-        // Reset to empty
-        \Illuminate\Support\Facades\DB::table('configs')->where('code', 'config')->where('key', 'config_image')->update([
-            'value' => ''
-        ]);
+        // Custom config_image was tested; TestCase::tearDown() restores original config_image automatically.
     }
 
     /**
@@ -1086,10 +1083,7 @@ class StarterkitTest extends TestCase
         $this->assertNotNull($savedContact);
         $this->assertEquals('Pertanyaan Layanan', $savedContact->subject);
 
-        // 6. Reset Turnstile status to disabled so other tests are not affected
-        \App\Models\Config::saveConfig('config', [
-            'config_turnstile_status' => '0',
-        ]);
+        // Turnstile configs tested; TestCase::tearDown() restores original configs automatically.
     }
 
     /**
@@ -1241,12 +1235,7 @@ class StarterkitTest extends TestCase
                          ->assertSee('<meta name="test-verification-header" content="verified-12345">', false)
                          ->assertSee('<div id="test-custom-body-beacon">Custom Script Beacon</div>', false);
 
-            // Cleanup / reset
-            \App\Models\Config::saveConfig('config', [
-                'config_ga_id'       => '',
-                'config_custom_head' => '',
-                'config_custom_body' => '',
-            ]);
+            // Config was tested; TestCase::tearDown() restores original configs automatically.
         }
     }
 
@@ -1531,10 +1520,7 @@ class StarterkitTest extends TestCase
             $dashResponse->assertStatus(200);
             $dashResponse->assertSee('/storage/uploads/images/default/general/sws-logo.png');
 
-            // 5. Cleanup
-            \App\Models\Config::saveConfig('config', [
-                'config_navbar_logo' => '',
-            ]);
+            // Config was tested; TestCase::tearDown() restores original configs automatically.
         }
     }
 

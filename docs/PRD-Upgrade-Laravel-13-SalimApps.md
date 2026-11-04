@@ -436,6 +436,17 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
     * **Automated Feature Test:**
       - `test_header_notification_dropdown_and_mark_all_read` di [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
     * **Status automated test suite:** 34 test cases, 346 assertions lulus 100% (Green).
+19. **Milestone 19: Modul Histori Login, Parent Menu Logs, DateTimePicker, & Konvensi Anti-Reset Konfigurasi**
+    * **Histori Login & Manajemen Parent Menu:**
+      - Modul audit histori login pengguna di [`resources/views/backend/users/login_history.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/users/login_history.blade.php) dengan server-side DataTables, filter status, perangkat, dan integrasi Tempus Dominus DateTimePicker bawaan template.
+      - Pengelompokan submenu `menu-login-history` dan `menu-activity-log` di bawah parent menu `menu-logs` (ikon `fa-history`) dengan auto-parent permission resolution di [`App\Helpers\Menu`](file:///d:/site/aplikasi/salimapps/app/Helpers/Menu.php).
+      - Menambahkan migrasi idempotent `2026_11_04_000001_add_config_navbar_logo_to_configs.php` dan `2026_11_04_000002_add_menu_logs_permission_to_admin_groups.php`.
+    * **Penyelesaian Masalah Config Reset & Konvensi Anti-Reset:**
+      - Mendiagnosis penyebab teresetnya konfigurasi website: pengujian automated test (`artisan test`) berjalan pada live development database di mana test case yang menguji config melakukan mutasi dan hardcoded cleanup (menyetel `value = ''` pada `config_image`, `config_navbar_logo`, dsb.).
+      - Menambahkan proteksi global otomatis pada [`Tests\TestCase`](file:///d:/site/aplikasi/salimapps/tests/TestCase.php): snapshot tabel `configs` saat `setUp()` dan pemulihan (restore) otomatis seluruh nilai awal pada `tearDown()`.
+      - Menghapus seluruh baris cleanup destruktif di [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
+      - Menetapkan aturan resmi pada [`docs/CONVENTIONS.md`](file:///d:/site/aplikasi/salimapps/docs/CONVENTIONS.md) Bagian 7.3: larangan keras mereset atau mengosongkan data konfigurasi pengguna.
+    * **Status automated test suite:** 38 test cases, 396 assertions lulus 100% (Green), state konfigurasi database 100% terjaga dan aman.
 
 ---
 

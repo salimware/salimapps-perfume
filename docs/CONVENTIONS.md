@@ -211,6 +211,14 @@ $env:PATH = "D:\laragon\bin\php\php-8.5.12-nts-Win32-vs17-x64;" + $env:PATH
 php artisan test
 ```
 
+### 7.3 Preservasi Data Konfigurasi & State Database (Anti-Reset Convention)
+* **Larangan Mereset Konfigurasi Database:** Dilarang keras mereset, mengosongkan, atau menimpa data konfigurasi aplikasi yang sudah disimpan oleh pengguna di tabel `configs` (seperti logo perusahaan `config_image`, navbar logo `config_navbar_logo`, nama perusahaan `config_company`, favicon, WhatsApp, dsb.) saat melakukan perbaikan kode, refactoring, maupun eksekusi testing.
+* **Mekanisme Snapshot & Restore Otomatis (`Tests\TestCase`):**
+  * Base test case `Tests\TestCase` telah dilengkapi mekanisme snapshot tabel `configs` pada `setUp()` dan pemulihan otomatis pada `tearDown()`.
+  * Setiap test method yang menguji pengubahan konfigurasi (`/admin/config/save`, `Config::saveConfig`, dsb.) bebas menguji skenario perubahan, dan saat test selesai, state tabel `configs` akan dipulihkan secara otomatis dan bersih ke nilai awal sebelum pengujian.
+  * **Dilarang** menulis baris cleanup hardcoded yang mengosongkan nilai seperti `Config::saveConfig('config', ['config_image' => ''])` atau query SQL manual yang menyetel `value = ''` pada konfigurasi pengguna.
+* **Larangan Perintah Database Destruktif:** Developer dan asisten AI dilarang menjalankan perintah migrasi destruktif seperti `php artisan migrate:fresh`, `php artisan db:wipe`, atau seeder yang menimpa konfigurasi operasional website.
+
 ---
 
 ## 8. Protokol Dokumentasi & Pencatatan PRD
