@@ -49,10 +49,24 @@ class PostController extends Controller
         ];
 
         $result = Post::getDataTable($params);
+        $placeholder = Storage::url('uploads/images/no-image.png');
 
-        $formattedData = $result['data']->map(function ($post) {
+        $formattedData = $result['data']->map(function ($post) use ($placeholder) {
+            if (!empty($post->image)) {
+                if (Str::startsWith($post->image, ['http://', 'https://'])) {
+                    $image = $post->image;
+                } elseif (Storage::disk('public')->exists($post->image)) {
+                    $image = Storage::url($post->image);
+                } else {
+                    $image = $placeholder;
+                }
+            } else {
+                $image = $placeholder;
+            }
+
             return [
                 'post_id'           => $post->post_id,
+                'image'             => $image,
                 'date_added'        => date('d-m-Y', strtotime($post->created_at)),
                 'title'             => $post->title,
                 'status'            => $post->status,

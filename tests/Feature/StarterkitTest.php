@@ -131,7 +131,22 @@ class StarterkitTest extends TestCase
 
         // Posts datatables
         $response = $this->actingAs($user)->withSession($sessionData)->get('/admin/posts/datatables?' . http_build_query($dtParams));
-        $response->assertStatus(200)->assertJsonStructure(['draw', 'recordsTotal', 'recordsFiltered', 'data']);
+        $response->assertStatus(200)->assertJsonStructure([
+            'draw',
+            'recordsTotal',
+            'recordsFiltered',
+            'data' => [
+                '*' => ['post_id', 'image', 'date_added', 'title', 'status', 'full_name', 'edit', 'view', 'encrypt_id']
+            ]
+        ]);
+
+        // Posts index page contains image column header
+        $postPageResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/posts');
+        $postPageResponse->assertStatus(200);
+        $this->assertTrue(
+            str_contains($postPageResponse->getContent(), __('post.column_image')),
+            'Posts page must render the image column header.'
+        );
 
         // Users datatables
         $response = $this->actingAs($user)->withSession($sessionData)->get('/admin/users/datatables?' . http_build_query($dtParams));

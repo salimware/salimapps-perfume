@@ -29,6 +29,7 @@ return [
     'text_search_title'     => 'Search',
     'text_query'            => 'Search Articles',
     'text_recent_post'      => 'Recent Post',
+    'column_image'          => 'Image',
     'column_date'           => 'Date',
     'column_title'          => 'Title',
     'column_user'           => 'Author',

@@ -37,10 +37,11 @@ class Post extends Model
 
         $columns = [
             'posts.post_id',
+            'posts.image',
             'posts.created_at',
             'posts.title',
-            'posts.status',
             'users.full_name',
+            'posts.status',
         ];
         $orderColumn = $columns[$orderColumnIndex] ?? $columns[0];
 

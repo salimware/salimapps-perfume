@@ -460,6 +460,18 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - **Testimonials (`testimonials.blade.php`):** Kartu testimoni terpusat dengan avatar lingkaran bergradien, bintang rating emas hangat, dan pagination swiper yang modern.
       - **Services (`style.css`):** Kartu layanan dengan tinggi adaptif (`min-height: 310px`), ikon melingkar bertransisi warna saat hover, dan tombol aksi terstruktur rapi di bagian bawah.
     * **Status automated test suite:** 38 test cases, 396 assertions lulus 100% (Green).
+21. **Milestone 21: Penambahan Kolom Image / Gambar pada Tabel Artikel Admin (`admin/posts`)**
+    * **Integrasi Frontend DataTables & Kamus Bahasa:**
+      - Menambahkan kolom `column_image` di [`resources/lang/id/post.php`](file:///d:/site/aplikasi/salimapps/resources/lang/id/post.php) (`'Gambar'`) dan [`resources/lang/en/post.php`](file:///d:/site/aplikasi/salimapps/resources/lang/en/post.php) (`'Image'`).
+      - Menambahkan header tabel `<th>{{ __('post.column_image') }}</th>` dan konfigurasi kolom DataTables pada [`resources/views/backend/info/post.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/post.blade.php) pada indeks 1 (setelah checkbox).
+      - Menambahkan custom renderer thumbnail gambar artikel berdimensi 48x48px (`object-fit: cover`, `border-radius: 6px`) dengan fallback thumbnail placeholder bila artikel belum memiliki gambar sampul.
+      - Menyesuaikan indeks target DataTables untuk status (indeks 5) dan aksi (indeks 6), serta default sorting descending berdasarkan tanggal artikel (indeks 2).
+    * **Backend Controller & Model Mapping:**
+      - Memperbarui method `getPosts()` di [`App\Http\Controllers\PostController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/PostController.php) untuk mengembalikan key `image` dengan pengecekan storage disk `public`, URL eksternal, atau gambar placeholder default (`uploads/images/no-image.png`).
+      - Memperbarui whitelist urutan kolom `$columns` di [`App\Models\Post::getDataTable()`](file:///d:/site/aplikasi/salimapps/app/Models/Post.php) agar tetap sinkron dengan indeks kolom DataTables (`posts.post_id`, `posts.image`, `posts.created_at`, `posts.title`, `users.full_name`, `posts.status`).
+    * **Automated Feature Test:**
+      - Menambahkan assertion struktur JSON DataTables `image` dan verifikasi rendering kolom header gambar pada `test_datatables_endpoints_return_json` di [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
+    * **Status automated test suite:** 38 test cases, 435 assertions lulus 100% (Green).
 
 ---
 

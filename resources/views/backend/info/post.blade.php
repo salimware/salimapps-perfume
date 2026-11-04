@@ -86,6 +86,7 @@
                     <th>
                       <input type="checkbox" onclick="$('input[name*=\'selected\']').prop('checked', this.checked);" />
                     </th>
+                    <th>{{ __('post.column_image') }}</th>
                     <th>{{ __('post.column_date') }}</th>
                     <th>{{ __('post.column_title') }}</th>
                     <th>{{ __('post.column_user') }}</th>
@@ -138,6 +139,7 @@
       },
       columns: [
       { data: 'post_id', name: 'post_id'},
+      { data: 'image', name: 'image'},
       { data: 'date_added', name: 'date_added'},
       { data: 'title', name: 'title'},
       { data: 'full_name', name: 'full_name'},
@@ -155,7 +157,17 @@
         }
       },
       {
-        'targets': 4,
+        'targets': 1,
+        'searchable': false,
+        'orderable': false,
+        'width': '70px',
+        'className': 'text-center',
+        'render': function (data, type, row, meta){
+          return '<img src="' + row.image + '" class="img-thumbnail" style="width: 48px; height: 48px; object-fit: cover; border-radius: 6px;" alt="thumbnail"/>';
+        }
+      },
+      {
+        'targets': 5,
         'className': 'text-center',
         'render': function ( data, type, row, meta) {
           if (row.status == 1) {
@@ -168,7 +180,7 @@
         }
       },
       {
-        'targets': 5,
+        'targets': 6,
         'searchable': false,
         'orderable': false,
         'className': 'text-center',
@@ -186,7 +198,7 @@
           </div>`;
         }
       }],
-      order: [[1, 'asc']],
+      order: [[2, 'desc']],
       initComplete: function(settings) {
         $('#input-search').keyup(function(e) {
           var value = $('#input-search').val();
