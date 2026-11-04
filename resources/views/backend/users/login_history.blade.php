@@ -94,6 +94,15 @@
   .dataTables_wrapper .dataTables_paginate {
     padding-top: 4px;
   }
+  .cursor-pointer {
+    cursor: pointer !important;
+  }
+  .bootstrap-datetimepicker-widget.dropdown-menu {
+    z-index: 1060 !important;
+  }
+  .input-group .datetimepicker-input {
+    background-color: #fff;
+  }
 </style>
 @endpush
 
@@ -201,10 +210,20 @@
           </div>
           <div class="col-md-4 mb-2 mb-md-0">
             <label class="form-label small text-muted font-weight-bold mb-1"><i class="fa fa-calendar mr-1"></i> Rentang Tanggal</label>
-            <div class="d-flex align-items-center" style="gap: 5px;">
-              <input type="date" id="filter-date-start" class="form-control form-control-sm" title="{{ __('login_history.filter_date_start') }}">
+            <div class="d-flex align-items-center" style="gap: 6px;">
+              <div class="input-group input-group-sm date flex-fill" id="dtp-date-start" data-target-input="nearest">
+                <input type="text" id="filter-date-start" class="form-control form-control-sm datetimepicker-input" data-target="#dtp-date-start" placeholder="YYYY-MM-DD" title="{{ __('login_history.filter_date_start') }}" autocomplete="off" />
+                <div class="input-group-text cursor-pointer" data-target="#dtp-date-start" data-toggle="datetimepicker">
+                  <i class="fa fa-calendar font-14"></i>
+                </div>
+              </div>
               <span class="text-muted small">-</span>
-              <input type="date" id="filter-date-end" class="form-control form-control-sm" title="{{ __('login_history.filter_date_end') }}">
+              <div class="input-group input-group-sm date flex-fill" id="dtp-date-end" data-target-input="nearest">
+                <input type="text" id="filter-date-end" class="form-control form-control-sm datetimepicker-input" data-target="#dtp-date-end" placeholder="YYYY-MM-DD" title="{{ __('login_history.filter_date_end') }}" autocomplete="off" />
+                <div class="input-group-text cursor-pointer" data-target="#dtp-date-end" data-toggle="datetimepicker">
+                  <i class="fa fa-calendar font-14"></i>
+                </div>
+              </div>
             </div>
           </div>
           <div class="col-md-2 d-flex align-items-end" style="gap: 6px; margin-top: 22px;">
@@ -390,14 +409,70 @@ $(document).ready(function() {
     }
   });
 
+  // Tempus Dominus DateTimePicker setup
+  var dtpIcons = {
+    time: 'fa fa-clock',
+    date: 'fa fa-calendar',
+    up: 'fa fa-chevron-up',
+    down: 'fa fa-chevron-down',
+    previous: 'fa fa-chevron-left',
+    next: 'fa fa-chevron-right',
+    today: 'fa fa-calendar-check',
+    clear: 'fa fa-trash',
+    close: 'fa fa-times'
+  };
+
+  $('#dtp-date-start').datetimepicker({
+    format: 'YYYY-MM-DD',
+    allowInputToggle: true,
+    icons: dtpIcons,
+    buttons: {
+      showToday: true,
+      showClear: true,
+      showClose: true
+    }
+  });
+
+  $('#dtp-date-end').datetimepicker({
+    format: 'YYYY-MM-DD',
+    allowInputToggle: true,
+    useCurrent: false,
+    icons: dtpIcons,
+    buttons: {
+      showToday: true,
+      showClear: true,
+      showClose: true
+    }
+  });
+
+  $('#dtp-date-start').on('change.datetimepicker', function(e) {
+    $('#dtp-date-end').datetimepicker('minDate', e.date);
+  });
+
+  $('#dtp-date-end').on('change.datetimepicker', function(e) {
+    $('#dtp-date-start').datetimepicker('maxDate', e.date);
+  });
+
   // Filter handlers
   $('#btn-filter').on('click', function() {
     table.draw();
   });
 
+  $('#filter-date-start, #filter-date-end').on('keypress', function(e) {
+    if (e.which === 13) {
+      table.draw();
+    }
+  });
+
   $('#btn-reset').on('click', function() {
     $('#filter-status').val('');
     $('#filter-device').val('');
+    $('#dtp-date-start').datetimepicker('clear');
+    $('#dtp-date-end').datetimepicker('clear');
+    try {
+      $('#dtp-date-start').datetimepicker('maxDate', false);
+      $('#dtp-date-end').datetimepicker('minDate', false);
+    } catch (err) {}
     $('#filter-date-start').val('');
     $('#filter-date-end').val('');
     table.draw();
