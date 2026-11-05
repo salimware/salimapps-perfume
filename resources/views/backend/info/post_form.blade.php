@@ -277,6 +277,68 @@
     letter-spacing: 0.5px;
     color: #495057;
   }
+  /* Summernote Color Palette: Side-by-Side Left (Background) & Right (Text) */
+  .note-color .note-dropdown-menu,
+  .note-editor .note-toolbar .note-color .note-dropdown-menu,
+  .note-popover .popover-content .note-color .note-dropdown-menu {
+    min-width: 350px !important;
+    width: max-content !important;
+    box-sizing: content-box !important;
+    white-space: nowrap !important;
+    padding: 10px !important;
+  }
+  .note-color.open .note-dropdown-menu,
+  .note-btn-group.open > .note-dropdown-menu,
+  .note-color .note-dropdown-menu.show,
+  .note-editor .note-toolbar .note-color.open .note-dropdown-menu {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+  }
+  .note-color .note-dropdown-menu .note-palette,
+  .note-editor .note-toolbar .note-color .note-dropdown-menu .note-palette {
+    display: inline-block !important;
+    vertical-align: top !important;
+    width: 160px !important;
+    margin: 0 !important;
+    white-space: normal !important;
+  }
+  .note-color .note-dropdown-menu .note-palette .note-palette-title,
+  .note-editor .note-toolbar .note-color .note-dropdown-menu .note-palette .note-palette-title {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    margin: 2px 0 6px 0 !important;
+    text-align: center !important;
+    border-bottom: 1px solid #eee !important;
+    padding-bottom: 4px !important;
+  }
+  .note-color .note-dropdown-menu .note-palette .note-color-reset,
+  .note-color .note-dropdown-menu .note-palette .note-color-select,
+  .note-editor .note-toolbar .note-color .note-dropdown-menu .note-palette .note-color-reset,
+  .note-editor .note-toolbar .note-color .note-dropdown-menu .note-palette .note-color-select {
+    width: 100% !important;
+    margin: 4px 0 !important;
+    padding: 3px 0 !important;
+    font-size: 11px !important;
+    border-radius: 4px !important;
+    box-sizing: border-box !important;
+  }
+  .note-color .note-dropdown-menu .note-palette .note-color-row,
+  .note-editor .note-toolbar .note-color .note-dropdown-menu .note-palette .note-color-row {
+    height: 20px !important;
+    display: flex !important;
+  }
+  .note-color .note-dropdown-menu .note-palette .note-color-btn,
+  .note-editor .note-toolbar .note-color .note-dropdown-menu .note-palette .note-color-btn {
+    width: 20px !important;
+    height: 20px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-sizing: border-box !important;
+  }
 </style>
 
 @endpush
