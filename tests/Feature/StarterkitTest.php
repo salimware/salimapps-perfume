@@ -1833,6 +1833,9 @@ class StarterkitTest extends TestCase
         $formResponse->assertSee('id="reading-time-indicator"', false);
         $formResponse->assertSee('id="input-excerpt"', false);
         $formResponse->assertSee('id="input-is-featured"', false);
+        $formResponse->assertSee('id="button-preview"', false);
+        $formResponse->assertSee('id="button-preview-head"', false);
+        $formResponse->assertSee('id="slug-preview-link"', false);
 
         // 2. Save a post with custom slug, excerpt, and is_featured = 1
         $testSlug = 'panduan-arsitektur-modern-' . time();
@@ -1863,6 +1866,9 @@ class StarterkitTest extends TestCase
         $editResponse->assertSee($testSlug, false);
         $editResponse->assertSee($testExcerpt, false);
         $editResponse->assertSee('checked', false);
+        $editResponse->assertSee('id="button-preview"', false);
+        $editResponse->assertSee('id="button-preview-head"', false);
+        $editResponse->assertSee('id="slug-preview-link"', false);
 
         // 4. Test duplicate preserves excerpt and featured flag
         $dupResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/posts/duplicate', [

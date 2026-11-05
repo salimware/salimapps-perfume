@@ -30,8 +30,11 @@
         <div class="ibox">
           <div class="ibox-head">
             <div class="ibox-title">{{ $subtitle }}</div>
-            <div class="ml-auto">
-              <button type="button" id="button-back" data-toggle="tooltip" title="Back" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-success"><i class="fa fa-reply"></i></button>
+            <div class="ml-auto d-flex align-items-center gap-2">
+              <button type="button" id="button-preview-head" data-toggle="tooltip" data-bs-toggle="tooltip" title="{{ __('post.tooltip_preview') }}" class="btn btn-outline-info">
+                <i class="fa-solid fa-eye me-1"></i> {{ __('post.button_preview') }}
+              </button>
+              <button type="button" id="button-back" data-toggle="tooltip" data-bs-toggle="tooltip" title="{{ __('post.button_cancel') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-success"><i class="fa fa-reply"></i></button>
             </div>
           </div>
           <div class="ibox-body">
@@ -70,7 +73,11 @@
                           </button>
                         </div>
                         <div class="form-text text-muted small mt-1">
-                          <i class="fa-solid fa-link me-1 text-info"></i> {{ __('post.preview_url') }}: <span id="slug-preview" class="text-primary fw-semibold">{{ url('/post') }}/{{ $data['slug'] ?: 'judul-artikel' }}</span>
+                          <i class="fa-solid fa-link me-1 text-info"></i> {{ __('post.preview_url') }}: 
+                          <a id="slug-preview-link" href="{{ url('/post') }}/{{ $data['slug'] ?: 'judul-artikel' }}" target="_blank" class="text-primary fw-semibold text-decoration-underline" title="{{ __('post.tooltip_preview') }}">
+                            <span id="slug-preview">{{ url('/post') }}/{{ $data['slug'] ?: 'judul-artikel' }}</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square font-11 ms-1"></i>
+                          </a>
                         </div>
                       </div>
                     </div>
@@ -118,10 +125,13 @@
                     </div>
                     <div class="card-body">
                       <div class="d-grid gap-2 mb-3">
-                        <button id="button-save" data-toggle="tooltip" title="{{ __('post.button_save') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-primary fw-bold py-2" type="button">
+                        <button id="button-save" data-toggle="tooltip" data-bs-toggle="tooltip" title="{{ __('post.button_save') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-primary fw-bold py-2" type="button">
                           <i class="fa fa-save me-1"></i> {{ __('post.button_save') }}
                         </button>
-                        <button id="button-cancel" data-toggle="tooltip" title="{{ __('post.button_cancel') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-outline-danger" type="button">
+                        <button id="button-preview" data-toggle="tooltip" data-bs-toggle="tooltip" title="{{ __('post.tooltip_preview') }}" class="btn btn-outline-info fw-bold py-2" type="button">
+                          <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> {{ __('post.button_preview') }}
+                        </button>
+                        <button id="button-cancel" data-toggle="tooltip" data-bs-toggle="tooltip" title="{{ __('post.button_cancel') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-outline-danger" type="button">
                           <i class="fa fa-times me-1"></i> {{ __('post.button_cancel') }}
                         </button>
                       </div>
@@ -441,7 +451,9 @@
     var raw = $('#input-slug').val();
     var slugVal = slugify(raw);
     var baseUrl = "{{ url('/post') }}/";
-    $('#slug-preview').text(baseUrl + (slugVal || 'judul-artikel'));
+    var finalUrl = baseUrl + (slugVal || 'judul-artikel');
+    $('#slug-preview').text(finalUrl);
+    $('#slug-preview-link').attr('href', finalUrl);
   }
 
   function updateExcerptCount() {
@@ -570,9 +582,13 @@
     });
   });
 
-  $('#button-save').on('click', function() {
-    var button = $(this);
+  function executePostSave(callback) {
+    var button = $('#button-save');
     var last = button.html();
+
+    if ($('#input-content').summernote) {
+      $('#input-content').val($('#input-content').summernote('code'));
+    }
 
     $.ajax({
       url: '{{ route("posts.save") }}',
@@ -582,10 +598,12 @@
       beforeSend: function() {
         button.html(button.attr("data-loading-text"));
         button.prop('disabled', true);
+        $('#button-preview, #button-preview-head').prop('disabled', true);
       },
       complete: function() {
         button.html(last);
         button.prop('disabled', false);
+        $('#button-preview, #button-preview-head').prop('disabled', false);
       },
       success: function(json) {
         $('#div-warning').remove();
@@ -618,6 +636,10 @@
 
           $('.text-danger').parent().parent().addClass('has-error');
           $('#form-post').removeClass('has-error');
+
+          if (typeof callback === 'function') {
+            callback(false, json);
+          }
         } else {
           if (json['primary_key']) {
             $('input[name="primary_key"]').val(json['primary_key']);
@@ -637,6 +659,10 @@
             showConfirmButton: false,
             timer: 1500
           });
+
+          if (typeof callback === 'function') {
+            callback(true, json);
+          }
         }
       },
       error: function(xhr, ajaxOptions, thrownError) {
@@ -645,8 +671,58 @@
           `<div id="div-warning" class="alert alert-danger alert-dismissable fade show">
           <button class="close" data-dismiss="alert" aria-label="Close">×</button><strong>
           Warning!</strong>` + thrownError + `</div>`);
+
+        if (typeof callback === 'function') {
+          callback(false, null);
+        }
       }
     });
+  }
+
+  function openPostPreview() {
+    var title = $('#input-title').val().trim();
+    var rawSlug = $('#input-slug').val().trim();
+    var slugVal = slugify(rawSlug) || slugify(title);
+
+    if (!title && !slugVal) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Perhatian',
+        text: "{{ __('post.error_title') }}"
+      });
+      $('#input-title').focus();
+      return;
+    }
+
+    var previewWin = window.open('about:blank', '_blank');
+
+    executePostSave(function(success, json) {
+      if (success) {
+        var finalSlug = (json && json.slug) ? json.slug : slugVal;
+        var previewUrl = "{{ url('/post') }}/" + encodeURIComponent(finalSlug);
+        if (previewWin) {
+          previewWin.location.href = previewUrl;
+        }
+      } else {
+        if (previewWin) {
+          previewWin.close();
+        }
+      }
+    });
+  }
+
+  $('#button-save').on('click', function() {
+    executePostSave();
+  });
+
+  $('#button-preview, #button-preview-head').on('click', function(e) {
+    e.preventDefault();
+    openPostPreview();
+  });
+
+  $('#slug-preview-link').on('click', function(e) {
+    e.preventDefault();
+    openPostPreview();
   });
 
   $('#button-category').on('click', function() {

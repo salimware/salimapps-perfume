@@ -579,9 +579,14 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - Mengubah alur simpan pada form artikel ([`resources/views/backend/info/post_form.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/post_form.blade.php) & [`PostController@save`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/PostController.php)): tombol "Simpan" kini tidak me-redirect pengguna kembali ke halaman tabel daftar artikel.
       - Backend mengembalikan token `primary_key` (terenkripsi) dan `slug` terkini. Form secara dinamis memperbarui `input[name="primary_key"]`, meng-update URL browser via `history.replaceState` ke mode edit (`/admin/posts/edit?primary_key=...`), dan mengubah judul form menjadi "Edit Artikel" sehingga simpan berikutnya langsung memperbarui artikel tanpa duplikasi.
       - Notifikasi keberhasilan ditampilkan via popup SweetAlert timer 1.5 detik yang ramah tanpa mengganggu proses penulisan. Pengguna dapat kembali ke daftar artikel kapan saja menggunakan tombol *Kembali* atau *Batal*.
+    * **Tombol Pratinjau Artikel (*Live Article Preview*):**
+      - Menambahkan tombol *Pratinjau* ganda pada halaman entry artikel ([`post_form.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/post_form.blade.php)): tombol primer di sidebar card Aksi & Status (`#button-preview`) serta tombol pendamping pada header halaman (`#button-preview-head`).
+      - Tautan URL slug pada area input slug dijadikan tautan interaktif yang dapat diklik langsung (`#slug-preview-link`) dengan ikon *open in new tab*.
+      - Mekanisme pratinjau cerdas: tab baru dibuka secara tersinkronisasi untuk menghindari *popup blocker* browser, lalu sistem menyimpan draft/perubahan konten secara otomatis via AJAX ke database (`executePostSave`) sehingga artikel langsung tersedia di frontend `/post/{slug}` tanpa risiko error 404 ataupun tampilan usang (*outdated*).
+      - Menambahkan translasi multi-bahasa lengkap pada [`resources/lang/id/post.php`](file:///d:/site/aplikasi/salimapps/resources/lang/id/post.php) dan [`resources/lang/en/post.php`](file:///d:/site/aplikasi/salimapps/resources/lang/en/post.php).
     * **Automated Feature Test:**
       - Menambahkan automated test case `test_post_form_custom_slug_excerpt_reading_time_and_featured_flag` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
-    * **Status automated test suite:** 42 test cases, 535 assertions lulus 100% (Green).
+    * **Status automated test suite:** 42 test cases, 553 assertions lulus 100% (Green).
 
 ---
 
