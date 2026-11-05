@@ -215,6 +215,7 @@
                               'latest_posts' => '<span class="badge bg-success text-white ms-2">Blog</span>',
                               'faq' => '<span class="badge bg-warning text-dark ms-2">FAQ</span>',
                               'testimonials' => '<span class="badge text-white ms-2" style="background-color: #6f42c1;">Testimoni</span>',
+                              'clients' => '<span class="badge text-white ms-2" style="background-color: #0d6efd;">Klien</span>',
                               default => '<span class="badge bg-secondary text-white ms-2">HTML</span>',
                             };
                           @endphp
@@ -593,6 +594,7 @@
                   <option value="latest_posts">Artikel &amp; Berita Terbaru (Blog Otomatis)</option>
                   <option value="faq">FAQ (Tanya Jawab Accordion)</option>
                   <option value="testimonials">Testimoni Klien (Slider Carousel)</option>
+                  <option value="clients">Logo Klien &amp; Partner (Showcase / Grid Logo)</option>
                 </select>
               </div>
               <small class="form-text text-muted">Pilih tipe komponen untuk menyesuaikan tampilan section di beranda.</small>
@@ -767,6 +769,38 @@
             </div>
           </div>
 
+          {{-- PANE 7: Logo Klien & Partner --}}
+          <div id="pane-section-clients" class="section-pane" style="display: none;">
+            <div class="form-group mb-3">
+              <label class="col-sm-12 control-label mb-2" for="input-clients-subtitle">Sub-judul / Pengantar Klien</label>
+              <div class="col-sm-12">
+                <input type="text" name="clients_subtitle" id="input-clients-subtitle" class="form-control" placeholder="Contoh: Dipercaya oleh berbagai perusahaan dan institusi terkemuka">
+              </div>
+            </div>
+            <div class="form-group mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+                <label class="control-label mb-0 fw-bold">Daftar Klien &amp; Logo</label>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-add-client"><i class="fa fa-plus me-1"></i> Tambah Klien</button>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle" id="table-clients">
+                  <thead class="table-light">
+                    <tr>
+                      <th style="width: 140px;" class="text-center">Logo Klien</th>
+                      <th style="width: 35%;">Nama Klien / Perusahaan</th>
+                      <th>Tautan Website (Opsional)</th>
+                      <th style="width: 50px;" class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <!-- Item Klien ditambahkan via script JS -->
+                  </tbody>
+                </table>
+              </div>
+              <small class="text-muted">Klik thumbnail logo untuk memilih dari File Manager atau gunakan tombol upload untuk unggah gambar langsung.</small>
+            </div>
+          </div>
+
           <input type="hidden" name="section_id" id="input-section-id" value="">
         </form>
       </div>
@@ -907,6 +941,7 @@
   let featureRowIndex = 0;
   let faqRowIndex = 0;
   let testimonialRowIndex = 0;
+  let clientRowIndex = 0;
 
   function switchSectionPane(type) {
     $('.section-pane').hide();
@@ -920,6 +955,8 @@
       $('#pane-section-faq').show();
     } else if (type === 'testimonials') {
       $('#pane-section-testimonials').show();
+    } else if (type === 'clients') {
+      $('#pane-section-clients').show();
     } else {
       $('#pane-section-html').show();
     }
@@ -1011,6 +1048,75 @@
     addTestimonialRow('', '', '', 5);
   });
 
+  function addClientRow(name = '', image = '', url = '#') {
+    var placeholder = '{{ $data["placeholder"] ?? asset("uploads/images/no-image.png") }}';
+    var imgSrc = image ? (image.startsWith('http') ? image : '/storage/' + image) : placeholder;
+    var rowHtml = `
+    <tr id="client-row-${clientRowIndex}">
+      <td class="text-center">
+        <div class="d-flex align-items-center justify-content-center gap-1">
+          <a href="#" id="thumb-client-${clientRowIndex}" data-bs-toggle="image" class="img-thumbnail thumb-image p-1" title="Pilih dari File Manager">
+            <img src="${imgSrc}" alt="" data-placeholder="${placeholder}" style="width: 65px; height: 40px; object-fit: contain;"/>
+          </a>
+          <input type="hidden" name="clients[${clientRowIndex}][image]" value="${image}" id="input-client-${clientRowIndex}" />
+          <label class="btn btn-sm btn-outline-secondary mb-0 p-1 px-2" title="Upload Langsung" style="cursor: pointer;">
+            <i class="fa fa-upload"></i>
+            <input type="file" class="client-file-input" data-index="${clientRowIndex}" accept="image/*" style="display: none;">
+          </label>
+        </div>
+      </td>
+      <td>
+        <input type="text" name="clients[${clientRowIndex}][name]" value="${name}" class="form-control form-control-sm" placeholder="Nama Perusahaan / Klien">
+      </td>
+      <td>
+        <input type="text" name="clients[${clientRowIndex}][url]" value="${url}" class="form-control form-control-sm" placeholder="https://contoh.com">
+      </td>
+      <td class="text-center">
+        <button type="button" class="btn btn-danger btn-sm" onclick="$('#client-row-${clientRowIndex}').remove()"><i class="fa fa-trash"></i></button>
+      </td>
+    </tr>`;
+    $('#table-clients tbody').append(rowHtml);
+    clientRowIndex++;
+  }
+
+  $('#btn-add-client').on('click', function() {
+    addClientRow('', '', '#');
+  });
+
+  $(document).on('change', '.client-file-input', function() {
+    var input = this;
+    if (!input.files || !input.files[0]) return;
+    var index = $(input).data('index');
+    var formData = new FormData();
+    formData.append('image', input.files[0]);
+    formData.append('_token', '{{ csrf_token() }}');
+
+    var $thumb = $('#thumb-client-' + index);
+    $thumb.find('img').css('opacity', '0.3');
+
+    $.ajax({
+      url: '{{ route("design.upload.image") }}',
+      type: 'POST',
+      data: formData,
+      processData: false,
+      contentType: false,
+      success: function(res) {
+        if (res.status === 'success') {
+          var savedPath = res.path || res.url;
+          $('#input-client-' + index).val(savedPath);
+          $thumb.find('img').attr('src', res.url).css('opacity', '1');
+        } else {
+          $thumb.find('img').css('opacity', '1');
+          alert(res.message || 'Gagal mengupload logo');
+        }
+      },
+      error: function() {
+        $thumb.find('img').css('opacity', '1');
+        alert('Gagal mengupload gambar');
+      }
+    });
+  });
+
   function resetSectionModal() {
     $('#input-section-id').val('');
     $('#input-section-title').val('');
@@ -1055,6 +1161,15 @@
     testimonialRowIndex = 0;
     addTestimonialRow('Budi Santoso', 'CEO, PT Maju Bersama', 'SalimApps sangat membantu mempercepat transformasi digital sistem perusahaan kami.', 5);
     addTestimonialRow('Siti Rahma', 'Founder, Kreasi Digital', 'Tampilan responsif, modern, dan didukung tim support yang sangat responsif.', 5);
+
+    // Reset Clients
+    $('#input-clients-subtitle').val('');
+    $('#table-clients tbody').empty();
+    clientRowIndex = 0;
+    addClientRow('PT Telekomunikasi Indonesia', '', '#');
+    addClientRow('Bank Mandiri', '', '#');
+    addClientRow('Astra International', '', '#');
+    addClientRow('Pertamina', '', '#');
 
     $('#modal-section .modal-title').text("{{ __('design.button_add_section') }}");
     $('#form-section .alert, #form-section .text-danger').remove();
@@ -1153,6 +1268,22 @@
             }
           } else {
             addTestimonialRow('', '', '', 5);
+          }
+        } else if (secType === 'clients') {
+          $('#table-clients tbody').empty();
+          clientRowIndex = 0;
+          if (json['data']) {
+            $('#input-clients-subtitle').val(json['data']['subtitle'] || '');
+            var cItems = json['data']['items'] || [];
+            if (cItems.length > 0) {
+              cItems.forEach(function(item) {
+                addClientRow(item.name, item.image, item.url || '#');
+              });
+            } else {
+              addClientRow('', '', '#');
+            }
+          } else {
+            addClientRow('', '', '#');
           }
         }
 

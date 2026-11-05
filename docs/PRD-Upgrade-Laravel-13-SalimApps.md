@@ -510,6 +510,21 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
     * **Penyelarasan Paginasi Minimalis (`.pagination-2`):**
       - Menyempurnakan komponen [`resources/views/frontend/common/pagination.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/common/pagination.blade.php) dan styling CSS [`public/assets/css/style.css`](file:///d:/site/aplikasi/salimapps/public/assets/css/style.css) menjadi gaya minimalis: tombol halaman aktif berbentuk kotak merah solid (`#e03a3c`) berteks putih, sedangkan nomor halaman lain dan panah navigasi berupa teks abu-abu bersih tanpa garis batas (*borderless*).
     * **Status automated test suite:** 39 test cases, 457 assertions lulus 100% (Green).
+25. **Milestone 25: Tipe Komponen Section Klien & Logo (`clients`) pada Admin Themes Design (`admin/design`) & Rendering Homepage**
+    * **Komponen Section Klien & Logo di Admin Design:**
+      - Menambahkan tipe komponen section baru `'clients'` (*Logo Klien & Partner*) pada dropdown tipe section di modal [`resources/views/backend/setting/design.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/setting/design.blade.php).
+      - Menambahkan form dinamis Pane 7 (`#pane-section-clients`) yang memuat input sub-judul/pengantar klien, tombol tambah klien interaktif, dan tabel dinamis klien dengan kolom Logo, Nama Klien / Perusahaan, Tautan URL Website, dan tombol hapus baris.
+      - Mendukung integrasi dua metode upload logo: pemilihan visual dari File Manager modal (`data-bs-toggle="image"`) dan tombol unggah langsung dari perangkat via AJAX endpoint `design.upload.image` tanpa harus berpindah halaman.
+      - Menambahkan badge status tipe `Klien` berwarna biru pada daftar urutan section.
+    * **Backend Controller & Serialisasi Data:**
+      - Memperbarui method `savesection()`, `getsection()`, dan `uploadImage()` di [`App\Http\Controllers\DesignController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/DesignController.php) untuk memvalidasi minimal 1 klien, melakukan sanitasi strip_tags pada nama/URL klien, men-serialize ke format JSON, serta mengembalikan `path` penyimpanan gambar.
+    * **Frontend Rendering & Desain Responsif:**
+      - Membuat template blade [`resources/views/frontend/sections/clients.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sections/clients.blade.php) yang di-include secara otomatis oleh [`resources/views/index.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/index.blade.php) saat tipe section bernilai `'clients'`.
+      - Menyajikan logo klien dalam grid responsif (`col-lg-3 col-md-4 col-6`) dengan kartu putih elegan `.client-logo-card`, efek transisi *grayscale* ke *full-color* saat hover, zoom halus, teks nama klien, serta fallback ikon bangunan bila logo belum diunggah.
+      - Menambahkan styling lengkap `.clients.section-bg` dan `.client-logo-card` di [`public/assets/css/style.css`](file:///d:/site/aplikasi/salimapps/public/assets/css/style.css).
+    * **Automated Feature Test:**
+      - Menambahkan automated test case `test_section_clients_component_builder_crud_and_rendering` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
+    * **Status automated test suite:** 40 test cases, 471 assertions lulus 100% (Green).
 
 ---
 

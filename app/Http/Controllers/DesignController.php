@@ -227,6 +227,11 @@ class DesignController extends Controller
             if (empty($testimonials) || !is_array($testimonials)) {
                 $json['error']['testimonials'] = 'Minimal tambahkan 1 item testimoni';
             }
+        } elseif ($type === 'clients') {
+            $clients = $request->input('clients', []);
+            if (empty($clients) || !is_array($clients)) {
+                $json['error']['clients'] = 'Minimal tambahkan 1 item klien / logo';
+            }
         }
 
         if (!$json) {
@@ -301,6 +306,24 @@ class DesignController extends Controller
                     'subtitle' => $request->input('testimonials_subtitle', ''),
                     'items'    => $cleanTestimonials,
                 ]);
+            } elseif ($type === 'clients') {
+                $cleanClients = [];
+                $rawClients = $request->input('clients', []);
+                if (is_array($rawClients)) {
+                    foreach ($rawClients as $c) {
+                        if (!empty($c['name']) || !empty($c['image'])) {
+                            $cleanClients[] = [
+                                'name'  => !empty($c['name']) ? strip_tags($c['name']) : '',
+                                'image' => !empty($c['image']) ? strip_tags($c['image']) : '',
+                                'url'   => !empty($c['url']) ? strip_tags($c['url']) : '#',
+                            ];
+                        }
+                    }
+                }
+                $data['design_section_content'] = json_encode([
+                    'subtitle' => $request->input('clients_subtitle', ''),
+                    'items'    => $cleanClients,
+                ]);
             }
 
             $sectionTitle = $request->input('design_section_title', 'Section');
@@ -339,7 +362,7 @@ class DesignController extends Controller
             $json['title'] = $result->section_name;
             $json['type'] = $result->section_type ?? 'html';
             $json['content'] = $result->content;
-            if (in_array($json['type'], ['cta', 'features', 'latest_posts', 'faq', 'testimonials'])) {
+            if (in_array($json['type'], ['cta', 'features', 'latest_posts', 'faq', 'testimonials', 'clients'])) {
                 $json['data'] = json_decode($result->content, true) ?: [];
             } else {
                 $json['data'] = null;
@@ -391,6 +414,7 @@ class DesignController extends Controller
             return response()->json([
                 'status'  => 'success',
                 'url'     => Storage::url($path),
+                'path'    => $path,
                 'message' => 'Image uploaded successfully',
             ]);
         }

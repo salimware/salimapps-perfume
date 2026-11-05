@@ -1201,6 +1201,71 @@ class StarterkitTest extends TestCase
     }
 
     /**
+     * Test Section component builder for Clients + Logos (CRUD & frontend rendering).
+     */
+    public function test_section_clients_component_builder_crud_and_rendering(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+        $sessionData = $user ? ['user' => $user->toArray(), 'locale' => 'id'] : ['locale' => 'id'];
+
+        if ($user) {
+            // 1. Save Clients Section
+            $clientResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/design/savesection', [
+                'design_section_title' => 'Klien & Partner Unggulan',
+                'design_section_type'  => 'clients',
+                'clients_subtitle'     => 'Dipercaya oleh berbagai institusi dan industri teknologi',
+                'clients'              => [
+                    [
+                        'name'  => 'PT Solusi Teknologi Terpadu',
+                        'image' => 'uploads/images/sections/client_test.png',
+                        'url'   => 'https://example.com/client-1',
+                    ],
+                    [
+                        'name'  => 'Bank Digital Nusantara',
+                        'image' => '',
+                        'url'   => 'https://example.com/client-2',
+                    ],
+                ],
+            ]);
+            $clientResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+            $clientSection = \Illuminate\Support\Facades\DB::table('sections')->where('section_name', 'Klien & Partner Unggulan')->first();
+            $this->assertNotNull($clientSection);
+            $this->assertEquals('clients', $clientSection->section_type);
+
+            // 2. Get Clients Section JSON
+            $getClient = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/design/getsection', [
+                'section_id' => $clientSection->section_id,
+            ]);
+            $getClient->assertStatus(200)
+                      ->assertJson([
+                          'title' => 'Klien & Partner Unggulan',
+                          'type'  => 'clients',
+                          'data'  => [
+                              'subtitle' => 'Dipercaya oleh berbagai institusi dan industri teknologi',
+                          ],
+                      ]);
+
+            // 3. Frontend Homepage renders client section
+            $homeResponse = $this->get('/');
+            $homeResponse->assertStatus(200)
+                         ->assertSee('Klien & Partner Unggulan')
+                         ->assertSee('PT Solusi Teknologi Terpadu')
+                         ->assertSee('Bank Digital Nusantara')
+                         ->assertSee('client-logo-card');
+
+            // 4. Admin design page includes Clients option
+            $adminDesignResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/design');
+            $adminDesignResponse->assertStatus(200)
+                                ->assertSee('Logo Klien &amp; Partner', false)
+                                ->assertSee('pane-section-clients', false);
+
+            // Cleanup test section
+            \Illuminate\Support\Facades\DB::table('sections')->where('section_id', $clientSection->section_id)->delete();
+        }
+    }
+
+    /**
      * Test XML Sitemap generation endpoint (/sitemap.xml).
      */
     public function test_xml_sitemap_generation(): void
