@@ -1806,4 +1806,73 @@ class StarterkitTest extends TestCase
             'status' => $originalStatus,
         ]);
     }
+
+    /**
+     * Test post form editorial enhancements: custom slug, excerpt, reading time indicator, and featured flag.
+     */
+    public function test_post_form_custom_slug_excerpt_reading_time_and_featured_flag(): void
+    {
+        $user = User::where('role', 'admin')->first();
+        $sessionData = [
+            'user' => [
+                'user_id' => $user->user_id,
+                'username' => $user->username,
+                'email' => $user->email,
+                'full_name' => $user->full_name,
+                'role' => $user->role,
+                'user_group_id' => $user->user_group_id,
+            ]
+        ];
+
+        // 1. Test add form renders new editorial elements
+        $formResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/posts/add');
+        $formResponse->assertStatus(200);
+        $formResponse->assertSee('id="input-slug"', false);
+        $formResponse->assertSee('id="button-generate-slug"', false);
+        $formResponse->assertSee('id="slug-preview"', false);
+        $formResponse->assertSee('id="reading-time-indicator"', false);
+        $formResponse->assertSee('id="input-excerpt"', false);
+        $formResponse->assertSee('id="input-is-featured"', false);
+
+        // 2. Save a post with custom slug, excerpt, and is_featured = 1
+        $testSlug = 'panduan-arsitektur-modern-' . time();
+        $testExcerpt = 'Panduan kurasi ringkas untuk efisiensi sistem modern.';
+
+        $saveResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/posts/save', [
+            'title'       => 'Panduan Arsitektur Modern',
+            'slug'        => $testSlug,
+            'excerpt'     => $testExcerpt,
+            'is_featured' => 1,
+            'content'     => '<p>Isi artikel teknis mendalam tentang integrasi Laravel dan modern web design.</p>',
+            'primary_key' => '',
+        ]);
+
+        $saveResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        $savedPost = \App\Models\Post::where('slug', $testSlug)->first();
+        $this->assertNotNull($savedPost);
+        $this->assertEquals($testExcerpt, $savedPost->excerpt);
+        $this->assertEquals(1, $savedPost->is_featured);
+
+        // 3. Test edit form loads the custom slug, excerpt, and featured switch
+        $editResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/posts/edit?primary_key=' . \Illuminate\Support\Facades\Crypt::encryptString($savedPost->post_id));
+        $editResponse->assertStatus(200);
+        $editResponse->assertSee($testSlug, false);
+        $editResponse->assertSee($testExcerpt, false);
+        $editResponse->assertSee('checked', false);
+
+        // 4. Test duplicate preserves excerpt and featured flag
+        $dupResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/posts/duplicate', [
+            'primary_key' => \Illuminate\Support\Facades\Crypt::encryptString($savedPost->post_id),
+        ]);
+        $dupResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+        $dupPost = \App\Models\Post::where('title', 'Panduan Arsitektur Modern')->where('post_id', '<>', $savedPost->post_id)->first();
+        $this->assertNotNull($dupPost);
+        $this->assertEquals($testExcerpt, $dupPost->excerpt);
+        $this->assertEquals(1, $dupPost->is_featured);
+
+        // 5. Cleanup test posts
+        \App\Models\Post::whereIn('post_id', [$savedPost->post_id, $dupPost->post_id])->delete();
+    }
 }

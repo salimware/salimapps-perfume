@@ -269,8 +269,9 @@
         'targets': 3,
         'render': function (data, type, row, meta){
           var safeTitle = escapeHtml(row.title);
+          var featuredBadge = (row.is_featured == 1) ? '<span class="badge bg-warning text-dark me-1" title="{{ __("post.text_featured") }}"><i class="fa-solid fa-star"></i></span>' : '';
           var viewLink = row.view ? '<a href="' + row.view + '" target="_blank" class="text-muted ms-1" title="{{ __("page.text_view") }}"><i class="fa-solid fa-arrow-up-right-from-square font-10"></i></a>' : '';
-          return '<a href="' + row.edit + '" class="fw-bold text-dark text-decoration-none" title="{{ __("post.text_edit") }}">' + safeTitle + '</a> ' + viewLink;
+          return featuredBadge + '<a href="' + row.edit + '" class="fw-bold text-dark text-decoration-none" title="{{ __("post.text_edit") }}">' + safeTitle + '</a> ' + viewLink;
         }
       },
       {

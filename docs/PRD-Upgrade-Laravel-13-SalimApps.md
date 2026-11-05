@@ -546,6 +546,26 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - Menambahkan automated test case `test_posts_admin_table_features_filters_metrics_and_status_toggle` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
     * **Status automated test suite:** 41 test cases, 509 assertions lulus 100% (Green).
 
+27. **Milestone 27: Peningkatan Form Penulisan Artikel Admin (`admin/posts/add` & `edit`) - Custom Slug, Excerpt Manual, Estimasi Waktu Baca, dan Featured Flag**
+    * **Database Schema Update:**
+      - Menambahkan migrasi idempotent [`database/migrations/2026_11_05_000002_add_excerpt_and_featured_to_posts_table.php`](file:///d:/site/aplikasi/salimapps/database/migrations/2026_11_05_000002_add_excerpt_and_featured_to_posts_table.php) untuk kolom `excerpt` (`text` nullable) dan `is_featured` (`tinyInteger` default 0).
+      - Menambahkan `excerpt` dan `is_featured` ke `$fillable` model [`App\Models\Post`](file:///d:/site/aplikasi/salimapps/app/Models/Post.php).
+    * **Kustomisasi Slug URL & Auto-Slug Generator:**
+      - Menambahkan input `slug` pada [`resources/views/backend/info/post_form.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/post_form.blade.php) lengkap dengan *live URL preview* (`domain.com/post/slug`) dan tombol *Generate dari Judul* (`#button-generate-slug`).
+      - Untuk artikel baru, slug otomatis tersinkronisasi dari pengetikan judul selama belum diedit secara manual.
+      - Backend [`PostController@save`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/PostController.php) memvalidasi keunikan slug kustom atau judul dengan method `generateUniqueSlug()`.
+    * **Estimasi Waktu Baca (*Reading Time Estimator*):**
+      - Menambahkan badge indikator live di atas editor Summernote: menghitung total kata secara real-time dan mengestimasi durasi baca (rumus 200 kata/menit, e.g. `~2 menit baca (320 kata)`). Terhubung dengan event callback `onChange` dan `onKeyup` Summernote.
+    * **Field Ringkasan Manual (*Custom Excerpt*):**
+      - Menambahkan textarea ringkasan dengan indikator penghitung karakter dinamis (rekomendasi maks 200 karakter).
+      - Diintegrasikan ke frontend ([`FrontPostController@allPosts`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/Frontend/FrontPostController.php) dan [`latest_posts.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sections/latest_posts.blade.php)): jika ringkasan manual diisi, sistem memprioritaskan ringkasan tersebut; jika kosong, tetap fallback otomatis ke potongan 20 kata dari konten.
+    * **Artikel Unggulan (*Featured Post Toggle*):**
+      - Menambahkan toggle switch *"Artikel Unggulan / Pilihan Redaksi"*, tersimpan ke kolom `is_featured`.
+      - Pada tabel daftar artikel admin ([`post.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/post.blade.php)), artikel unggulan ditandai dengan badge bintang emas (`<i class="fa-solid fa-star text-warning"></i>`) di samping judul.
+    * **Automated Feature Test:**
+      - Menambahkan automated test case `test_post_form_custom_slug_excerpt_reading_time_and_featured_flag` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
+    * **Status automated test suite:** 42 test cases, 530 assertions lulus 100% (Green).
+
 ---
 
 ### 8. Referensi Dokumen Konvensi & SOP Pencatatan Berkelanjutan

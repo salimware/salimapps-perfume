@@ -113,6 +113,7 @@ class PostController extends Controller
                 'views'             => (int) ($post->views ?? 0),
                 'views_formatted'   => number_format((int) ($post->views ?? 0)),
                 'status'            => (int) $post->status,
+                'is_featured'       => (int) ($post->is_featured ?? 0),
                 'full_name'         => $post->full_name,
                 'edit'              => 'posts/edit?primary_key=' . Crypt::encryptString($post->post_id),
                 'view'              => '/post/' . $post->slug,
@@ -170,6 +171,9 @@ class PostController extends Controller
         $placeholder = Storage::url('uploads/images/no-image.png');
 
         $data['title'] = $post ? $post->title : '';
+        $data['slug'] = $post ? ($post->slug ?? '') : '';
+        $data['excerpt'] = $post ? ($post->excerpt ?? '') : '';
+        $data['is_featured'] = $post ? (int) ($post->is_featured ?? 0) : 0;
         $data['content'] = $post ? $post->content : '';
         $data['meta_title'] = $post ? ($post->meta_title ?? '') : '';
         $data['meta_description'] = $post ? ($post->meta_description ?? '') : '';
@@ -209,11 +213,18 @@ class PostController extends Controller
             $userId = auth()->id() ?? session('user.user_id') ?? 1;
             $categories = (array) $request->input('category_id', []);
             $cleanContent = HtmlSanitizer::clean($request->input('content'));
+            $excerpt = $request->input('excerpt') ? trim(strip_tags($request->input('excerpt'))) : null;
+            $isFeatured = $request->has('is_featured') ? 1 : 0;
+            $rawSlug = trim((string) $request->input('slug', ''));
+            $slugBase = ($rawSlug !== '') ? $rawSlug : $request->input('title');
 
             if (empty($request->input('primary_key'))) {
+                $slug = $this->generateUniqueSlug($slugBase, 0);
                 $post = Post::create([
                     'title'            => $request->input('title'),
-                    'slug'             => $this->generateUniqueSlug($request->input('title'), 0),
+                    'slug'             => $slug,
+                    'excerpt'          => $excerpt,
+                    'is_featured'      => $isFeatured,
                     'meta_title'       => $request->input('meta_title'),
                     'meta_description' => $request->input('meta_description'),
                     'meta_keywords'    => $request->input('meta_keywords'),
@@ -228,10 +239,13 @@ class PostController extends Controller
                 $primary_key = $post->post_id;
             } else {
                 $primary_key = Crypt::decryptString($request->input('primary_key'));
+                $slug = $this->generateUniqueSlug($slugBase, $primary_key);
 
                 Post::where('post_id', $primary_key)->update([
                     'title'            => $request->input('title'),
-                    'slug'             => $this->generateUniqueSlug($request->input('title'), $primary_key),
+                    'slug'             => $slug,
+                    'excerpt'          => $excerpt,
+                    'is_featured'      => $isFeatured,
                     'meta_title'       => $request->input('meta_title'),
                     'meta_description' => $request->input('meta_description'),
                     'meta_keywords'    => $request->input('meta_keywords'),
@@ -285,6 +299,8 @@ class PostController extends Controller
                 $slug = $this->generateUniqueSlug($data->title);
                 $post = $data->replicate();
                 $post->slug = $slug;
+                $post->excerpt = $data->excerpt;
+                $post->is_featured = $data->is_featured ?? 0;
                 $post->created_at = now();
                 $post->updated_at = now();
                 $post->user_id = auth()->id() ?? session('user.user_id') ?? 1;
@@ -500,10 +516,21 @@ class PostController extends Controller
     protected function generateUniqueSlug($title, $post_id = 0) 
     {
         $slug = Str::slug($title, '-');
+        if (empty($slug)) {
+            $slug = 'post-' . time();
+        }
 
         if ($post_id > 0) {
+            $exists = Post::where('slug', $slug)->where('post_id', '<>', $post_id)->exists();
+            if (!$exists) {
+                return $slug;
+            }
             $count = Post::where('slug', 'like', "$slug%")->where('post_id', '<>', $post_id)->count();
         } else {
+            $exists = Post::where('slug', $slug)->exists();
+            if (!$exists) {
+                return $slug;
+            }
             $count = Post::where('slug', 'like', "$slug%")->count();
         }
 

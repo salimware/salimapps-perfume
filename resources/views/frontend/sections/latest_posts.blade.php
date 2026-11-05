@@ -26,7 +26,7 @@
           : $placeholder;
         $rawContent = html_entity_decode(strip_tags($post->content ?? ''));
         $cleanContent = trim(preg_replace('/\s+/', ' ', $rawContent));
-        $excerpt = \Illuminate\Support\Str::words($cleanContent, 20, '...');
+        $excerpt = !empty($post->excerpt) ? $post->excerpt : \Illuminate\Support\Str::words($cleanContent, 20, '...');
       @endphp
       <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="{{ 100 * ($index + 1) }}">
         <div class="post-card">

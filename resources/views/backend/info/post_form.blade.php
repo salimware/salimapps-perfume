@@ -38,27 +38,92 @@
             <form action="#" method="post" enctype="multipart/form-data" id="form-post">
               @csrf
               <input type="hidden" name="primary_key" value="{{ $data['primary_key'] }}">
-              <div class="form-group row">
-                <label class="col-sm-12 control-label mb-2" for="input-title">{{ __('post.entry_title') }}</label>
+
+              {{-- Title --}}
+              <div class="form-group row mb-3">
+                <label class="col-sm-12 control-label mb-2 fw-bold" for="input-title">{{ __('post.entry_title') }} <span class="text-danger">*</span></label>
                 <div class="col-sm-12">
                   <div class="input-group-icon">
                     <div class="input-icon">
                       <i class="fa fa-tag font-16"></i>
                     </div>
-                    <input type="text" name="title" value="{{ $data['title'] }}" placeholder="{{ __('post.entry_title') }}" id="input-title" class="form-control"/>
+                    <input type="text" name="title" value="{{ $data['title'] }}" placeholder="{{ __('post.entry_title') }}" id="input-title" class="form-control" autocomplete="off"/>
                   </div>
                 </div>
               </div>
+
+              {{-- Slug / URL --}}
+              <div class="form-group row mb-3">
+                <label class="col-sm-12 control-label mb-1 fw-bold" for="input-slug">
+                  {{ __('post.entry_slug') }}
+                  <small class="text-muted fw-normal ms-1">({{ __('post.help_slug') }})</small>
+                </label>
+                <div class="col-sm-12">
+                  <div class="input-group">
+                    <span class="input-group-text bg-light text-muted small">{{ url('/post') }}/</span>
+                    <input type="text" name="slug" value="{{ $data['slug'] ?? '' }}" placeholder="judul-artikel" id="input-slug" class="form-control" autocomplete="off"/>
+                    <button type="button" class="btn btn-outline-secondary" id="button-generate-slug" title="{{ __('post.button_generate_slug') }}">
+                      <i class="fa-solid fa-wand-magic-sparkles me-1"></i> {{ __('post.button_generate_slug') }}
+                    </button>
+                  </div>
+                  <div class="form-text text-muted small mt-1">
+                    <i class="fa-solid fa-link me-1 text-info"></i> {{ __('post.preview_url') }}: <span id="slug-preview" class="text-primary fw-semibold">{{ url('/post') }}/{{ $data['slug'] ?: 'judul-artikel' }}</span>
+                  </div>
+                </div>
+              </div>
+
               <hr>
-              <div class="form-group">
-                <label class="col-sm-12 control-label mb-2" for="input-content">{{ __('post.entry_content') }}</label>
+
+              {{-- Content with Reading Time Estimator --}}
+              <div class="form-group mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <label class="control-label mb-0 fw-bold" for="input-content">{{ __('post.entry_content') }}</label>
+                  <div id="reading-time-indicator" class="badge bg-light text-dark border px-2 py-1">
+                    <i class="fa-solid fa-clock text-primary me-1"></i> <span id="reading-time-text">0 {{ __('post.text_reading_time') }}</span> 
+                    <span class="text-muted ms-1">(<span id="word-count-text">0</span> {{ __('post.text_words') }})</span>
+                  </div>
+                </div>
                 <div class="col-sm-12">
                   <textarea class="summernote" name="content" data-toggle="summernote" data-lang="id-ID" id="input-content">{{ $data['content'] }}</textarea>
                 </div>
               </div>
+
               <hr>
-              <div class="form-group">
-                <label class="col-sm-12 control-label mb-2" for="input-category">{{ __('post.entry_category') }}</label>
+
+              {{-- Custom Excerpt --}}
+              <div class="form-group row mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <label class="control-label mb-0 fw-bold" for="input-excerpt">
+                    {{ __('post.entry_excerpt') }}
+                    <small class="text-muted fw-normal ms-1">({{ __('post.help_excerpt') }})</small>
+                  </label>
+                  <small class="text-muted"><span id="excerpt-count">0</span> / 200</small>
+                </div>
+                <div class="col-sm-12">
+                  <textarea name="excerpt" id="input-excerpt" rows="2" maxlength="300" class="form-control" placeholder="{{ __('post.placeholder_excerpt') }}">{{ $data['excerpt'] ?? '' }}</textarea>
+                </div>
+              </div>
+
+              <hr>
+
+              {{-- Featured Post Toggle --}}
+              <div class="form-group row mb-3">
+                <div class="col-sm-12">
+                  <div class="form-check form-switch ps-4">
+                    <input class="form-check-input" type="checkbox" role="switch" name="is_featured" value="1" id="input-is-featured" {{ !empty($data['is_featured']) ? 'checked' : '' }} style="cursor: pointer;">
+                    <label class="form-check-label fw-bold ms-2" for="input-is-featured" style="cursor: pointer;">
+                      <i class="fa-solid fa-star text-warning me-1"></i> {{ __('post.entry_featured') }}
+                    </label>
+                    <div class="form-text text-muted small ms-2">{{ __('post.help_featured') }}</div>
+                  </div>
+                </div>
+              </div>
+
+              <hr>
+
+              {{-- Category Selection --}}
+              <div class="form-group mb-3">
+                <label class="col-sm-12 control-label mb-2 fw-bold" for="input-category">{{ __('post.entry_category') }}</label>
                 <div class="col-sm-12">
                   <div class="input-group-icon input-group">
                     <div class="input-icon">
@@ -80,9 +145,12 @@
                   </div>
                 </div>
               </div>
+
               <hr>
-              <div class="form-group row">
-                <label class="col-sm-12 control-label" for="input-image">{{ __('post.entry_image') }}</label>
+
+              {{-- Cover Image --}}
+              <div class="form-group row mb-3">
+                <label class="col-sm-12 control-label fw-bold mb-2" for="input-image">{{ __('post.entry_image') }}</label>
                 <div class="col-sm-12">
                   <a href="javascript:void(0);" id="thumb-image" data-bs-toggle="image">
                     <img src="{{ $data['thumb'] }}" class="img-fluid img-thumbnail" width="250px" height="250px" alt="" title="" data-placeholder="{{ $data['placeholder'] }}" />
@@ -91,6 +159,7 @@
                 </div>
               </div>
 
+              {{-- SEO Optimization Card --}}
               <div class="card mt-4 border-info">
                 <div class="card-header bg-light d-flex align-items-center">
                   <i class="fa fa-search text-info me-2"></i>
@@ -181,6 +250,55 @@
 
 <script type="text/javascript">
 
+  function slugify(text) {
+    return text.toString().toLowerCase().trim()
+      .replace(/\s+/g, '-')           // Replace spaces with -
+      .replace(/[^\w\-]+/g, '')       // Remove all non-word chars
+      .replace(/\-\-+/g, '-')         // Replace multiple - with single -
+      .replace(/^-+/, '')             // Trim - from start of text
+      .replace(/-+$/, '');            // Trim - from end of text
+  }
+
+  function updateSlugPreview() {
+    var raw = $('#input-slug').val();
+    var slugVal = slugify(raw);
+    var baseUrl = "{{ url('/post') }}/";
+    $('#slug-preview').text(baseUrl + (slugVal || 'judul-artikel'));
+  }
+
+  function updateExcerptCount() {
+    var len = $('#input-excerpt').val().length;
+    $('#excerpt-count').text(len);
+    if (len > 200) {
+      $('#excerpt-count').addClass('text-danger fw-bold').removeClass('text-muted');
+    } else {
+      $('#excerpt-count').removeClass('text-danger fw-bold').addClass('text-muted');
+    }
+  }
+
+  function updateReadingTime() {
+    var rawText = '';
+    try {
+      if ($('#input-content').summernote) {
+        rawText = $('<div>').html($('#input-content').summernote('code')).text().trim();
+      } else {
+        rawText = $('<div>').html($('#input-content').val()).text().trim();
+      }
+    } catch (e) {
+      rawText = $('<div>').html($('#input-content').val()).text().trim();
+    }
+    
+    var words = rawText ? rawText.split(/\s+/).filter(Boolean).length : 0;
+    var minutes = Math.max(1, Math.ceil(words / 200));
+    
+    $('#word-count-text').text(words);
+    if (words === 0) {
+      $('#reading-time-text').text('0 {{ __("post.text_reading_time") }}');
+    } else {
+      $('#reading-time-text').text('~' + minutes + ' {{ __("post.text_reading_time") }}');
+    }
+  }
+
   $(document).ready(function() {
     $("#input-content").summernote({
       height: 300,
@@ -190,6 +308,12 @@
           for (var i = 0; i < files.length; i++) {
             uploadPostImage(files[i]);
           }
+        },
+        onChange: function(contents, $editable) {
+          updateReadingTime();
+        },
+        onKeyup: function(e) {
+          updateReadingTime();
         }
       }
     });
@@ -209,6 +333,7 @@
         success: function(response) {
           if (response.status === 'success') {
             $('#input-content').summernote('insertImage', response.url);
+            updateReadingTime();
           }
         },
         error: function(xhr) {
@@ -232,12 +357,44 @@
       html: true,
       content: document.getElementById('mypopover-content'),
     });
+
+    // Initial triggers
+    updateSlugPreview();
+    updateExcerptCount();
+    updateReadingTime();
+
+    // Auto-slug sync for new posts
+    var slugManuallyChanged = $('#input-slug').val().trim() !== '';
+    $('#input-slug').on('input', function() {
+      slugManuallyChanged = true;
+      updateSlugPreview();
+    });
+
+    $('#button-generate-slug').on('click', function() {
+      var title = $('#input-title').val();
+      if (title) {
+        var slug = slugify(title);
+        $('#input-slug').val(slug);
+        updateSlugPreview();
+      }
+    });
+
+    $('#input-title').on('input', function() {
+      if (!slugManuallyChanged && $('input[name="primary_key"]').val() === '') {
+        var slug = slugify($(this).val());
+        $('#input-slug').val(slug);
+        updateSlugPreview();
+      }
+    });
+
+    $('#input-excerpt').on('input', function() {
+      updateExcerptCount();
+    });
   });
 
   $('#button-save').on('click', function() {
     var button = $(this);
     var last = button.html();
-    var html = '';
 
     $.ajax({
       url: '{{ route("posts.save") }}',
@@ -307,7 +464,6 @@
   $('#button-category').on('click', function() {
     var button = $(this);
     var last = button.html();
-    var html = '';
 
     $.ajax({
       url: '{{ route("posts.category") }}',
@@ -328,7 +484,6 @@
         $('.form-group').removeClass('has-error');
 
         if (json['status'] == 'error') {
-          
           for (i in json['error']) {
             var element = $('#input-' + i.replace('_', '-'));
 
@@ -369,21 +524,7 @@
     });
   });
 
-  $('#button-back').on('click', function(event) {
-    var button = $(this);
-    var last = button.html();
-
-    button.html(button.attr("data-loading-text"));
-    button.prop('disabled', true);
-
-    setTimeout(function () { 
-      location = "{{ route('posts') }}";
-      button.html(last);
-      button.prop('disabled', false);
-    }, 300);
-  });
-
-  $('#button-cancel').on('click', function(event) {
+  $('#button-back, #button-cancel').on('click', function(event) {
     var button = $(this);
     var last = button.html();
 

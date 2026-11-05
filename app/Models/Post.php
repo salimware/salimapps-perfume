@@ -16,6 +16,8 @@ class Post extends Model
     protected $fillable = [
         'title',
         'slug',
+        'excerpt',
+        'is_featured',
         'meta_title',
         'meta_description',
         'meta_keywords',
@@ -24,7 +26,8 @@ class Post extends Model
         'image',
         'post_category_id',
         'user_id',
-        'status'
+        'status',
+        'views'
     ];
 
     public static function getDataTable($params): array
