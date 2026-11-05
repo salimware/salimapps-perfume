@@ -32,8 +32,19 @@ class PageController extends Controller
         return view('backend.info.page', [
             'title'         => __('page.text_page'),
             'subtitle'      => __('page.text_page_list'),
-            'breadcrumbs'   => $breadcrumbs
+            'breadcrumbs'   => $breadcrumbs,
+            'metrics'       => $this->getMetrics()
         ]);
+    }
+
+    public function getMetrics(): array
+    {
+        return [
+            'total'     => (int) Page::where('status', '<>', 3)->count(),
+            'published' => (int) Page::where('status', 1)->count(),
+            'draft'     => (int) Page::where('status', 2)->count(),
+            'trash'     => (int) Page::where('status', 3)->count(),
+        ];
     }
 
     public function getPages(Request $request)
@@ -54,10 +65,10 @@ class PageController extends Controller
                 'page_id'           => $page->page_id,
                 'date_added'        => date('d-m-Y', strtotime($page->created_at)),
                 'title'             => $page->title,
-                'status'            => $page->status,
+                'status'            => (int) $page->status,
                 'full_name'         => $page->full_name,
                 'edit'              => 'pages/edit?primary_key=' . Crypt::encryptString($page->page_id),
-                'view'              => '/page/' . $page->slug,
+                'view'              => url('/page/' . $page->slug),
                 'encrypt_id'        => Crypt::encryptString($page->page_id)
             ];
         });
@@ -110,7 +121,9 @@ class PageController extends Controller
         $placeholder = Storage::url('uploads/images/no-image.png');
 
         $data['title'] = $page ? $page->title : '';
+        $data['slug'] = $page ? ($page->slug ?? '') : '';
         $data['content'] = $page ? $page->content : '';
+        $data['status'] = $page ? ($page->status ?? 1) : 1;
         $data['is_page'] = $page ? ($page->is_page ?? 1) : 1;
         $data['meta_title'] = $page ? ($page->meta_title ?? '') : '';
         $data['meta_description'] = $page ? ($page->meta_description ?? '') : '';
@@ -147,11 +160,18 @@ class PageController extends Controller
         if (!$json) {
             $userId = auth()->id() ?? session('user.user_id') ?? 1;
             $cleanContent = HtmlSanitizer::clean($request->input('content'));
+            $rawSlug = trim((string) $request->input('slug', ''));
+            $slugBase = ($rawSlug !== '') ? $rawSlug : $request->input('title');
+            $status = $request->has('status') ? (int) $request->input('status') : 1;
+            $isPage = $request->has('category_id') ? (int) $request->input('category_id') : 1;
 
             if (empty($request->input('primary_key'))) {
+                $slug = $this->generateUniqueSlug($slugBase, 0);
                 $page = Page::create([
                     'title'            => $request->input('title'),
-                    'slug'             => $this->generateUniqueSlug($request->input('title'), 0),
+                    'slug'             => $slug,
+                    'is_page'          => $isPage,
+                    'status'           => $status,
                     'meta_title'       => $request->input('meta_title'),
                     'meta_description' => $request->input('meta_description'),
                     'meta_keywords'    => $request->input('meta_keywords'),
@@ -163,13 +183,17 @@ class PageController extends Controller
                     'user_id'          => $userId
                 ]);
 
+                $primary_key = $page->page_id;
                 ActivityLog::record('create', 'page', 'Membuat halaman baru "' . $request->input('title') . '"', ['title' => $request->input('title'), 'id' => $page->page_id]);
             } else {
                 $primary_key = Crypt::decryptString($request->input('primary_key'));
+                $slug = $this->generateUniqueSlug($slugBase, $primary_key);
 
                 Page::where('page_id', $primary_key)->update([
                     'title'            => $request->input('title'),
-                    'slug'             => $this->generateUniqueSlug($request->input('title'), $primary_key),
+                    'slug'             => $slug,
+                    'is_page'          => $isPage,
+                    'status'           => $status,
                     'meta_title'       => $request->input('meta_title'),
                     'meta_description' => $request->input('meta_description'),
                     'meta_keywords'    => $request->input('meta_keywords'),
@@ -185,6 +209,8 @@ class PageController extends Controller
             
             $json['status'] = 'success';
             $json['message'] = __('page.text_success');
+            $json['primary_key'] = Crypt::encryptString($primary_key);
+            $json['slug'] = $slug;
         } else {
             $json['status'] = 'error';
             $json['message'] = __('page.error_warning');
@@ -216,6 +242,7 @@ class PageController extends Controller
                 
                 $json['status'] = 'success';
                 $json['message'] = __('page.text_duplicated');
+                $json['metrics'] = $this->getMetrics();
             } catch (\Throwable $e) {
                 $json['status'] = 'error';
                 $json['message'] = __('page.error_warning');
@@ -247,6 +274,7 @@ class PageController extends Controller
 
                 $json['status'] = 'success';
                 $json['message'] = __('page.text_trashed');
+                $json['metrics'] = $this->getMetrics();
             } catch (\Throwable $e) {
                 $json['status'] = 'error';
                 $json['message'] = __('page.error_warning');
@@ -276,6 +304,7 @@ class PageController extends Controller
 
             $json['status'] = 'success';
             $json['message'] = __('page.text_deleted');
+            $json['metrics'] = $this->getMetrics();
         } else {
             $json['status'] = 'error';
             $json['message'] = __('page.error_warning');
@@ -308,6 +337,7 @@ class PageController extends Controller
 
             $json['status'] = 'success';
             $json['message'] = __('page.text_bulked');
+            $json['metrics'] = $this->getMetrics();
         } else {
             $json['status'] = 'error';
             $json['message'] = __('page.error_warning');
@@ -316,13 +346,60 @@ class PageController extends Controller
         return response()->json($json, 200);
     }
 
+    public function toggleStatus(Request $request)
+    {
+        $primaryKeyInput = $request->input('primary_key');
+
+        if (empty($primaryKeyInput)) {
+            return response()->json(['status' => 'error', 'message' => __('page.error_primary')], 422);
+        }
+
+        try {
+            $pageId = Crypt::decryptString($primaryKeyInput);
+            $page = Page::findOrFail($pageId);
+
+            $newStatus = ($page->status == 1) ? 2 : 1;
+            $page->status = $newStatus;
+            $page->updated_at = now();
+            $page->user_id = auth()->id() ?? session('user.user_id') ?? 1;
+            $page->save();
+
+            ActivityLog::record(
+                'update',
+                'page',
+                'Mengubah status halaman "' . $page->title . '" menjadi ' . ($newStatus == 1 ? 'Published' : 'Draft'),
+                ['page_id' => $pageId, 'status' => $newStatus]
+            );
+
+            return response()->json([
+                'status'     => 'success',
+                'message'    => __('page.text_status_updated'),
+                'new_status' => $newStatus,
+                'metrics'    => $this->getMetrics()
+            ], 200);
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 422);
+        }
+    }
+
     protected function generateUniqueSlug($title, $page_id = 0) 
     {
         $slug = Str::slug($title, '-');
+        if (empty($slug)) {
+            $slug = 'page-' . time();
+        }
 
         if ($page_id > 0) {
+            $exists = Page::where('slug', $slug)->where('page_id', '<>', $page_id)->exists();
+            if (!$exists) {
+                return $slug;
+            }
             $count = Page::where('slug', 'like', "$slug%")->where('page_id', '<>', $page_id)->count();
         } else {
+            $exists = Page::where('slug', $slug)->exists();
+            if (!$exists) {
+                return $slug;
+            }
             $count = Page::where('slug', 'like', "$slug%")->count();
         }
 

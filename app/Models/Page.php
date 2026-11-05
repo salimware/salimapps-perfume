@@ -22,7 +22,9 @@ class Page extends Model
         'og_image',
         'content',
         'image',
-        'user_id'
+        'user_id',
+        'status',
+        'is_page'
     ];
 
     public static function getDataTable($params): array

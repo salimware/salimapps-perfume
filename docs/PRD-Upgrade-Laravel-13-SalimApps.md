@@ -595,6 +595,27 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - Menambahkan automated test case `test_post_form_custom_slug_excerpt_reading_time_and_featured_flag` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
       - Memperbarui pengujian `test_seo_meta_per_page_and_post` dan `test_posts_admin_table_features_filters_metrics_and_status_toggle` untuk memvalidasi increment views dan keabsahan URL frontend.
     * **Status automated test suite:** 42 test cases, 556 assertions lulus 100% (Green).
+28. **Milestone 28: Peningkatan Modul Halaman Statis Admin (`admin/pages`) - Metrik Ringkasan, Toggle Cepat Status, Split 2-Kolom, Custom Slug, & Live Preview**
+    * **Kartu Ringkasan Metrik Halaman (Page Metric Cards):**
+      - Menambahkan 4 kartu widget statistik AdminCAST di atas tabel halaman [`resources/views/backend/info/page.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/page.blade.php): Total Halaman (biru), Halaman Terbit (hijau), Draf (kuning), dan Kotak Sampah (merah).
+      - Menambahkan helper `getMetrics()` pada [`PageController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/PageController.php) dan fungsi JavaScript `updateMetricCards()` untuk sinkronisasi live tanpa reload halaman.
+    * **Toggle Cepat Status Publikasi (Click-to-Publish):**
+      - Kolom status pada tabel diubah menjadi tombol interaktif `.status-toggle` ber-tooltip untuk beralih instan antara *Published* (1) dan *Draft* (2).
+      - Endpoint AJAX baru `pages.toggle.status` (`/admin/pages/toggle-status`) mencatat riwayat perubahan status ke `ActivityLog`, memperbarui metrik, dan menampilkan SweetAlert toast notifikasi.
+      - Memperbaiki tautan aksi "Lihat Halaman" pada DataTables menggunakan URL absolut `url('/page/' . $page->slug)` serta tautan klik langsung pada judul halaman.
+    * **Desain Form Halaman Split 2-Kolom (Kiri 60% & Kanan 40%):**
+      - Merombak form [`resources/views/backend/info/page_form.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/page_form.blade.php) menjadi dua kolom proporsional pada desktop:
+        - **Kolom Kiri (60%):** Judul halaman, kustomisasi slug URL & tombol *Generate dari Judul*, live slug preview link, serta Editor Konten Summernote dengan indikator estimasi durasi baca (*Reading Time* live).
+        - **Kolom Kanan (40%):** Card Aksi & Status (Simpan, Pratinjau, Batal, switch status, dan tipe kategori halaman), Card Upload/Pilih Gambar Sampul via File Manager, dan Card Optimasi Mesin Pencari (SEO).
+    * **Penyimpanan In-Place & Tombol Pratinjau Halaman (*Live Page Preview*):**
+      - Mengubah alur simpan pada `PageController@save` mengembalikan `primary_key` (terenkripsi) dan `slug` terkini. Form melakukan in-place update URL browser via `history.replaceState` dan menampilkan SweetAlert toast tanpa me-redirect keluar form.
+      - Menambahkan tombol *Pratinjau* ganda: `#button-preview` di sidebar card dan `#button-preview-head` di header halaman samping tombol kembali. Alur preview secara otomatis menyimpan perubahan draft terlebih dahulu sebelum membuka rute `/page/{slug}` di tab baru.
+    * **Kamus Bahasa & Model Update:**
+      - Menambahkan properti mass assignment `'status'` dan `'is_page'` pada `$fillable` model [`App\Models\Page`](file:///d:/site/aplikasi/salimapps/app/Models/Page.php).
+      - Melengkapi seluruh kamus bahasa ID & EN di [`resources/lang/id/page.php`](file:///d:/site/aplikasi/salimapps/resources/lang/id/page.php) dan [`resources/lang/en/page.php`](file:///d:/site/aplikasi/salimapps/resources/lang/en/page.php).
+    * **Automated Feature Test:**
+      - Menambahkan automated test case `test_page_admin_features_metrics_quick_toggle_custom_slug_and_preview` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
+    * **Status automated test suite:** 43 test cases, 591 assertions lulus 100% (Green).
 
 ---
 

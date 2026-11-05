@@ -53,6 +53,7 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/pages/trash', [PageController::class, 'trash'])->name('pages.trash');
 		Route::post('/admin/pages/bulk', [PageController::class, 'bulk'])->name('pages.bulk');
 		Route::post('/admin/pages/upload-image', [PageController::class, 'uploadImage'])->name('pages.upload.image');
+		Route::post('/admin/pages/toggle-status', [PageController::class, 'toggleStatus'])->name('pages.toggle.status');
 	});
 
 	Route::middleware('permission:menu-post')->group(function () {

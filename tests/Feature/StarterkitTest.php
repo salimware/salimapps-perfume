@@ -1887,4 +1887,95 @@ class StarterkitTest extends TestCase
         // 5. Cleanup test posts
         \App\Models\Post::whereIn('post_id', [$savedPost->post_id, $dupPost->post_id])->delete();
     }
+
+    /**
+     * Test page admin modern features: metric cards, quick status toggle, custom slug, reading time indicator, preview buttons, and in-place save.
+     */
+    public function test_page_admin_features_metrics_quick_toggle_custom_slug_and_preview(): void
+    {
+        $user = User::where('role', 'admin')->first();
+        $sessionData = [
+            'user' => [
+                'user_id' => $user->user_id,
+                'username' => $user->username,
+                'email' => $user->email,
+                'full_name' => $user->full_name,
+                'role' => $user->role,
+                'user_group_id' => $user->user_group_id,
+            ]
+        ];
+
+        // 1. Test Admin Pages index page renders Metric Cards
+        $indexResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/pages');
+        $indexResponse->assertStatus(200);
+        $indexResponse->assertSee('id="metric-total"', false);
+        $indexResponse->assertSee('id="metric-published"', false);
+        $indexResponse->assertSee('id="metric-draft"', false);
+        $indexResponse->assertSee('id="metric-trash"', false);
+
+        // 2. Test add page form renders custom slug, reading time, and preview buttons
+        $addResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/pages/add');
+        $addResponse->assertStatus(200);
+        $addResponse->assertSee('id="input-slug"', false);
+        $addResponse->assertSee('id="button-generate-slug"', false);
+        $addResponse->assertSee('id="slug-preview"', false);
+        $addResponse->assertSee('id="slug-preview-link"', false);
+        $addResponse->assertSee('id="reading-time-indicator"', false);
+        $addResponse->assertSee('id="button-preview"', false);
+        $addResponse->assertSee('id="button-preview-head"', false);
+
+        // 3. Save a page with custom slug
+        $testSlug = 'kebijakan-privasi-modern-' . time();
+        $saveResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/pages/save', [
+            'title'       => 'Kebijakan Privasi Modern',
+            'slug'        => $testSlug,
+            'status'      => 1,
+            'category_id' => 1,
+            'content'     => '<p>Halaman statis kebijakan privasi sistem arsitektur modern.</p>',
+            'primary_key' => '',
+        ]);
+
+        $saveResponse->assertStatus(200)
+            ->assertJson(['status' => 'success'])
+            ->assertJsonStructure(['status', 'message', 'primary_key', 'slug']);
+        $this->assertEquals($testSlug, $saveResponse->json('slug'));
+
+        $savedPage = \App\Models\Page::where('slug', $testSlug)->first();
+        $this->assertNotNull($savedPage);
+        $this->assertEquals(1, $savedPage->status);
+
+        // 4. Test quick status toggle endpoint
+        $toggleResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/pages/toggle-status', [
+            'primary_key' => \Illuminate\Support\Facades\Crypt::encryptString($savedPage->page_id),
+        ]);
+        $toggleResponse->assertStatus(200)
+            ->assertJson(['status' => 'success', 'new_status' => 2]);
+        $this->assertEquals(2, $savedPage->fresh()->status);
+
+        // Toggle back to published
+        $toggleBackResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/pages/toggle-status', [
+            'primary_key' => \Illuminate\Support\Facades\Crypt::encryptString($savedPage->page_id),
+        ]);
+        $toggleBackResponse->assertStatus(200)
+            ->assertJson(['status' => 'success', 'new_status' => 1]);
+        $this->assertEquals(1, $savedPage->fresh()->status);
+
+        // 5. Test edit page form renders custom slug and preview buttons
+        $editResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/pages/edit?primary_key=' . \Illuminate\Support\Facades\Crypt::encryptString($savedPage->page_id));
+        $editResponse->assertStatus(200);
+        $editResponse->assertSee($testSlug, false);
+        $editResponse->assertSee('id="button-preview"', false);
+        $editResponse->assertSee('id="button-preview-head"', false);
+
+        // 6. Test DataTables endpoint returns absolute URL for view
+        $dtResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/pages/datatables');
+        $dtResponse->assertStatus(200);
+        $json = $dtResponse->json();
+        $item = collect($json['data'])->firstWhere('page_id', $savedPage->page_id);
+        $this->assertNotNull($item);
+        $this->assertEquals(url('/page/' . $savedPage->slug), $item['view']);
+
+        // 7. Cleanup test page
+        $savedPage->delete();
+    }
 }
