@@ -1847,7 +1847,10 @@ class StarterkitTest extends TestCase
             'primary_key' => '',
         ]);
 
-        $saveResponse->assertStatus(200)->assertJson(['status' => 'success']);
+        $saveResponse->assertStatus(200)
+            ->assertJson(['status' => 'success'])
+            ->assertJsonStructure(['status', 'message', 'primary_key', 'slug']);
+        $this->assertEquals($testSlug, $saveResponse->json('slug'));
 
         $savedPost = \App\Models\Post::where('slug', $testSlug)->first();
         $this->assertNotNull($savedPost);

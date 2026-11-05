@@ -575,9 +575,13 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - Diterapkan flexbox layout horizontal `display: flex !important; flex-direction: row !important; gap: 12px; min-width: 350px; width: max-content;` sehingga kedua palet tersusun berdampingan secara presisi, serta meratakan tombol reset dan select agar pas sejajar dengan grid warna.
       - Merapikan tombol split *More Color* pada toolbar Summernote (`.note-color`): menyatukan tombol warna terkini (`.note-current-color-button`) dan tombol panah dropdown (`.dropdown-toggle`) menjadi satu kesatuan split-button yang menyatu tanpa celah, serta menambahkan panah caret CSS `::after` yang presisi di tengah tombol toggle.
       - Mempercantik tombol aksi palet (*Transparent*, *Reset to default*, dan *Select* / custom color) dengan styling modern, warna hover halus, dan border yang rapi.
+    * **Penyimpanan Artikel Tanpa Redirect (*Seamless Save / In-place Draft*):**
+      - Mengubah alur simpan pada form artikel ([`resources/views/backend/info/post_form.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/post_form.blade.php) & [`PostController@save`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/PostController.php)): tombol "Simpan" kini tidak me-redirect pengguna kembali ke halaman tabel daftar artikel.
+      - Backend mengembalikan token `primary_key` (terenkripsi) dan `slug` terkini. Form secara dinamis memperbarui `input[name="primary_key"]`, meng-update URL browser via `history.replaceState` ke mode edit (`/admin/posts/edit?primary_key=...`), dan mengubah judul form menjadi "Edit Artikel" sehingga simpan berikutnya langsung memperbarui artikel tanpa duplikasi.
+      - Notifikasi keberhasilan ditampilkan via popup SweetAlert timer 1.5 detik yang ramah tanpa mengganggu proses penulisan. Pengguna dapat kembali ke daftar artikel kapan saja menggunakan tombol *Kembali* atau *Batal*.
     * **Automated Feature Test:**
       - Menambahkan automated test case `test_post_form_custom_slug_excerpt_reading_time_and_featured_flag` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
-    * **Status automated test suite:** 42 test cases, 530 assertions lulus 100% (Green).
+    * **Status automated test suite:** 42 test cases, 535 assertions lulus 100% (Green).
 
 ---
 

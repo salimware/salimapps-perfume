@@ -276,6 +276,8 @@ class PostController extends Controller
             
             $json['status'] = 'success';
             $json['message'] = __('post.text_success');
+            $json['primary_key'] = Crypt::encryptString((string) $primary_key);
+            $json['slug'] = $slug;
         } else {
             $json['status'] = 'error';
             $json['message'] = __('post.error_warning');

@@ -619,13 +619,23 @@
           $('.text-danger').parent().parent().addClass('has-error');
           $('#form-post').removeClass('has-error');
         } else {
+          if (json['primary_key']) {
+            $('input[name="primary_key"]').val(json['primary_key']);
+            var newUrl = "{{ route('posts.edit') }}?primary_key=" + encodeURIComponent(json['primary_key']);
+            window.history.replaceState({ path: newUrl }, '', newUrl);
+          }
+          if (json['slug']) {
+            $('#input-slug').val(json['slug']);
+            updateSlugPreview();
+          }
+
+          $('.ibox-title').text("{{ __('post.text_edit') }}");
+
           Swal.fire({
             icon: "success",
             title: json['message'],
             showConfirmButton: false,
             timer: 1500
-          }).then((result) => {
-            window.location.href = "{{ route('posts') }}";
           });
         }
       },
