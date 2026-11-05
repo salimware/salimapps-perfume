@@ -487,6 +487,21 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - Menambahkan terjemahan `'text_all_posts'` dan `'text_view_all_posts'` di [`resources/lang/id/post.php`](file:///d:/site/aplikasi/salimapps/resources/lang/id/post.php) dan [`resources/lang/en/post.php`](file:///d:/site/aplikasi/salimapps/resources/lang/en/post.php).
       - Menambahkan automated feature test `test_frontend_all_posts_route_and_active_links` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
     * **Status automated test suite:** 39 test cases, 452 assertions lulus 100% (Green).
+23. **Milestone 23: Tampilan Full-Width Halaman Semua Artikel Publik (`/posts`), Penghilangan Sidebar Search, & Paginasi Persisten**
+    * **Penghilangan Elemen Pencarian & Template Mandiri Full-Width:**
+      - Memisahkan render rute `/posts` dari template pencarian kategori ke view mandiri [`resources/views/frontend/info/posts.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/info/posts.blade.php).
+      - Mengeliminasi elemen pencarian samping (`class="sidebar"`, `@include('frontend.common.side_right')`, dan search form input/button) sehingga halaman tampil penuh (*full-width*), bersih, dan lapang.
+      - Menyajikan artikel dalam tata letak responsif 3-kolom (`col-lg-4 col-md-6`) dengan kartu modern `.post-card`, thumbnail zoom interaktif, badge kategori & tanggal, ringkasan cuplikan artikel 20 kata, avatar penulis, dan tautan baca beranimasi.
+      - Menyediakan *empty state* informatif saat artikel belum tersedia.
+    * **Peningkatan Komponen Paginasi Persisten (`pagination.blade.php`):**
+      - Memodifikasi kondisi pengecekan di [`resources/views/frontend/common/pagination.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/common/pagination.blade.php) dari `@if ($paginator->hasPages())` menjadi `@if ($paginator->total() > 0)`.
+      - Memastikan kontrol paginasi selalu tampak elegan di bawah grid artikel sekalipun jumlah data artikel belum melampaui batas *per-page* (menampilkan halaman 1 aktif dengan tombol panah disabled yang rapi).
+      - Menambahkan baris informasi teks rentang artikel: `Menampilkan X - Y dari Z artikel`.
+      - Menambahkan styling CSS `.pagination-2 li.disabled span`, `.pagination-2 li a.active`, dan `.pagination-2 .pagination-info` di [`public/assets/css/style.css`](file:///d:/site/aplikasi/salimapps/public/assets/css/style.css).
+    * **Controller & Automated Feature Test:**
+      - Memperbarui method `allPosts()` di [`App\Http\Controllers\Frontend\FrontPostController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/Frontend/FrontPostController.php) untuk me-render `frontend.info.posts`.
+      - Menambahkan pengujian `assertDontSee('sidebar-item search-form')`, `assertDontSee('id="button-search"')`, dan `assertSee('pagination-2')` pada automated test `test_frontend_all_posts_route_and_active_links` di [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
+    * **Status automated test suite:** 39 test cases, 455 assertions lulus 100% (Green).
 
 ---
 

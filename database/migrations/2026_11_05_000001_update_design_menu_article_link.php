@@ -40,3 +40,4 @@ return new class extends Migration
         // No rollback required to preserve user state
     }
 };
+

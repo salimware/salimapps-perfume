@@ -1614,6 +1614,9 @@ class StarterkitTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee(__('post.text_all_posts') ?: 'Semua Artikel');
         $response->assertSee('Artikel Uji Coba Publikasi');
+        $response->assertDontSee('sidebar-item search-form', false);
+        $response->assertDontSee('id="button-search"', false);
+        $response->assertSee('pagination-2', false);
 
         // 3. Test /post fallback endpoint
         $responsePost = $this->get('/post');

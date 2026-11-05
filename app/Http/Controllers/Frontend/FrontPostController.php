@@ -109,12 +109,10 @@ class FrontPostController extends Controller
 
 	    $results->setCollection($mapped);
 
-	    return view('frontend.info.post_category', [
+	    return view('frontend.info.posts', [
 	        'title'     => $title,
-	        'result'    => $title,
 	        'posts'     => $results,
 	        'url'       => '/posts',
-	        'tags'      => [],
 	    ]);
 	}
 

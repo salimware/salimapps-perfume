@@ -2792,6 +2792,47 @@ section {
   color: var(--contrast-color);
 }
 
+.pagination-2 li.disabled span,
+.pagination-2 li span.disabled {
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  cursor: not-allowed;
+}
+
+.pagination-2 li span.dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: #94a3b8;
+}
+
+.pagination-2 li a.active {
+  background: #ff5821 !important;
+  border-color: #ff5821 !important;
+  color: #ffffff !important;
+  font-weight: 700;
+}
+
+.pagination-2 li a:hover {
+  background: #ff5821;
+  border-color: #ff5821;
+  color: #ffffff;
+}
+
+.pagination-2 .pagination-info {
+  font-size: 13.5px;
+  color: #64748b;
+}
+
 /*--------------------------------------------------------------
 # Frontend Dynamic Sections (Modern Style)
 --------------------------------------------------------------*/
