@@ -695,6 +695,31 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - Sinkronisasi kamus bahasa ID & EN lengkap di [`resources/lang/id/customer.php`](file:///d:/site/aplikasi/salimapps/resources/lang/id/customer.php) dan [`resources/lang/en/customer.php`](file:///d:/site/aplikasi/salimapps/resources/lang/en/customer.php).
       - Menambahkan test case `test_customer_admin_metrics_toggle_status_and_csv_export` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
     * **Status automated test suite:** 47 test cases, 766 assertions lulus 100% (Green).
+33. **Milestone 33: Modernisasi Modul Manajemen Pengguna & Grup Akses (`admin/users` & `admin/usergroup`), Proteksi Keamanan, Form 2-Kolom, & Ekspor CSV**
+    * **Modernisasi Manajemen Pengguna (`resources/views/backend/users/user.blade.php`):**
+      - Tiga kartu ringkasan metrik statistik (*Total Pengguna*, *Pengguna Aktif*, *Pengguna Nonaktif*) dengan ikon interaktif dan live sync AJAX.
+      - Filter ganda dinamis: Filter Status (Semua, Aktif, Nonaktif) dan Filter Grup Pengguna (Role).
+      - Quick click-to-toggle status akun instan (`.status-toggle`) via AJAX tanpa refresh halaman, dilengkapi proteksi anti-nonaktifkan akun sendiri (*self-deactivation protection*).
+      - Integrasi aksi cepat: tautan chat WhatsApp instan dengan nomor Indonesia otomatis terformat internasional (`https://wa.me/62...`), tautan korespondensi email (`mailto:`), edit, dan hapus.
+      - Proteksi hapus tingkat tinggi (*self-deletion guard*): Mencegah penghapusan akun Administrator utama (ID 1) dan akun pengguna yang sedang aktif login, memberikan modal/toast peringatan informatif.
+      - Ekspor CSV streamed (`#button-export`) ber-UTF-8 BOM yang mendukung filter status dan grup pengguna.
+    * **Modernisasi Form Pengguna (`resources/views/backend/users/user_form.blade.php`):**
+      - Desain responsif 2-kolom:
+        - **Kolom Kiri (8 col):** Informasi akun dan identitas (Username, Nama Lengkap, Email, No. Telepon/WhatsApp, Grup Pengguna/Role, Password & Konfirmasi).
+        - **Kolom Kanan (4 col):** Kartu aksi simpan/kembali, switch status akun aktif/nonaktif, dan kartu avatar/foto profil dengan File Manager image picker (`data-bs-toggle="image"`) serta tombol reset foto.
+      - In-place AJAX save tanpa refresh halaman dengan `window.history.replaceState` untuk update URL saat membuat user baru.
+    * **Modernisasi Grup Pengguna & Hak Akses (`resources/views/backend/users/user_group.blade.php` & `user_group_form.blade.php`):**
+      - Dua kartu metrik grup (*Total Grup* dan *Total Pengguna Terdaftar dalam Grup*).
+      - Tabel grup dengan kolom jumlah pengguna (`users_count`), proteksi penghapusan grup Administrator utama (ID 1), dan pencegahan penghapusan grup yang masih memiliki anggota aktif.
+      - Form hak akses hierarkis (*Permission Tree*) modern dengan styling Bootstrap 5, tombol *Pilih Semua* (`#btn-check-all`), *Batal Semua* (`#btn-uncheck-all`), dan auto-check parent-child interaktif.
+    * **Penyempurnaan Backend & Keamanan (`UserController.php` & `UserGroupController.php`):**
+      - Endpoint: `GET /admin/users/metrics`, `POST /admin/users/toggle-status`, `GET /admin/users/export`, dan `GET /admin/usergroup/metrics`.
+      - Relasi Eloquent `UserGroup::hasMany(User::class)` dan query DataTable `withCount('users')`.
+      - Pencatatan jejak audit `ActivityLog` untuk pembuatan, pembaruan, penghapusan, perubahan status, dan ekspor CSV pengguna/grup.
+    * **Lokalisasi Bilingual & Pengujian:**
+      - Penyempurnaan kamus bahasa ID & EN lengkap di `resources/lang/id/user.php`, `resources/lang/en/user.php`, `resources/lang/id/usergroup.php`, dan `resources/lang/en/usergroup.php`.
+      - Menambahkan test case `test_user_and_usergroup_admin_metrics_toggle_status_and_protections` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
+    * **Status automated test suite:** 48 test cases, 823 assertions lulus 100% (Green).
 
 ---
 

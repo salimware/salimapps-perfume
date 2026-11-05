@@ -26,10 +26,10 @@ class UserGroup extends Model
         $orderColumnIndex = is_numeric($params['orderColumnIndex'] ?? null) ? (int) $params['orderColumnIndex'] : 0;
         $orderDirection = strtolower((string) ($params['orderDirection'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
 
-        $columns = ['user_group_id', 'user_group_name'];
+        $columns = ['user_group_id', 'user_group_name', 'users_count', 'user_group_id'];
         $orderColumn = $columns[$orderColumnIndex] ?? $columns[0];
 
-        $query = self::query();
+        $query = self::query()->withCount('users');
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
@@ -53,6 +53,10 @@ class UserGroup extends Model
 
     public static function getGroupUsed($primary_key)
     {
+        if ((int) $primary_key === 1) {
+            return __('usergroup.cant_delete_admin');
+        }
+
         $data = DB::table('users')
             ->join('user_groups', 'users.user_group_id', '=', 'user_groups.user_group_id')
             ->select('user_groups.user_group_name')
@@ -60,5 +64,10 @@ class UserGroup extends Model
             ->first();
 
         return $data ? $data->user_group_name : null;
+    }
+
+    public function users()
+    {
+        return $this->hasMany(User::class, 'user_group_id', 'user_group_id');
     }
 }

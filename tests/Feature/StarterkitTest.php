@@ -2309,4 +2309,151 @@ class StarterkitTest extends TestCase
         $deleteRes->assertStatus(200);
         $this->assertNull(\App\Models\Customer::find($testCustomer->customer_id));
     }
+
+    /**
+     * Test User and User Group Management: Metrics, Toggle Status, Self Protections, 2-Column Form, and CSV Export.
+     */
+    public function test_user_and_usergroup_admin_metrics_toggle_status_and_protections(): void
+    {
+        $user = \App\Models\User::first();
+        $this->assertNotNull($user);
+        $sessionData = ['user' => $user->toArray()];
+
+        // 1. Visit User List view
+        $response = $this->actingAs($user)->withSession($sessionData)->get('/admin/users');
+        $response->assertStatus(200);
+        $response->assertSee('id="metric-total"', false);
+        $response->assertSee('id="metric-active"', false);
+        $response->assertSee('id="metric-inactive"', false);
+        $response->assertSee('id="button-export"', false);
+        $response->assertSee('id="table-users"', false);
+
+        // 2. Test User Metrics endpoint
+        $metricsRes = $this->actingAs($user)->withSession($sessionData)->get('/admin/users/metrics');
+        $metricsRes->assertStatus(200);
+        $metricsRes->assertJsonStructure([
+            'status',
+            'metrics' => ['total', 'active', 'inactive'],
+        ]);
+
+        // 3. Create a test user via in-place save
+        $saveUserRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/users/save', [
+            'user_name'     => 'testoperator2026',
+            'full_name'     => 'Operator Unit Test',
+            'email'         => 'operator2026@example.com',
+            'phone'         => '081234567890',
+            'user_group_id' => 1,
+            'password'      => 'secret123',
+            'confirm'       => 'secret123',
+            'status'        => '1',
+        ]);
+        $saveUserRes->assertStatus(200);
+        $saveUserRes->assertJson(['status' => 'success']);
+        $newEncId = $saveUserRes->json('primary_key');
+        $this->assertNotEmpty($newEncId);
+
+        $createdUser = \App\Models\User::where('user_name', 'testoperator2026')->first();
+        $this->assertNotNull($createdUser);
+
+        // 4. Test Toggle Status on created user
+        $toggleRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/users/toggle-status', [
+            'primary_key' => $newEncId,
+        ]);
+        $toggleRes->assertStatus(200);
+        $toggleRes->assertJson(['status' => 'success', 'new_status' => 0]);
+        $this->assertEquals(0, $createdUser->fresh()->status);
+
+        // Toggle back to active
+        $toggleBackRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/users/toggle-status', [
+            'primary_key' => $newEncId,
+        ]);
+        $toggleBackRes->assertStatus(200);
+        $toggleBackRes->assertJson(['status' => 'success', 'new_status' => 1]);
+        $this->assertEquals(1, $createdUser->fresh()->status);
+
+        // 5. Test Self-Deactivation Protection (cannot deactivate self)
+        $selfEncId = \Illuminate\Support\Facades\Crypt::encryptString((string) $user->user_id);
+        $selfToggle = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/users/toggle-status', [
+            'primary_key' => $selfEncId,
+        ]);
+        $selfToggle->assertStatus(403);
+        $selfToggle->assertJson(['status' => 'error']);
+
+        // 6. Test User Form (GET add and edit)
+        $addForm = $this->actingAs($user)->withSession($sessionData)->get('/admin/users/add');
+        $addForm->assertStatus(200);
+        $addForm->assertSee('id="form-user"', false);
+        $addForm->assertSee('id="input-username"', false);
+        $addForm->assertSee('id="button-save"', false);
+
+        $editForm = $this->actingAs($user)->withSession($sessionData)->get('/admin/users/edit?primary_key=' . urlencode($newEncId));
+        $editForm->assertStatus(200);
+        $editForm->assertSee('testoperator2026');
+        $editForm->assertSee('operator2026@example.com');
+
+        // 7. Test Streamed CSV Export
+        $exportRes = $this->actingAs($user)->withSession($sessionData)->get('/admin/users/export');
+        $exportRes->assertStatus(200);
+        $this->assertTrue(str_contains($exportRes->headers->get('content-type') ?? '', 'text/csv'));
+
+        // 8. Test Self-Deletion Protection (cannot delete logged-in admin or ID 1)
+        $deleteSelfRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/users/delete', [
+            'selected' => [$selfEncId],
+        ]);
+        $deleteSelfRes->assertStatus(200);
+        $deleteSelfRes->assertJson(['status' => 'error']);
+        $this->assertNotNull(\App\Models\User::find($user->user_id));
+
+        // 9. Delete created test user
+        $deleteUserRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/users/delete', [
+            'selected' => [$newEncId],
+        ]);
+        $deleteUserRes->assertStatus(200);
+        $this->assertNull(\App\Models\User::find($createdUser->user_id));
+
+        // --- USER GROUPS ---
+        // 10. Visit User Group List view
+        $groupResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/usergroup');
+        $groupResponse->assertStatus(200);
+        $groupResponse->assertSee('id="metric-total-groups"', false);
+        $groupResponse->assertSee('id="metric-total-members"', false);
+        $groupResponse->assertSee('id="table-usergroups"', false);
+
+        // 11. Test User Group Metrics endpoint
+        $groupMetrics = $this->actingAs($user)->withSession($sessionData)->get('/admin/usergroup/metrics');
+        $groupMetrics->assertStatus(200);
+        $groupMetrics->assertJsonStructure([
+            'status',
+            'metrics' => ['total_groups', 'total_members'],
+        ]);
+
+        // 12. Create test user group
+        $saveGroupRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/usergroup/save', [
+            'user_group_name' => 'Tester Group 2026',
+            'permissions'     => ['menu-dashboard', 'menu-info'],
+        ]);
+        $saveGroupRes->assertStatus(200);
+        $saveGroupRes->assertJson(['status' => 'success']);
+        $groupEncId = $saveGroupRes->json('primary_key');
+        $this->assertNotEmpty($groupEncId);
+
+        $createdGroup = \App\Models\UserGroup::where('user_group_name', 'Tester Group 2026')->first();
+        $this->assertNotNull($createdGroup);
+
+        // 13. Test Administrator group protection (cannot delete group ID 1)
+        $adminGroupEnc = \Illuminate\Support\Facades\Crypt::encryptString('1');
+        $deleteAdminGroup = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/usergroup/delete', [
+            'selected' => [$adminGroupEnc],
+        ]);
+        $deleteAdminGroup->assertStatus(200);
+        $deleteAdminGroup->assertJson(['status' => 'error']);
+        $this->assertNotNull(\App\Models\UserGroup::find(1));
+
+        // 14. Delete created test user group
+        $deleteGroupRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/usergroup/delete', [
+            'selected' => [$groupEncId],
+        ]);
+        $deleteGroupRes->assertStatus(200);
+        $this->assertNull(\App\Models\UserGroup::find($createdGroup->user_group_id));
+    }
 }

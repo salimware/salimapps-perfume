@@ -106,6 +106,9 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::get('/admin/users/datatables', [UserController::class, 'getUsers'])->name('users.datatables');
 		Route::post('/admin/users/save', [UserController::class, 'save'])->name('users.save');
 		Route::post('/admin/users/delete', [UserController::class, 'delete'])->name('users.delete');
+		Route::get('/admin/users/metrics', [UserController::class, 'getMetrics'])->name('users.metrics');
+		Route::post('/admin/users/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle.status');
+		Route::get('/admin/users/export', [UserController::class, 'export'])->name('users.export');
 	});
 
 	Route::middleware('permission:menu-usergroup')->group(function () {
@@ -116,6 +119,7 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/usergroup/save', [UserGroupController::class, 'save'])->name('usergroup.save');
 		Route::post('/admin/usergroup/delete', [UserGroupController::class, 'delete'])->name('usergroup.delete');
 		Route::post('/admin/usergroup/permissions', [UserGroupController::class, 'permission'])->name('usergroup.permission');
+		Route::get('/admin/usergroup/metrics', [UserGroupController::class, 'getMetrics'])->name('usergroup.metrics');
 	});
 
 	Route::middleware('permission:menu-login-history')->group(function () {

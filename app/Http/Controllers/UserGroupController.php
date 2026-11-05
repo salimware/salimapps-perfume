@@ -3,99 +3,113 @@
 namespace App\Http\Controllers;
 
 use App\Models\UserGroup;
+use App\Models\User;
+use App\Models\ActivityLog;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Menu;
 
 class UserGroupController extends Controller
 {
     public function index()
     {
-        $data['breadcrumbs'] = array();
-        
-        $breadcrumbs[] = array(
-            'text'      => __('usergroup.home'),
-            'href'      => route('dashboard.index'),
-            'icon'      => 'fa-home'
-        );
-
-        $breadcrumbs[] = array(
-            'text'  => __('usergroup.text_group'),
-            'icon'  => '',
-            'href'  => route('usergroup')
-        );
-
-        return view('backend.users.user_group', 
+        $breadcrumbs = [
             [
-                'title'         => __('usergroup.text_group'),
-                'subtitle'      => __('usergroup.text_group'),
-                'breadcrumbs'   => $breadcrumbs
-            ]
-        );
+                'text' => __('usergroup.home'),
+                'href' => route('dashboard.index'),
+                'icon' => 'fa-home',
+            ],
+            [
+                'text' => __('usergroup.text_group'),
+                'icon' => '',
+                'href' => route('usergroup'),
+            ],
+        ];
+
+        $metrics = $this->calculateMetrics();
+
+        return view('backend.users.user_group', [
+            'title'       => __('usergroup.text_group'),
+            'subtitle'    => __('usergroup.text_group'),
+            'breadcrumbs' => $breadcrumbs,
+            'metrics'     => $metrics,
+        ]);
     }
 
-    public function getUserGroups(Request $request)
+    public function getUserGroups(Request $request): JsonResponse
     {
         $params = [
-            'search' => $request->input('search.value'),
-            'start' => $request->input('start'),
-            'length' => $request->input('length'),
+            'search'           => $request->input('search.value'),
+            'start'            => $request->input('start'),
+            'length'           => $request->input('length'),
             'orderColumnIndex' => $request->input('order.0.column'),
-            'orderDirection' => $request->input('order.0.dir'),
+            'orderDirection'   => $request->input('order.0.dir'),
         ];
 
         $result = UserGroup::getDataTable($params);
 
-        $formattedData = $result['data']->map(function ($user) {
+        $formattedData = $result['data']->map(function ($group) {
+            $encId = Crypt::encryptString((string) $group->user_group_id);
+
             return [
-                'user_group_id' 	=> $user->user_group_id,
-                'user_group_name' 	=> $user->user_group_name,
-                'edit'              => 'usergroup/edit?primary_key=' . Crypt::encryptString($user->user_group_id)
+                'user_group_id'   => $group->user_group_id,
+                'primary_key'     => $encId,
+                'user_group_name' => $group->user_group_name,
+                'users_count'     => (int) ($group->users_count ?? 0),
+                'edit'            => route('usergroup.edit') . '?primary_key=' . urlencode($encId),
             ];
         });
 
         return response()->json([
-            'draw' => intval($request->input('draw')),
-            'recordsTotal' => $result['total'],
+            'draw'            => intval($request->input('draw')),
+            'recordsTotal'    => $result['total'],
             'recordsFiltered' => $result['total'],
-            'data' => $formattedData,
+            'data'            => $formattedData,
         ]);
     }
 
     public function showForm(Request $request)
     {
-        $data = array();
-        
-        $breadcrumbs[] = array(
-            'text'      => __('usergroup.home'),
-            'href'      => route('dashboard.index'),
-            'icon'      => 'fa-home'
-        );
-
-        $breadcrumbs[] = array(
-            'text'  => __('usergroup.text_group'),
-            'icon'  => '',
-            'href'  => route('usergroup')
-        );
-
-        $breadcrumbs[] = array(
-            'text'  => __('usergroup.text_edit'),
-            'icon'  => '',
-            'href'  => ''
-        );
+        $data = [];
+        $subtitle = __('usergroup.text_add');
+        $userGroup = null;
 
         if (!empty($request->query('primary_key'))) {
-            $primary_key = Crypt::decryptString($request->query('primary_key'));
-            $userGroup = UserGroup::where('user_group_id', $primary_key)->first();
-            $data['primary_key'] = $request->query('primary_key');
+            try {
+                $primaryKey = Crypt::decryptString($request->query('primary_key'));
+                $userGroup = UserGroup::where('user_group_id', $primaryKey)->first();
+                $data['primary_key'] = $request->query('primary_key');
+                $subtitle = __('usergroup.text_edit');
+            } catch (\Throwable $e) {
+                return redirect()->route('usergroup')->with('error', 'ID grup tidak valid.');
+            }
         } else {
             $data['primary_key'] = "";
         }
 
+        $breadcrumbs = [
+            [
+                'text' => __('usergroup.home'),
+                'href' => route('dashboard.index'),
+                'icon' => 'fa-home',
+            ],
+            [
+                'text' => __('usergroup.text_group'),
+                'icon' => '',
+                'href' => route('usergroup'),
+            ],
+            [
+                'text' => $subtitle,
+                'icon' => '',
+                'href' => '',
+            ],
+        ];
+
         if (!empty($userGroup)) {
-            $data['user_group_name'] = $userGroup['user_group_name'];
-            $access = json_decode($userGroup['permissions']);
+            $data['user_group_name'] = $userGroup->user_group_name;
+            $access = json_decode($userGroup->permissions, true) ?: [];
         } else {
             $data['user_group_name'] = "";
             $access = [];
@@ -103,105 +117,181 @@ class UserGroupController extends Controller
 
         $permissions = Menu::getListMenuWithAccess($access);
 
-        return view('backend.users.user_group_form', 
-            [
-                'title'         => __('usergroup.text_group'),
-                'subtitle'      => __('usergroup.text_edit'),
-                'breadcrumbs'   => $breadcrumbs,
-                'data'          => $data,
-                'permissions'   => $permissions,
-            ]
-        );
+        return view('backend.users.user_group_form', [
+            'title'       => __('usergroup.text_group'),
+            'subtitle'    => $subtitle,
+            'breadcrumbs' => $breadcrumbs,
+            'data'        => $data,
+            'permissions' => $permissions,
+        ]);
     }
 
-    public function permission(Request $request)
+    public function permission(Request $request): JsonResponse
     {
+        $userGroup = null;
         if (!empty($request->input('primary_key'))) {
-            $primary_key = Crypt::decryptString($request->input('primary_key'));
-            $userGroup = UserGroup::where('user_group_id', $primary_key)->first();
-        } else {
-            $userGroup = [];
+            try {
+                $primaryKey = Crypt::decryptString($request->input('primary_key'));
+                $userGroup = UserGroup::where('user_group_id', $primaryKey)->first();
+            } catch (\Throwable $e) {
+                // Ignore decryption failure
+            }
         }
 
-        if (!empty($userGroup)) {
-            $access = json_decode($userGroup['permissions']);
-        } else {
-            $access = [];
-        }
-
+        $access = !empty($userGroup) ? (json_decode($userGroup->permissions, true) ?: []) : [];
         $permissions = Menu::getListMenuWithAccess($access);
 
-        return response()->json(array('permissions' => $permissions), 200);
+        return response()->json(['permissions' => $permissions], 200);
     }
 
-    public function save(Request $request)
+    public function save(Request $request): JsonResponse
     {
-        $json = array();
+        $json = ['error' => []];
 
-        if (empty($request->input('user_group_name'))) {
+        $groupName = trim((string) $request->input('user_group_name', ''));
+        if (empty($groupName)) {
             $json['error']['name'] = __('usergroup.error_name');
         }
 
-        if (null == $request->input('permissions')) {
+        $permissions = $request->input('permissions');
+        if (empty($permissions) || !is_array($permissions)) {
             $json['error']['permissions'] = __('usergroup.error_access');
         }
 
-        if (!$json) {
-            if (empty($request->input('primary_key'))) {
-                UserGroup::create([
-                    'user_group_name'   => $request->input('user_group_name'),
-                    'permissions'       => json_encode($request->input('permissions'))
-                ]);    
-            } else {
-                UserGroup::where('user_group_id', Crypt::decryptString($request->input('primary_key')))->update([
-                    'user_group_name' => $request->input('user_group_name'),
-                    'permissions'     => json_encode($request->input('permissions')),
-                ]);
-            }
-            
-            $json['status'] = 'success';
-            $json['message'] = __('usergroup.text_success');
-        } else {
-            $json['status'] = 'error';
+        if (!empty($json['error'])) {
+            $json['status']  = 'error';
             $json['message'] = __('usergroup.error_warning');
+            return response()->json($json);
         }
 
-        return response()->json($json, 200);
+        if (empty($request->input('primary_key'))) {
+            $group = UserGroup::create([
+                'user_group_name' => $groupName,
+                'permissions'     => json_encode(array_values($permissions)),
+            ]);
+
+            ActivityLog::record('create', 'user_group', 'Menambahkan grup pengguna baru "' . $groupName . '"', [
+                'id' => $group->user_group_id,
+            ]);
+
+            $primaryKey = Crypt::encryptString((string) $group->user_group_id);
+        } else {
+            try {
+                $id = (int) Crypt::decryptString($request->input('primary_key'));
+            } catch (\Throwable $e) {
+                return response()->json(['status' => 'error', 'message' => 'ID grup tidak valid.'], 400);
+            }
+
+            UserGroup::where('user_group_id', $id)->update([
+                'user_group_name' => $groupName,
+                'permissions'     => json_encode(array_values($permissions)),
+            ]);
+
+            ActivityLog::record('update', 'user_group', 'Memperbarui grup pengguna "' . $groupName . '"', [
+                'id' => $id,
+            ]);
+
+            $primaryKey = Crypt::encryptString((string) $id);
+        }
+
+        return response()->json([
+            'status'      => 'success',
+            'message'     => __('usergroup.text_success'),
+            'primary_key' => $primaryKey,
+            'metrics'     => $this->calculateMetrics(),
+        ]);
     }
 
-    public function delete(Request $request)
+    public function delete(Request $request): JsonResponse
     {
-        $json = array();
-        $message = "<h5>" . __('usergroup.cant_delete') . "</h5>";
-        $message .= "<ul>";
-        $used = "";
-
-        if (null == $request->input('selected')) {
-            $json['warning'] = __('usergroup.delete_choice');
+        $selected = $request->input('selected');
+        if (empty($selected) || !is_array($selected)) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => __('usergroup.delete_choice'),
+            ], 400);
         }
 
-        if (!$json) {
-            foreach ($request->input('selected') as $value) {
-                $user = UserGroup::getGroupUsed($value);
+        $blocked = [];
+        $deleted = [];
 
-                if ($user) $used .= "<li>" . $user . "</li>";
-                else UserGroup::where('user_group_id', $value)->delete();
-            }
-            
-            $message .= "</ul>";
-
-            if (!empty($used)) {
-                $json['status'] = 'error';
-                $json['message'] = $message;
+        foreach ($selected as $val) {
+            $id = null;
+            if (is_numeric($val)) {
+                $id = (int) $val;
             } else {
-                $json['status'] = 'success';
-                $json['message'] = __('usergroup.text_deleted');
+                try {
+                    $id = (int) Crypt::decryptString($val);
+                } catch (\Throwable $e) {
+                    continue;
+                }
             }
-        } else {
-            $json['status'] = 'error';
-            $json['message'] = __('usergroup.error_warning');
+
+            if (!$id) continue;
+
+            $group = UserGroup::find($id);
+            if (!$group) continue;
+
+            if ($id === 1) {
+                $blocked[] = $group->user_group_name . ' (' . __('usergroup.cant_delete_admin') . ')';
+                continue;
+            }
+
+            $used = UserGroup::getGroupUsed($id);
+            if ($used) {
+                $blocked[] = $group->user_group_name . ' (' . __('usergroup.cant_delete') . ')';
+                continue;
+            }
+
+            $group->delete();
+            $deleted[] = $group->user_group_name;
         }
 
-        return response()->json($json, 200);
+        if (!empty($deleted)) {
+            ActivityLog::record('delete', 'user_group', 'Menghapus grup pengguna: ' . implode(', ', $deleted));
+        }
+
+        if (!empty($blocked)) {
+            $msg = '<strong>' . __('usergroup.cant_delete') . '</strong><ul class="mb-0 mt-1">';
+            foreach ($blocked as $b) {
+                $msg .= '<li>' . e($b) . '</li>';
+            }
+            $msg .= '</ul>';
+
+            return response()->json([
+                'status'  => empty($deleted) ? 'error' : 'warning',
+                'message' => $msg,
+                'metrics' => $this->calculateMetrics(),
+            ]);
+        }
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => __('usergroup.text_deleted'),
+            'metrics' => $this->calculateMetrics(),
+        ]);
+    }
+
+    public function getMetrics(): JsonResponse
+    {
+        $metrics = $this->calculateMetrics();
+
+        return response()->json([
+            'status'        => 'success',
+            'metrics'       => $metrics,
+            'total_groups'  => $metrics['total_groups'],
+            'total_members' => $metrics['total_members'],
+        ]);
+    }
+
+    private function calculateMetrics(): array
+    {
+        $totalGroups  = UserGroup::count();
+        $totalMembers = User::count();
+
+        return [
+            'total_groups'  => $totalGroups,
+            'total_members' => $totalMembers,
+        ];
     }
 }

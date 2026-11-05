@@ -1,397 +1,534 @@
 <?php
 
 namespace App\Http\Controllers;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Crypt;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+
 use App\Models\User;
 use App\Models\UserGroup;
-use App\Helpers\Cryptography;
+use App\Models\ActivityLog;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class UserController extends Controller
 {
     public function index()
     {
-        $data['breadcrumbs'] = array();
-        
-        $breadcrumbs[] = array(
-            'text'      => __('user.home'),
-            'href'      => route('dashboard.index'),
-            'icon'      => 'fa-home',
-            'sparator'  => '<li class="separator"><i class="flaticon-right-arrow"></i></li>'
-        );
-
-        $breadcrumbs[] = array(
-            'text'  => __('user.user_list'),
-            'icon'  => '',
-            'href'  => route('users')
-        );
-
-        return view('backend.users.user', 
+        $breadcrumbs = [
             [
-                'title'         => __('user.users'),
-                'subtitle'      => __('user.user_list'),
-                'breadcrumbs'   => $breadcrumbs
-            ]
-        );
+                'text' => __('user.home'),
+                'href' => route('dashboard.index'),
+                'icon' => 'fa-home',
+            ],
+            [
+                'text' => __('user.user_list'),
+                'icon' => '',
+                'href' => route('users'),
+            ],
+        ];
+
+        $metrics = $this->calculateMetrics();
+        $usergroups = UserGroup::orderBy('user_group_name', 'asc')->get();
+
+        return view('backend.users.user', [
+            'title'       => __('user.users'),
+            'subtitle'    => __('user.user_list'),
+            'breadcrumbs' => $breadcrumbs,
+            'metrics'     => $metrics,
+            'usergroups'  => $usergroups,
+        ]);
     }
 
-    public function getUsers(Request $request)
+    public function getUsers(Request $request): JsonResponse
     {
         $params = [
-            'search' => $request->input('search.value'),
-            'start' => $request->input('start'),
-            'length' => $request->input('length'),
+            'search'           => $request->input('search.value'),
+            'start'            => $request->input('start'),
+            'length'           => $request->input('length'),
             'orderColumnIndex' => $request->input('order.0.column'),
-            'orderDirection' => $request->input('order.0.dir'),
+            'orderDirection'   => $request->input('order.0.dir'),
+            'filter_status'    => $request->input('status'),
+            'filter_group'     => $request->input('group'),
         ];
 
         $result = User::getDataTable($params);
 
         $formattedData = $result['data']->map(function ($user) {
-            if (!empty($user->image)) {
-                $image = Storage::url($user->image);
-            } else {
-                $image = Storage::url('uploads/images/no-image.png');
-            }
+            $image = !empty($user->image) && Storage::disk('public')->exists($user->image)
+                ? Storage::url($user->image)
+                : Storage::url('uploads/images/no-image.png');
+
+            $encId = Crypt::encryptString((string) $user->user_id);
 
             return [
-                'user_id'           => $user->user_id,
-                'image'             => $image,
-                'user_name'         => $user->user_name,
-                'email'             => $user->email,
-                'phone'             => $user->phone,
-                'user_group_name'   => $user->user_group_name,
-                'status'            => $user->status,
-                'edit'              => 'users/edit?primary_key=' . Crypt::encryptString($user->user_id)
+                'user_id'         => $user->user_id,
+                'primary_key'     => $encId,
+                'image'           => $image,
+                'user_name'       => $user->user_name,
+                'full_name'       => $user->full_name ?? '',
+                'email'           => $user->email,
+                'phone'           => $user->phone ?? '',
+                'user_group_name' => $user->user_group_name ?? '-',
+                'status'          => (int) $user->status,
+                'edit'            => route('users.edit') . '?primary_key=' . urlencode($encId),
             ];
         });
 
         return response()->json([
-            'draw' => intval($request->input('draw')),
-            'recordsTotal' => $result['total'],
+            'draw'            => intval($request->input('draw')),
+            'recordsTotal'    => $result['total'],
             'recordsFiltered' => $result['total'],
-            'data' => $formattedData,
+            'data'            => $formattedData,
         ]);
     }
 
     public function showForm(Request $request)
     {
-        $data = array();
+        $data = [];
+        $subtitle = __('user.text_add');
+        $user = null;
 
         if (!empty($request->query('primary_key'))) {
-            $primary_key = Crypt::decryptString($request->query('primary_key'));
-            $user = User::where('user_id', $primary_key)->first();
-            $data['primary_key'] = $request->query('primary_key');
-            $subtitle = __('user.text_edit');
+            try {
+                $primaryKey = Crypt::decryptString($request->query('primary_key'));
+                $user = User::where('user_id', $primaryKey)->first();
+                $data['primary_key'] = $request->query('primary_key');
+                $subtitle = __('user.text_edit');
+            } catch (\Throwable $e) {
+                return redirect()->route('users')->with('error', 'ID pengguna tidak valid.');
+            }
         } else {
             $data['primary_key'] = "";
-            $subtitle = __('user.text_add');
         }
 
-        $breadcrumbs[] = array(
-            'text'      => __('user.home'),
-            'href'      => route('dashboard.index'),
-            'icon'      => 'fa-home'
-        );
-
-        $breadcrumbs[] = array(
-            'text'  => __('user.user_list'),
-            'icon'  => '',
-            'href'  => route('users')
-        );
-
-        $breadcrumbs[] = array(
-            'text'  => $subtitle,
-            'icon'  => '',
-            'href'  => ''
-        );
+        $breadcrumbs = [
+            [
+                'text' => __('user.home'),
+                'href' => route('dashboard.index'),
+                'icon' => 'fa-home',
+            ],
+            [
+                'text' => __('user.user_list'),
+                'icon' => '',
+                'href' => route('users'),
+            ],
+            [
+                'text' => $subtitle,
+                'icon' => '',
+                'href' => '',
+            ],
+        ];
 
         $placeholder = Storage::url('uploads/images/no-image.png');
 
         if (!empty($user)) {
-            $data['user_name'] = $user['user_name'];
+            $data['user_name']     = $user->user_name;
+            $data['full_name']     = $user->full_name;
+            $data['email']         = $user->email;
+            $data['phone']         = $user->phone;
+            $data['user_group_id'] = $user->user_group_id;
+            $data['status']        = (int) $user->status;
+            $data['image']         = $user->image;
+            $data['thumb']         = !empty($user->image) && Storage::disk('public')->exists($user->image) ? Storage::url($user->image) : $placeholder;
         } else {
-            $data['user_name'] = "";
+            $data['user_name']     = "";
+            $data['full_name']     = "";
+            $data['email']         = "";
+            $data['phone']         = "";
+            $data['user_group_id'] = 0;
+            $data['status']        = 1;
+            $data['image']         = "";
+            $data['thumb']         = $placeholder;
         }
 
-        if (!empty($user)) {
-            $data['full_name'] = $user['full_name'];
-        } else {
-            $data['full_name'] = "";
-        }
-
-        if (!empty($user)) {
-            $data['email'] = $user['email'];
-        } else {
-            $data['email'] = "";
-        }
-
-        if (!empty($user)) {
-            $data['phone'] = $user['phone'];
-        } else {
-            $data['phone'] = "";
-        }
-
-        if (!empty($user)) {
-            $data['user_group_id'] = $user['user_group_id'];
-        } else {
-            $data['user_group_id'] = "0";
-        }
-
-        if (!empty($user)) {
-            $data['status'] = $user['status'];
-        } else {
-            $data['status'] = 1;
-        }
-
-        if (!empty($user)) {
-            $data['image'] = $user['image'];
-            $data['thumb'] = !empty($user['image']) ? Storage::url($user['image']) : $placeholder;
-        } else {
-            $data['image'] = "";
-            $data['thumb'] = $placeholder;
-        }
-
-        $data['usergroups'] = UserGroup::all();
+        $data['usergroups']  = UserGroup::orderBy('user_group_name', 'asc')->get();
         $data['placeholder'] = $placeholder;
 
-        return view('backend.users.user_form', 
-            [
-                'title'         => __('user.user_list'),
-                'subtitle'      => $subtitle,
-                'breadcrumbs'   => $breadcrumbs,
-                'data'          => $data
-            ]
-        );
+        return view('backend.users.user_form', [
+            'title'       => __('user.users'),
+            'subtitle'    => $subtitle,
+            'breadcrumbs' => $breadcrumbs,
+            'data'        => $data,
+        ]);
     }
 
-    public function save(Request $request)
+    public function save(Request $request): JsonResponse
     {
-        $json = array();
+        $json = ['error' => []];
+        $currentAuthId = Auth::id() ?? session('user.user_id') ?? 1;
 
+        $userId = 0;
         if (!empty($request->input('primary_key'))) {
-            $user_id = Crypt::decryptString($request->input('primary_key'));
-        } else {
-            $user_id = 0;
-        }
-
-        if (empty($request->input('user_name'))) {
-            $json['error']['username'] = __('user.error_username');
-        }   elseif (preg_match('/\s/', $request->input('user_name'))) {
-            $json['error']['username'] = __('user.error_username_space');
-        } else {
-            if ($user_id > 0) {
-                if (User::where('user_name', $request->input('user_name'))->where('user_id', '!=', $user_id)->exists()) {
-                    $json['error']['username'] = __('user.error_username_used');
-                }
-            } else {
-                if (User::where('user_name', $request->input('user_name'))->exists()) {
-                    $json['error']['username'] = __('user.error_username_used');
-                }
+            try {
+                $userId = (int) Crypt::decryptString($request->input('primary_key'));
+            } catch (\Throwable $e) {
+                return response()->json(['status' => 'error', 'message' => 'ID pengguna tidak valid.'], 400);
             }
         }
 
-        if (empty($request->input('full_name'))) {
+        $username = trim((string) $request->input('user_name', ''));
+        if (empty($username)) {
+            $json['error']['username'] = __('user.error_username');
+        } elseif (preg_match('/\s/', $username)) {
+            $json['error']['username'] = __('user.error_username_space');
+        } else {
+            $query = User::where('user_name', $username);
+            if ($userId > 0) {
+                $query->where('user_id', '!=', $userId);
+            }
+            if ($query->exists()) {
+                $json['error']['username'] = __('user.error_username_used');
+            }
+        }
+
+        $fullname = trim((string) $request->input('full_name', ''));
+        if (empty($fullname)) {
             $json['error']['fullname'] = __('user.error_fullname');
         }
 
-        if (empty($request->input('email'))) {
+        $email = trim((string) $request->input('email', ''));
+        if (empty($email)) {
             $json['error']['email'] = __('user.error_email_required');
-        } elseif (!filter_var($request->input('email'), FILTER_VALIDATE_EMAIL)) {
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $json['error']['email'] = __('user.error_email_invalid');
         } else {
-            if ($user_id > 0) {
-                if (User::where('email', $request->input('email'))->where('user_id', '!=', $user_id)->exists()) {
-                    $json['error']['email'] = __('user.error_email_used');
-                }
-            } else {
-                if (User::where('email', $request->input('email'))->exists()) {
-                    $json['error']['email'] = __('user.error_email_used');
-                }
+            $query = User::where('email', $email);
+            if ($userId > 0) {
+                $query->where('user_id', '!=', $userId);
+            }
+            if ($query->exists()) {
+                $json['error']['email'] = __('user.error_email_used');
             }
         }
 
-        if (!empty($request->input('password'))) {
-            if ($request->input('confirm') != $request->input('password')) {
-                $json['error']['confirm'] = __('user.error_confirm');
-            }
+        $password = (string) $request->input('password', '');
+        $confirm  = (string) $request->input('confirm', '');
+
+        if ($userId === 0 && empty($password)) {
+            $password = '1234567890';
         }
 
-        if (null !== $request->input('user_group_id')) {
-            if ($request->input('user_group_id') == 0) {
-                $json['error']['usergroup'] = __('user.select_group');
-            }
-
-            $user_group_id = $request->input('user_group_id');
-        } else {
-            $user_group_id = session('user')['user_group_id'];
+        if (!empty($password) && $password !== $confirm) {
+            $json['error']['confirm'] = __('user.error_confirm');
         }
 
-        if (null !== $request->input('status')) {
-            $status = $request->input('status');
-        } else {
-            $status = session('user')['status'];
+        $userGroupId = (int) $request->input('user_group_id', 0);
+        if ($userGroupId <= 0) {
+            $json['error']['usergroup'] = __('user.select_group');
         }
 
-        if (!$json) {
-            if (empty($request->input('primary_key'))) {
-                if (empty($request->input('password'))) {
-                    $password = "1234567890";
-                } else {
-                    $password = $request->input('password');
-                }
+        $status = $request->has('status') ? (int) $request->input('status') : 1;
 
-                User::create([
-                    'user_name'     => $request->input('user_name'),
-                    'full_name'     => $request->input('full_name'),
-                    'email'         => $request->input('email'),
-                    'phone'         => $request->input('phone'),
-                    'user_group_id' => $user_group_id,
-                    'status'        => $status,
-                    'role'          => 'admin',
-                    'image'         => $request->input('image'),
-                    'password'      => Hash::make($password)
-                ]);    
-            } else {
-                if (empty($request->input('password'))) {
-                    User::where('user_id', Crypt::decryptString($request->input('primary_key')))->update([
-                        'full_name'     => $request->input('full_name'),
-                        'email'         => $request->input('email'),
-                        'phone'         => $request->input('phone'),
-                        'user_group_id' => $user_group_id,
-                        'status'        => $status,
-                        'image'         => $request->input('image')
-                    ]);
-                } else {
-                    User::where('user_id', Crypt::decryptString($request->input('primary_key')))->update([
-                        'full_name'     => $request->input('full_name'),
-                        'email'         => $request->input('email'),
-                        'phone'         => $request->input('phone'),
-                        'user_group_id' => $user_group_id,
-                        'status'        => $status,
-                        'image'         => $request->input('image'),
-                        'password'      => Hash::make($request->input('password'))
-                    ]);
-                }
-            }
-            
-            $json['status'] = 'success';
-            $json['message'] = __('user.success_save');
-        } else {
+        // Guard: Prevent deactivating self
+        if ($userId > 0 && $userId === (int) $currentAuthId && $status === 0) {
+            $json['error']['status'] = __('user.cant_deactivate_self');
+        }
+
+        if (!empty($json['error'])) {
             $json['status'] = 'error';
             $json['message'] = __('user.msg_warning');
+            return response()->json($json);
         }
 
-        return response()->json($json, 200);
+        if ($userId === 0) {
+            $user = User::create([
+                'user_name'     => $username,
+                'full_name'     => $fullname,
+                'email'         => $email,
+                'phone'         => $request->input('phone'),
+                'user_group_id' => $userGroupId,
+                'status'        => $status,
+                'role'          => 'admin',
+                'image'         => $request->input('image'),
+                'password'      => Hash::make($password),
+            ]);
+
+            ActivityLog::record('create', 'user', 'Menambahkan pengguna baru "' . $username . '"', [
+                'id' => $user->user_id,
+            ]);
+
+            $primaryKey = Crypt::encryptString((string) $user->user_id);
+        } else {
+            $updateData = [
+                'user_name'     => $username,
+                'full_name'     => $fullname,
+                'email'         => $email,
+                'phone'         => $request->input('phone'),
+                'user_group_id' => $userGroupId,
+                'status'        => $status,
+                'image'         => $request->input('image'),
+            ];
+
+            if (!empty($password)) {
+                $updateData['password'] = Hash::make($password);
+            }
+
+            User::where('user_id', $userId)->update($updateData);
+
+            ActivityLog::record('update', 'user', 'Memperbarui pengguna "' . $username . '"', [
+                'id' => $userId,
+            ]);
+
+            $primaryKey = Crypt::encryptString((string) $userId);
+        }
+
+        return response()->json([
+            'status'      => 'success',
+            'message'     => __('user.success_save'),
+            'primary_key' => $primaryKey,
+            'metrics'     => $this->calculateMetrics(),
+        ]);
     }
 
-    public function delete(Request $request)
+    public function toggleStatus(Request $request): JsonResponse
     {
-        $json = array();
-        $message = "<h5>" . __('user.cant_delete') . "</h5>";
-        $message .= "<ul>";
-        $used = "";
-
-        if (null == $request->input('selected')) {
-            $json['warning'] = __('user.delete_choice');
+        $primaryKeyInput = $request->input('primary_key');
+        if (empty($primaryKeyInput)) {
+            return response()->json(['status' => 'error', 'message' => 'Parameter tidak valid'], 400);
         }
 
-        if (!$json) {
-            foreach ($request->input('selected') as $value) {
-                $user = User::getDataUsed($value);
+        try {
+            $id = Crypt::decryptString($primaryKeyInput);
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 'error', 'message' => 'ID pengguna tidak valid'], 400);
+        }
 
-                if ($user) $used .= "<li>" . $user . "</li>";
-                else User::where('user_id', $value)->delete();
-            }
-            
-            $message .= "</ul>";
+        $currentAuthId = Auth::id() ?? session('user.user_id') ?? 1;
+        if ((int) $id === (int) $currentAuthId) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => __('user.cant_deactivate_self'),
+            ], 403);
+        }
 
-            if (!empty($used)) {
-                $json['status'] = 'error';
-                $json['message'] = $message;
+        $user = User::where('user_id', $id)->first();
+        if (!$user) {
+            return response()->json(['status' => 'error', 'message' => 'Pengguna tidak ditemukan'], 404);
+        }
+
+        $newStatus = $user->status == 1 ? 0 : 1;
+        $user->status = $newStatus;
+        $user->save();
+
+        ActivityLog::record('status_change', 'user', 'Mengubah status pengguna "' . $user->user_name . '" menjadi ' . ($newStatus === 1 ? 'Aktif' : 'Nonaktif'), [
+            'id' => $user->user_id,
+        ]);
+
+        return response()->json([
+            'status'     => 'success',
+            'message'    => __('user.text_success_status'),
+            'new_status' => $newStatus,
+            'metrics'    => $this->calculateMetrics(),
+        ]);
+    }
+
+    public function delete(Request $request): JsonResponse
+    {
+        $selected = $request->input('selected');
+        if (empty($selected) || !is_array($selected)) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => __('user.delete_choice'),
+            ], 400);
+        }
+
+        $currentAuthId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
+        $blocked = [];
+        $deleted = [];
+
+        foreach ($selected as $val) {
+            $id = null;
+            if (is_numeric($val)) {
+                $id = (int) $val;
             } else {
-                $json['status'] = 'success';
-                $json['message'] = __('user.success_save');
+                try {
+                    $id = (int) Crypt::decryptString($val);
+                } catch (\Throwable $e) {
+                    continue;
+                }
             }
-        } else {
-            $json['status'] = 'error';
-            $json['message'] = __('user.msg_warning');
+
+            if (!$id) continue;
+
+            $user = User::find($id);
+            if (!$user) continue;
+
+            if ($id === 1) {
+                $blocked[] = $user->user_name . ' (' . __('user.cant_delete_admin') . ')';
+                continue;
+            }
+
+            if ($id === $currentAuthId) {
+                $blocked[] = $user->user_name . ' (' . __('user.cant_delete_self') . ')';
+                continue;
+            }
+
+            $user->delete();
+            $deleted[] = $user->user_name;
         }
 
-        return response()->json($json, 200);
+        if (!empty($deleted)) {
+            ActivityLog::record('delete', 'user', 'Menghapus pengguna: ' . implode(', ', $deleted));
+        }
+
+        if (!empty($blocked)) {
+            $msg = '<strong>' . __('user.cant_delete') . '</strong><ul class="mb-0 mt-1">';
+            foreach ($blocked as $b) {
+                $msg .= '<li>' . e($b) . '</li>';
+            }
+            $msg .= '</ul>';
+
+            return response()->json([
+                'status'  => empty($deleted) ? 'error' : 'warning',
+                'message' => $msg,
+                'metrics' => $this->calculateMetrics(),
+            ]);
+        }
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => __('user.text_deleted'),
+            'metrics' => $this->calculateMetrics(),
+        ]);
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $filterStatus = $request->input('status');
+        $filterGroup  = (int) $request->input('group', 0);
+
+        $query = User::query()
+            ->leftJoin('user_groups', 'users.user_group_id', '=', 'user_groups.user_group_id')
+            ->select('users.*', 'user_groups.user_group_name')
+            ->orderBy('users.user_id', 'asc');
+
+        if ($filterStatus !== null && $filterStatus !== '' && $filterStatus !== '0') {
+            if ($filterStatus == '1') {
+                $query->where('users.status', 1);
+            } elseif ($filterStatus == '2') {
+                $query->where('users.status', 0);
+            }
+        }
+
+        if ($filterGroup > 0) {
+            $query->where('users.user_group_id', $filterGroup);
+        }
+
+        ActivityLog::record('export', 'user', 'Mengekspor daftar pengguna ke CSV');
+
+        $headers = [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="users_' . date('Ymd_His') . '.csv"',
+            'Pragma'              => 'no-cache',
+            'Cache-Control'       => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires'             => '0',
+        ];
+
+        return response()->stream(function () use ($query) {
+            $handle = fopen('php://output', 'w');
+            // Write UTF-8 BOM for Microsoft Excel compatibility
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'ID',
+                'Username',
+                'Nama Lengkap',
+                'Email',
+                'Telepon',
+                'Grup Pengguna',
+                'Status',
+                'Tanggal Dibuat',
+            ]);
+
+            $query->chunk(200, function ($users) use ($handle) {
+                foreach ($users as $user) {
+                    fputcsv($handle, [
+                        $user->user_id,
+                        $user->user_name,
+                        $user->full_name,
+                        $user->email,
+                        $user->phone,
+                        $user->user_group_name ?? '-',
+                        $user->status == 1 ? 'Aktif' : 'Nonaktif',
+                        $user->created_at,
+                    ]);
+                }
+            });
+
+            fclose($handle);
+        }, 200, $headers);
+    }
+
+    public function getMetrics(): JsonResponse
+    {
+        $metrics = $this->calculateMetrics();
+
+        return response()->json([
+            'status'   => 'success',
+            'metrics'  => $metrics,
+            'total'    => $metrics['total'],
+            'active'   => $metrics['active'],
+            'inactive' => $metrics['inactive'],
+        ]);
+    }
+
+    private function calculateMetrics(): array
+    {
+        $counts = DB::table('users')
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw('SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) as active')
+            ->selectRaw('SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) as inactive')
+            ->first();
+
+        return [
+            'total'    => (int) ($counts->total ?? 0),
+            'active'   => (int) ($counts->active ?? 0),
+            'inactive' => (int) ($counts->inactive ?? 0),
+        ];
     }
 
     public function profile(Request $request)
     {
-        $data = array();
+        $breadcrumbs = [
+            [
+                'text' => __('user.home'),
+                'href' => route('dashboard.index'),
+                'icon' => 'fa-home',
+            ],
+            [
+                'text' => __('user.user_profile'),
+                'icon' => '',
+                'href' => route('profile'),
+            ],
+            [
+                'text' => __('user.detail_profile'),
+                'icon' => '',
+                'href' => '',
+            ],
+        ];
 
-        $user = User::where('user_id', session('user')['user_id'])->first();
-
-        $breadcrumbs[] = array(
-            'text'      => __('user.home'),
-            'href'      => route('dashboard.index'),
-            'icon'      => 'fa-home'
-        );
-
-        $breadcrumbs[] = array(
-            'text'  => __('user.user_profile'),
-            'icon'  => '',
-            'href'  => route('profile')
-        );
-
-        $breadcrumbs[] = array(
-            'text'  => __('user.detail_profile'),
-            'icon'  => '',
-            'href'  => ''
-        );
-
+        $user = User::where('user_id', session('user')['user_id'] ?? Auth::id())->first();
         $placeholder = Storage::url('uploads/images/no-image.png');
 
-        $data['primary_key'] = Crypt::encryptString(session('user')['user_id']);
-
-        if (!empty($user)) {
-            $data['user_name'] = $user['user_name'];
-        } else {
-            $data['user_name'] = "";
-        }
-
-        if (!empty($user)) {
-            $data['full_name'] = $user['full_name'];
-        } else {
-            $data['full_name'] = "";
-        }
-
-        if (!empty($user)) {
-            $data['email'] = $user['email'];
-        } else {
-            $data['email'] = "";
-        }
-
-        if (!empty($user)) {
-            $data['phone'] = $user['phone'];
-        } else {
-            $data['phone'] = "";
-        }
-
-        if (!empty($user)) {
-            $data['image'] = $user['image'];
-            $data['thumb'] = !empty($user['image']) ? Storage::url($user['image']) : $placeholder;
-        } else {
-            $data['image'] = "";
-            $data['thumb'] = $placeholder;
-        }
-
+        $data = [];
+        $data['primary_key'] = Crypt::encryptString((string) ($user->user_id ?? 1));
+        $data['user_name']   = $user->user_name ?? '';
+        $data['full_name']   = $user->full_name ?? '';
+        $data['email']       = $user->email ?? '';
+        $data['phone']       = $user->phone ?? '';
+        $data['image']       = $user->image ?? '';
+        $data['thumb']       = !empty($user->image) && Storage::disk('public')->exists($user->image) ? Storage::url($user->image) : $placeholder;
         $data['placeholder'] = $placeholder;
 
-        return view('backend.users.profile', 
-            [
-                'title'         => __('user.user_profile'),
-                'subtitle'      => __('user.detail_profile'),
-                'breadcrumbs'   => $breadcrumbs,
-                'data'          => $data
-            ]
-        );
+        return view('backend.users.profile', [
+            'title'       => __('user.user_profile'),
+            'subtitle'    => __('user.detail_profile'),
+            'breadcrumbs' => $breadcrumbs,
+            'data'        => $data,
+        ]);
     }
 }

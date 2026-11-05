@@ -16,7 +16,7 @@
               <a href="{{ $breadcrumb['href'] }}"><i class="fa {{ $breadcrumb['icon'] }}"></i> {{ $breadcrumb['text'] }}</a>
             </li>
             @else
-            <li class="breadcrumb-item">{{ $breadcrumb['icon'] }} {{ $breadcrumb['text'] }}</li>
+            <li class="breadcrumb-item active">{{ $breadcrumb['icon'] }} {{ $breadcrumb['text'] }}</li>
             @endif
             @endforeach
           </ol>
@@ -24,34 +24,112 @@
       </div>
     </div>
   </div>
+
   <div class="page-content fade-in-up">
+    <!-- Metric Cards -->
+    <div class="row mb-3">
+      <div class="col-lg-4 col-md-4 col-sm-6 col-12 mb-3">
+        <div class="ibox bg-primary color-white widget-stat mb-0">
+          <div class="ibox-body">
+            <h2 class="m-b-5 font-strong" id="metric-total">{{ $metrics['total'] ?? 0 }}</h2>
+            <div class="m-b-5">{{ __('user.metric_total') }}</div>
+            <i class="fa-solid fa-users-gear widget-stat-icon"></i>
+            <div><small>{{ __('user.user_list') }}</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-6 col-12 mb-3">
+        <div class="ibox bg-success color-white widget-stat mb-0">
+          <div class="ibox-body">
+            <h2 class="m-b-5 font-strong" id="metric-active">{{ $metrics['active'] ?? 0 }}</h2>
+            <div class="m-b-5">{{ __('user.metric_active') }}</div>
+            <i class="fa-solid fa-user-check widget-stat-icon"></i>
+            <div><small>{{ __('user.entry_active') }}</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-6 col-12 mb-3">
+        <div class="ibox bg-warning color-white widget-stat mb-0">
+          <div class="ibox-body">
+            <h2 class="m-b-5 font-strong" id="metric-inactive">{{ $metrics['inactive'] ?? 0 }}</h2>
+            <div class="m-b-5">{{ __('user.metric_inactive') }}</div>
+            <i class="fa-solid fa-user-lock widget-stat-icon"></i>
+            <div><small>{{ __('user.entry_not_active') }}</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Table Container -->
     <div class="row">
       <div class="col-md-12">
         <div class="ibox">
           <div class="ibox-head">
             <div class="ibox-title">{{ $subtitle }}</div>
-            <div class="ml-auto">
-              <a href="{{ route('users.add') }}" id="button-add" data-toggle="tooltip" title="Add New" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-success"><i class="fa fa-plus"></i></a>
-              <button type="button" id="btn-delete" data-toggle="tooltip" title="Delete Data" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-danger"><i class="fa fa-trash"></i></button>
+            <div class="ml-auto d-flex align-items-center flex-wrap" style="gap: 8px;">
+              {{-- Filter Status --}}
+              <select name="status" id="input-filter-status" class="form-control form-select form-control-sm" style="width: auto; min-width: 130px;">
+                <option value="0">{{ __('user.text_show_all') }}</option>
+                <option value="1">{{ __('user.entry_active') }}</option>
+                <option value="2">{{ __('user.entry_not_active') }}</option>
+              </select>
+
+              {{-- Filter Group --}}
+              <select name="group" id="input-filter-group" class="form-control form-select form-control-sm" style="width: auto; min-width: 150px;">
+                <option value="0">Semua Grup</option>
+                @foreach ($usergroups as $ug)
+                <option value="{{ $ug->user_group_id }}">{{ $ug->user_group_name }}</option>
+                @endforeach
+              </select>
+
+              {{-- Export CSV --}}
+              <button type="button" id="button-export" class="btn btn-success btn-sm" data-toggle="tooltip" title="{{ __('user.button_export') }}">
+                <i class="fa-solid fa-file-csv me-1"></i> {{ __('user.button_export') }}
+              </button>
+
+              {{-- Add User --}}
+              <a href="{{ route('users.add') }}" id="button-add" data-toggle="tooltip" title="{{ __('user.button_add') }}" class="btn btn-primary btn-sm">
+                <i class="fa fa-plus me-1"></i> {{ __('user.button_add') }}
+              </a>
+
+              {{-- Bulk Delete --}}
+              <button type="button" id="button-delete" data-toggle="tooltip" title="{{ __('user.button_delete') }}" class="btn btn-danger btn-sm">
+                <i class="fa-solid fa-trash-can me-1"></i> {{ __('user.button_delete') }}
+              </button>
             </div>
           </div>
+
           <div class="ibox-body" id="form-body">
             <div class="table-responsive">
-              <table id="table-users" class="table table-bordered table-hover dataTable">
+              <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;" class="container-fluid px-0">
+                <div class="col-sm-4 col-12 text-end">
+                  <div class="form-group mb-0">
+                    <div class="input-group-icon">
+                      <div class="input-icon">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                      </div>
+                      <input type="text" name="search" id="input-search" placeholder="{{ __('user.text_search') }}" class="form-control form-control-sm"/>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <table id="table-users" class="table table-striped table-bordered table-hover w-100">
                 <thead>
                   <tr>
-                    <th>
-                      <input type="checkbox" onclick="$('input[name*=\'selected\']').prop('checked', this.checked);" />
+                    <th style="width: 35px;" class="text-center">
+                      <input type="checkbox" id="check-all" class="form-check-input" />
                     </th>
-                    <th>{{ __('user.column_image') }}</th>
+                    <th style="width: 50px;">{{ __('user.column_image') }}</th>
                     <th>{{ __('user.column_username') }}</th>
                     <th>{{ __('user.column_email') }}</th>
                     <th>{{ __('user.column_phone') }}</th>
                     <th>{{ __('user.column_usergroup') }}</th>
-                    <th>{{ __('user.column_status') }}</th>
-                    <th>{{ __('user.column_action') }}</th>
+                    <th style="width: 90px;" class="text-center">{{ __('user.column_status') }}</th>
+                    <th style="width: 100px;" class="text-center">{{ __('user.column_action') }}</th>
                   </tr>
                 </thead>
+                <tbody></tbody>
               </table>
             </div>
           </div>
@@ -63,204 +141,306 @@
 @endsection
 
 @push('scripts')
-
 <script type="text/javascript">
+$(document).ready(function() {
+  const token = $('meta[name="csrf-token"]').attr('content');
 
-  $(document).ready(function() {
-    populateData();
+  const table = $('#table-users').DataTable({
+    processing: true,
+    serverSide: true,
+    responsive: true,
+    autoWidth: false,
+    searching: false,
+    pageLength: 10,
+    order: [[2, 'asc']],
+    ajax: {
+      url: "{{ route('users.datatables') }}",
+      type: "GET",
+      data: function(d) {
+        d.search = { value: $('#input-search').val() };
+        d.status = $('#input-filter-status').val();
+        d.group  = $('#input-filter-group').val();
+      }
+    },
+    columns: [
+      {
+        data: 'user_id',
+        orderable: false,
+        searchable: false,
+        className: 'text-center align-middle',
+        render: function(data, type, row) {
+          return '<input type="checkbox" class="form-check-input item-check" value="' + row.primary_key + '">';
+        }
+      },
+      {
+        data: 'image',
+        orderable: false,
+        searchable: false,
+        className: 'text-center align-middle',
+        render: function(data, type, row) {
+          return '<img src="' + escapeHtml(data) + '" class="rounded-circle border shadow-sm" style="width: 42px; height: 42px; object-fit: cover;" alt="Avatar">';
+        }
+      },
+      {
+        data: 'user_name',
+        className: 'align-middle',
+        render: function(data, type, row) {
+          let html = '<div class="fw-bold text-dark">' + escapeHtml(data) + '</div>';
+          if (row.full_name) {
+            html += '<small class="text-muted"><i class="fa fa-id-card me-1"></i>' + escapeHtml(row.full_name) + '</small>';
+          }
+          return html;
+        }
+      },
+      {
+        data: 'email',
+        className: 'align-middle',
+        render: function(data, type, row) {
+          if (!data) return '<span class="text-muted">-</span>';
+          return '<a href="mailto:' + escapeHtml(data) + '" class="text-primary text-decoration-none" title="Kirim Email"><i class="fa-solid fa-envelope me-1 text-muted"></i>' + escapeHtml(data) + '</a>';
+        }
+      },
+      {
+        data: 'phone',
+        className: 'align-middle',
+        render: function(data, type, row) {
+          if (!data) return '<span class="text-muted">-</span>';
+          
+          let cleanPhone = data.replace(/[^0-9]/g, '');
+          if (cleanPhone.startsWith('0')) {
+            cleanPhone = '62' + cleanPhone.substring(1);
+          } else if (!cleanPhone.startsWith('62')) {
+            cleanPhone = '62' + cleanPhone;
+          }
+
+          const waUrl = 'https://wa.me/' + cleanPhone + '?text=' + encodeURIComponent('Halo ' + (row.full_name || row.user_name) + ',');
+          return '<div class="d-flex align-items-center gap-2">' +
+                 '<span>' + escapeHtml(data) + '</span>' +
+                 '<a href="' + waUrl + '" target="_blank" class="badge bg-success text-white text-decoration-none px-2 py-1" title="Chat WhatsApp">' +
+                 '<i class="fa-brands fa-whatsapp"></i> Chat</a>' +
+                 '</div>';
+        }
+      },
+      {
+        data: 'user_group_name',
+        className: 'align-middle',
+        render: function(data, type, row) {
+          return '<span class="badge bg-secondary px-2 py-1"><i class="fa-solid fa-shield-halved me-1"></i>' + escapeHtml(data) + '</span>';
+        }
+      },
+      {
+        data: 'status',
+        className: 'text-center align-middle',
+        render: function(data, type, row) {
+          const isActive = parseInt(data) === 1;
+          const badgeClass = isActive ? 'btn-success' : 'btn-outline-danger';
+          const icon = isActive ? 'fa-check' : 'fa-xmark';
+          const text = isActive ? 'Aktif' : 'Nonaktif';
+          return '<button type="button" class="btn btn-sm status-toggle ' + badgeClass + ' py-0 px-2" data-key="' + row.primary_key + '" data-name="' + escapeHtml(row.user_name) + '" title="Klik untuk mengubah status">' +
+                 '<i class="fa-solid ' + icon + ' me-1"></i>' + text +
+                 '</button>';
+        }
+      },
+      {
+        data: null,
+        orderable: false,
+        searchable: false,
+        className: 'text-center align-middle',
+        render: function(data, type, row) {
+          return '<div class="btn-group btn-group-sm">' +
+                 '<a href="' + row.edit + '" class="btn btn-outline-primary" title="Edit"><i class="fa fa-pencil"></i></a>' +
+                 '<button type="button" class="btn btn-outline-danger btn-delete-one" data-key="' + row.primary_key + '" data-name="' + escapeHtml(row.user_name) + '" title="Hapus"><i class="fa-solid fa-trash-can"></i></button>' +
+                 '</div>';
+        }
+      }
+    ]
   });
 
-  function populateData() {
-    var table = $('#table-users').DataTable({
-      destroy: true,
-      pageResize: true,
-      processing: true,
-      serverSide: true,
-      lengthChange: false,
-      responsive: true, 
-      autoWidth: false,
-      ajax: "{{ route('users.datatables') }}",
-      columns: [
-      { data: 'user_id', name: 'user_id'},
-      { data: 'image', name: 'image'},
-      { data: 'user_name', name: 'user_name'},
-      { data: 'email', name: 'email'},
-      { data: 'phone', name: 'phone'},
-      { data: 'user_group_name', name: 'user_group_name' },
-      { data: 'status', name: 'status' },
-      { data: null, name: 'edit' }],
-      columnDefs: [ 
-      {
-        'targets': 0,
-        'searchable': false,
-        'orderable': false,
-        'width': '1%',
-        'className': 'text-center',
-        'render': function (data, type, row, meta){
-          return '<input type="checkbox" name="selected[]" value="' + row.user_id + '">';
-        }
-      },
-      {
-        'targets': 1,
-        'searchable': false,
-        'orderable': false,
-        'className': 'text-nowrap',
-        'render': function ( data, type, row, meta) {
-          return '<img src="' + row.image + '" class="img-thumbnail" style="width: 50px;"/>';
-        }
-      },
-      {
-        'targets': 6,
-        'className': 'text-center',
-        'render': function ( data, type, row, meta) {
-          if (row.status == 1) {
-            return `<span class="badge badge-success">Aktif</span>`;
-          } else {
-            return `<span class="badge badge-danger">Non Aktif</span>`;
-          }
-        }
-      },
-      {
-        'targets': 7,
-        'searchable': false,
-        'orderable': false,
-        'className': 'text-center',
-        'render': function ( data, type, row, meta) {
-          return '<a href="' + row.edit + '" data-toggle="tooltip" title="Edit Data" class="btn btn-round btn-sm btn-info"><i class="fa fa-pencil"></i></a>';
-        }
-      }],
-      order: [[1, 'asc']],
-      initComplete: function(settings) {
-        $('#'+settings.nTable.id+'_filter input').unbind().keyup(function(e) {
-          var value = $(this).val();
+  // Search input with debounce
+  let searchTimer;
+  $('#input-search').on('keyup', function() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function() {
+      table.ajax.reload();
+    }, 400);
+  });
 
-          if (e.keyCode == 13) {
-            table.search(value).draw();
-          } else {
-            if (value.length == 0) table.search(value).draw();
-          }
-        });
+  // Filter change
+  $('#input-filter-status, #input-filter-group').on('change', function() {
+    table.ajax.reload();
+  });
 
-        $(document).on('click', '#'+settings.nTable.id+'_filter button', function(){
-          var value = $('#'+settings.nTable.id+'_filter input').val('');
-          $('#'+settings.nTable.id).DataTable({
-           "retrieve": true,
-         }).search('').draw();
-        });
+  // Check all
+  $('#check-all').on('change', function() {
+    $('.item-check').prop('checked', $(this).is(':checked'));
+  });
+
+  $(document).on('change', '.item-check', function() {
+    if (!$(this).is(':checked')) {
+      $('#check-all').prop('checked', false);
+    } else if ($('.item-check:checked').length === $('.item-check').length) {
+      $('#check-all').prop('checked', true);
+    }
+  });
+
+  // Quick Status Toggle
+  $(document).on('click', '.status-toggle', function() {
+    const $btn = $(this);
+    const key = $btn.data('key');
+    $btn.prop('disabled', true);
+
+    $.ajax({
+      url: "{{ route('users.toggle.status') }}",
+      type: "POST",
+      data: {
+        _token: token,
+        primary_key: key
       },
-      drawCallback: function () {
-        $( '#table-users thead tr th' ).css('font-weight', 'bold');
+      dataType: "json",
+      success: function(res) {
+        $btn.prop('disabled', false);
+        if (res.status === 'success') {
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: res.message,
+            showConfirmButton: false,
+            timer: 1500
+          });
+          table.ajax.reload(null, false);
+          if (res.metrics) updateMetricsUI(res.metrics);
+        } else {
+          Swal.fire({ icon: 'warning', title: 'Perhatian', text: res.message });
+        }
+      },
+      error: function(xhr) {
+        $btn.prop('disabled', false);
+        const err = xhr.responseJSON?.message || 'Gagal memperbarui status pengguna.';
+        Swal.fire({ icon: 'error', title: 'Gagal', text: err });
       }
     });
+  });
 
-    new $.fn.dataTable.Buttons( table, {
-      name: 'commands',
-      buttons: [
-      {
-        extend:    'copyHtml5',
-        text:      '<i class="fas fa-clone"></i>',
-        titleAttr: 'Copy'
-      },
-      {
-        extend:    'excelHtml5',
-        text:      '<i class="fa-solid fa-file-excel"></i>',
-        titleAttr: 'Excel'
-      },
-      {
-        extend:    'csvHtml5',
-        text:      '<i class="fa-solid fa-file"></i>',
-        titleAttr: 'CSV'
-      },
-      {
-        extend:    'pdfHtml5',
-        text:      '<i class="fa-solid fa-file-pdf"></i>',
-        titleAttr: 'PDF'
-      },
-      {
-        extend:    'print',
-        text:      '<i class="fas fa-print"></i>',
-        titleAttr: 'Print'
-      }]
-    });
+  // Delete Single
+  $(document).on('click', '.btn-delete-one', function() {
+    const key = $(this).data('key');
+    const name = $(this).data('name');
 
-    table.buttons().containers().appendTo('#table-users_wrapper .col-md-6:eq(0)');
-    $("#table-users_wrapper > div > div > div").removeClass("btn-group");
-  }
-
-  $('#btn-delete').on('click', function() {
-    var button = $(this);
-    var last = button.html();
-
-    swal.fire({
-      title: 'Konfirmasi',
-      text: 'Yakin akan menghapus data tersebut?',
+    Swal.fire({
+      title: "Konfirmasi Hapus",
+      html: "Apakah Anda yakin ingin menghapus pengguna <strong>" + escapeHtml(name) + "</strong>?",
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'Yes'
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: "Hapus",
+      cancelButtonText: "Batal"
     }).then((result) => {
-      if (result.value) {
-        var selected = $('input[name="selected[]"]:checked').serialize();
-
-        if (selected != '') {
-          $.ajax({
-            url: '{{ route("users.delete") }}',
-            type: 'post',
-            data: selected,
-            dataType: 'json',
-            beforeSend: function() {
-              button.html(button.attr("data-loading-text"));
-              button.prop('disabled', true);
-            },
-            complete: function() {
-              button.html(last);
-              button.prop('disabled', false);
-            },
-            success: function(json) {
-              $('#div-warning').remove();
-              
-              if (json['status'] == 'error') {
-                if (json['message']) {
-                  $('#form-body').prepend(`
-                    <div class="alert alert-warning alert-dismissible fade show" role="alert">
-                      <div><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> ` + json['message'] + `</div>
-                      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                  `);
-                }
-              } else {
-                Swal.fire({
-                  icon: "success",
-                  title: json['message'],
-                  showConfirmButton: false,
-                  timer: 1500
-                }).then((result) => {
-                  populateData();
-                });
-              }
-            },
-            error: function(xhr, ajaxOptions, thrownError) {
-              $('#div-warning').remove();
-              $('#form-body').prepend(`
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                  <div><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> ` + thrownError + `</div>
-                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-              `);
-            }
-          });
-        } else {
-          swal.fire({
-            title: "{{ __('user.text_warning') }}",
-            text: "{{ __('user.delete_choice') }}",
-            icon: 'warning',
-          });
-        }
+      if (result.isConfirmed) {
+        deleteUsers([key]);
       }
     });
   });
 
-</script>
+  // Bulk Delete
+  $('#button-delete').on('click', function() {
+    const selected = [];
+    $('.item-check:checked').each(function() {
+      selected.push($(this).val());
+    });
 
+    if (selected.length === 0) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Perhatian',
+        text: "{{ __('user.delete_choice') }}"
+      });
+      return;
+    }
+
+    Swal.fire({
+      title: "Konfirmasi Hapus",
+      text: "Apakah Anda yakin ingin menghapus " + selected.length + " pengguna yang dipilih?",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: "Hapus",
+      cancelButtonText: "Batal"
+    }).then((result) => {
+      if (result.isConfirmed) {
+        deleteUsers(selected);
+      }
+    });
+  });
+
+  function deleteUsers(selectedKeys) {
+    $.ajax({
+      url: "{{ route('users.delete') }}",
+      type: "POST",
+      data: {
+        _token: token,
+        selected: selectedKeys
+      },
+      dataType: "json",
+      success: function(res) {
+        if (res.status === 'success') {
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: res.message,
+            showConfirmButton: false,
+            timer: 1500
+          });
+          $('#check-all').prop('checked', false);
+          table.ajax.reload();
+          if (res.metrics) updateMetricsUI(res.metrics);
+        } else if (res.status === 'warning') {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Sebagian Data Tidak Terhapus',
+            html: res.message
+          });
+          table.ajax.reload();
+          if (res.metrics) updateMetricsUI(res.metrics);
+        } else {
+          Swal.fire({ icon: 'error', title: 'Perhatian', html: res.message });
+        }
+      },
+      error: function(xhr) {
+        const err = xhr.responseJSON?.message || 'Terjadi kesalahan saat menghapus pengguna.';
+        Swal.fire({ icon: 'error', title: 'Gagal', html: err });
+      }
+    });
+  }
+
+  // Export CSV
+  $('#button-export').on('click', function() {
+    const status = $('#input-filter-status').val();
+    const group  = $('#input-filter-group').val();
+    let url = "{{ route('users.export') }}?status=" + encodeURIComponent(status) + "&group=" + encodeURIComponent(group);
+    window.location.href = url;
+  });
+
+  function updateMetricsUI(metrics) {
+    if (metrics.total !== undefined) $('#metric-total').text(metrics.total);
+    if (metrics.active !== undefined) $('#metric-active').text(metrics.active);
+    if (metrics.inactive !== undefined) $('#metric-inactive').text(metrics.inactive);
+  }
+
+  function escapeHtml(text) {
+    if (!text) return '';
+    const map = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#039;'
+    };
+    return text.toString().replace(/[&<>"']/g, function(m) { return map[m]; });
+  }
+});
+</script>
 @endpush

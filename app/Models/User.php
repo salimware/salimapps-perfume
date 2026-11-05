@@ -47,20 +47,23 @@ class User extends Authenticatable
         $length = max(1, min(100, (int) ($params['length'] ?? 10)));
         $orderColumnIndex = is_numeric($params['orderColumnIndex'] ?? null) ? (int) $params['orderColumnIndex'] : 0;
         $orderDirection = strtolower((string) ($params['orderDirection'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
+        $filterStatus = $params['filter_status'] ?? $params['status'] ?? null;
+        $filterGroup = $params['filter_group'] ?? $params['group'] ?? null;
 
         $columns = [
             'users.user_id',
+            'users.image',
             'users.user_name',
             'users.email',
             'users.phone',
             'user_groups.user_group_name',
-            'users.image',
             'users.status',
+            'users.user_id',
         ];
         $orderColumn = $columns[$orderColumnIndex] ?? $columns[0];
 
         $query = DB::table('users')
-            ->join('user_groups', 'users.user_group_id', '=', 'user_groups.user_group_id')
+            ->leftJoin('user_groups', 'users.user_group_id', '=', 'user_groups.user_group_id')
             ->select('users.*', 'user_groups.user_group_name');
 
         if ($search !== '') {
@@ -71,6 +74,18 @@ class User extends Authenticatable
                   ->orWhere('users.phone', 'like', "%{$search}%")
                   ->orWhere('user_groups.user_group_name', 'like', "%{$search}%");
             });
+        }
+
+        if ($filterStatus !== null && $filterStatus !== '' && $filterStatus !== '0') {
+            if ($filterStatus == '1') {
+                $query->where('users.status', 1);
+            } elseif ($filterStatus == '2') {
+                $query->where('users.status', 0);
+            }
+        }
+
+        if (!empty($filterGroup) && (int) $filterGroup > 0) {
+            $query->where('users.user_group_id', (int) $filterGroup);
         }
 
         $totalData = $query->count();
@@ -89,6 +104,13 @@ class User extends Authenticatable
 
     public static function getDataUsed($primary_key)
     {
+        $user = self::find($primary_key);
+        if (!$user) return null;
+
+        if ($user->user_id == 1) {
+            return $user->user_name . ' (' . __('user.cant_delete_admin') . ')';
+        }
+
         return null;
     }
 
