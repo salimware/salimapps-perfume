@@ -527,6 +527,25 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - Menambahkan automated test case `test_section_clients_component_builder_crud_and_rendering` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
     * **Status automated test suite:** 40 test cases, 472 assertions lulus 100% (Green).
 
+26. **Milestone 26: Peningkatan Tabel DataTables Artikel Admin (`admin/posts`) - Metrik Ringkasan, Kolom Kategori & Views, Filter Spesifik, dan Toggle Cepat Status**
+    * **Kartu Ringkasan Metrik (Summary Metric Cards):**
+      - Menambahkan 4 kartu widget statistik AdminCAST (`.widget-stat`) di atas tabel artikel [`resources/views/backend/info/post.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/post.blade.php): Total Artikel (biru), Artikel Terbit (hijau), Draf (kuning), dan Total Pembaca (cyan).
+      - Dilengkapi helper `getMetrics()` pada [`App\Http\Controllers\PostController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/PostController.php) dan fungsi JavaScript `updateMetricCards()` untuk memperbarui counter metrik secara *real-time* tanpa reload halaman setelah aksi status toggle, bulk, duplicate, trash, atau delete.
+    * **Kolom Kategori & Statistik Pembaca (Views / Hits Counter):**
+      - Menambahkan kolom **Kategori** (`column_categories`) dengan rendering *badge tag* rapi dan aman XSS (`escapeHtml`). Kategori dimuat secara *eager-loading* per halaman dari relasi `post_tags` & `post_category` untuk performa tinggi tanpa N+1 query.
+      - Menambahkan kolom **Pembaca** (`column_views`) yang menampilkan akumulasi *pageviews* (`posts.views`) dengan badge berikon mata (`<i class="fa-solid fa-eye text-primary"></i>`).
+    * **Toolbar Filter Spesifik & Reset Filter:**
+      - Menambahkan dropdown filter Status, dropdown filter Kategori dinamis, dropdown filter Penulis (Author), input pencarian responsif, dan tombol Reset Filter (`#button-reset-filter`).
+      - Query DataTables pada [`App\Models\Post::getDataTable`](file:///d:/site/aplikasi/salimapps/app/Models/Post.php) dioptimalkan dengan filter `category_id` (via `whereExists` subquery anti-duplikasi), filter `user_id`, dan pencarian multi-kolom (judul, tanggal, nama penulis, dan nama kategori).
+    * **Toggle Cepat Status (Click-to-Publish):**
+      - Badge status diubah menjadi tombol interaktif ber-tooltip (`.status-toggle`) yang dapat diklik langsung oleh admin untuk mengubah status antara *Published* (1) dan *Draft* (2).
+      - Endpoint AJAX baru `posts.toggle.status` (`/admin/posts/toggle-status`) mencatat riwayat perubahan status ke `ActivityLog`, mengembalikan notifikasi SweetAlert Toast, memperbarui data tabel, dan memperbarui counter metrik secara asinkron.
+    * **Lokalisasi Bahasa (ID & EN):**
+      - Melengkapi seluruh kunci kamus bahasa di [`resources/lang/id/post.php`](file:///d:/site/aplikasi/salimapps/resources/lang/id/post.php) dan [`resources/lang/en/post.php`](file:///d:/site/aplikasi/salimapps/resources/lang/en/post.php).
+    * **Automated Feature Test:**
+      - Menambahkan automated test case `test_posts_admin_table_features_filters_metrics_and_status_toggle` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
+    * **Status automated test suite:** 41 test cases, 509 assertions lulus 100% (Green).
+
 ---
 
 ### 8. Referensi Dokumen Konvensi & SOP Pencatatan Berkelanjutan

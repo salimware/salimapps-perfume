@@ -136,7 +136,7 @@ class StarterkitTest extends TestCase
             'recordsTotal',
             'recordsFiltered',
             'data' => [
-                '*' => ['post_id', 'image', 'date_added', 'title', 'status', 'full_name', 'edit', 'view', 'encrypt_id']
+                '*' => ['post_id', 'image', 'date_added', 'title', 'status', 'full_name', 'edit', 'view', 'encrypt_id', 'categories', 'views', 'views_formatted']
             ]
         ]);
 
@@ -1702,5 +1702,108 @@ class StarterkitTest extends TestCase
         $sitemapResponse = $this->get('/sitemap.xml');
         $sitemapResponse->assertStatus(200);
         $sitemapResponse->assertSee(url('/posts'), false);
+    }
+
+    /**
+     * Test admin posts index table features: metric summary cards, category & author filters, views counter, and status toggle.
+     */
+    public function test_posts_admin_table_features_filters_metrics_and_status_toggle(): void
+    {
+        $user = User::where('role', 'admin')->first();
+        $sessionData = [
+            'user' => [
+                'user_id' => $user->user_id,
+                'username' => $user->username,
+                'email' => $user->email,
+                'full_name' => $user->full_name,
+                'role' => $user->role,
+                'user_group_id' => $user->user_group_id,
+            ]
+        ];
+
+        // Ensure category and post exist
+        $category = \Illuminate\Support\Facades\DB::table('post_category')->first();
+        if (!$category) {
+            $catId = \Illuminate\Support\Facades\DB::table('post_category')->insertGetId([
+                'post_category_title' => 'Teknologi Informasi',
+                'slug' => 'teknologi-informasi',
+                'user_id' => $user->user_id,
+                'created_at' => now(),
+            ]);
+        } else {
+            $catId = $category->post_category_id;
+        }
+
+        $post = \App\Models\Post::where('title', 'Artikel Uji Coba Publikasi')->first();
+        if (!$post) {
+            $post = \App\Models\Post::create([
+                'title' => 'Artikel Uji Coba Publikasi',
+                'slug' => 'artikel-uji-coba-publikasi',
+                'content' => '<p>Konten artikel untuk pengujian.</p>',
+                'user_id' => $user->user_id,
+                'status' => 1,
+                'views' => 42,
+            ]);
+        }
+
+        // Ensure post tag exists
+        \Illuminate\Support\Facades\DB::table('post_tags')->updateOrInsert(
+            ['post_id' => $post->post_id, 'post_category_id' => $catId],
+            ['post_id' => $post->post_id, 'post_category_id' => $catId]
+        );
+
+        // 1. Test Admin Posts index page renders Metric Cards and Filters
+        $pageResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/posts');
+        $pageResponse->assertStatus(200);
+        $pageResponse->assertSee('id="metric-total"', false);
+        $pageResponse->assertSee('id="metric-published"', false);
+        $pageResponse->assertSee('id="metric-draft"', false);
+        $pageResponse->assertSee('id="metric-views"', false);
+        $pageResponse->assertSee('id="input-filter"', false);
+        $pageResponse->assertSee('id="input-category-filter"', false);
+        $pageResponse->assertSee('id="input-user-filter"', false);
+        $pageResponse->assertSee('id="button-reset-filter"', false);
+        $pageResponse->assertSee(__('post.column_categories'));
+        $pageResponse->assertSee(__('post.column_views'));
+
+        // 2. Test DataTables endpoint returns category badges and views
+        $dtResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/posts/datatables?' . http_build_query([
+            'draw' => 1,
+            'start' => 0,
+            'length' => 10,
+            'category_id' => $catId,
+            'user_id' => $user->user_id,
+        ]));
+
+        $dtResponse->assertStatus(200);
+        $json = $dtResponse->json();
+        $this->assertNotEmpty($json['data']);
+        $firstItem = collect($json['data'])->firstWhere('post_id', $post->post_id);
+        $this->assertNotNull($firstItem);
+        $this->assertIsArray($firstItem['categories']);
+        $this->assertArrayHasKey('views', $firstItem);
+        $this->assertArrayHasKey('views_formatted', $firstItem);
+
+        // 3. Test quick status toggle endpoint
+        $originalStatus = $post->status;
+        $toggleResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/posts/toggle-status', [
+            'primary_key' => \Illuminate\Support\Facades\Crypt::encryptString($post->post_id),
+        ]);
+
+        $toggleResponse->assertStatus(200);
+        $toggleJson = $toggleResponse->json();
+        $this->assertEquals('success', $toggleJson['status']);
+        $this->assertArrayHasKey('metrics', $toggleJson);
+        $this->assertEquals($originalStatus == 1 ? 2 : 1, $toggleJson['new_status']);
+
+        // Verify status in DB
+        $updatedPost = \App\Models\Post::find($post->post_id);
+        $this->assertEquals($toggleJson['new_status'], $updatedPost->status);
+
+        // Toggle back to original status
+        $this->actingAs($user)->withSession($sessionData)->postJson('/admin/posts/toggle-status', [
+            'primary_key' => \Illuminate\Support\Facades\Crypt::encryptString($post->post_id),
+            'status' => $originalStatus,
+        ]);
     }
 }

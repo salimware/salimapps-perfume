@@ -30,18 +30,40 @@ class PostController extends Controller
             'href'  => route('posts')
         ];
 
+        $categories = DB::table('post_category')
+            ->orderBy('post_category_title', 'asc')
+            ->get();
+
+        $authors = DB::table('users')
+            ->select('user_id', 'full_name')
+            ->orderBy('full_name', 'asc')
+            ->get();
+
+        $metrics = $this->getMetrics();
+
         return view('backend.info.post', [
             'title'         => __('post.text_post'),
             'subtitle'      => __('post.text_post_list'),
-            'breadcrumbs'   => $breadcrumbs
+            'breadcrumbs'   => $breadcrumbs,
+            'categories'    => $categories,
+            'authors'       => $authors,
+            'metrics'       => $metrics
         ]);
     }
 
     public function getPosts(Request $request)
     {
+        $searchValue = $request->input('search.value');
+        if (is_null($searchValue)) {
+            $rawSearch = $request->input('search');
+            $searchValue = is_array($rawSearch) ? ($rawSearch['value'] ?? '') : $rawSearch;
+        }
+
         $params = [
             'filter' => $request->input('filter'),
-            'search' => $request->input('search.value'),
+            'category_id' => $request->input('category_id'),
+            'user_id' => $request->input('user_id'),
+            'search' => $searchValue,
             'start' => $request->input('start'),
             'length' => $request->input('length'),
             'orderColumnIndex' => $request->input('order.0.column'),
@@ -51,7 +73,18 @@ class PostController extends Controller
         $result = Post::getDataTable($params);
         $placeholder = Storage::url('uploads/images/no-image.png');
 
-        $formattedData = $result['data']->map(function ($post) use ($placeholder) {
+        $postIds = $result['data']->pluck('post_id')->filter()->toArray();
+        $tagsGrouped = collect();
+        if (!empty($postIds)) {
+            $tagsGrouped = DB::table('post_tags')
+                ->join('post_category', 'post_category.post_category_id', '=', 'post_tags.post_category_id')
+                ->whereIn('post_tags.post_id', $postIds)
+                ->select('post_tags.post_id', 'post_category.post_category_id', 'post_category.post_category_title')
+                ->get()
+                ->groupBy('post_id');
+        }
+
+        $formattedData = $result['data']->map(function ($post) use ($placeholder, $tagsGrouped) {
             if (!empty($post->image)) {
                 if (Str::startsWith($post->image, ['http://', 'https://'])) {
                     $image = $post->image;
@@ -64,12 +97,22 @@ class PostController extends Controller
                 $image = $placeholder;
             }
 
+            $tags = $tagsGrouped->get($post->post_id, collect())->map(function ($tag) {
+                return [
+                    'id'    => $tag->post_category_id,
+                    'title' => $tag->post_category_title,
+                ];
+            })->values();
+
             return [
                 'post_id'           => $post->post_id,
                 'image'             => $image,
                 'date_added'        => date('d-m-Y', strtotime($post->created_at)),
                 'title'             => $post->title,
-                'status'            => $post->status,
+                'categories'        => $tags,
+                'views'             => (int) ($post->views ?? 0),
+                'views_formatted'   => number_format((int) ($post->views ?? 0)),
+                'status'            => (int) $post->status,
                 'full_name'         => $post->full_name,
                 'edit'              => 'posts/edit?primary_key=' . Crypt::encryptString($post->post_id),
                 'view'              => '/post/' . $post->slug,
@@ -258,6 +301,7 @@ class PostController extends Controller
 
                 $json['status'] = 'success';
                 $json['message'] = __('post.text_duplicated');
+                $json['metrics'] = $this->getMetrics();
             } catch (\Throwable $e) {
                 $json['status'] = 'error';
                 $json['message'] = __('post.error_warning');
@@ -289,6 +333,7 @@ class PostController extends Controller
 
                 $json['status'] = 'success';
                 $json['message'] = __('post.text_trashed');
+                $json['metrics'] = $this->getMetrics();
             } catch (\Throwable $e) {
                 $json['status'] = 'error';
                 $json['message'] = __('post.error_warning');
@@ -319,6 +364,7 @@ class PostController extends Controller
 
             $json['status'] = 'success';
             $json['message'] = __('post.text_deleted');
+            $json['metrics'] = $this->getMetrics();
         } else {
             $json['status'] = 'error';
             $json['message'] = __('post.error_warning');
@@ -351,12 +397,77 @@ class PostController extends Controller
 
             $json['status'] = 'success';
             $json['message'] = __('post.text_bulked');
+            $json['metrics'] = $this->getMetrics();
         } else {
             $json['status'] = 'error';
             $json['message'] = __('post.error_warning');
         }
 
         return response()->json($json, 200);
+    }
+
+    public function toggleStatus(Request $request)
+    {
+        $rawKey = $request->input('primary_key');
+        if (empty($rawKey)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => __('post.error_warning')
+            ], 422);
+        }
+
+        try {
+            try {
+                $postId = Crypt::decryptString($rawKey);
+            } catch (\Throwable $e) {
+                $postId = is_numeric($rawKey) ? (int) $rawKey : null;
+            }
+
+            if (!$postId) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => __('post.error_warning')
+                ], 404);
+            }
+
+            $post = Post::findOrFail($postId);
+
+            if ($request->has('status') && in_array((int) $request->input('status'), [1, 2, 3])) {
+                $newStatus = (int) $request->input('status');
+            } else {
+                $newStatus = ($post->status == 1) ? 2 : 1;
+            }
+
+            $post->status = $newStatus;
+            $post->updated_at = now();
+            $post->save();
+
+            $statusName = ($newStatus == 1) ? __('post.text_published') : (($newStatus == 2) ? __('post.text_draft') : __('post.text_trash'));
+            ActivityLog::record('update', 'post', 'Mengubah status artikel "' . $post->title . '" menjadi ' . $statusName, ['post_id' => $post->post_id, 'status' => $newStatus]);
+
+            return response()->json([
+                'status'     => 'success',
+                'message'    => __('post.text_status_updated'),
+                'new_status' => $newStatus,
+                'metrics'    => $this->getMetrics()
+            ], 200);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function getMetrics(): array
+    {
+        return [
+            'total'     => DB::table('posts')->count(),
+            'published' => DB::table('posts')->where('status', 1)->count(),
+            'draft'     => DB::table('posts')->where('status', 2)->count(),
+            'trash'     => DB::table('posts')->where('status', 3)->count(),
+            'views'     => (int) DB::table('posts')->sum('views'),
+        ];
     }
 
     public function category(Request $request)

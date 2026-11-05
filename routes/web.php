@@ -67,6 +67,7 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/posts/bulk', [PostController::class, 'bulk'])->name('posts.bulk');
 		Route::post('/admin/posts/category', [PostController::class, 'category'])->name('posts.category');
 		Route::post('/admin/posts/upload-image', [PostController::class, 'uploadImage'])->name('posts.upload.image');
+		Route::post('/admin/posts/toggle-status', [PostController::class, 'toggleStatus'])->name('posts.toggle.status');
 	});
 
 	Route::middleware('permission:menu-contact')->group(function () {

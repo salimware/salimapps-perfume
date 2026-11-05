@@ -25,6 +25,51 @@
     </div>
   </div>
   <div class="page-content fade-in-up">
+    <!-- Summary Metric Cards -->
+    <div class="row mb-3">
+      <div class="col-lg-3 col-md-6 col-sm-6 col-12 mb-3">
+        <div class="ibox bg-primary color-white widget-stat mb-0">
+          <div class="ibox-body">
+            <h2 class="m-b-5 font-strong" id="metric-total">{{ $metrics['total'] ?? 0 }}</h2>
+            <div class="m-b-5">{{ __('post.metric_total') }}</div>
+            <i class="fa-solid fa-newspaper widget-stat-icon"></i>
+            <div><small>{{ __('post.metric_total_desc') }}</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6 col-sm-6 col-12 mb-3">
+        <div class="ibox bg-success color-white widget-stat mb-0">
+          <div class="ibox-body">
+            <h2 class="m-b-5 font-strong" id="metric-published">{{ $metrics['published'] ?? 0 }}</h2>
+            <div class="m-b-5">{{ __('post.metric_published') }}</div>
+            <i class="fa-solid fa-circle-check widget-stat-icon"></i>
+            <div><small>{{ __('post.metric_published_desc') }}</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6 col-sm-6 col-12 mb-3">
+        <div class="ibox bg-warning color-white widget-stat mb-0">
+          <div class="ibox-body">
+            <h2 class="m-b-5 font-strong" id="metric-draft">{{ $metrics['draft'] ?? 0 }}</h2>
+            <div class="m-b-5">{{ __('post.metric_draft') }}</div>
+            <i class="fa-solid fa-file-pen widget-stat-icon"></i>
+            <div><small>{{ __('post.metric_draft_desc') }}</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6 col-sm-6 col-12 mb-3">
+        <div class="ibox bg-info color-white widget-stat mb-0">
+          <div class="ibox-body">
+            <h2 class="m-b-5 font-strong" id="metric-views">{{ number_format($metrics['views'] ?? 0) }}</h2>
+            <div class="m-b-5">{{ __('post.metric_views') }}</div>
+            <i class="fa-solid fa-eye widget-stat-icon"></i>
+            <div><small>{{ __('post.metric_views_desc') }}</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Table Container -->
     <div class="row">
       <div class="col-md-12">
         <div class="ibox">
@@ -36,62 +81,89 @@
             </div>
           </div>
           <div class="ibox-body" id="form-body">
-            <div class="table-responsive">
-              <div style="display: flex; justify-content: space-between; margin-bottom: 10px;" class="container-fluid">
-                <div class="col-sm-6 col-12">
-                  <div class="col row">
-                    <div class="form-group col-sm-4">
-                      <div class="input-group-icon">
-                        <div class="input-icon">
-                          <i class="fa-solid fa-filter"></i>
-                        </div>
-                        <select name="filter" id="input-filter" class="form-select form-select-filter">
-                          <option value="0">{{ __('post.text_show_all') }}</option>
-                          <option value="1">{{ __('post.text_published') }}</option>
-                          <option value="2">{{ __('post.text_draft') }}</option>
-                          <option value="3">{{ __('post.text_trash') }}</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div class="form-group col-sm-6">
-                      <div class="input-group-icon">
-                        <div class="input-icon">
-                          <i class="fa-solid fa-tag"></i>
-                        </div>
-                        <select name="bulk" id="input-bulk" class="form-select form-select-filter">
-                          <option value="0">{{ __('post.text_bulk_action') }}</option>
-                          <option value="1">{{ __('post.text_published') }}</option>
-                          <option value="2">{{ __('post.text_draft') }}</option>
-                          <option value="3">{{ __('post.text_trash') }}</option>
-                        </select>
-                      </div>
-                    </div>
-                    <button type="button" id="button-apply" data-toggle="tooltip" title="{{ __('post.button_app') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading" class="btn btn-secondary btn-sm col-sm-2"><i class="fa-solid fa-circle-check"></i> {{ __('post.button_app') }}</button>
+            <!-- Filter Toolbar -->
+            <div class="p-3 mb-3 bg-light rounded border">
+              <div class="row g-2 align-items-center">
+                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="fa-solid fa-filter text-muted"></i></span>
+                    <select name="filter" id="input-filter" class="form-select form-select-sm">
+                      <option value="0">{{ __('post.text_show_all') }}</option>
+                      <option value="1">{{ __('post.text_published') }}</option>
+                      <option value="2">{{ __('post.text_draft') }}</option>
+                      <option value="3">{{ __('post.text_trash') }}</option>
+                    </select>
                   </div>
                 </div>
-                <div class="col-sm-6 col-12">
-                  <div class="form-group ms-5">
-                    <div class="input-group-icon">
-                      <div class="input-icon">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                      </div>
-                      <input type="text" name="search" id="input-search" placeholder="{{ __('post.text_search') }}" class="form-control"/>
-                    </div>
+                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="fa-solid fa-folder text-muted"></i></span>
+                    <select name="category_id" id="input-category-filter" class="form-select form-select-sm">
+                      <option value="0">{{ __('post.text_all_categories') }}</option>
+                      @if (!empty($categories))
+                      @foreach ($categories as $cat)
+                      <option value="{{ $cat->post_category_id }}">{{ $cat->post_category_title }}</option>
+                      @endforeach
+                      @endif
+                    </select>
+                  </div>
+                </div>
+                <div class="col-lg-2 col-md-4 col-sm-6 col-12">
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="fa-solid fa-user-pen text-muted"></i></span>
+                    <select name="user_id" id="input-user-filter" class="form-select form-select-sm">
+                      <option value="0">{{ __('post.text_all_authors') }}</option>
+                      @if (!empty($authors))
+                      @foreach ($authors as $author)
+                      <option value="{{ $author->user_id }}">{{ $author->full_name }}</option>
+                      @endforeach
+                      @endif
+                    </select>
+                  </div>
+                </div>
+                <div class="col-lg-4 col-md-12 col-12">
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                    <input type="text" name="search" id="input-search" placeholder="{{ __('post.text_search') }}" class="form-control form-control-sm"/>
+                    <button type="button" class="btn btn-outline-secondary" id="button-reset-filter" title="Reset Filter"><i class="fa-solid fa-rotate-left"></i></button>
                   </div>
                 </div>
               </div>
-              <table id="table-posts" class="table table-bordered table-hover dataTable">
-                <thead>
+              <hr class="my-2">
+              <div class="row g-2 align-items-center">
+                <div class="col-auto">
+                  <span class="small text-muted fw-bold me-1"><i class="fa-solid fa-check-double"></i> {{ __('post.text_bulk_action') }}:</span>
+                </div>
+                <div class="col-auto">
+                  <select name="bulk" id="input-bulk" class="form-select form-select-sm">
+                    <option value="0">{{ __('post.text_bulk_action') }}</option>
+                    <option value="1">{{ __('post.text_published') }}</option>
+                    <option value="2">{{ __('post.text_draft') }}</option>
+                    <option value="3">{{ __('post.text_trash') }}</option>
+                  </select>
+                </div>
+                <div class="col-auto">
+                  <button type="button" id="button-apply" data-toggle="tooltip" title="{{ __('post.button_app') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading" class="btn btn-secondary btn-sm"><i class="fa-solid fa-circle-check"></i> {{ __('post.button_app') }}</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Table -->
+            <div class="table-responsive">
+              <table id="table-posts" class="table table-bordered table-hover dataTable align-middle">
+                <thead class="thead-default">
                   <tr>
-                    <th>
+                    <th style="width: 1%; text-align: center;">
                       <input type="checkbox" onclick="$('input[name*=\'selected\']').prop('checked', this.checked);" />
                     </th>
-                    <th>{{ __('post.column_image') }}</th>
-                    <th>{{ __('post.column_date') }}</th>
+                    <th style="width: 60px; text-align: center;">{{ __('post.column_image') }}</th>
+                    <th style="width: 100px;">{{ __('post.column_date') }}</th>
                     <th>{{ __('post.column_title') }}</th>
-                    <th>{{ __('post.column_user') }}</th>
-                    <th>{{ __('post.column_status') }}</th>
-                    <th>{{ __('post.column_action') }}</th>
+                    <th>{{ __('post.column_categories') }}</th>
+                    <th style="width: 130px;">{{ __('post.column_user') }}</th>
+                    <th style="text-align: center; width: 90px;">{{ __('post.column_views') }}</th>
+                    <th style="text-align: center; width: 120px;">{{ __('post.column_status') }}</th>
+                    <th style="text-align: center; width: 80px;">{{ __('post.column_action') }}</th>
                   </tr>
                 </thead>
               </table>
@@ -108,12 +180,27 @@
 
 <script type="text/javascript">
 
+  function escapeHtml(text) {
+    if (!text) return '';
+    return $('<div>').text(text).html();
+  }
+
+  function updateMetricCards(m) {
+    if (!m) return;
+    if ($('#metric-total').length) $('#metric-total').text(m.total ?? 0);
+    if ($('#metric-published').length) $('#metric-published').text(m.published ?? 0);
+    if ($('#metric-draft').length) $('#metric-draft').text(m.draft ?? 0);
+    if ($('#metric-views').length) $('#metric-views').text(Number(m.views ?? 0).toLocaleString());
+  }
+
   $(document).ready(function() {
     populateData();
   });
 
   function populateData() {
     var filter = $('#input-filter').val();
+    var categoryId = $('#input-category-filter').val() || 0;
+    var userId = $('#input-user-filter').val() || 0;
 
     var table = $('#table-posts').DataTable({
       destroy: true,
@@ -131,6 +218,8 @@
         type: "get",
         data: function (d) {
           d.filter = filter;
+          d.category_id = categoryId;
+          d.user_id = userId;
         }
       },
       headers: {
@@ -138,13 +227,16 @@
         'Accept': 'application/json'
       },
       columns: [
-      { data: 'post_id', name: 'post_id'},
-      { data: 'image', name: 'image'},
-      { data: 'date_added', name: 'date_added'},
-      { data: 'title', name: 'title'},
-      { data: 'full_name', name: 'full_name'},
-      { data: 'status', name: 'status'},
-      { data: null, name: 'edit' }],
+        { data: 'post_id', name: 'posts.post_id'},
+        { data: 'image', name: 'posts.image'},
+        { data: 'date_added', name: 'posts.created_at'},
+        { data: 'title', name: 'posts.title'},
+        { data: 'categories', name: 'categories'},
+        { data: 'full_name', name: 'users.full_name'},
+        { data: 'views', name: 'posts.views'},
+        { data: 'status', name: 'posts.status'},
+        { data: null, name: 'action'}
+      ],
       columnDefs: [ 
       {
         'targets': 0,
@@ -160,64 +252,178 @@
         'targets': 1,
         'searchable': false,
         'orderable': false,
-        'width': '70px',
+        'width': '60px',
         'className': 'text-center',
         'render': function (data, type, row, meta){
           return '<img src="' + row.image + '" class="img-thumbnail" style="width: 48px; height: 48px; object-fit: cover; border-radius: 6px;" alt="thumbnail"/>';
         }
       },
       {
-        'targets': 5,
-        'className': 'text-center',
-        'render': function ( data, type, row, meta) {
-          if (row.status == 1) {
-            return `<span class="badge badge-success">{{ __('post.text_published') }}</span>`;
-          } else if (row.status == 2) {
-            return `<span class="badge badge-warning">{{ __('post.text_draft') }}</span>`;
-          } else {
-            return `<span class="badge badge-danger">{{ __('post.text_trash') }}</span>`;
+        'targets': 2,
+        'width': '100px',
+        'render': function (data, type, row, meta){
+          return '<small class="text-muted"><i class="fa-regular fa-calendar me-1"></i>' + row.date_added + '</small>';
+        }
+      },
+      {
+        'targets': 3,
+        'render': function (data, type, row, meta){
+          var safeTitle = escapeHtml(row.title);
+          var viewLink = row.view ? '<a href="' + row.view + '" target="_blank" class="text-muted ms-1" title="{{ __("page.text_view") }}"><i class="fa-solid fa-arrow-up-right-from-square font-10"></i></a>' : '';
+          return '<a href="' + row.edit + '" class="fw-bold text-dark text-decoration-none" title="{{ __("post.text_edit") }}">' + safeTitle + '</a> ' + viewLink;
+        }
+      },
+      {
+        'targets': 4,
+        'searchable': false,
+        'orderable': false,
+        'render': function (data, type, row, meta){
+          if (row.categories && row.categories.length > 0) {
+            return row.categories.map(function(c) {
+              return '<span class="badge bg-light text-dark border me-1 mb-1" style="font-weight: 500; font-size: 11px;"><i class="fa-solid fa-tag text-muted me-1 font-10"></i>' + escapeHtml(c.title) + '</span>';
+            }).join('');
           }
+          return '<span class="text-muted fst-italic" style="font-size: 11px;">-</span>';
+        }
+      },
+      {
+        'targets': 5,
+        'width': '130px',
+        'render': function (data, type, row, meta){
+          return '<span class="small text-secondary"><i class="fa-solid fa-user-circle text-muted me-1"></i>' + escapeHtml(row.full_name) + '</span>';
         }
       },
       {
         'targets': 6,
+        'className': 'text-center',
+        'width': '90px',
+        'render': function (data, type, row, meta){
+          return '<span class="badge bg-light text-dark border px-2 py-1" style="font-weight: 600; font-size: 11px;"><i class="fa-solid fa-eye text-primary me-1"></i>' + row.views_formatted + '</span>';
+        }
+      },
+      {
+        'targets': 7,
+        'className': 'text-center',
+        'width': '120px',
+        'render': function ( data, type, row, meta) {
+          if (row.status == 1) {
+            return '<button type="button" class="btn btn-xs btn-success status-toggle" data-id="' + row.encrypt_id + '" data-current="1" title="{{ __("post.tooltip_toggle_draft") }}" style="border-radius: 12px; padding: 2px 10px; font-size: 11px;"><i class="fa-solid fa-circle-check me-1"></i> {{ __("post.text_published") }}</button>';
+          } else if (row.status == 2) {
+            return '<button type="button" class="btn btn-xs btn-warning text-white status-toggle" data-id="' + row.encrypt_id + '" data-current="2" title="{{ __("post.tooltip_toggle_publish") }}" style="border-radius: 12px; padding: 2px 10px; font-size: 11px;"><i class="fa-solid fa-file-pen me-1"></i> {{ __("post.text_draft") }}</button>';
+          } else {
+            return '<span class="badge badge-danger" style="border-radius: 12px; padding: 4px 10px; font-size: 11px;"><i class="fa-solid fa-trash-can me-1"></i> {{ __("post.text_trash") }}</span>';
+          }
+        }
+      },
+      {
+        'targets': 8,
         'searchable': false,
         'orderable': false,
         'className': 'text-center',
+        'width': '80px',
         'render': function ( data, type, row, meta) {
           return `<div class="dropdown">
             <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
               <i class="fa-solid fa-ellipsis"></i>
             </button>
-            <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton1">
-              <li><a class="dropdown-item" href="` + row.edit + `"><i class='fa-solid fa-pen-to-square'></i> {{ __('post.text_edit') }}</a></li>
-              <li><a class="dropdown-item" href="javascript:duplicatePost('` + row.encrypt_id + `')"><i class='fa-solid fa-clone'></i> {{ __('post.text_duplicate') }}</a></li>
-              <li><a class="dropdown-item" href="javascript:trashPost('` + row.encrypt_id + `')"><i class='fa-solid fa-trash-can'></i> {{ __('post.text_delete') }}</a></li>
-              <li><a class="dropdown-item" href="` + row.view + `" target="_blank"><i class='fa-solid fa-eye'></i> {{ __('page.text_view') }}</a></li>
+            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdownMenuButton1">
+              <li><a class="dropdown-item" href="` + row.edit + `"><i class='fa-solid fa-pen-to-square me-1'></i> {{ __('post.text_edit') }}</a></li>
+              <li><a class="dropdown-item" href="javascript:duplicatePost('` + row.encrypt_id + `')"><i class='fa-solid fa-clone me-1'></i> {{ __('post.text_duplicate') }}</a></li>
+              <li><a class="dropdown-item" href="javascript:trashPost('` + row.encrypt_id + `')"><i class='fa-solid fa-trash-can me-1'></i> {{ __('post.text_delete') }}</a></li>
+              <li><a class="dropdown-item" href="` + row.view + `" target="_blank"><i class='fa-solid fa-eye me-1'></i> {{ __('page.text_view') }}</a></li>
             </ul>
           </div>`;
         }
       }],
       order: [[2, 'desc']],
       initComplete: function(settings) {
-        $('#input-search').keyup(function(e) {
+        $('#input-search').off('keyup change').on('keyup', function(e) {
           var value = $('#input-search').val();
-          
-          if (e.keyCode == 13) {
+          if (e.keyCode == 13 || value.length == 0) {
             table.search(value).draw();
-          } else {
-            if (value.length == 0) table.search(value).draw();
           }
         });
       }
     });
   }
 
+  // Filter change handlers
+  $('#input-filter, #input-category-filter, #input-user-filter').on('change', function() {
+    populateData();
+  });
+
+  // Reset filter button
+  $('#button-reset-filter').on('click', function() {
+    $('#input-filter').val('0');
+    $('#input-category-filter').val('0');
+    $('#input-user-filter').val('0');
+    $('#input-search').val('');
+    populateData();
+  });
+
+  // Status Quick-Toggle Handler
+  $(document).on('click', '.status-toggle', function(e) {
+    e.preventDefault();
+    var button = $(this);
+    var postId = button.attr('data-id');
+    var originalHtml = button.html();
+
+    button.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i>');
+
+    $.ajax({
+      url: '{{ route("posts.toggle.status") }}',
+      type: 'post',
+      data: {
+        _token: '{{ csrf_token() }}',
+        primary_key: postId
+      },
+      dataType: 'json',
+      success: function(json) {
+        if (json.status === 'success') {
+          const Toast = Swal.mixin({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 1800,
+            timerProgressBar: true
+          });
+          Toast.fire({
+            icon: 'success',
+            title: json.message
+          });
+
+          if (json.metrics) {
+            updateMetricCards(json.metrics);
+          }
+          populateData();
+        } else {
+          button.prop('disabled', false).html(originalHtml);
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: json.message || '{{ __("post.error_warning") }}'
+          });
+        }
+      },
+      error: function(xhr, ajaxOptions, thrownError) {
+        button.prop('disabled', false).html(originalHtml);
+        Swal.fire({
+          icon: 'error',
+          title: 'Error',
+          text: thrownError || '{{ __("post.error_warning") }}'
+        });
+      }
+    });
+  });
+
   function duplicatePost(post_id) {
     $.ajax({
       url: '{{ route("posts.duplicate") }}',
       type: 'post',
-      data: 'primary_key=' + post_id,
+      data: {
+        _token: '{{ csrf_token() }}',
+        primary_key: post_id
+      },
       dataType: 'json',
       success: function(json) {
         Swal.fire({
@@ -226,6 +432,7 @@
           showConfirmButton: false,
           timer: 1500
         }).then((result) => {
+          if (json.metrics) updateMetricCards(json.metrics);
           populateData();
         });
       },
@@ -243,7 +450,10 @@
     $.ajax({
       url: '{{ route("posts.trash") }}',
       type: 'post',
-      data: 'primary_key=' + post_id,
+      data: {
+        _token: '{{ csrf_token() }}',
+        primary_key: post_id
+      },
       dataType: 'json',
       success: function(json) {
         Swal.fire({
@@ -252,6 +462,7 @@
           showConfirmButton: false,
           timer: 1500
         }).then((result) => {
+          if (json.metrics) updateMetricCards(json.metrics);
           populateData();
         });
       },
@@ -264,10 +475,6 @@
       }
     });
   }
-
-  $('#input-filter').on('change', function() {
-    populateData();
-  });
 
   $('#button-apply').on('click', function() {
     var button = $(this);
@@ -286,7 +493,7 @@
       $.ajax({
         url: '{{ route("posts.bulk") }}',
         type: 'post',
-        data: 'bulk=' + bulk + "&" + selected,
+        data: 'bulk=' + bulk + "&" + selected + '&_token={{ csrf_token() }}',
         dataType: 'json',
         beforeSend: function() {
           button.html(button.attr("data-loading-text"));
@@ -315,6 +522,7 @@
               showConfirmButton: false,
               timer: 1500
             }).then((result) => {
+              if (json.metrics) updateMetricCards(json.metrics);
               populateData();
             });
           }
@@ -358,7 +566,7 @@
           $.ajax({
             url: '{{ route("posts.delete") }}',
             type: 'post',
-            data: selected,
+            data: selected + '&_token={{ csrf_token() }}',
             dataType: 'json',
             beforeSend: function() {
               button.html(button.attr("data-loading-text"));
@@ -387,6 +595,7 @@
                   showConfirmButton: false,
                   timer: 1500
                 }).then((result) => {
+                  if (json.metrics) updateMetricCards(json.metrics);
                   populateData();
                 });
               }
