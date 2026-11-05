@@ -31,69 +31,56 @@
       </div>
     </section>
 
-    <!-- Articles Grid (Full Width, No Sidebar Search Element) -->
-    @if ($posts->isNotEmpty())
-    <div class="row g-4">
-      @foreach ($posts as $post)
-      <div class="col-lg-4 col-md-6" data-aos="fade-up">
-        <div class="post-card h-100">
-          <div class="post-thumb-wrapper">
-            <a href="{{ $post['url'] }}">
-              <img src="{{ $post['image'] }}" class="post-thumb" alt="{{ $post['title'] }}">
-            </a>
-            <div class="post-date-badge">
-              <i class="fa fa-calendar-alt"></i> {{ $post['date'] }}
-            </div>
-          </div>
-          <div class="post-body">
-            @if(!empty($post['category']))
-            <div class="mb-2">
-              <span class="badge bg-light border" style="color: #ff5821 !important; font-size: 11px;">
-                {{ $post['category'] }}
-              </span>
-            </div>
-            @endif
-            <h5 class="post-title">
-              <a href="{{ $post['url'] }}">
-                {{ Str::limit($post['title'], 65) }}
-              </a>
-            </h5>
-            @if(!empty($post['excerpt']))
-            <p class="post-excerpt">
-              {{ $post['excerpt'] }}
-            </p>
-            @endif
-            <div class="post-footer d-flex align-items-center justify-content-between">
-              <div class="d-flex align-items-center gap-2 small text-muted">
-                <img src="{{ $post['photo'] }}" alt="{{ $post['author'] }}" class="rounded-circle" style="width: 26px; height: 26px; object-fit: cover;">
-                <span>{{ $post['author'] }}</span>
+    <!-- Articles Grid (Matches Exactly with Template category-postst Design) -->
+    <section id="category-postst" class="category-postst">
+      <div class="container" data-aos="fade-up" data-aos-delay="100">
+        @if ($posts->isNotEmpty())
+        <div class="row gy-4">
+          @foreach ($posts as $post)
+          <div class="col-lg-4 col-md-6" data-aos="fade-up">
+            <article class="d-flex flex-column justify-content-between h-100">
+              <div>
+                <div class="post-img">
+                  <a href="{{ $post['url'] }}">
+                    <img src="{{ $post['image'] }}" alt="{{ $post['title'] }}" class="img-fluid">
+                  </a>
+                </div>
+                <p class="post-category">{{ $post['category'] }}</p>
+                <h2 class="title">
+                  <a href="{{ $post['url'] }}">{{ $post['title'] }}</a>
+                </h2>
               </div>
-              <a href="{{ $post['url'] }}" class="read-more-link">
-                <span>Baca</span>
-                <i class="fa fa-arrow-right"></i>
-              </a>
-            </div>
+              <div class="d-flex align-items-center mt-3">
+                <img src="{{ $post['photo'] }}" alt="{{ $post['author'] }}" class="img-fluid post-author-img flex-shrink-0">
+                <div class="post-meta">
+                  <p class="post-author mb-1">{{ $post['author'] }}</p>
+                  <p class="post-date mb-0">
+                    <time datetime="{{ $post['date'] }}">{{ $post['date'] }}</time>
+                  </p>
+                </div>
+              </div>
+            </article>
           </div>
+          @endforeach
         </div>
+
+        <!-- Centered Pagination -->
+        <div class="mt-5 d-flex justify-content-center">
+          {!! $posts->links('frontend.common.pagination') !!}
+        </div>
+
+        @else
+        <div class="text-center py-5 my-5 text-muted" data-aos="fade-up">
+          <i class="fa fa-newspaper fa-4x mb-3 text-secondary opacity-50"></i>
+          <h4>Belum Ada Artikel</h4>
+          <p class="text-muted">Saat ini belum ada artikel yang dipublikasikan.</p>
+          <a href="/" class="btn btn-outline-primary rounded-pill px-4 mt-2" style="border-color: #ff5821; color: #ff5821;">
+            Kembali ke Beranda
+          </a>
+        </div>
+        @endif
       </div>
-      @endforeach
-    </div>
-
-    <!-- Centered Pagination -->
-    <div class="mt-5 d-flex justify-content-center">
-      {!! $posts->links('frontend.common.pagination') !!}
-    </div>
-
-    @else
-    <div class="text-center py-5 my-5 text-muted" data-aos="fade-up">
-      <i class="fa fa-newspaper fa-4x mb-3 text-secondary opacity-50"></i>
-      <h4>Belum Ada Artikel</h4>
-      <p class="text-muted">Saat ini belum ada artikel yang dipublikasikan.</p>
-      <a href="/" class="btn btn-outline-primary rounded-pill px-4 mt-2" style="border-color: #ff5821; color: #ff5821;">
-        Kembali ke Beranda
-      </a>
-    </div>
-    @endif
+    </section>
 
   </div>
 </section>

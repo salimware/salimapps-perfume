@@ -2697,12 +2697,21 @@ section {
 # Category Postst Section
 --------------------------------------------------------------*/
 .category-postst article {
-  background-color: var(--surface-color);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  background-color: var(--surface-color, #ffffff);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   padding: 30px;
   height: 100%;
   border-radius: 10px;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.category-postst article:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
 }
 
 .category-postst .post-img {
@@ -2711,42 +2720,60 @@ section {
   overflow: hidden;
 }
 
+.category-postst .post-img img {
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.category-postst article:hover .post-img img {
+  transform: scale(1.04);
+}
+
 .category-postst .post-category {
-  font-size: 16px;
-  color: color-mix(in srgb, var(--default-color), transparent 40%);
-  margin-bottom: 10px;
+  font-size: 15px;
+  color: #8c929a;
+  margin-bottom: 8px;
+  text-transform: capitalize;
 }
 
 .category-postst .title {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 700;
+  line-height: 1.35;
   padding: 0;
-  margin: 0 0 20px 0;
+  margin: 0 0 16px 0;
 }
 
 .category-postst .title a {
-  color: var(--heading-color);
-  transition: 0.3s;
+  color: var(--heading-color, #212529);
+  text-decoration: none;
+  transition: 0.2s;
 }
 
 .category-postst .title a:hover {
-  color: var(--accent-color);
+  color: #ff5821;
 }
 
 .category-postst .post-author-img {
-  width: 50px;
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
   border-radius: 50%;
-  margin-right: 15px;
+  margin-right: 14px;
 }
 
 .category-postst .post-author {
   font-weight: 600;
-  margin-bottom: 5px;
+  font-size: 14.5px;
+  color: var(--heading-color, #212529);
+  margin-bottom: 2px;
 }
 
 .category-postst .post-date {
-  font-size: 14px;
-  color: color-mix(in srgb, var(--default-color), transparent 40%);
+  font-size: 13px;
+  color: #8c929a;
   margin-bottom: 0;
 }
 
@@ -2755,82 +2782,69 @@ section {
 --------------------------------------------------------------*/
 .pagination-2 {
   padding-top: 0;
-  color: color-mix(in srgb, var(--default-color), transparent 40%);
+  padding-bottom: 0;
 }
 
 .pagination-2 ul {
   display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 0;
   margin: 0;
   list-style: none;
+  gap: 8px;
 }
 
 .pagination-2 li {
-  margin: 0 5px;
-  transition: 0.3s;
+  margin: 0;
+  transition: 0.2s;
 }
 
-.pagination-2 li a {
-  color: var(--accent-color);
+.pagination-2 li a,
+.pagination-2 li span {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid var(--accent-color);
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  font-size: 14px;
+  color: #6c757d;
+  text-decoration: none;
+  border: none !important;
+  background: transparent !important;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.pagination-2 li a:hover {
+  color: #ff5821;
 }
 
 .pagination-2 li a.active,
-.pagination-2 li a:hover {
-  background: var(--accent-color);
-  color: var(--contrast-color);
-}
-
-.pagination-2 li a.active a,
-.pagination-2 li a:hover a {
-  color: var(--contrast-color);
+.pagination-2 li.active a,
+.pagination-2 li.active span {
+  background-color: #e03a3c !important;
+  background: #e03a3c !important;
+  color: #ffffff !important;
+  font-weight: 600;
+  border-radius: 4px;
 }
 
 .pagination-2 li.disabled span,
 .pagination-2 li span.disabled {
-  color: #94a3b8;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
+  color: #cbd5e1 !important;
+  background: transparent !important;
+  border: none !important;
   cursor: not-allowed;
 }
 
 .pagination-2 li span.dots {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  color: #94a3b8;
-}
-
-.pagination-2 li a.active {
-  background: #ff5821 !important;
-  border-color: #ff5821 !important;
-  color: #ffffff !important;
-  font-weight: 700;
-}
-
-.pagination-2 li a:hover {
-  background: #ff5821;
-  border-color: #ff5821;
-  color: #ffffff;
-}
-
-.pagination-2 .pagination-info {
-  font-size: 13.5px;
-  color: #64748b;
+  color: #6c757d !important;
+  background: transparent !important;
+  border: none !important;
+  min-width: auto;
+  padding: 0 4px;
 }
 
 /*--------------------------------------------------------------

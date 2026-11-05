@@ -100,7 +100,7 @@ class FrontPostController extends Controller
 	            'category' => $category ? $category->post_category_title : 'Artikel',
 	            'author'   => $post->user->full_name ?? 'Admin',
 	            'url'      => '/post/' . $post->slug,
-	            'date'     => $post->created_at ? $post->created_at->format('d-m-Y') : date('d-m-Y'),
+	            'date'     => $post->created_at ? $post->created_at->format('M d, Y') : date('M d, Y'),
 	            'image'    => $image,
 	            'photo'    => $photo,
 	            'excerpt'  => \Illuminate\Support\Str::words(trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($post->content ?? '')))), 20, '...'),
