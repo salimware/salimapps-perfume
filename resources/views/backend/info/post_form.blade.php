@@ -40,8 +40,77 @@
               <input type="hidden" name="primary_key" value="{{ $data['primary_key'] }}">
 
               <div class="row">
-                {{-- KOLOM KIRI (40%): Element Lainnya --}}
-                <div class="col-lg-5 col-12 col-post-left">
+                {{-- KOLOM KIRI (60%): Title, Slug, Content, Custom Excerpt --}}
+                <div class="col-lg-7 col-12 col-post-main">
+                  {{-- Card Judul & Slug --}}
+                  <div class="card mb-3 border shadow-sm">
+                    <div class="card-body">
+                      {{-- Title --}}
+                      <div class="form-group mb-3">
+                        <label class="control-label mb-2 fw-bold font-14" for="input-title">{{ __('post.entry_title') }} <span class="text-danger">*</span></label>
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa fa-tag font-16"></i>
+                          </div>
+                          <input type="text" name="title" value="{{ $data['title'] }}" placeholder="{{ __('post.entry_title') }}" id="input-title" class="form-control form-control-lg fw-bold" autocomplete="off"/>
+                        </div>
+                      </div>
+
+                      {{-- Slug / URL --}}
+                      <div class="form-group mb-0">
+                        <label class="control-label mb-1 fw-bold small" for="input-slug">
+                          {{ __('post.entry_slug') }}
+                          <small class="text-muted fw-normal ms-1">({{ __('post.help_slug') }})</small>
+                        </label>
+                        <div class="input-group input-group-sm">
+                          <span class="input-group-text bg-light text-muted small">{{ url('/post') }}/</span>
+                          <input type="text" name="slug" value="{{ $data['slug'] ?? '' }}" placeholder="judul-artikel" id="input-slug" class="form-control" autocomplete="off"/>
+                          <button type="button" class="btn btn-outline-secondary" id="button-generate-slug" title="{{ __('post.button_generate_slug') }}">
+                            <i class="fa-solid fa-wand-magic-sparkles me-1"></i> {{ __('post.button_generate_slug') }}
+                          </button>
+                        </div>
+                        <div class="form-text text-muted small mt-1">
+                          <i class="fa-solid fa-link me-1 text-info"></i> {{ __('post.preview_url') }}: <span id="slug-preview" class="text-primary fw-semibold">{{ url('/post') }}/{{ $data['slug'] ?: 'judul-artikel' }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {{-- Card Konten Editor Summernote --}}
+                  <div class="card mb-3 border shadow-sm">
+                    <div class="card-body p-3">
+                      <div class="form-group mb-0">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                          <label class="control-label mb-0 fw-bold font-14" for="input-content">{{ __('post.entry_content') }}</label>
+                          <div id="reading-time-indicator" class="badge bg-light text-dark border px-2 py-1">
+                            <i class="fa-solid fa-clock text-primary me-1"></i> <span id="reading-time-text">0 {{ __('post.text_reading_time') }}</span> 
+                            <span class="text-muted ms-1">(<span id="word-count-text">0</span> {{ __('post.text_words') }})</span>
+                          </div>
+                        </div>
+                        <textarea class="summernote" name="content" data-toggle="summernote" data-lang="id-ID" id="input-content">{{ $data['content'] }}</textarea>
+                      </div>
+                    </div>
+                  </div>
+
+                  {{-- Card Custom Excerpt --}}
+                  <div class="card mb-3 border shadow-sm">
+                    <div class="card-body">
+                      <div class="form-group mb-0">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                          <label class="control-label mb-0 fw-bold font-14" for="input-excerpt">
+                            {{ __('post.entry_excerpt') }}
+                            <small class="text-muted fw-normal ms-1">({{ __('post.help_excerpt') }})</small>
+                          </label>
+                          <small class="text-muted"><span id="excerpt-count">0</span> / 200</small>
+                        </div>
+                        <textarea name="excerpt" id="input-excerpt" rows="3" maxlength="300" class="form-control" placeholder="{{ __('post.placeholder_excerpt') }}">{{ $data['excerpt'] ?? '' }}</textarea>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {{-- KOLOM KANAN (40%): Element Lainnya (Sidebar) --}}
+                <div class="col-lg-5 col-12 col-post-sidebar">
                   {{-- Card Aksi & Status --}}
                   <div class="card mb-3 border shadow-sm">
                     <div class="card-header card-section-header py-2 d-flex justify-content-between align-items-center">
@@ -146,75 +215,6 @@
                     </div>
                   </div>
                 </div>
-
-                {{-- KOLOM KANAN (60%): Title, Slug, Content, Custom Excerpt --}}
-                <div class="col-lg-7 col-12 col-post-right">
-                  {{-- Card Judul & Slug --}}
-                  <div class="card mb-3 border shadow-sm">
-                    <div class="card-body">
-                      {{-- Title --}}
-                      <div class="form-group mb-3">
-                        <label class="control-label mb-2 fw-bold font-14" for="input-title">{{ __('post.entry_title') }} <span class="text-danger">*</span></label>
-                        <div class="input-group-icon">
-                          <div class="input-icon">
-                            <i class="fa fa-tag font-16"></i>
-                          </div>
-                          <input type="text" name="title" value="{{ $data['title'] }}" placeholder="{{ __('post.entry_title') }}" id="input-title" class="form-control form-control-lg fw-bold" autocomplete="off"/>
-                        </div>
-                      </div>
-
-                      {{-- Slug / URL --}}
-                      <div class="form-group mb-0">
-                        <label class="control-label mb-1 fw-bold small" for="input-slug">
-                          {{ __('post.entry_slug') }}
-                          <small class="text-muted fw-normal ms-1">({{ __('post.help_slug') }})</small>
-                        </label>
-                        <div class="input-group input-group-sm">
-                          <span class="input-group-text bg-light text-muted small">{{ url('/post') }}/</span>
-                          <input type="text" name="slug" value="{{ $data['slug'] ?? '' }}" placeholder="judul-artikel" id="input-slug" class="form-control" autocomplete="off"/>
-                          <button type="button" class="btn btn-outline-secondary" id="button-generate-slug" title="{{ __('post.button_generate_slug') }}">
-                            <i class="fa-solid fa-wand-magic-sparkles me-1"></i> {{ __('post.button_generate_slug') }}
-                          </button>
-                        </div>
-                        <div class="form-text text-muted small mt-1">
-                          <i class="fa-solid fa-link me-1 text-info"></i> {{ __('post.preview_url') }}: <span id="slug-preview" class="text-primary fw-semibold">{{ url('/post') }}/{{ $data['slug'] ?: 'judul-artikel' }}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {{-- Card Konten Editor Summernote --}}
-                  <div class="card mb-3 border shadow-sm">
-                    <div class="card-body p-3">
-                      <div class="form-group mb-0">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                          <label class="control-label mb-0 fw-bold font-14" for="input-content">{{ __('post.entry_content') }}</label>
-                          <div id="reading-time-indicator" class="badge bg-light text-dark border px-2 py-1">
-                            <i class="fa-solid fa-clock text-primary me-1"></i> <span id="reading-time-text">0 {{ __('post.text_reading_time') }}</span> 
-                            <span class="text-muted ms-1">(<span id="word-count-text">0</span> {{ __('post.text_words') }})</span>
-                          </div>
-                        </div>
-                        <textarea class="summernote" name="content" data-toggle="summernote" data-lang="id-ID" id="input-content">{{ $data['content'] }}</textarea>
-                      </div>
-                    </div>
-                  </div>
-
-                  {{-- Card Custom Excerpt --}}
-                  <div class="card mb-3 border shadow-sm">
-                    <div class="card-body">
-                      <div class="form-group mb-0">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                          <label class="control-label mb-0 fw-bold font-14" for="input-excerpt">
-                            {{ __('post.entry_excerpt') }}
-                            <small class="text-muted fw-normal ms-1">({{ __('post.help_excerpt') }})</small>
-                          </label>
-                          <small class="text-muted"><span id="excerpt-count">0</span> / 200</small>
-                        </div>
-                        <textarea name="excerpt" id="input-excerpt" rows="3" maxlength="300" class="form-control" placeholder="{{ __('post.placeholder_excerpt') }}">{{ $data['excerpt'] ?? '' }}</textarea>
-                      </div>
-                    </div>
-                  </div>
-                </div>
               </div>
             </form>
           </div>
@@ -251,13 +251,13 @@
 
 <style>
   @media (min-width: 992px) {
-    .col-post-left {
-      flex: 0 0 40% !important;
-      max-width: 40% !important;
-    }
-    .col-post-right {
+    .col-post-main {
       flex: 0 0 60% !important;
       max-width: 60% !important;
+    }
+    .col-post-sidebar {
+      flex: 0 0 40% !important;
+      max-width: 40% !important;
     }
   }
   .card-section-header {

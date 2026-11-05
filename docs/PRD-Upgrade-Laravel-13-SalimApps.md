@@ -562,10 +562,10 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
     * **Artikel Unggulan (*Featured Post Toggle*):**
       - Menambahkan toggle switch *"Artikel Unggulan / Pilihan Redaksi"*, tersimpan ke kolom `is_featured`.
       - Pada tabel daftar artikel admin ([`post.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/post.blade.php)), artikel unggulan ditandai dengan badge bintang emas (`<i class="fa-solid fa-star text-warning"></i>`) di samping judul.
-    * **Desain Split 2 Kolom (Kiri 40% & Kanan 60%):**
+    * **Desain Split 2 Kolom (Kiri 60% & Kanan 40%):**
       - Merestrukturisasi tata letak form [`resources/views/backend/info/post_form.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/post_form.blade.php) menjadi dua kolom proporsional pada desktop:
-        - **Kolom Kanan (60%):** Area penulisan utama (Judul, Slug URL & generator/preview, Editor Konten Summernote dengan indikator waktu baca, dan Ringkasan Manual/Excerpt).
-        - **Kolom Kiri (40%):** Sidebar kontrol & metadata (Card Aksi/Simpan & Batal, Switch Artikel Unggulan, Dropdown Kategori & tambah kategori cepat, Upload/pilih Gambar Sampul, dan Tab Pengaturan SEO).
+        - **Kolom Kiri (60%):** Area penulisan utama (Judul, Slug URL & generator/preview, Editor Konten Summernote dengan indikator waktu baca, dan Ringkasan Manual/Excerpt).
+        - **Kolom Kanan (40%):** Sidebar kontrol & metadata (Card Aksi/Simpan & Batal, Switch Artikel Unggulan, Dropdown Kategori & tambah kategori cepat, Upload/pilih Gambar Sampul, dan Tab Pengaturan SEO).
     * **Automated Feature Test:**
       - Menambahkan automated test case `test_post_form_custom_slug_excerpt_reading_time_and_featured_flag` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
     * **Status automated test suite:** 42 test cases, 530 assertions lulus 100% (Green).
