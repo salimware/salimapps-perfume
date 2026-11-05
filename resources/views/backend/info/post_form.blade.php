@@ -39,176 +39,184 @@
               @csrf
               <input type="hidden" name="primary_key" value="{{ $data['primary_key'] }}">
 
-              {{-- Title --}}
-              <div class="form-group row mb-3">
-                <label class="col-sm-12 control-label mb-2 fw-bold" for="input-title">{{ __('post.entry_title') }} <span class="text-danger">*</span></label>
-                <div class="col-sm-12">
-                  <div class="input-group-icon">
-                    <div class="input-icon">
-                      <i class="fa fa-tag font-16"></i>
+              <div class="row">
+                {{-- KOLOM KIRI (40%): Element Lainnya --}}
+                <div class="col-lg-5 col-12 col-post-left">
+                  {{-- Card Aksi & Status --}}
+                  <div class="card mb-3 border shadow-sm">
+                    <div class="card-header card-section-header py-2 d-flex justify-content-between align-items-center">
+                      <span><i class="fa-solid fa-floppy-disk me-1 text-primary"></i> Aksi &amp; Status</span>
                     </div>
-                    <input type="text" name="title" value="{{ $data['title'] }}" placeholder="{{ __('post.entry_title') }}" id="input-title" class="form-control" autocomplete="off"/>
-                  </div>
-                </div>
-              </div>
-
-              {{-- Slug / URL --}}
-              <div class="form-group row mb-3">
-                <label class="col-sm-12 control-label mb-1 fw-bold" for="input-slug">
-                  {{ __('post.entry_slug') }}
-                  <small class="text-muted fw-normal ms-1">({{ __('post.help_slug') }})</small>
-                </label>
-                <div class="col-sm-12">
-                  <div class="input-group">
-                    <span class="input-group-text bg-light text-muted small">{{ url('/post') }}/</span>
-                    <input type="text" name="slug" value="{{ $data['slug'] ?? '' }}" placeholder="judul-artikel" id="input-slug" class="form-control" autocomplete="off"/>
-                    <button type="button" class="btn btn-outline-secondary" id="button-generate-slug" title="{{ __('post.button_generate_slug') }}">
-                      <i class="fa-solid fa-wand-magic-sparkles me-1"></i> {{ __('post.button_generate_slug') }}
-                    </button>
-                  </div>
-                  <div class="form-text text-muted small mt-1">
-                    <i class="fa-solid fa-link me-1 text-info"></i> {{ __('post.preview_url') }}: <span id="slug-preview" class="text-primary fw-semibold">{{ url('/post') }}/{{ $data['slug'] ?: 'judul-artikel' }}</span>
-                  </div>
-                </div>
-              </div>
-
-              <hr>
-
-              {{-- Content with Reading Time Estimator --}}
-              <div class="form-group mb-3">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                  <label class="control-label mb-0 fw-bold" for="input-content">{{ __('post.entry_content') }}</label>
-                  <div id="reading-time-indicator" class="badge bg-light text-dark border px-2 py-1">
-                    <i class="fa-solid fa-clock text-primary me-1"></i> <span id="reading-time-text">0 {{ __('post.text_reading_time') }}</span> 
-                    <span class="text-muted ms-1">(<span id="word-count-text">0</span> {{ __('post.text_words') }})</span>
-                  </div>
-                </div>
-                <div class="col-sm-12">
-                  <textarea class="summernote" name="content" data-toggle="summernote" data-lang="id-ID" id="input-content">{{ $data['content'] }}</textarea>
-                </div>
-              </div>
-
-              <hr>
-
-              {{-- Custom Excerpt --}}
-              <div class="form-group row mb-3">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                  <label class="control-label mb-0 fw-bold" for="input-excerpt">
-                    {{ __('post.entry_excerpt') }}
-                    <small class="text-muted fw-normal ms-1">({{ __('post.help_excerpt') }})</small>
-                  </label>
-                  <small class="text-muted"><span id="excerpt-count">0</span> / 200</small>
-                </div>
-                <div class="col-sm-12">
-                  <textarea name="excerpt" id="input-excerpt" rows="2" maxlength="300" class="form-control" placeholder="{{ __('post.placeholder_excerpt') }}">{{ $data['excerpt'] ?? '' }}</textarea>
-                </div>
-              </div>
-
-              <hr>
-
-              {{-- Featured Post Toggle --}}
-              <div class="form-group row mb-3">
-                <div class="col-sm-12">
-                  <div class="form-check form-switch ps-4">
-                    <input class="form-check-input" type="checkbox" role="switch" name="is_featured" value="1" id="input-is-featured" {{ !empty($data['is_featured']) ? 'checked' : '' }} style="cursor: pointer;">
-                    <label class="form-check-label fw-bold ms-2" for="input-is-featured" style="cursor: pointer;">
-                      <i class="fa-solid fa-star text-warning me-1"></i> {{ __('post.entry_featured') }}
-                    </label>
-                    <div class="form-text text-muted small ms-2">{{ __('post.help_featured') }}</div>
-                  </div>
-                </div>
-              </div>
-
-              <hr>
-
-              {{-- Category Selection --}}
-              <div class="form-group mb-3">
-                <label class="col-sm-12 control-label mb-2 fw-bold" for="input-category">{{ __('post.entry_category') }}</label>
-                <div class="col-sm-12">
-                  <div class="input-group-icon input-group">
-                    <div class="input-icon">
-                      <i class="fa-solid fa-filter"></i>
-                    </div>
-                    <select name="category_id[]" id="input-category" class="selectpicker form-control" data-live-search="true" multiple data-selected-text-format="count" data-actions-box="true">
-                      @php
-                        $selectedTags = collect($data['tags'])->pluck('post_category_id')->toArray();
-                      @endphp
-
-                      @foreach ($data['categories'] as $category)
-                      <option value="{{ $category->post_category_id }}" 
-                          {{ in_array($category->post_category_id, $selectedTags) ? 'selected' : '' }}>
-                          {{ $category->post_category_title }}
-                      </option>
-                      @endforeach
-                    </select>
-                    <span title="{{ __('post.text_add_category') }}" class="input-group-addon input-group-text btn btn-primary text-white popover-page"><i class="fa fa-plus-circle"></i></span>
-                  </div>
-                </div>
-              </div>
-
-              <hr>
-
-              {{-- Cover Image --}}
-              <div class="form-group row mb-3">
-                <label class="col-sm-12 control-label fw-bold mb-2" for="input-image">{{ __('post.entry_image') }}</label>
-                <div class="col-sm-12">
-                  <a href="javascript:void(0);" id="thumb-image" data-bs-toggle="image">
-                    <img src="{{ $data['thumb'] }}" class="img-fluid img-thumbnail" width="250px" height="250px" alt="" title="" data-placeholder="{{ $data['placeholder'] }}" />
-                  </a>
-                  <input type="hidden" name="image" value="{{ $data['image'] }}" id="input-image"/>
-                </div>
-              </div>
-
-              {{-- SEO Optimization Card --}}
-              <div class="card mt-4 border-info">
-                <div class="card-header bg-light d-flex align-items-center">
-                  <i class="fa fa-search text-info me-2"></i>
-                  <h5 class="mb-0 fw-bold">{{ __('post.tab_seo') }}</h5>
-                </div>
-                <div class="card-body">
-                  <div class="form-group row mb-3">
-                    <label class="col-sm-12 control-label mb-1" for="input-meta-title">{{ __('post.entry_meta_title') }}</label>
-                    <div class="col-sm-12">
-                      <input type="text" name="meta_title" value="{{ $data['meta_title'] }}" placeholder="{{ __('post.entry_meta_title') }}" id="input-meta-title" class="form-control"/>
-                      <small class="text-muted">{{ __('post.help_meta_title') }}</small>
+                    <div class="card-body">
+                      <div class="d-grid gap-2 mb-3">
+                        <button id="button-save" data-toggle="tooltip" title="{{ __('post.button_save') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-primary fw-bold py-2" type="button">
+                          <i class="fa fa-save me-1"></i> {{ __('post.button_save') }}
+                        </button>
+                        <button id="button-cancel" data-toggle="tooltip" title="{{ __('post.button_cancel') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-outline-danger" type="button">
+                          <i class="fa fa-times me-1"></i> {{ __('post.button_cancel') }}
+                        </button>
+                      </div>
+                      <hr class="my-2">
+                      <div class="form-check form-switch ps-4 pt-1">
+                        <input class="form-check-input" type="checkbox" role="switch" name="is_featured" value="1" id="input-is-featured" {{ !empty($data['is_featured']) ? 'checked' : '' }} style="cursor: pointer;">
+                        <label class="form-check-label fw-bold ms-2" for="input-is-featured" style="cursor: pointer;">
+                          <i class="fa-solid fa-star text-warning me-1"></i> {{ __('post.entry_featured') }}
+                        </label>
+                        <div class="form-text text-muted small ms-2">{{ __('post.help_featured') }}</div>
+                      </div>
                     </div>
                   </div>
 
-                  <div class="form-group row mb-3">
-                    <label class="col-sm-12 control-label mb-1" for="input-meta-desc">{{ __('post.entry_meta_desc') }}</label>
-                    <div class="col-sm-12">
-                      <textarea name="meta_description" rows="3" placeholder="{{ __('post.entry_meta_desc') }}" id="input-meta-desc" class="form-control">{{ $data['meta_description'] }}</textarea>
-                      <small class="text-muted">{{ __('post.help_meta_desc') }}</small>
+                  {{-- Card Kategori --}}
+                  <div class="card mb-3 border shadow-sm">
+                    <div class="card-header card-section-header py-2 d-flex justify-content-between align-items-center">
+                      <span><i class="fa-solid fa-folder me-1 text-info"></i> {{ __('post.entry_category') }}</span>
+                    </div>
+                    <div class="card-body">
+                      <div class="input-group-icon input-group">
+                        <div class="input-icon">
+                          <i class="fa-solid fa-filter"></i>
+                        </div>
+                        <select name="category_id[]" id="input-category" class="selectpicker form-control" data-live-search="true" multiple data-selected-text-format="count" data-actions-box="true" data-width="100%">
+                          @php
+                            $selectedTags = collect($data['tags'])->pluck('post_category_id')->toArray();
+                          @endphp
+
+                          @foreach ($data['categories'] as $category)
+                          <option value="{{ $category->post_category_id }}" 
+                              {{ in_array($category->post_category_id, $selectedTags) ? 'selected' : '' }}>
+                              {{ $category->post_category_title }}
+                          </option>
+                          @endforeach
+                        </select>
+                        <span title="{{ __('post.text_add_category') }}" class="input-group-addon input-group-text btn btn-primary text-white popover-page" style="cursor: pointer;"><i class="fa fa-plus-circle"></i></span>
+                      </div>
+                      <div class="form-text text-muted small mt-1">Pilih satu atau beberapa kategori artikel.</div>
                     </div>
                   </div>
 
-                  <div class="form-group row mb-3">
-                    <label class="col-sm-12 control-label mb-1" for="input-meta-keywords">{{ __('post.entry_meta_keywords') }}</label>
-                    <div class="col-sm-12">
-                      <input type="text" name="meta_keywords" value="{{ $data['meta_keywords'] }}" placeholder="cms, artikel, teknologi" id="input-meta-keywords" class="form-control"/>
-                      <small class="text-muted">{{ __('post.help_meta_keywords') }}</small>
+                  {{-- Card Gambar Sampul --}}
+                  <div class="card mb-3 border shadow-sm">
+                    <div class="card-header card-section-header py-2">
+                      <span><i class="fa-solid fa-image me-1 text-success"></i> {{ __('post.entry_image') }}</span>
                     </div>
-                  </div>
-
-                  <div class="form-group row">
-                    <label class="col-sm-12 control-label mb-1" for="input-og-image">{{ __('post.entry_og_image') }}</label>
-                    <div class="col-sm-12">
-                      <a href="javascript:void(0);" id="thumb-og-image" data-bs-toggle="image">
-                        <img src="{{ $data['thumb_og'] }}" class="img-fluid img-thumbnail" width="180px" alt="OG Image" title="OG Image" data-placeholder="{{ $data['placeholder'] }}" />
+                    <div class="card-body text-center">
+                      <a href="javascript:void(0);" id="thumb-image" data-bs-toggle="image" title="Klik untuk pilih gambar dari File Manager">
+                        <img src="{{ $data['thumb'] }}" class="img-fluid img-thumbnail" style="max-height: 220px; width: 100%; object-fit: cover; border-radius: 6px; cursor: pointer;" alt="" title="" data-placeholder="{{ $data['placeholder'] }}" />
                       </a>
-                      <input type="hidden" name="og_image" value="{{ $data['og_image'] }}" id="input-og-image"/>
+                      <input type="hidden" name="image" value="{{ $data['image'] }}" id="input-image"/>
+                      <small class="text-muted d-block mt-2"><i class="fa-solid fa-circle-info me-1"></i> Klik thumbnail untuk memilih dari File Manager</small>
+                    </div>
+                  </div>
+
+                  {{-- Card Optimasi Mesin Pencari (SEO) --}}
+                  <div class="card mb-3 border border-info shadow-sm">
+                    <div class="card-header bg-light py-2 d-flex align-items-center">
+                      <i class="fa fa-search text-info me-2"></i>
+                      <span class="fw-bold">{{ __('post.tab_seo') }}</span>
+                    </div>
+                    <div class="card-body">
+                      <div class="form-group mb-3">
+                        <label class="control-label mb-1 small fw-bold" for="input-meta-title">{{ __('post.entry_meta_title') }}</label>
+                        <input type="text" name="meta_title" value="{{ $data['meta_title'] }}" placeholder="{{ __('post.entry_meta_title') }}" id="input-meta-title" class="form-control form-control-sm"/>
+                        <small class="text-muted font-11">{{ __('post.help_meta_title') }}</small>
+                      </div>
+
+                      <div class="form-group mb-3">
+                        <label class="control-label mb-1 small fw-bold" for="input-meta-desc">{{ __('post.entry_meta_desc') }}</label>
+                        <textarea name="meta_description" rows="3" placeholder="{{ __('post.entry_meta_desc') }}" id="input-meta-desc" class="form-control form-control-sm">{{ $data['meta_description'] }}</textarea>
+                        <small class="text-muted font-11">{{ __('post.help_meta_desc') }}</small>
+                      </div>
+
+                      <div class="form-group mb-3">
+                        <label class="control-label mb-1 small fw-bold" for="input-meta-keywords">{{ __('post.entry_meta_keywords') }}</label>
+                        <input type="text" name="meta_keywords" value="{{ $data['meta_keywords'] }}" placeholder="cms, artikel, teknologi" id="input-meta-keywords" class="form-control form-control-sm"/>
+                        <small class="text-muted font-11">{{ __('post.help_meta_keywords') }}</small>
+                      </div>
+
+                      <div class="form-group mb-0">
+                        <label class="control-label mb-1 small fw-bold" for="input-og-image">{{ __('post.entry_og_image') }}</label>
+                        <div class="text-center">
+                          <a href="javascript:void(0);" id="thumb-og-image" data-bs-toggle="image" title="Klik untuk pilih gambar">
+                            <img src="{{ $data['thumb_og'] }}" class="img-fluid img-thumbnail" style="max-height: 120px; object-fit: cover;" alt="OG Image" title="OG Image" data-placeholder="{{ $data['placeholder'] }}" />
+                          </a>
+                          <input type="hidden" name="og_image" value="{{ $data['og_image'] }}" id="input-og-image"/>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>             
-            </form>
-            <hr>
-            <div class="form-group row">
-              <div class="col-sm-12 ml-sm-auto">
-                <button id="button-save" data-toggle="tooltip" title="{{ __('post.button_save') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-info" type="button">{{ __('post.button_save') }}</button>
-                <button id="button-cancel" data-toggle="tooltip" title="{{ __('post.button_cancel') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-danger" type="button">{{ __('post.button_cancel') }}</button>
+
+                {{-- KOLOM KANAN (60%): Title, Slug, Content, Custom Excerpt --}}
+                <div class="col-lg-7 col-12 col-post-right">
+                  {{-- Card Judul & Slug --}}
+                  <div class="card mb-3 border shadow-sm">
+                    <div class="card-body">
+                      {{-- Title --}}
+                      <div class="form-group mb-3">
+                        <label class="control-label mb-2 fw-bold font-14" for="input-title">{{ __('post.entry_title') }} <span class="text-danger">*</span></label>
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa fa-tag font-16"></i>
+                          </div>
+                          <input type="text" name="title" value="{{ $data['title'] }}" placeholder="{{ __('post.entry_title') }}" id="input-title" class="form-control form-control-lg fw-bold" autocomplete="off"/>
+                        </div>
+                      </div>
+
+                      {{-- Slug / URL --}}
+                      <div class="form-group mb-0">
+                        <label class="control-label mb-1 fw-bold small" for="input-slug">
+                          {{ __('post.entry_slug') }}
+                          <small class="text-muted fw-normal ms-1">({{ __('post.help_slug') }})</small>
+                        </label>
+                        <div class="input-group input-group-sm">
+                          <span class="input-group-text bg-light text-muted small">{{ url('/post') }}/</span>
+                          <input type="text" name="slug" value="{{ $data['slug'] ?? '' }}" placeholder="judul-artikel" id="input-slug" class="form-control" autocomplete="off"/>
+                          <button type="button" class="btn btn-outline-secondary" id="button-generate-slug" title="{{ __('post.button_generate_slug') }}">
+                            <i class="fa-solid fa-wand-magic-sparkles me-1"></i> {{ __('post.button_generate_slug') }}
+                          </button>
+                        </div>
+                        <div class="form-text text-muted small mt-1">
+                          <i class="fa-solid fa-link me-1 text-info"></i> {{ __('post.preview_url') }}: <span id="slug-preview" class="text-primary fw-semibold">{{ url('/post') }}/{{ $data['slug'] ?: 'judul-artikel' }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {{-- Card Konten Editor Summernote --}}
+                  <div class="card mb-3 border shadow-sm">
+                    <div class="card-body p-3">
+                      <div class="form-group mb-0">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                          <label class="control-label mb-0 fw-bold font-14" for="input-content">{{ __('post.entry_content') }}</label>
+                          <div id="reading-time-indicator" class="badge bg-light text-dark border px-2 py-1">
+                            <i class="fa-solid fa-clock text-primary me-1"></i> <span id="reading-time-text">0 {{ __('post.text_reading_time') }}</span> 
+                            <span class="text-muted ms-1">(<span id="word-count-text">0</span> {{ __('post.text_words') }})</span>
+                          </div>
+                        </div>
+                        <textarea class="summernote" name="content" data-toggle="summernote" data-lang="id-ID" id="input-content">{{ $data['content'] }}</textarea>
+                      </div>
+                    </div>
+                  </div>
+
+                  {{-- Card Custom Excerpt --}}
+                  <div class="card mb-3 border shadow-sm">
+                    <div class="card-body">
+                      <div class="form-group mb-0">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                          <label class="control-label mb-0 fw-bold font-14" for="input-excerpt">
+                            {{ __('post.entry_excerpt') }}
+                            <small class="text-muted fw-normal ms-1">({{ __('post.help_excerpt') }})</small>
+                          </label>
+                          <small class="text-muted"><span id="excerpt-count">0</span> / 200</small>
+                        </div>
+                        <textarea name="excerpt" id="input-excerpt" rows="3" maxlength="300" class="form-control" placeholder="{{ __('post.placeholder_excerpt') }}">{{ $data['excerpt'] ?? '' }}</textarea>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
+            </form>
           </div>
         </div>
       </div>
@@ -240,6 +248,28 @@
 
 <link type="text/css" href="{{ asset('assets/vendors/summernote/summernote.min.css') }}" rel="stylesheet" />
 <link type="text/css" href="{{ asset('assets/vendors/summernote/summernote-lite.min.css') }}" rel="stylesheet" />
+
+<style>
+  @media (min-width: 992px) {
+    .col-post-left {
+      flex: 0 0 40% !important;
+      max-width: 40% !important;
+    }
+    .col-post-right {
+      flex: 0 0 60% !important;
+      max-width: 60% !important;
+    }
+  }
+  .card-section-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #e9ecef;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #495057;
+  }
+</style>
 
 @endpush
 
@@ -301,8 +331,8 @@
 
   $(document).ready(function() {
     $("#input-content").summernote({
-      height: 300,
-      focus: true,
+      height: 320,
+      focus: false,
       callbacks: {
         onImageUpload: function(files) {
           for (var i = 0; i < files.length; i++) {
