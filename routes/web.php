@@ -8,6 +8,7 @@ use App\Http\Controllers\DesignController;
 use App\Http\Controllers\UserGroupController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\FileManagerController;
 use App\Http\Controllers\DeniedController;
@@ -37,9 +38,13 @@ use App\Http\Controllers\Frontend\SitemapController;
 
 Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () {
 
-	Route::middleware('permission:menu-management')->group(function () {
-		Route::get('/admin/categories', [HomeController::class, 'index'])->name('PostCategories');
-		Route::get('/admin/posts', [HomeController::class, 'index'])->name('Post');
+	Route::middleware('permission:menu-post|menu-category')->group(function () {
+		Route::get('/admin/categories', [CategoryController::class, 'index'])->name('categories');
+		Route::get('/admin/categories/datatables', [CategoryController::class, 'getCategories'])->name('categories.datatables');
+		Route::get('/admin/categories/metrics', [CategoryController::class, 'getMetrics'])->name('categories.metrics');
+		Route::post('/admin/categories/detail', [CategoryController::class, 'detail'])->name('categories.detail');
+		Route::post('/admin/categories/save', [CategoryController::class, 'save'])->name('categories.save');
+		Route::post('/admin/categories/delete', [CategoryController::class, 'delete'])->name('categories.delete');
 	});
 
 	Route::middleware('permission:menu-page')->group(function () {
@@ -231,6 +236,7 @@ Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap')
 Route::get('/page/{slug}', [FrontPageController::class, 'index'])->name('index.page');
 Route::get('/posts', [FrontPostController::class, 'allPosts'])->name('front.posts');
 Route::get('/post', [FrontPostController::class, 'allPosts']);
+Route::get('/post/category/{slug}', [FrontPostController::class, 'category'])->name('front.post.category');
 Route::get('/post/search', [FrontPostController::class, 'search'])->name('post.search');
 Route::get('/post/{slug}', [FrontPostController::class, 'index'])->name('index.post');
 

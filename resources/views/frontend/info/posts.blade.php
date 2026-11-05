@@ -45,7 +45,13 @@
                     <img src="{{ $post['image'] }}" alt="{{ $post['title'] }}" class="img-fluid">
                   </a>
                 </div>
-                <p class="post-category">{{ $post['category'] }}</p>
+                <p class="post-category">
+                  @if(!empty($post['category_url']))
+                    <a href="{{ $post['category_url'] }}" class="text-decoration-none text-muted">{{ $post['category'] }}</a>
+                  @else
+                    {{ $post['category'] }}
+                  @endif
+                </p>
                 <h2 class="title">
                   <a href="{{ $post['url'] }}">{{ $post['title'] }}</a>
                 </h2>

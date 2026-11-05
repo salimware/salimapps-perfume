@@ -616,6 +616,25 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
     * **Automated Feature Test:**
       - Menambahkan automated test case `test_page_admin_features_metrics_quick_toggle_custom_slug_and_preview` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
     * **Status automated test suite:** 43 test cases, 591 assertions lulus 100% (Green).
+29. **Milestone 29: Modul Khusus Manajemen Kategori Artikel (`admin/categories`), Guard Deletion, & Integrasi Frontend**
+    * **Modul Dedicated Kategori Artikel (`admin/categories`):**
+      - Mengembangkan controller dedicated [`App\Http\Controllers\CategoryController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/CategoryController.php) dengan route `/admin/categories`, `/admin/categories/datatables`, `/admin/categories/detail`, `/admin/categories/save`, `/admin/categories/delete`, dan `/admin/categories/metrics`.
+      - Menampilkan view modern di [`resources/views/backend/info/category.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/category.blade.php) dengan 3 metric cards statistik (*Total Kategori*, *Digunakan*, *Kosong*), DataTables server-side, search filter live, dan tombol aksi terpadu.
+      - Modal interaktif form tambah/edit kategori dengan live slug preview dan auto-generate slug.
+    * **Proteksi Penghapusan Berelasi (Deletion Guard):**
+      - Pengecekan relasi artikel sebelum menghapus: jika kategori masih terhubung dengan minimal 1 artikel pada `post_tags`, penghapusan diblokir secara aman dengan pesan ramah (*"Kategori X tidak dapat dihapus karena masih digunakan oleh Y artikel"*).
+      - Tombol hapus di baris tabel otomatis berstatus `disabled` dengan ikon gembok jika kategori sedang digunakan.
+      - Kategori yang kosong (0 artikel) dapat dihapus secara instan baik via aksi satuan maupun bulk delete.
+    * **Integrasi Frontend & Rute Publik Kategori:**
+      - Menambahkan rute publik `GET /post/category/{slug}` (`name('front.post.category')`) pada [`App\Http\Controllers\Frontend\FrontPostController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/Frontend/FrontPostController.php) untuk menampilkan seluruh artikel berdasarkan kategori terpilih lengkap dengan SEO meta dan paginasi.
+      - Menghubungkan badge kategori pada daftar semua artikel (`/posts`) dan tag artikel tunggal (`/post/{slug}`) langsung ke rute publik kategori.
+    * **Sidebar, Hak Akses, & Kamus Bahasa:**
+      - Menambahkan menu `menu-category` di bawah grup Informasi pada [`App\Helpers\Menu`](file:///d:/site/aplikasi/salimapps/app/Helpers/Menu.php).
+      - Middleware [`App\Http\Middleware\Permissions`](file:///d:/site/aplikasi/salimapps/app/Http/Middleware/Permissions.php) diperbarui mendukung multi-permission separator pipa (`menu-post|menu-category`).
+      - Kamus bahasa ID & EN lengkap di [`resources/lang/id/category.php`](file:///d:/site/aplikasi/salimapps/resources/lang/id/category.php) dan [`resources/lang/en/category.php`](file:///d:/site/aplikasi/salimapps/resources/lang/en/category.php).
+    * **Automated Feature Test:**
+      - Menambahkan automated test case `test_post_category_management_crud_metrics_prevention_and_frontend` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
+    * **Status automated test suite:** 44 test cases, 682 assertions lulus 100% (Green).
 
 ---
 

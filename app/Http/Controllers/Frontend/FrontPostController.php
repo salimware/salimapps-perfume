@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 use App\Models\Config;
 use App\Models\Post;
+use App\Models\PostCategory;
 use SEO;
 
 class FrontPostController extends Controller
@@ -51,7 +52,7 @@ class FrontPostController extends Controller
 			foreach ($results as $result) {
 				$tags[] = array(
 					'title'	=> $result->post_category_title,
-					'url'	=> '/post/search?query=' . $result->slug
+					'url'	=> !empty($result->slug) ? url('/post/category/' . $result->slug) : url('/post/search?query=' . urlencode($result->post_category_title))
 				);
 			}
 
@@ -105,9 +106,10 @@ class FrontPostController extends Controller
 	        $category = $post->categories->first();
 
 	        return [
-	            'title'    => $post->title,
-	            'category' => $category ? $category->post_category_title : 'Artikel',
-	            'author'   => $post->user->full_name ?? 'Admin',
+	            'title'        => $post->title,
+	            'category'     => $category ? $category->post_category_title : 'Artikel',
+	            'category_url' => $category && !empty($category->slug) ? url('/post/category/' . $category->slug) : null,
+	            'author'       => $post->user->full_name ?? 'Admin',
 	            'url'      => url('/post/' . $post->slug),
 	            'date'     => $post->created_at ? $post->created_at->format('M d, Y') : date('M d, Y'),
 	            'image'    => $image,
@@ -176,6 +178,64 @@ class FrontPostController extends Controller
 	        'posts'     => $results,
 	        'url'       => '/post/search?query=' . $query,
 	        'tags'      => [],
+	    ]);
+	}
+
+	public function category($slug)
+	{
+	    $category = PostCategory::where('slug', $slug)->firstOrFail();
+
+	    $seoTitle = $category->post_category_title . ' - ' . Config::getConfig('config_name');
+	    $seoDesc = 'Daftar artikel dan postingan dengan kategori ' . $category->post_category_title;
+	    SEO::setTitle($seoTitle);
+	    SEO::setDescription($seoDesc);
+	    SEO::opengraph()->setUrl(url('/post/category/' . $category->slug));
+
+	    $results = Post::where('status', 1)
+	        ->whereHas('categories', function ($q) use ($category) {
+	            $q->where('post_category.post_category_id', $category->post_category_id);
+	        })
+	        ->latest('created_at')
+	        ->paginate(6);
+
+	    $placeholder = asset('storage/' . Config::getConfig('config_image'));
+
+	    $mapped = $results->getCollection()->map(function ($post) use ($category, $placeholder) {
+	        $image = !empty($post->image) && file_exists(public_path('storage/' . $post->image))
+	            ? asset('storage/' . $post->image)
+	            : $placeholder;
+	        $photo = (!empty($post->user) && !empty($post->user->image)) ? Storage::url($post->user->image) : $placeholder;
+
+	        return [
+	            'title'    => $post->title,
+	            'category' => $category->post_category_title,
+	            'author'   => $post->user->full_name ?? 'Admin',
+	            'url'      => url('/post/' . $post->slug),
+	            'date'     => $post->created_at->format('d-m-Y'),
+	            'image'    => $image,
+	            'photo'    => $photo,
+	            'views'    => (int) ($post->views ?? 0),
+	            'excerpt'  => !empty($post->excerpt) ? $post->excerpt : \Illuminate\Support\Str::words(trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($post->content ?? '')))), 20, '...'),
+	        ];
+	    });
+
+	    $results->setCollection($mapped);
+
+	    $allCategories = PostCategory::where('slug', '!=', '')->orderBy('post_category_title', 'asc')->get();
+	    $tags = [];
+	    foreach ($allCategories as $cat) {
+	        $tags[] = [
+	            'title' => $cat->post_category_title,
+	            'url'   => url('/post/category/' . $cat->slug),
+	        ];
+	    }
+
+	    return view('frontend.info.post_category', [
+	        'title'     => $category->post_category_title,
+	        'result'    => __('category.text_category') . ': ' . $category->post_category_title,
+	        'posts'     => $results,
+	        'url'       => url('/post/category/' . $category->slug),
+	        'tags'      => $tags,
 	    ]);
 	}
 }

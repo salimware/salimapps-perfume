@@ -75,7 +75,8 @@
         <div class="ibox">
           <div class="ibox-head">
             <div class="ibox-title">{{ $subtitle }}</div>
-            <div class="ml-auto">
+            <div class="ml-auto d-flex align-items-center" style="gap: 8px;">
+              <a href="{{ route('categories') }}" id="button-categories" data-toggle="tooltip" title="{{ __('category.text_category') }}" class="btn btn-outline-info"><i class="fa-solid fa-tags"></i> {{ __('category.text_category') }}</a>
               <a href="{{ route('posts.add') }}" id="button-add" data-toggle="tooltip" title="{{ __('post.button_add') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-success"><i class="fa fa-plus"></i> {{ __('post.button_add') }}</a>
               <button type="button" id="button-delete" data-toggle="tooltip" title="{{ __('post.button_delete') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-danger"><i class="fa-solid fa-trash-can"></i> {{ __('post.button_delete') }}</button>
             </div>

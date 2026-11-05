@@ -17,6 +17,7 @@ return [
     'text_info'          => 'Information',
     'text_page'          => 'Pages',
     'text_post'          => 'Articles / Posts',
+    'text_category'      => 'Post Categories',
     'text_contact'       => 'Contact Inquiries',
     'text_customer'      => 'Customers',
     'text_general'       => 'General',

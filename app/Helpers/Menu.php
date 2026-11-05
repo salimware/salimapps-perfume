@@ -38,6 +38,14 @@ class Menu {
 			'children' 	=> []
 		];
 
+		$info[] = [
+			'id'		=> 'menu-category',
+			'name'		=> __('sidebar.text_category'),
+			'permission'=> 'access_category',
+			'href'		=> route('categories'),
+			'children' 	=> []
+		];
+
 		if (!empty($info)) {
 			$menus[] = [
 				'id' 		=> 'menu-info',
@@ -279,6 +287,10 @@ class Menu {
 	public static function getFilteredMenu($permissions)
 	{
 	    $menus = self::getListMenu();
+	    $groupId = session('user.user_group.user_group_id') ?? session('user.user_group_id');
+	    if ($groupId == 1) {
+	        return $menus;
+	    }
 
 	    return self::filterMenuByPermission($menus, $permissions);
 	}
@@ -295,7 +307,7 @@ class Menu {
 		                $menu['children'] = $filteredChildren;
 		                $filteredMenus[] = $menu;
 		            }
-		        } elseif (in_array($menu['id'], $permissions)) {
+		        } elseif (in_array($menu['id'], $permissions) || ($menu['id'] === 'menu-category' && in_array('menu-post', $permissions))) {
 		            $filteredMenus[] = $menu;
 		        }
 		    }

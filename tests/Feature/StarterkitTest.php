@@ -1978,4 +1978,110 @@ class StarterkitTest extends TestCase
         // 7. Cleanup test page
         $savedPage->delete();
     }
+
+    /**
+     * Test Post Category Management: CRUD, Metrics, Deletion Guard for In-use Categories, and Frontend Route.
+     */
+    public function test_post_category_management_crud_metrics_prevention_and_frontend(): void
+    {
+        $user = \App\Models\User::first();
+        $this->assertNotNull($user);
+
+        $sessionData = ['user' => $user->toArray()];
+
+        // 1. Admin categories index renders page, metrics and modal
+        $indexResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/categories');
+        $indexResponse->assertStatus(200);
+        $indexResponse->assertSee('id="metric-total"', false);
+        $indexResponse->assertSee('id="metric-active"', false);
+        $indexResponse->assertSee('id="metric-empty"', false);
+        $indexResponse->assertSee('id="modal-category"', false);
+        $indexResponse->assertSee('id="button-add"', false);
+
+        // 2. Metrics endpoint returns accurate counts
+        $metricsResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/categories/metrics');
+        $metricsResponse->assertStatus(200)
+            ->assertJsonStructure(['total', 'active', 'empty']);
+        $this->assertGreaterThan(0, $metricsResponse->json('total'));
+
+        // 3. DataTables endpoint returns structured json with posts_count
+        $dtResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/categories/datatables');
+        $dtResponse->assertStatus(200);
+        $dtResponse->assertJsonStructure([
+            'draw',
+            'recordsTotal',
+            'recordsFiltered',
+            'data' => [
+                '*' => ['post_category_id', 'primary_key', 'post_category_title', 'slug', 'posts_count', 'created_at', 'view_url', 'can_delete']
+            ]
+        ]);
+
+        // 4. Create new category with custom slug
+        $newTitle = 'Cyber Security & Privacy';
+        $customSlug = 'cyber-sec-priv';
+        $createResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/categories/save', [
+            'post_category_title' => $newTitle,
+            'slug'                => $customSlug,
+            'primary_key'         => '',
+        ]);
+
+        $createResponse->assertStatus(200)
+            ->assertJson(['message' => __('category.text_success_add'), 'slug' => $customSlug]);
+
+        $createdCategory = \App\Models\PostCategory::where('slug', $customSlug)->first();
+        $this->assertNotNull($createdCategory);
+        $this->assertEquals($newTitle, $createdCategory->post_category_title);
+
+        // 5. Category detail endpoint returns category info
+        $detailResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/categories/detail', [
+            'primary_key' => \Illuminate\Support\Facades\Crypt::encryptString($createdCategory->post_category_id),
+        ]);
+        $detailResponse->assertStatus(200)
+            ->assertJson([
+                'post_category_id'    => $createdCategory->post_category_id,
+                'post_category_title' => $newTitle,
+                'slug'                => $customSlug,
+                'posts_count'         => 0,
+            ]);
+
+        // 6. Update existing category
+        $updatedTitle = 'Cyber Security Modern';
+        $updateResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/categories/save', [
+            'primary_key'         => \Illuminate\Support\Facades\Crypt::encryptString($createdCategory->post_category_id),
+            'post_category_title' => $updatedTitle,
+            'slug'                => $customSlug,
+        ]);
+        $updateResponse->assertStatus(200)
+            ->assertJson(['message' => __('category.text_success_edit')]);
+        $this->assertEquals($updatedTitle, $createdCategory->fresh()->post_category_title);
+
+        // 7. Test deletion prevention for category that is in-use
+        $inUseCat = \App\Models\PostCategory::withCount('posts')->having('posts_count', '>', 0)->first();
+        if ($inUseCat) {
+            $inUseKey = \Illuminate\Support\Facades\Crypt::encryptString($inUseCat->post_category_id);
+            $deleteBlockedResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/categories/delete', [
+                'selected' => [$inUseKey],
+            ]);
+            $deleteBlockedResponse->assertStatus(200);
+            $this->assertTrue($deleteBlockedResponse->json('blocked'));
+            $this->assertNotNull(\App\Models\PostCategory::find($inUseCat->post_category_id));
+        }
+
+        // 8. Test safe deletion for empty category
+        $createdKey = \Illuminate\Support\Facades\Crypt::encryptString($createdCategory->post_category_id);
+        $deleteSafeResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/categories/delete', [
+            'selected' => [$createdKey],
+        ]);
+        $deleteSafeResponse->assertStatus(200)
+            ->assertJson(['message' => __('category.text_success_delete')]);
+        $this->assertNull(\App\Models\PostCategory::find($createdCategory->post_category_id));
+
+        // 9. Test public frontend category route
+        $programmingCat = \App\Models\PostCategory::first();
+        if ($programmingCat) {
+            $frontResponse = $this->get('/post/category/' . $programmingCat->slug);
+            $frontResponse->assertStatus(200);
+            $frontResponse->assertSee($programmingCat->post_category_title);
+        }
+    }
 }

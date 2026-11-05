@@ -17,6 +17,7 @@ return [
     'text_info'          => 'Informasi',
     'text_page'          => 'Halaman',
     'text_post'          => 'Artikel / Postingan',
+    'text_category'      => 'Kategori Artikel',
     'text_contact'       => 'Pesan Masuk (Kontak)',
     'text_customer'      => 'Pelanggan',
     'text_general'       => 'Umum',
