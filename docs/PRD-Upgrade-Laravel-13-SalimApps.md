@@ -502,6 +502,14 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - Memperbarui method `allPosts()` di [`App\Http\Controllers\Frontend\FrontPostController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/Frontend/FrontPostController.php) untuk me-render `frontend.info.posts`.
       - Menambahkan pengujian `assertDontSee('sidebar-item search-form')`, `assertDontSee('id="button-search"')`, dan `assertSee('pagination-2')` pada automated test `test_frontend_all_posts_route_and_active_links` di [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
     * **Status automated test suite:** 39 test cases, 455 assertions lulus 100% (Green).
+24. **Milestone 24: Penyelarasan Presisi Tampilan Kartu Artikel & Paginasi Acuan Template Serta Integrasi Cuplikan Teks Singkat Konten**
+    * **Penyelarasan Kartu Artikel Bersih (`.category-postst`):**
+      - Merombak kartu artikel pada [`resources/views/frontend/info/posts.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/info/posts.blade.php) agar mengikuti presisi visual template acuan pengguna: gambar atas rata sisi (*flush top image*) dengan radius sudut kartu (`overflow: hidden`), teks kategori abu-abu polos di atas judul tanpa badge kotak, judul tebal elegan (`.title`), dan blok profil penulis melingkar 48px di bagian bawah kiri berdampingan dengan tanggal publikasi berformat `M d, Y` (misal: `Jun 30, 2022`).
+      - Menyematkan cuplikan teks singkat konten artikel (`.post-excerpt`) yang dibatasi rapi 2 baris (`-webkit-line-clamp: 2`) dengan tipografi modern (`color: #64748b; font-size: 14px; line-height: 1.6`) sehingga seluruh kartu tetap memiliki tinggi yang proporsional dan tidak berantakan.
+      - Menambahkan properti mass assignment `'status'` pada `$fillable` model [`App\Models\Post`](file:///d:/site/aplikasi/salimapps/app/Models/Post.php) dan memastikan query widget recent post footer hanya menyajikan artikel dengan status aktif (`where('status', 1)`).
+    * **Penyelarasan Paginasi Minimalis (`.pagination-2`):**
+      - Menyempurnakan komponen [`resources/views/frontend/common/pagination.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/common/pagination.blade.php) dan styling CSS [`public/assets/css/style.css`](file:///d:/site/aplikasi/salimapps/public/assets/css/style.css) menjadi gaya minimalis: tombol halaman aktif berbentuk kotak merah solid (`#e03a3c`) berteks putih, sedangkan nomor halaman lain dan panah navigasi berupa teks abu-abu bersih tanpa garis batas (*borderless*).
+    * **Status automated test suite:** 39 test cases, 457 assertions lulus 100% (Green).
 
 ---
 

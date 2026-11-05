@@ -1598,7 +1598,7 @@ class StarterkitTest extends TestCase
         // 1. Ensure at least one published post exists
         $user = User::where('role', 'admin')->first();
         if ($user) {
-            \App\Models\Post::firstOrCreate(
+            \App\Models\Post::updateOrCreate(
                 ['slug' => 'artikel-uji-coba-publikasi'],
                 [
                     'title'     => 'Artikel Uji Coba Publikasi',
@@ -1614,6 +1614,8 @@ class StarterkitTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee(__('post.text_all_posts') ?: 'Semua Artikel');
         $response->assertSee('Artikel Uji Coba Publikasi');
+        $response->assertSee('post-excerpt', false);
+        $response->assertSee('Konten artikel untuk pengujian', false);
         $response->assertDontSee('sidebar-item search-form', false);
         $response->assertDontSee('id="button-search"', false);
         $response->assertSee('pagination-2', false);

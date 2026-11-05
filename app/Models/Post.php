@@ -23,7 +23,8 @@ class Post extends Model
         'content',
         'image',
         'post_category_id',
-        'user_id'
+        'user_id',
+        'status'
     ];
 
     public static function getDataTable($params): array

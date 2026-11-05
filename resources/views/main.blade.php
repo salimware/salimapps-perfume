@@ -106,7 +106,7 @@
               <div class="sidebar-item recent-posts">
                 @php
                 $placeholder = Storage::url('uploads/images/no-image.png');
-                $recentPosts = App\Models\Post::orderBy('created_at', 'desc')->limit(3)->get();
+                $recentPosts = App\Models\Post::where('status', 1)->orderBy('created_at', 'desc')->limit(3)->get();
                 $recents = [];
                 $socmeds = [];
                 
