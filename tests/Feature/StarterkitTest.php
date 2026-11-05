@@ -2153,4 +2153,42 @@ class StarterkitTest extends TestCase
         // Cleanup
         $contact->delete();
     }
+
+    /**
+     * Test Admin Dashboard Modern Executive Widgets, Statistics, Top Articles, and Quick Actions.
+     */
+    public function test_admin_dashboard_modern_executive_widgets_and_data(): void
+    {
+        $user = \App\Models\User::first();
+        $this->assertNotNull($user);
+        $sessionData = ['user' => $user->toArray()];
+
+        // 1. Indonesian locale dashboard
+        $responseId = $this->actingAs($user)->withSession(array_merge($sessionData, ['locale' => 'id']))->get('/admin/dashboard');
+        $responseId->assertStatus(200);
+        $responseId->assertSee('Dasbor Utama');
+        $responseId->assertSee('Ringkasan & Metrik Sistem');
+        $responseId->assertSee('Artikel Paling Banyak Dibaca');
+        $responseId->assertSee('Pintasan Aksi Cepat');
+        $responseId->assertSee('Informasi Sistem');
+        $responseId->assertSee('Pesan Kontak Terbaru');
+        $responseId->assertSee('Log Aktivitas Terkini');
+
+        // 2. English locale dashboard
+        $responseEn = $this->actingAs($user)->withSession(array_merge($sessionData, ['locale' => 'en']))->get('/admin/dashboard');
+        $responseEn->assertStatus(200);
+        $responseEn->assertSee('Main Dashboard');
+        $responseEn->assertSee('Most Viewed Articles');
+        $responseEn->assertSee('Quick Actions');
+        $responseEn->assertSee('System Information');
+
+        // 3. Verify top viewed post appears if posts exist
+        $topPost = \App\Models\Post::orderBy('views', 'desc')->first();
+        if ($topPost) {
+            $responseId->assertSee(e($topPost->title));
+        }
+
+        // 4. Verify system environment tags
+        $responseId->assertSee('Laravel ' . app()->version());
+    }
 }

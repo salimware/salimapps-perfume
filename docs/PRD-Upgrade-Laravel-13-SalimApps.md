@@ -653,6 +653,27 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - Menambahkan kamus bahasa ID & EN di [`resources/lang/id/contact.php`](file:///d:/site/aplikasi/salimapps/resources/lang/id/contact.php) dan [`resources/lang/en/contact.php`](file:///d:/site/aplikasi/salimapps/resources/lang/en/contact.php).
       - Menambahkan test case `test_contact_admin_metrics_whatsapp_reply_and_csv_export` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
     * **Status automated test suite:** 45 test cases, 707 assertions lulus 100% (Green).
+31. **Milestone 31: Modernisasi Dashboard Admin Utama (`admin/dashboard`), Widget Eksekutif, & Top Viewed Content Hub**
+    * **Modernisasi Dashboard & Widget Metrik Eksekutif:**
+      - Menggantikan tampilan placeholder kosong lama pada [`resources/views/backend/common/dashboard.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/common/dashboard.blade.php) dengan pusat kendali modern yang responsif dan interaktif.
+      - **Row 1 (4 Kartu Metrik Interaktif):**
+        - *Total Artikel:* Menampilkan total artikel, rincian terbit & draf, dan tautan langsung ke modul Artikel.
+        - *Total Halaman:* Menampilkan total halaman statis, rincian terbit & draf, dan tautan langsung ke modul Halaman.
+        - *Pesan Masuk Kontak:* Menampilkan total pesan dengan badge peringatan mencolok saat ada pesan belum dibaca.
+        - *Total Pelanggan:* Menampilkan total pelanggan dan jumlah kategori artikel aktif.
+      - **Row 2 (Konten Populer & Quick Hub):**
+        - *Top 5 Most Viewed Articles:* Tabel interaktif artikel terpopuler berdasarkan jumlah tayangan (*views*), dilengkapi thumbnail sampul, kategori, penulis, badge tayangan api, serta tombol aksi cepat (pratinjau publik & edit admin).
+        - *Pintasan Aksi Cepat:* Tombol pintas untuk menulis artikel baru, membuat halaman baru, mengelola kategori, mengatur desain tema, membuka file manager, serta tombol kunjungi website publik.
+        - *Status Lingkungan Sistem:* Ringkasan versi Laravel 13, runtime PHP 8.5, status environment, dan indikator status sistem aktif.
+      - **Row 3 (Pesan Kontak & Log Audit Terkini):**
+        - *Pesan Kontak Terbaru:* Daftar 5 pesan masuk terkini dengan nama, email, subjek, cuplikan pesan, status badge, dan waktu relatif (*diffForHumans*).
+        - *Log Aktivitas Terkini:* Jejak audit 6 aktivitas admin terbaru dengan badge tipe aksi dinamis, modul, deskripsi, pelaksana, dan alamat IP.
+    * **Backend Aggregator & Kamus Bahasa:**
+      - Memperbarui [`App\Http\Controllers\HomeController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/HomeController.php) untuk mengagregasi data ringkasan dari model `Post`, `Page`, `Contact`, `Customer`, `ActivityLog`, dan `PostCategory`.
+      - Menambahkan kamus bahasa ID & EN lengkap di [`resources/lang/id/dashboard.php`](file:///d:/site/aplikasi/salimapps/resources/lang/id/dashboard.php) dan [`resources/lang/en/dashboard.php`](file:///d:/site/aplikasi/salimapps/resources/lang/en/dashboard.php).
+    * **Automated Feature Test:**
+      - Menambahkan test case `test_admin_dashboard_modern_executive_widgets_and_data` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
+    * **Status automated test suite:** 46 test cases, 723 assertions lulus 100% (Green).
 
 ---
 
