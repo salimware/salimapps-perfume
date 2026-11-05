@@ -674,6 +674,27 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
     * **Automated Feature Test:**
       - Menambahkan test case `test_admin_dashboard_modern_executive_widgets_and_data` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
     * **Status automated test suite:** 46 test cases, 723 assertions lulus 100% (Green).
+32. **Milestone 32: Modernisasi Modul Manajemen Pelanggan (`admin/customers`), Kartu Metrik, Toggle Status Cepat, Form 2-Kolom, dan Ekspor CSV**
+    * **Modernisasi Tampilan Tabel Pelanggan (`resources/views/backend/general/customer.blade.php`):**
+      - Tiga kartu ringkasan metrik statistik (*Total Pelanggan*, *Pelanggan Aktif*, *Pelanggan Nonaktif*) dengan ikon interaktif dan pembaruan dinamis.
+      - Tombol toggle status instan (`.status-toggle`) berbasis AJAX tanpa reload halaman, dilengkapi feedback SweetAlert toast dan sinkronisasi live kartu metrik.
+      - Tombol aksi cepat: tautan chat WhatsApp instan dengan format nomor internasional Indonesia otomatis (`https://wa.me/62...`), tombol kirim email (`mailto:...`), tombol edit, dan tombol hapus.
+      - Fitur ekspor CSV streamed (`#button-export`) dengan penanganan karakter UTF-8 BOM untuk kompatibilitas penuh dengan Microsoft Excel, mendukung filter status keaktifan.
+      - Dukungan aksi massal (*bulk delete*) dengan konfirmasi modal SweetAlert2.
+    * **Modernisasi Form Pelanggan (`resources/views/backend/general/customer_form.blade.php`):**
+      - Desain responsif 2-kolom:
+        - **Kolom Kiri (8 col):** Informasi identitas pelanggan (Nama lengkap kontak/perusahaan, Email, No. Telepon/WhatsApp, dan Alamat Lengkap).
+        - **Kolom Kanan (4 col):** Kartu aksi & status (tombol simpan dengan spinner, tombol batal/kembali, switch status akun aktif/nonaktif) dan kartu foto profil/avatar dengan pemilih gambar File Manager popover (`data-bs-toggle="image"`) serta tombol reset foto.
+      - Penyimpanan AJAX in-place tanpa perpindahan/reload halaman, memperbarui URL browser dengan `window.history.replaceState` ketika menambah pelanggan baru, dan notifikasi SweetAlert toast.
+    * **Penyempurnaan Backend & Keamanan:**
+      - Menambahkan `status` ke `$fillable` model [`app/Models/Customer.php`](file:///d:/site/aplikasi/salimapps/app/Models/Customer.php) dan relasi `user()`.
+      - Mengubah `join('users')` menjadi `leftJoin('users')` pada query DataTable agar pelanggan yang tidak memiliki relasi user tetap tampil secara utuh tanpa tereduksi.
+      - Menambahkan endpoint `POST /admin/customers/toggle-status`, `GET /admin/customers/metrics`, dan `GET /admin/customers/export` pada [`app/Http/Controllers/CustomerController.php`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/CustomerController.php).
+      - Pencatatan jejak audit `ActivityLog` untuk pembuatan, pembaruan, penghapusan, perubahan status, dan ekspor CSV pelanggan.
+    * **Lokalisasi Bilingual & Pengujian:**
+      - Sinkronisasi kamus bahasa ID & EN lengkap di [`resources/lang/id/customer.php`](file:///d:/site/aplikasi/salimapps/resources/lang/id/customer.php) dan [`resources/lang/en/customer.php`](file:///d:/site/aplikasi/salimapps/resources/lang/en/customer.php).
+      - Menambahkan test case `test_customer_admin_metrics_toggle_status_and_csv_export` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
+    * **Status automated test suite:** 47 test cases, 766 assertions lulus 100% (Green).
 
 ---
 

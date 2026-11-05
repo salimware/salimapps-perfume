@@ -19,12 +19,18 @@ class Customer extends Model
         'phone',
         'email',
         'image',
+        'status',
         'user_id'
     ];
 
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id', 'user_id');
+    }
+
     public static function getDataTable($params): array
     {
-        $filter = (int) ($params['filter'] ?? 0);
+        $filter = isset($params['filter']) ? (int) $params['filter'] : 0;
         $search = trim((string) ($params['search'] ?? ''));
         $start = max(0, (int) ($params['start'] ?? 0));
         $length = max(1, min(100, (int) ($params['length'] ?? 10)));
@@ -33,35 +39,38 @@ class Customer extends Model
 
         $columns = [
             'customers.customer_id',
+            'customers.customer_id',
             'customers.customer_name',
-            'customers.address',
-            'customers.status',
-            'customers.phone',
             'customers.email',
-            'users.full_name',
+            'customers.phone',
+            'customers.status',
+            'customers.created_at',
         ];
-        $orderColumn = $columns[$orderColumnIndex] ?? $columns[0];
+        $orderColumn = $columns[$orderColumnIndex] ?? 'customers.customer_id';
+
+        $totalRecords = DB::table('customers')->count();
 
         $query = DB::table('customers')
-            ->join('users', 'users.user_id', '=', 'customers.user_id')
-            ->select('customers.*', 'users.full_name');
+            ->leftJoin('users', 'users.user_id', '=', 'customers.user_id')
+            ->select('customers.*', 'users.full_name as author_name');
 
-        if ($filter > 0) {
-            $query->where('customers.status', $filter);
+        if ($filter === 1) {
+            $query->where('customers.status', 1);
+        } elseif ($filter === 2) {
+            $query->where('customers.status', 0);
         }
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('users.full_name', 'like', "%{$search}%")
-                  ->orWhere('customers.customer_name', 'like', "%{$search}%")
+                $q->where('customers.customer_name', 'like', "%{$search}%")
                   ->orWhere('customers.phone', 'like', "%{$search}%")
                   ->orWhere('customers.email', 'like', "%{$search}%")
-                  ->orWhere('customers.created_at', 'like', "%{$search}%")
-                  ->orWhere('customers.status', 'like', "%{$search}%");
+                  ->orWhere('customers.address', 'like', "%{$search}%")
+                  ->orWhere('users.full_name', 'like', "%{$search}%");
             });
         }
 
-        $totalData = $query->count();
+        $filteredCount = (clone $query)->count();
 
         $query->orderBy($orderColumn, $orderDirection)
               ->offset($start)
@@ -70,8 +79,9 @@ class Customer extends Model
         $data = $query->get();
 
         return [
-            'data' => $data,
-            'total' => $totalData,
+            'data'           => $data,
+            'total'          => $totalRecords,
+            'total_filtered' => $filteredCount,
         ];
     }
 }

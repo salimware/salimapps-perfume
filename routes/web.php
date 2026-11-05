@@ -92,8 +92,11 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::get('/admin/customers/add', [CustomerController::class, 'showForm'])->name('customers.add');
 		Route::get('/admin/customers/edit', [CustomerController::class, 'showForm'])->name('customers.edit');
 		Route::get('/admin/customers/datatables', [CustomerController::class, 'getCustomers'])->name('customers.datatables');
+		Route::get('/admin/customers/metrics', [CustomerController::class, 'getMetrics'])->name('customers.metrics');
+		Route::get('/admin/customers/export', [CustomerController::class, 'export'])->name('customers.export');
 		Route::post('/admin/customers/save', [CustomerController::class, 'save'])->name('customers.save');
 		Route::post('/admin/customers/delete', [CustomerController::class, 'delete'])->name('customers.delete');
+		Route::post('/admin/customers/toggle-status', [CustomerController::class, 'toggleStatus'])->name('customers.toggle.status');
 	});
 
 	Route::middleware('permission:menu-user')->group(function () {

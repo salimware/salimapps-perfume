@@ -2205,4 +2205,108 @@ class StarterkitTest extends TestCase
         $fmAjax->assertStatus(200);
         $fmAjax->assertSee('class="modal-dialog', false);
     }
+
+    /**
+     * Test Customer Management Module: Metrics, Toggle Status, Form 2-Column, and CSV Export.
+     */
+    public function test_customer_admin_metrics_toggle_status_and_csv_export(): void
+    {
+        $user = \App\Models\User::first();
+        $this->assertNotNull($user);
+        $sessionData = ['user' => $user->toArray()];
+
+        // 1. Visit customer list view
+        $response = $this->actingAs($user)->withSession($sessionData)->get('/admin/customers');
+        $response->assertStatus(200);
+        $response->assertSee('id="metric-total"', false);
+        $response->assertSee('id="metric-active"', false);
+        $response->assertSee('id="metric-inactive"', false);
+        $response->assertSee('id="button-export"', false);
+        $response->assertSee('id="table-customers"', false);
+
+        // 2. Test metrics JSON endpoint
+        $metricsRes = $this->actingAs($user)->withSession($sessionData)->get('/admin/customers/metrics');
+        $metricsRes->assertStatus(200);
+        $metricsRes->assertJsonStructure([
+            'status',
+            'metrics' => ['total', 'active', 'inactive'],
+        ]);
+
+        // 3. Create test customer
+        $testCustomer = \App\Models\Customer::create([
+            'customer_name' => 'Budi Santoso Test',
+            'email'         => 'buditest@example.com',
+            'phone'         => '081298765432',
+            'address'       => 'Jl. Sudirman No. 123, Jakarta',
+            'status'        => 1,
+            'user_id'       => $user->user_id,
+        ]);
+        $this->assertNotNull($testCustomer->customer_id);
+        $encId = \Illuminate\Support\Facades\Crypt::encryptString((string) $testCustomer->customer_id);
+
+        // 4. Test toggle status endpoint
+        $toggleRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/customers/toggle-status', [
+            'primary_key' => $encId,
+        ]);
+        $toggleRes->assertStatus(200);
+        $toggleRes->assertJson(['status' => 'success', 'new_status' => 0]);
+        $this->assertEquals(0, $testCustomer->fresh()->status);
+
+        // Toggle back to active
+        $toggleBackRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/customers/toggle-status', [
+            'primary_key' => $encId,
+        ]);
+        $toggleBackRes->assertStatus(200);
+        $toggleBackRes->assertJson(['status' => 'success', 'new_status' => 1]);
+        $this->assertEquals(1, $testCustomer->fresh()->status);
+
+        // 5. Test Add Customer Form (GET)
+        $addForm = $this->actingAs($user)->withSession($sessionData)->get('/admin/customers/add');
+        $addForm->assertStatus(200);
+        $addForm->assertSee('id="form-customer"', false);
+        $addForm->assertSee('id="input-name"', false);
+        $addForm->assertSee('id="button-save"', false);
+
+        // 6. Test Edit Customer Form (GET)
+        $editForm = $this->actingAs($user)->withSession($sessionData)->get('/admin/customers/edit?primary_key=' . urlencode($encId));
+        $editForm->assertStatus(200);
+        $editForm->assertSee('Budi Santoso Test');
+        $editForm->assertSee('buditest@example.com');
+
+        // 7. Test In-place AJAX save validation error
+        $valError = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/customers/save', [
+            'customer_name' => '',
+        ]);
+        $valError->assertStatus(200);
+        $valError->assertJson(['status' => 'error']);
+
+        // 8. Test In-place AJAX save update
+        $updateRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/customers/save', [
+            'primary_key'   => $encId,
+            'customer_name' => 'Budi Santoso Updated',
+            'email'         => 'budiupdated@example.com',
+            'phone'         => '081298765432',
+            'address'       => 'Jl. Thamrin No. 45, Jakarta',
+            'status'        => '1',
+        ]);
+        $updateRes->assertStatus(200);
+        $updateRes->assertJson(['status' => 'success']);
+        $this->assertEquals('Budi Santoso Updated', $testCustomer->fresh()->customer_name);
+
+        // 9. Test Streamed CSV Export
+        $exportRes = $this->actingAs($user)->withSession($sessionData)->get('/admin/customers/export');
+        $exportRes->assertStatus(200);
+        $this->assertTrue(str_contains($exportRes->headers->get('content-type') ?? '', 'text/csv'));
+
+        // Filtered export (status=1)
+        $filterExportRes = $this->actingAs($user)->withSession($sessionData)->get('/admin/customers/export?filter=1');
+        $filterExportRes->assertStatus(200);
+
+        // 10. Test Delete customer
+        $deleteRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/customers/delete', [
+            'selected' => [$encId],
+        ]);
+        $deleteRes->assertStatus(200);
+        $this->assertNull(\App\Models\Customer::find($testCustomer->customer_id));
+    }
 }
