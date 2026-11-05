@@ -126,12 +126,16 @@
                         </button>
                       </div>
                       <hr class="my-2">
-                      <div class="form-check form-switch ps-4 pt-1">
-                        <input class="form-check-input" type="checkbox" role="switch" name="is_featured" value="1" id="input-is-featured" {{ !empty($data['is_featured']) ? 'checked' : '' }} style="cursor: pointer;">
-                        <label class="form-check-label fw-bold ms-2" for="input-is-featured" style="cursor: pointer;">
-                          <i class="fa-solid fa-star text-warning me-1"></i> {{ __('post.entry_featured') }}
-                        </label>
-                        <div class="form-text text-muted small ms-2">{{ __('post.help_featured') }}</div>
+                      <div class="d-flex align-items-start gap-2 pt-2 px-1">
+                        <div class="form-check form-switch ps-0 m-0">
+                          <input class="form-check-input ms-0" type="checkbox" role="switch" name="is_featured" value="1" id="input-is-featured" {{ !empty($data['is_featured']) ? 'checked' : '' }} style="width: 2.4em; height: 1.3em; cursor: pointer;">
+                        </div>
+                        <div class="flex-grow-1">
+                          <label class="form-check-label fw-bold d-block mb-1" for="input-is-featured" style="cursor: pointer;">
+                            <i class="fa-solid fa-star text-warning me-1"></i> {{ __('post.entry_featured') }}
+                          </label>
+                          <div class="form-text text-muted small m-0">{{ __('post.help_featured') }}</div>
+                        </div>
                       </div>
                     </div>
                   </div>

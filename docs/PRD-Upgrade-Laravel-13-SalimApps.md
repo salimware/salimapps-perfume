@@ -566,9 +566,10 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - Merestrukturisasi tata letak form [`resources/views/backend/info/post_form.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/post_form.blade.php) menjadi dua kolom proporsional pada desktop:
         - **Kolom Kiri (60%):** Area penulisan utama (Judul, Slug URL & generator/preview, Editor Konten Summernote dengan indikator waktu baca, dan Ringkasan Manual/Excerpt).
         - **Kolom Kanan (40%):** Sidebar kontrol & metadata (Card Aksi/Simpan & Batal, Switch Artikel Unggulan, Dropdown Kategori & tambah kategori cepat, Upload/pilih Gambar Sampul, dan Tab Pengaturan SEO).
-    * **Perbaikan Posisi Sejajar Tombol Tambah Kategori:**
+    * **Perbaikan Posisi Sejajar Tombol Tambah Kategori & Spacing Toggle Switch:**
       - Memperbaiki tata letak elemen input kategori pada [`resources/views/backend/info/post_form.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/post_form.blade.php): mengganti container `.input-group` fleksibel yang menyebabkan tombol turun ke baris baru dengan flexbox baris `d-flex align-items-stretch gap-1` (`flex-grow: 1; min-width: 0;` untuk Bootstrap-Select dan `flex-shrink: 0; width: 40px;` untuk tombol popover tambah kategori).
       - Menyesuaikan selector AJAX refresh setelah kategori baru dibuat agar menggunakan ID `#input-category` secara presisi.
+      - Memperbaiki posisi switch toggle Artikel Unggulan (`#input-is-featured`) agar memiliki spacing/padding yang proporsional dan tidak mepet ke tepi garis kiri box/card (`d-flex gap-2 px-1` dengan `ms-0` untuk mengeliminasi negatif margin bawaan Bootstrap switch).
     * **Automated Feature Test:**
       - Menambahkan automated test case `test_post_form_custom_slug_excerpt_reading_time_and_featured_flag` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
     * **Status automated test suite:** 42 test cases, 530 assertions lulus 100% (Green).
