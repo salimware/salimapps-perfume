@@ -42,3 +42,4 @@ return [
     'select_min_one'            => 'Please select at least one category to delete!',
     'articles_unit'             => 'articles',
 ];
+

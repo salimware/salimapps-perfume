@@ -42,3 +42,4 @@ return [
     'select_min_one'            => 'Pilih minimal satu kategori untuk dihapus!',
     'articles_unit'             => 'artikel',
 ];
+

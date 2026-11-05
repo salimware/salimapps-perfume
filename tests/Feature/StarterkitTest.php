@@ -2084,4 +2084,73 @@ class StarterkitTest extends TestCase
             $frontResponse->assertSee($programmingCat->post_category_title);
         }
     }
+
+    /**
+     * Test Contact Admin Enhancements: Metrics, WhatsApp Quick Reply Link, and CSV Stream Export.
+     */
+    public function test_contact_admin_metrics_whatsapp_reply_and_csv_export(): void
+    {
+        $user = \App\Models\User::first();
+        $this->assertNotNull($user);
+        $sessionData = ['user' => $user->toArray()];
+
+        // 1. Create a dummy contact with phone
+        $contact = \App\Models\Contact::create([
+            'name'       => 'Budi WhatsApp Tester',
+            'email'      => 'budi.wa@example.com',
+            'phone'      => '081298765432',
+            'subject'    => 'Pertanyaan Integrasi WhatsApp',
+            'message'    => 'Mohon info mengenai estimasi waktu dan biaya integrasi.',
+            'status'     => 0,
+            'ip_address' => '127.0.0.1',
+        ]);
+
+        // 2. Admin index page renders metric cards and action buttons
+        $indexResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/contacts');
+        $indexResponse->assertStatus(200);
+        $indexResponse->assertSee('id="metric-total"', false);
+        $indexResponse->assertSee('id="metric-unread"', false);
+        $indexResponse->assertSee('id="metric-read"', false);
+        $indexResponse->assertSee('id="metric-replied"', false);
+        $indexResponse->assertSee('id="btn-export-csv"', false);
+        $indexResponse->assertSee('id="btn-mark-all-read"', false);
+
+        // 3. Metrics endpoint returns accurate counts
+        $metricsResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/contacts/metrics');
+        $metricsResponse->assertStatus(200)
+            ->assertJsonStructure(['total', 'unread', 'read', 'replied']);
+        $this->assertGreaterThan(0, $metricsResponse->json('total'));
+
+        // 4. Detail endpoint returns WhatsApp link with 62 international prefix
+        $detailResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/contacts/detail', [
+            'contact_id' => $contact->contact_id,
+        ]);
+        $detailResponse->assertStatus(200)
+            ->assertJson(['status' => 'success']);
+        
+        $contactData = $detailResponse->json('contact');
+        $this->assertNotNull($contactData['wa_url']);
+        $this->assertStringContainsString('https://wa.me/6281298765432', $contactData['wa_url']);
+        $this->assertStringContainsString('mailto:budi.wa@example.com', $contactData['reply_url']);
+
+        // 5. Export endpoint returns streamed CSV with UTF-8 BOM
+        $exportResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/contacts/export');
+        $exportResponse->assertStatus(200);
+        $this->assertStringContainsString('text/csv', $exportResponse->headers->get('Content-Type'));
+        $this->assertStringContainsString('attachment; filename=', $exportResponse->headers->get('Content-Disposition'));
+
+        ob_start();
+        $exportResponse->sendContent();
+        $csvContent = ob_get_clean();
+
+        $this->assertStringContainsString('Budi WhatsApp Tester', $csvContent);
+        $this->assertStringContainsString('081298765432', $csvContent);
+
+        // 6. Filtered export
+        $filteredExport = $this->actingAs($user)->withSession($sessionData)->get('/admin/contacts/export?filter_status=1');
+        $filteredExport->assertStatus(200);
+
+        // Cleanup
+        $contact->delete();
+    }
 }

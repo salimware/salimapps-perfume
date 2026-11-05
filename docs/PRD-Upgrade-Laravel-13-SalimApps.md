@@ -635,6 +635,24 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
     * **Automated Feature Test:**
       - Menambahkan automated test case `test_post_category_management_crud_metrics_prevention_and_frontend` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
     * **Status automated test suite:** 44 test cases, 682 assertions lulus 100% (Green).
+30. **Milestone 30: Peningkatan Modul Pesan Kontak Masuk (`admin/contacts`), Quick Action WhatsApp/Email, & Export CSV Stream**
+    * **Peningkatan Modul Kontak & Quick Actions:**
+      - Menambahkan 4 metric cards ringkasan statistik pada [`resources/views/backend/contact/index.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/contact/index.blade.php): *Total Pesan*, *Belum Dibaca* (kuning), *Sudah Dibaca* (biru), dan *Sudah Dibalas* (hijau).
+      - Menambahkan tombol aksi cepat pada modal detail kontak:
+        - **Balas Email:** Membuka `mailto:{email}?subject=Re:{subject}` langsung.
+        - **Chat via WhatsApp:** Membuka tautan resmi `https://wa.me/{phone}?text=...` dengan konversi format nomor internasional Indonesia (`628xxx`) dan pesan sapaan otomatis.
+        - **Tandai Sudah Dibalas:** Tombol 1-klik untuk memperbarui status pesan menjadi *Replied* (2) via AJAX tanpa reload halaman.
+      - Menambahkan ikon badge WhatsApp langsung pada kolom nomor telepon tabel DataTables jika nomor telepon valid.
+      - Menambahkan tombol *"Tandai Semua Dibaca"* langsung di toolbar halaman kontak.
+    * **Fitur Export Streamed CSV dengan UTF-8 BOM:**
+      - Menambahkan endpoint `GET /admin/contacts/export` pada [`App\Http\Controllers\ContactController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/ContactController.php).
+      - Menggunakan native stream download memory-efficient dengan byte order mark (`\xEF\xBB\xBF`) agar file CSV terbuka sempurna dan rapi di Microsoft Excel maupun Google Sheets.
+      - Mendukung filter status ekspor (`filter_status`).
+      - Mencatat audit trail ekspor ke `ActivityLog`.
+    * **Kamus Bahasa & Automated Feature Test:**
+      - Menambahkan kamus bahasa ID & EN di [`resources/lang/id/contact.php`](file:///d:/site/aplikasi/salimapps/resources/lang/id/contact.php) dan [`resources/lang/en/contact.php`](file:///d:/site/aplikasi/salimapps/resources/lang/en/contact.php).
+      - Menambahkan test case `test_contact_admin_metrics_whatsapp_reply_and_csv_export` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
+    * **Status automated test suite:** 45 test cases, 707 assertions lulus 100% (Green).
 
 ---
 

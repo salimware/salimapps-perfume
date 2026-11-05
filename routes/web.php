@@ -79,6 +79,8 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 	Route::middleware('permission:menu-contact')->group(function () {
 		Route::get('/admin/contacts', [ContactController::class, 'index'])->name('contacts');
 		Route::get('/admin/contacts/datatables', [ContactController::class, 'getContacts'])->name('contacts.datatables');
+		Route::get('/admin/contacts/metrics', [ContactController::class, 'getMetrics'])->name('contacts.metrics');
+		Route::get('/admin/contacts/export', [ContactController::class, 'export'])->name('contacts.export');
 		Route::post('/admin/contacts/detail', [ContactController::class, 'detail'])->name('contacts.detail');
 		Route::post('/admin/contacts/status', [ContactController::class, 'updateStatus'])->name('contacts.status');
 		Route::post('/admin/contacts/delete', [ContactController::class, 'delete'])->name('contacts.delete');
