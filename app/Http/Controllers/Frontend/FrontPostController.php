@@ -13,12 +13,20 @@ use SEO;
 class FrontPostController extends Controller
 {
 	public function index($slug) {
-		$post = Post::join('users', 'users.user_id', '=', 'posts.user_id')
+		$post = Post::leftJoin('users', 'users.user_id', '=', 'posts.user_id')
 		->where('posts.slug', $slug)
 		->select('posts.*', 'users.full_name')
 		->first();
 
 		if ($post) {
+			// Increment view counter with anti-spam session check
+			$sessionKey = 'viewed_post_' . $post->post_id;
+			if (!session()->has($sessionKey)) {
+				DB::table('posts')->where('post_id', $post->post_id)->increment('views');
+				session()->put($sessionKey, now()->timestamp);
+				$post->views = (int) $post->views + 1;
+			}
+
 			$results = DB::table('post_tags')
 			->join('post_category', 'post_category.post_category_id', '=', 'post_tags.post_category_id')
 			->select('post_category.*')
@@ -50,10 +58,11 @@ class FrontPostController extends Controller
 			return view('frontend.info.post', [
 				'title'   	=> $post->title,
 				'content' 	=> $post->content,
-				'author' 	=> $post->full_name,
+				'author' 	=> $post->full_name ?: 'Admin',
 				'date' 		=> date('d-m-Y', strtotime($post->created_at)),
-				'url' 		=> '/post/' . $post->slug,
+				'url' 		=> url('/post/' . $post->slug),
 				'tags'		=> $tags,
+				'views'		=> (int) ($post->views ?? 0),
 				'share' 	=> Config::getConfig('design_share')
 			]);
 		}
@@ -99,10 +108,11 @@ class FrontPostController extends Controller
 	            'title'    => $post->title,
 	            'category' => $category ? $category->post_category_title : 'Artikel',
 	            'author'   => $post->user->full_name ?? 'Admin',
-	            'url'      => '/post/' . $post->slug,
+	            'url'      => url('/post/' . $post->slug),
 	            'date'     => $post->created_at ? $post->created_at->format('M d, Y') : date('M d, Y'),
 	            'image'    => $image,
 	            'photo'    => $photo,
+	            'views'    => (int) ($post->views ?? 0),
 	            'excerpt'  => !empty($post->excerpt) ? $post->excerpt : \Illuminate\Support\Str::words(trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($post->content ?? '')))), 20, '...'),
 	        ];
 	    });
@@ -149,10 +159,11 @@ class FrontPostController extends Controller
 	            'title'    => $post->title,
 	            'category' => $category ? $category->post_category_title : 'Uncategorized',
 	            'author'   => $post->user->full_name ?? 'Anonymous',
-	            'url'      => '/post/' . $post->slug,
+	            'url'      => url('/post/' . $post->slug),
 	            'date'     => $post->created_at->format('d-m-Y'),
 	            'image'    => $image,
 	            'photo'    => $photo,
+	            'views'    => (int) ($post->views ?? 0),
 	            'excerpt'  => !empty($post->excerpt) ? $post->excerpt : \Illuminate\Support\Str::words(trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($post->content ?? '')))), 20, '...'),
 	        ];
 	    });

@@ -116,7 +116,7 @@ class PostController extends Controller
                 'is_featured'       => (int) ($post->is_featured ?? 0),
                 'full_name'         => $post->full_name,
                 'edit'              => 'posts/edit?primary_key=' . Crypt::encryptString($post->post_id),
-                'view'              => '/post/' . $post->slug,
+                'view'              => url('/post/' . $post->slug),
                 'encrypt_id'        => Crypt::encryptString($post->post_id)
             ];
         });

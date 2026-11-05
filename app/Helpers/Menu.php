@@ -38,14 +38,6 @@ class Menu {
 			'children' 	=> []
 		];
 
-		$info[] = [
-			'id'		=> 'menu-contact',
-			'name'		=> __('sidebar.text_contact'),
-			'permission'=> 'access_contact',
-			'href'		=> route('contacts'),
-			'children' 	=> []
-		];
-
 		if (!empty($info)) {
 			$menus[] = [
 				'id' 		=> 'menu-info',
@@ -148,6 +140,14 @@ class Menu {
 			'name'		=> __('sidebar.text_log_activity'),
 			'permission'=> 'access_activity_log',
 			'href'		=> route('activity-log'),
+			'children' 	=> []
+		];
+
+		$logs[] = [
+			'id'		=> 'menu-contact',
+			'name'		=> __('sidebar.text_contact'),
+			'permission'=> 'access_contact',
+			'href'		=> route('contacts'),
 			'children' 	=> []
 		];
 

@@ -36,7 +36,8 @@
           <div class="entry-meta">
             <ul>
               <li class="d-flex align-items-center"><i class="bi bi-person"></i> <a href="{{ $url }}">{{ $author }}</a></li>
-              <li class="d-flex align-items-center"><i class="bi bi-clock"></i> <a href="{{ $url }}"><time datetime="2020-01-01">{{ $date}}</time></a></li>
+              <li class="d-flex align-items-center"><i class="bi bi-clock"></i> <a href="{{ $url }}"><time datetime="{{ $date }}">{{ $date }}</time></a></li>
+              <li class="d-flex align-items-center"><i class="bi bi-eye"></i> <span>{{ number_format($views ?? 0) }} {{ __('post.column_views') }}</span></li>
             </ul>
           </div>
           @if ($share == 1)
@@ -79,14 +80,18 @@
 <script type="text/javascript">
 
   document.addEventListener("DOMContentLoaded", function() {
-    var url = encodeURIComponent('{{ $title }}');
+    var url = encodeURIComponent(window.location.href);
     var title = encodeURIComponent(document.title);
     var telegramLink = "https://telegram.me/share/url?url=" + url + "&text=" + title;
 
-    document.getElementById("facebook-share-btt").href = "https://www.facebook.com/sharer/sharer.php?u=" + url;
-    document.getElementById("twitter-share-btt").href = "https://twitter.com/intent/tweet?url=" + url + "&text=" + title;
-    document.getElementById("whatsapp-share-btt").href = "https://api.whatsapp.com/send?text=" + url;
-    document.getElementById("telegram-share-btt").href = telegramLink;
+    var fb = document.getElementById("facebook-share-btt");
+    if (fb) fb.href = "https://www.facebook.com/sharer/sharer.php?u=" + url;
+    var tw = document.getElementById("twitter-share-btt");
+    if (tw) tw.href = "https://twitter.com/intent/tweet?url=" + url + "&text=" + title;
+    var wa = document.getElementById("whatsapp-share-btt");
+    if (wa) wa.href = "https://api.whatsapp.com/send?text=" + url;
+    var tg = document.getElementById("telegram-share-btt");
+    if (tg) tg.href = telegramLink;
 
   }, false);
 

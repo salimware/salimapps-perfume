@@ -916,6 +916,8 @@ class StarterkitTest extends TestCase
             ->assertSee('Artikel SEO Modern Terbaik 2026')
             ->assertSee('Panduan lengkap optimasi website dengan teknik SEO terkini.')
             ->assertSee('seo, panduan, tutorial');
+        $this->assertEquals(1, $post->fresh()->views);
+        $viewPostResponse->assertSee('bi-eye', false);
 
         // Cleanup
         $page->delete();
@@ -1783,6 +1785,7 @@ class StarterkitTest extends TestCase
         $this->assertIsArray($firstItem['categories']);
         $this->assertArrayHasKey('views', $firstItem);
         $this->assertArrayHasKey('views_formatted', $firstItem);
+        $this->assertEquals(url('/post/' . $post->slug), $firstItem['view']);
 
         // 3. Test quick status toggle endpoint
         $originalStatus = $post->status;

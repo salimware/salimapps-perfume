@@ -700,11 +700,13 @@
       if (success) {
         var finalSlug = (json && json.slug) ? json.slug : slugVal;
         var previewUrl = "{{ url('/post') }}/" + encodeURIComponent(finalSlug);
-        if (previewWin) {
+        if (previewWin && !previewWin.closed) {
           previewWin.location.href = previewUrl;
+        } else {
+          window.open(previewUrl, '_blank');
         }
       } else {
-        if (previewWin) {
+        if (previewWin && !previewWin.closed) {
           previewWin.close();
         }
       }

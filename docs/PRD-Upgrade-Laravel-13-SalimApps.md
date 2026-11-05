@@ -584,9 +584,17 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - Tautan URL slug pada area input slug dijadikan tautan interaktif yang dapat diklik langsung (`#slug-preview-link`) dengan ikon *open in new tab*.
       - Mekanisme pratinjau cerdas: tab baru dibuka secara tersinkronisasi untuk menghindari *popup blocker* browser, lalu sistem menyimpan draft/perubahan konten secara otomatis via AJAX ke database (`executePostSave`) sehingga artikel langsung tersedia di frontend `/post/{slug}` tanpa risiko error 404 ataupun tampilan usang (*outdated*).
       - Menambahkan translasi multi-bahasa lengkap pada [`resources/lang/id/post.php`](file:///d:/site/aplikasi/salimapps/resources/lang/id/post.php) dan [`resources/lang/en/post.php`](file:///d:/site/aplikasi/salimapps/resources/lang/en/post.php).
+    * **Perbaikan & Aktivasi Fitur View / Penghitung Pembaca Artikel (*Article Pageviews Tracking*):**
+      - Mengaktifkan pelacakan jumlah pembaca (*views counter*) pada [`FrontPostController@index`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/Frontend/FrontPostController.php): sebelumnya kolom `posts.views` tidak pernah di-increment sehingga metrik pembaca selalu bernilai 0 di seluruh sistem.
+      - Menerapkan mekanisme pelacakan sesi anti-spam (`session('viewed_post_' . $id)`) sehingga setiap pembaca dihitung 1 kali per sesi tanpa spam refresh ganda berulang.
+      - Mengubah relasi query `index()` menjadi `leftJoin('users', ...)` dengan fallback `$post->full_name ?: 'Admin'` agar artikel selalu dapat dimuat normal tanpa 404.
+      - Menampilkan indikator jumlah pembaca pada metadata artikel frontend ([`resources/views/frontend/info/post.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/info/post.blade.php)) dan kartu artikel daftar `/posts` ([`resources/views/frontend/info/posts.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/info/posts.blade.php)).
+      - Memperbaiki URL tautan aksi "Lihat Postingan" pada DataTables admin ([`PostController@getDataTable`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/PostController.php)) menggunakan URL absolut `url('/post/' . $post->slug)` untuk menjamin kompatibilitas lingkungan localhost maupun virtual host.
+      - Memperbaiki kunci translasi tombol lihat artikel pada [`post.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/backend/info/post.blade.php) dari `page.text_view` menjadi `post.text_view`.
     * **Automated Feature Test:**
       - Menambahkan automated test case `test_post_form_custom_slug_excerpt_reading_time_and_featured_flag` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
-    * **Status automated test suite:** 42 test cases, 553 assertions lulus 100% (Green).
+      - Memperbarui pengujian `test_seo_meta_per_page_and_post` dan `test_posts_admin_table_features_filters_metrics_and_status_toggle` untuk memvalidasi increment views dan keabsahan URL frontend.
+    * **Status automated test suite:** 42 test cases, 556 assertions lulus 100% (Green).
 
 ---
 

@@ -59,8 +59,10 @@
                 <img src="{{ $post['photo'] }}" alt="{{ $post['author'] }}" class="img-fluid post-author-img flex-shrink-0">
                 <div class="post-meta">
                   <p class="post-author mb-1">{{ $post['author'] }}</p>
-                  <p class="post-date mb-0">
+                  <p class="post-date mb-0 d-flex align-items-center gap-2">
                     <time datetime="{{ $post['date'] }}">{{ $post['date'] }}</time>
+                    <span class="text-muted">•</span>
+                    <span class="text-secondary small"><i class="bi bi-eye"></i> {{ number_format($post['views'] ?? 0) }}</span>
                   </p>
                 </div>
               </div>
