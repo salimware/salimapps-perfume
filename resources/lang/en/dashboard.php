@@ -45,3 +45,4 @@ return [
     'column_action'            => 'Action',
     'views_unit'               => 'views',
 ];
+

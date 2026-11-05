@@ -2190,5 +2190,19 @@ class StarterkitTest extends TestCase
 
         // 4. Verify system environment tags
         $responseId->assertSee('Laravel ' . app()->version());
+
+        // 5. Verify file manager button and standalone vs AJAX rendering
+        $responseId->assertSee('id="btn-open-filemanager"', false);
+
+        // Standalone GET returns full layout page
+        $fmPage = $this->actingAs($user)->withSession($sessionData)->get('/filemanager');
+        $fmPage->assertStatus(200);
+        $fmPage->assertSee('content-wrapper');
+        $fmPage->assertSee('File Manager');
+
+        // AJAX GET returns modal dialog fragment
+        $fmAjax = $this->actingAs($user)->withSession($sessionData)->get('/filemanager', ['X-Requested-With' => 'XMLHttpRequest']);
+        $fmAjax->assertStatus(200);
+        $fmAjax->assertSee('class="modal-dialog', false);
     }
 }

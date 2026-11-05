@@ -45,3 +45,4 @@ return [
     'column_action'            => 'Aksi',
     'views_unit'               => 'kali',
 ];
+

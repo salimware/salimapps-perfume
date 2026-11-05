@@ -170,6 +170,13 @@ class FileManagerController extends Controller
 
         $data['pagination'] = $pagination->render();
 
+        if (!$request->ajax() && !$request->has('target')) {
+            return view('backend.common.filemanager_page', [
+                'title' => 'File Manager',
+                'data'  => $data
+            ]);
+        }
+
         return view('backend.common.filemanager', [
             'title' => 'File Manager',
             'data'  => $data

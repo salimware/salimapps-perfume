@@ -237,8 +237,8 @@
             <a href="{{ route('design') }}" class="quick-action-btn btn btn-outline-secondary w-100">
               <i class="fa-solid fa-palette me-2"></i> {{ __('dashboard.quick_action_design') }}
             </a>
-            <a href="{{ route('filemanager') }}" class="quick-action-btn btn btn-outline-dark w-100">
-              <i class="fa-solid fa-folder-open me-2"></i> {{ __('dashboard.quick_action_filemanager') }}
+            <a href="{{ route('filemanager') }}" id="btn-open-filemanager" class="quick-action-btn btn btn-outline-dark w-100">
+              <i class="fa-solid fa-folder-open me-2 text-warning"></i> {{ __('dashboard.quick_action_filemanager') }}
             </a>
           </div>
         </div>
@@ -391,3 +391,38 @@
   </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+$(document).ready(function() {
+  $('#btn-open-filemanager').on('click', function(e) {
+    if (e.which === 2 || e.ctrlKey || e.metaKey) {
+      return;
+    }
+    e.preventDefault();
+    var $btn = $(this);
+    var originalHtml = $btn.html();
+    $btn.addClass('disabled').html('<i class="fa fa-spinner fa-spin me-2 text-warning"></i> Memuat File Manager...');
+    $('#modal-image').remove();
+
+    $.ajax({
+      url: "{{ route('filemanager') }}",
+      dataType: 'html',
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      success: function(html) {
+        $btn.removeClass('disabled').html(originalHtml);
+        $('body').append('<div id="modal-image" class="modal fade" tabindex="-1">' + html + '</div>');
+        var myModal = new bootstrap.Modal(document.getElementById('modal-image'));
+        myModal.show();
+      },
+      error: function() {
+        $btn.removeClass('disabled').html(originalHtml);
+        window.location.href = "{{ route('filemanager') }}";
+      }
+    });
+  });
+});
+</script>
+@endpush
