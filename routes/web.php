@@ -227,6 +227,8 @@ Route::post('/contact/send', [FrontContactController::class, 'send'])->name('con
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 
 Route::get('/page/{slug}', [FrontPageController::class, 'index'])->name('index.page');
+Route::get('/posts', [FrontPostController::class, 'allPosts'])->name('front.posts');
+Route::get('/post', [FrontPostController::class, 'allPosts']);
 Route::get('/post/search', [FrontPostController::class, 'search'])->name('post.search');
 Route::get('/post/{slug}', [FrontPostController::class, 'index'])->name('index.post');
 

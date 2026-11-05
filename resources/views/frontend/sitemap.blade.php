@@ -14,6 +14,13 @@
         <priority>0.8</priority>
     </url>
 
+    <url>
+        <loc>{{ route('front.posts') }}</loc>
+        <lastmod>{{ now()->toAtomString() }}</lastmod>
+        <changefreq>daily</changefreq>
+        <priority>0.8</priority>
+    </url>
+
     @foreach ($pages as $page)
     <url>
         <loc>{{ url('/page/' . $page->slug) }}</loc>

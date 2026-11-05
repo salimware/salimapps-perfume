@@ -24,8 +24,14 @@
     <nav id="navbar" class="navbar">
       <ul>
         @foreach($frontmenus as $item)
+        @php
+          $href = $item['href'];
+          if (($href === '#' || empty($href)) && in_array(strtolower(trim($item['text'])), ['artikel', 'posts', 'blog'])) {
+            $href = route('front.posts');
+          }
+        @endphp
         <li>
-          <a class="nav-link scrollto" href="{{ $item['href'] }}">{{ $item['text'] }}</a>
+          <a class="nav-link scrollto" href="{{ $href }}">{{ $item['text'] }}</a>
         </li>
         @endforeach
       </ul>

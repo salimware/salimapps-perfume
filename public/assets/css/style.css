@@ -2951,6 +2951,22 @@ section {
   gap: 10px;
   color: #ee3a14;
 }
+.section-latest-posts .btn-all-posts {
+  border: 2px solid #ff5821;
+  color: #ff5821;
+  background-color: transparent;
+  font-size: 14.5px;
+  letter-spacing: 0.3px;
+  transition: all 0.3s ease;
+  text-decoration: none;
+}
+.section-latest-posts .btn-all-posts:hover {
+  background-color: #ff5821;
+  border-color: #ff5821;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(255, 88, 33, 0.28);
+}
 
 /* CTA Section */
 .section-cta {

@@ -1589,4 +1589,47 @@ class StarterkitTest extends TestCase
             $dashResponse->assertSee('id="menu-activity-log"', false);
         }
     }
+
+    /**
+     * Test frontend all articles route, active menu links, and view-all buttons.
+     */
+    public function test_frontend_all_posts_route_and_active_links(): void
+    {
+        // 1. Ensure at least one published post exists
+        $user = User::where('role', 'admin')->first();
+        if ($user) {
+            \App\Models\Post::firstOrCreate(
+                ['slug' => 'artikel-uji-coba-publikasi'],
+                [
+                    'title'     => 'Artikel Uji Coba Publikasi',
+                    'content'   => '<p>Konten artikel untuk pengujian tautan semua artikel di frontend.</p>',
+                    'status'    => 1,
+                    'user_id'   => $user->user_id,
+                ]
+            );
+        }
+
+        // 2. Test /posts endpoint
+        $response = $this->get('/posts');
+        $response->assertStatus(200);
+        $response->assertSee(__('post.text_all_posts') ?: 'Semua Artikel');
+        $response->assertSee('Artikel Uji Coba Publikasi');
+
+        // 3. Test /post fallback endpoint
+        $responsePost = $this->get('/post');
+        $responsePost->assertStatus(200);
+
+        // 4. Test homepage renders active link to all articles
+        $homeResponse = $this->get('/');
+        $homeResponse->assertStatus(200);
+        $this->assertTrue(
+            str_contains($homeResponse->getContent(), '/posts'),
+            'Homepage must contain active link to /posts in menu and/or section.'
+        );
+
+        // 5. Test sitemap includes /posts
+        $sitemapResponse = $this->get('/sitemap.xml');
+        $sitemapResponse->assertStatus(200);
+        $sitemapResponse->assertSee(url('/posts'), false);
+    }
 }

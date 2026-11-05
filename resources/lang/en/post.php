@@ -29,6 +29,8 @@ return [
     'text_search_title'     => 'Search',
     'text_query'            => 'Search Articles',
     'text_recent_post'      => 'Recent Post',
+    'text_all_posts'        => 'All Articles',
+    'text_view_all_posts'   => 'View All Articles',
     'column_image'          => 'Image',
     'column_date'           => 'Date',
     'column_title'          => 'Title',

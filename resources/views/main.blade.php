@@ -76,9 +76,15 @@
             <h4>{{ __('home.text_footer_menu') }}</h4>
             <ul>
               @foreach($frontmenus as $item)
+              @php
+                $href = $item['href'];
+                if (($href === '#' || empty($href)) && in_array(strtolower(trim($item['text'])), ['artikel', 'posts', 'blog'])) {
+                  $href = route('front.posts');
+                }
+              @endphp
               <li>
                 <i class="bx bx-chevron-right"></i>
-                <a href="{{ $item['href'] }}">{{ $item['text'] }}</a>
+                <a href="{{ $href }}">{{ $item['text'] }}</a>
               </li>
               @endforeach
             </ul>
@@ -136,6 +142,11 @@
                   <time><i class="bi bi-clock"></i> {{ $recent['date'] }}</time>
                 </div>
                 @endforeach
+                <div class="mt-3">
+                  <a href="{{ route('front.posts') }}" class="small text-decoration-none fw-semibold" style="color: #ff5821;">
+                    {{ __('post.text_view_all_posts') }} <i class="fa fa-arrow-right ms-1"></i>
+                  </a>
+                </div>
               </div>
             </div>
           </div>

@@ -60,6 +60,13 @@
       </div>
       @endforeach
     </div>
+
+    <div class="text-center mt-5" data-aos="fade-up">
+      <a href="{{ route('front.posts') }}" class="btn btn-outline-primary px-4 py-2 rounded-pill fw-bold d-inline-flex align-items-center gap-2 btn-all-posts">
+        <span>{{ __('post.text_view_all_posts') }}</span>
+        <i class="fa fa-arrow-right"></i>
+      </a>
+    </div>
     @else
     <div class="text-center text-muted py-5" data-aos="fade-up">
       <i class="fa fa-newspaper fa-3x mb-3 text-secondary opacity-50"></i>

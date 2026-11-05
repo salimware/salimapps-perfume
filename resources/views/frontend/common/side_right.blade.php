@@ -36,6 +36,11 @@
       </div>
       <hr>
       @endforeach
+      <div class="mt-2 text-end">
+        <a href="{{ route('front.posts') }}" class="small text-decoration-none fw-semibold" style="color: #ff5821;">
+          {{ __('post.text_view_all_posts') }} <i class="fa fa-arrow-right ms-1"></i>
+        </a>
+      </div>
     </div>
   </div>
 </div>

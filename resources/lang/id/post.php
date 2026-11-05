@@ -29,6 +29,8 @@ return [
     'text_search_title'   => 'Pencarian',
     'text_query'          => 'Cari Artikel',
     'text_recent_post'    => 'Artikel Terbaru',
+    'text_all_posts'      => 'Semua Artikel',
+    'text_view_all_posts' => 'Lihat Semua Artikel',
     'column_image'        => 'Gambar',
     'column_date'         => 'Tanggal',
     'column_title'        => 'Judul',

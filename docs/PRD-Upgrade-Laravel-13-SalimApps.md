@@ -472,6 +472,21 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
     * **Automated Feature Test:**
       - Menambahkan assertion struktur JSON DataTables `image` dan verifikasi rendering kolom header gambar pada `test_datatables_endpoints_return_json` di [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
     * **Status automated test suite:** 38 test cases, 435 assertions lulus 100% (Green).
+22. **Milestone 22: Halaman Semua Artikel Publik (`/posts`), Rute Dinamis, & Aktivasi Tautan Frontend**
+    * **Rute & Controller Semua Artikel:**
+      - Menambahkan route publik `GET /posts` (`name('front.posts')`) dan alias `GET /post` di [`routes/web.php`](file:///d:/site/aplikasi/salimapps/routes/web.php).
+      - Mengembangkan method `allPosts(Request $request)` di [`App\Http\Controllers\Frontend\FrontPostController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/Frontend/FrontPostController.php) lengkap dengan SEO meta tags, paginasi 6 artikel per halaman, mapping gambar/avatar aman, dan ringkasan cuplikan teks.
+    * **Aktivasi Tautan Navigasi & Tombol Frontend:**
+      - Menjalankan migrasi `2026_11_05_000001_update_design_menu_article_link.php` untuk memperbarui menu `Artikel` pada konfigurasi `design_menu` dari `#` menjadi `/posts`.
+      - Menambahkan proteksi fallback otomatis di [`resources/views/frontend/common/header.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/common/header.blade.php) dan footer [`resources/views/main.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/main.blade.php) yang memastikan link navbar/footer "Artikel" otomatis mengarah ke `route('front.posts')`.
+      - Menambahkan tombol *CTA* bergaya modern *"Lihat Semua Artikel"* di bawah daftar artikel section homepage [`resources/views/frontend/sections/latest_posts.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sections/latest_posts.blade.php) beserta styling CSS tombol hover.
+      - Menambahkan tautan *"Lihat Semua Artikel"* pada sidebar [`resources/views/frontend/common/side_right.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/common/side_right.blade.php) dan widget artikel footer.
+      - Menyempurnakan template [`resources/views/frontend/info/post_category.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/info/post_category.blade.php) dengan state visual saat postingan kosong (*empty state*).
+      - Menambahkan URL sitemap `/posts` pada [`resources/views/frontend/sitemap.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sitemap.blade.php).
+    * **Kamus Bahasa & Automated Feature Test:**
+      - Menambahkan terjemahan `'text_all_posts'` dan `'text_view_all_posts'` di [`resources/lang/id/post.php`](file:///d:/site/aplikasi/salimapps/resources/lang/id/post.php) dan [`resources/lang/en/post.php`](file:///d:/site/aplikasi/salimapps/resources/lang/en/post.php).
+      - Menambahkan automated feature test `test_frontend_all_posts_route_and_active_links` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
+    * **Status automated test suite:** 39 test cases, 452 assertions lulus 100% (Green).
 
 ---
 

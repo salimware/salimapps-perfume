@@ -61,6 +61,63 @@ class FrontPostController extends Controller
 		abort(404);
 	}
 
+	public function allPosts(Request $request)
+	{
+	    $title = __('post.text_all_posts') ?: 'Semua Artikel';
+
+	    SEO::setTitle($title);
+	    SEO::setDescription(substr(strip_tags(Config::getConfig('config_company')), 0, 150));
+	    SEO::opengraph()->setUrl(url('/posts'));
+	    SEO::addImages(asset('storage/' . Config::getConfig('config_image')));
+
+	    $results = Post::with(['user', 'categories'])
+	        ->where('status', 1)
+	        ->orderBy('created_at', 'desc')
+	        ->paginate(6);
+
+	    $placeholder = Storage::url('uploads/images/no-image.png');
+
+	    $mapped = $results->getCollection()->map(function ($post) use ($placeholder) {
+	        if (!empty($post->image)) {
+	            if (\Illuminate\Support\Str::startsWith($post->image, ['http://', 'https://'])) {
+	                $image = $post->image;
+	            } elseif (Storage::disk('public')->exists($post->image)) {
+	                $image = Storage::url($post->image);
+	            } else {
+	                $image = $placeholder;
+	            }
+	        } else {
+	            $image = $placeholder;
+	        }
+
+	        $photo = !empty($post->user?->image) && Storage::disk('public')->exists($post->user->image)
+	            ? Storage::url($post->user->image)
+	            : $placeholder;
+	        $category = $post->categories->first();
+
+	        return [
+	            'title'    => $post->title,
+	            'category' => $category ? $category->post_category_title : 'Artikel',
+	            'author'   => $post->user->full_name ?? 'Admin',
+	            'url'      => '/post/' . $post->slug,
+	            'date'     => $post->created_at ? $post->created_at->format('d-m-Y') : date('d-m-Y'),
+	            'image'    => $image,
+	            'photo'    => $photo,
+	            'excerpt'  => \Illuminate\Support\Str::words(trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($post->content ?? '')))), 20, '...'),
+	        ];
+	    });
+
+	    $results->setCollection($mapped);
+
+	    return view('frontend.info.post_category', [
+	        'title'     => $title,
+	        'result'    => $title,
+	        'posts'     => $results,
+	        'url'       => '/posts',
+	        'tags'      => [],
+	    ]);
+	}
+
 	public function search(Request $request)
 	{
 	    $query = $request->input('query');
