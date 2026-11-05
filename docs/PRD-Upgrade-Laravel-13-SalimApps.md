@@ -518,13 +518,14 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - Menambahkan badge status tipe `Klien` berwarna biru pada daftar urutan section.
     * **Backend Controller & Serialisasi Data:**
       - Memperbarui method `savesection()`, `getsection()`, dan `uploadImage()` di [`App\Http\Controllers\DesignController`](file:///d:/site/aplikasi/salimapps/app/Http/Controllers/DesignController.php) untuk memvalidasi minimal 1 klien, melakukan sanitasi strip_tags pada nama/URL klien, men-serialize ke format JSON, serta mengembalikan `path` penyimpanan gambar.
-    * **Frontend Rendering & Desain Responsif:**
-      - Membuat template blade [`resources/views/frontend/sections/clients.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sections/clients.blade.php) yang di-include secara otomatis oleh [`resources/views/index.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/index.blade.php) saat tipe section bernilai `'clients'`.
-      - Menyajikan logo klien dalam grid responsif (`col-lg-3 col-md-4 col-6`) dengan kartu putih elegan `.client-logo-card`, efek transisi *grayscale* ke *full-color* saat hover, zoom halus, teks nama klien, serta fallback ikon bangunan bila logo belum diunggah.
-      - Menambahkan styling lengkap `.clients.section-bg` dan `.client-logo-card` di [`public/assets/css/style.css`](file:///d:/site/aplikasi/salimapps/public/assets/css/style.css).
+    * **Frontend Rendering & Desain Carousel Swiper:**
+      - Mengembangkan template blade [`resources/views/frontend/sections/clients.blade.php`](file:///d:/site/aplikasi/salimapps/resources/views/frontend/sections/clients.blade.php) menggunakan Swiper Carousel bawaan template (`.clients-slider.swiper`).
+      - Menyajikan logo klien dalam carousel otomatis (*autoplay* 5 detik, transisi halus, dan paginasi bullet bertema) dengan transisi efek *grayscale* ke *full-color* saat hover dan zoom halus.
+      - Dilengkapi proteksi penggandaan array slide otomatis (*dynamic multiplier*) saat data klien kurang dari 6 item agar perputaran *infinite loop* Swiper tetap berjalan mulus tanpa celah kosong.
+      - Menambahkan styling lengkap `.clients.section-bg`, `.clients-slider`, dan `.swiper-slide` di [`public/assets/css/style.css`](file:///d:/site/aplikasi/salimapps/public/assets/css/style.css).
     * **Automated Feature Test:**
       - Menambahkan automated test case `test_section_clients_component_builder_crud_and_rendering` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
-    * **Status automated test suite:** 40 test cases, 471 assertions lulus 100% (Green).
+    * **Status automated test suite:** 40 test cases, 472 assertions lulus 100% (Green).
 
 ---
 

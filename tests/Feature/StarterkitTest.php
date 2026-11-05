@@ -1246,13 +1246,14 @@ class StarterkitTest extends TestCase
                           ],
                       ]);
 
-            // 3. Frontend Homepage renders client section
+            // 3. Frontend Homepage renders client section (carousel)
             $homeResponse = $this->get('/');
             $homeResponse->assertStatus(200)
                          ->assertSee('Klien & Partner Unggulan')
                          ->assertSee('PT Solusi Teknologi Terpadu')
                          ->assertSee('Bank Digital Nusantara')
-                         ->assertSee('client-logo-card');
+                         ->assertSee('clients-slider')
+                         ->assertSee('swiper-slide');
 
             // 4. Admin design page includes Clients option
             $adminDesignResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/design');

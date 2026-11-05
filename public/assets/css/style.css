@@ -3102,76 +3102,58 @@ section {
 }
 
 /*--------------------------------------------------------------
-# Clients & Partners Section
+# Clients & Partners Section (Carousel & Logo Slider)
 --------------------------------------------------------------*/
 .clients.section-bg {
   background-color: #f8fafc;
+  padding: 60px 0;
 }
 
-.client-logo-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 20px 16px;
-  min-height: 125px;
+.clients .clients-slider {
+  padding: 15px 0 35px 0;
+}
+
+.clients .swiper-slide {
   display: flex;
-  flex-direction: column;
   justify-content: center;
   align-items: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
-  transition: all 0.3s ease-in-out;
+  min-height: 80px;
 }
 
-.client-logo-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
-  border-color: #ff5821;
-}
-
-.client-logo-link {
+.clients .client-logo-link {
   text-decoration: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 100%;
 }
 
-.client-logo-img {
+.clients .client-logo-img {
   max-height: 60px;
   max-width: 140px;
   width: auto;
   object-fit: contain;
   filter: grayscale(100%);
-  opacity: 0.65;
-  transition: all 0.3s ease;
+  opacity: 0.55;
+  transition: all 0.3s ease-in-out;
 }
 
-.client-logo-card:hover .client-logo-img {
+.clients .swiper-slide:hover .client-logo-img {
   filter: grayscale(0%);
   opacity: 1;
-  transform: scale(1.05);
+  transform: scale(1.08);
 }
 
-.client-logo-name {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  color: #475569;
-  margin-top: 10px;
-  transition: color 0.2s ease;
-}
-
-.client-logo-card:hover .client-logo-name {
-  color: #ff5821;
-}
-
-.client-logo-fallback {
+.clients .client-logo-fallback {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  padding: 10px 15px;
+  background: #ffffff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  min-width: 120px;
 }
 
 /* Ensure Filemanager modal opens above Section modal */

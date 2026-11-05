@@ -14,47 +14,60 @@
     </div>
 
     @if(!empty($data['items']) && is_array($data['items']))
-    <div class="row g-4 justify-content-center align-items-center">
-      @foreach($data['items'] as $index => $item)
-        @php
-          $clientImg = null;
-          if (!empty($item['image'])) {
-            if (\Illuminate\Support\Str::startsWith($item['image'], ['http://', 'https://'])) {
-              $clientImg = $item['image'];
-            } elseif (\Illuminate\Support\Facades\Storage::disk('public')->exists($item['image'])) {
-              $clientImg = \Illuminate\Support\Facades\Storage::url($item['image']);
-            } elseif (file_exists(public_path($item['image']))) {
-              $clientImg = asset($item['image']);
+      @php
+        $items = $data['items'];
+        // Pastikan jumlah slide cukup untuk infinite loop carousel yang mulus
+        if (count($items) > 0 && count($items) < 6) {
+          $multiplier = (int) ceil(6 / count($items));
+          $sliderItems = [];
+          for ($k = 0; $k < $multiplier; $k++) {
+            foreach ($items as $it) {
+              $sliderItems[] = $it;
             }
           }
-          $clientUrl = (!empty($item['url']) && $item['url'] !== '#') ? $item['url'] : null;
-        @endphp
-        <div class="col-lg-3 col-md-4 col-6 text-center" data-aos="zoom-in" data-aos-delay="{{ 80 * (($index % 6) + 1) }}">
-          <div class="client-logo-card">
-            @if($clientUrl)
-              <a href="{{ $clientUrl }}" target="_blank" rel="noopener noreferrer" title="{{ $item['name'] ?? 'Klien' }}" class="client-logo-link">
-            @endif
+        } else {
+          $sliderItems = $items;
+        }
+      @endphp
 
-            @if($clientImg)
-              <img src="{{ $clientImg }}" class="img-fluid client-logo-img" alt="{{ $item['name'] ?? 'Klien' }}">
-            @else
-              <div class="client-logo-fallback">
-                <i class="fa fa-building fa-2x mb-2 text-secondary opacity-50"></i>
-                <span class="fw-bold d-block text-dark small">{{ $item['name'] ?? 'Klien' }}</span>
-              </div>
-            @endif
+      <div class="clients-slider swiper" data-aos="fade-up" data-aos-delay="100">
+        <div class="swiper-wrapper align-items-center">
+          @foreach($sliderItems as $index => $item)
+            @php
+              $clientImg = null;
+              if (!empty($item['image'])) {
+                if (\Illuminate\Support\Str::startsWith($item['image'], ['http://', 'https://'])) {
+                  $clientImg = $item['image'];
+                } elseif (\Illuminate\Support\Facades\Storage::disk('public')->exists($item['image'])) {
+                  $clientImg = \Illuminate\Support\Facades\Storage::url($item['image']);
+                } elseif (file_exists(public_path($item['image']))) {
+                  $clientImg = asset($item['image']);
+                }
+              }
+              $clientUrl = (!empty($item['url']) && $item['url'] !== '#') ? $item['url'] : null;
+            @endphp
+            <div class="swiper-slide text-center">
+              @if($clientUrl)
+                <a href="{{ $clientUrl }}" target="_blank" rel="noopener noreferrer" title="{{ $item['name'] ?? 'Klien' }}" class="client-logo-link">
+              @endif
 
-            @if(!empty($item['name']) && $clientImg)
-              <span class="client-logo-name">{{ $item['name'] }}</span>
-            @endif
+              @if($clientImg)
+                <img src="{{ $clientImg }}" class="img-fluid client-logo-img" alt="{{ $item['name'] ?? 'Klien' }}">
+              @else
+                <div class="client-logo-fallback">
+                  <i class="fa fa-building fa-2x mb-1 text-secondary opacity-50"></i>
+                  <span class="fw-bold d-block text-dark small">{{ $item['name'] ?? 'Klien' }}</span>
+                </div>
+              @endif
 
-            @if($clientUrl)
-              </a>
-            @endif
-          </div>
+              @if($clientUrl)
+                </a>
+              @endif
+            </div>
+          @endforeach
         </div>
-      @endforeach
-    </div>
+        <div class="swiper-pagination"></div>
+      </div>
     @endif
 
   </div>
