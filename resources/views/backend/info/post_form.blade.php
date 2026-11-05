@@ -142,23 +142,27 @@
                       <span><i class="fa-solid fa-folder me-1 text-info"></i> {{ __('post.entry_category') }}</span>
                     </div>
                     <div class="card-body">
-                      <div class="input-group-icon input-group">
-                        <div class="input-icon">
-                          <i class="fa-solid fa-filter"></i>
-                        </div>
-                        <select name="category_id[]" id="input-category" class="selectpicker form-control" data-live-search="true" multiple data-selected-text-format="count" data-actions-box="true" data-width="100%">
-                          @php
-                            $selectedTags = collect($data['tags'])->pluck('post_category_id')->toArray();
-                          @endphp
+                      <div class="d-flex align-items-stretch gap-1">
+                        <div class="input-group-icon flex-grow-1" style="min-width: 0;">
+                          <div class="input-icon">
+                            <i class="fa-solid fa-filter"></i>
+                          </div>
+                          <select name="category_id[]" id="input-category" class="selectpicker form-control" data-live-search="true" multiple data-selected-text-format="count" data-actions-box="true" data-width="100%">
+                            @php
+                              $selectedTags = collect($data['tags'])->pluck('post_category_id')->toArray();
+                            @endphp
 
-                          @foreach ($data['categories'] as $category)
-                          <option value="{{ $category->post_category_id }}" 
-                              {{ in_array($category->post_category_id, $selectedTags) ? 'selected' : '' }}>
-                              {{ $category->post_category_title }}
-                          </option>
-                          @endforeach
-                        </select>
-                        <span title="{{ __('post.text_add_category') }}" class="input-group-addon input-group-text btn btn-primary text-white popover-page" style="cursor: pointer;"><i class="fa fa-plus-circle"></i></span>
+                            @foreach ($data['categories'] as $category)
+                            <option value="{{ $category->post_category_id }}" 
+                                {{ in_array($category->post_category_id, $selectedTags) ? 'selected' : '' }}>
+                                {{ $category->post_category_title }}
+                            </option>
+                            @endforeach
+                          </select>
+                        </div>
+                        <button type="button" class="btn btn-primary text-white popover-page flex-shrink-0" title="{{ __('post.text_add_category') }}" style="width: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border-radius: 4px;">
+                          <i class="fa fa-plus-circle font-16"></i>
+                        </button>
                       </div>
                       <div class="form-text text-muted small mt-1">Pilih satu atau beberapa kategori artikel.</div>
                     </div>
@@ -529,8 +533,8 @@
         } else {
           $('.popover-page').popover('hide');
           $('#input-catname').val('');
-          $('select[name=\'category_id\']').val('');
-          $('select[name=\'category_id\']').selectpicker('refresh');
+          $('#input-category').val('');
+          $('#input-category').selectpicker('refresh');
 
           var html = '';
 
@@ -540,8 +544,8 @@
             }
           }
 
-          $('select[name=\'category_id\']').html(html);
-          $('select[name=\'category_id\']').selectpicker('refresh');
+          $('#input-category').html(html);
+          $('#input-category').selectpicker('refresh');
         }
       },
       error: function(xhr, ajaxOptions, thrownError) {
