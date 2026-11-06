@@ -720,6 +720,33 @@ Proses upgrade arsitektur telah selesai dieksekusi secara bertahap dan tercatat 
       - Penyempurnaan kamus bahasa ID & EN lengkap di `resources/lang/id/user.php`, `resources/lang/en/user.php`, `resources/lang/id/usergroup.php`, dan `resources/lang/en/usergroup.php`.
       - Menambahkan test case `test_user_and_usergroup_admin_metrics_toggle_status_and_protections` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
     * **Status automated test suite:** 48 test cases, 823 assertions lulus 100% (Green).
+34. **Milestone 34: Modernisasi Modul Templat Surel (`admin/email`) & Siaran Surel Masal (`admin/mail/broadcast`), Bilah Merge Tags, Pratinjau Interaktif, dan Queue Dispatcher**
+    * **Modernisasi Manajemen Templat Surel (`resources/views/backend/promotion/email/mail_template.blade.php`):**
+      - Tiga kartu ringkasan metrik statistik (*Total Templat Surel*, *Pelanggan Aktif Siap Kirim*, dan *Total Log Siaran Email*) dengan live sync.
+      - Tombol pintasan langsung ke halaman siaran email (`#button-broadcast-page`).
+      - Tombol modal pratinjau instan (`.btn-preview-modal`) pada setiap baris tabel untuk mengintip tampilan visual rendered email tanpa harus masuk ke form edit.
+      - Fitur pencarian instan dengan debounce, seleksi baris massal, dan hapus templat dengan konfirmasi SweetAlert2.
+    * **Modernisasi Form Templat Surel (`resources/views/backend/promotion/email/mail_template_form.blade.php`):**
+      - Desain responsif 2-kolom:
+        - **Kolom Kiri (8 col):** Subjek/Nama Templat (`template_name`), Bilah Pintasan Variabel Dinamis (*Merge Tags Toolbar*) dengan tombol chip interaktif (`{customer_name}`, `{email}`, `{app_name}`, `{date}`) yang menyisipkan tag langsung ke posisi kursor Summernote, dan editor visual yang mendukung upload gambar server ke `uploads/images/emails`.
+        - **Kolom Kanan (4 col):** Kartu aksi (simpan in-place, buka modal live preview), dan kartu panduan referensi variabel dinamis.
+      - Modal Pratinjau Langsung (*Live Email Preview Modal*): Mensimulasikan tampilan email client asli lengkap dengan data dummy pengganti merge tags.
+      - In-place AJAX save tanpa reload halaman, memperbarui URL browser dengan `window.history.replaceState` ketika membuat templat baru.
+    * **Modernisasi Halaman Siaran Email (`resources/views/backend/promotion/email/mail_broadcast.blade.php`):**
+      - Desain 2-kolom interaktif:
+        - **Kolom Kiri (6 col):** Form konfigurasi siaran (pilihan templat dengan selectpicker pencarian, pilihan pelanggan penerima dengan tombol *Pilih Semua* dan *Batal Pilihan*, serta live counter jumlah penerima terpilih).
+        - **Kolom Kanan (6 col):** Mockup kartu email client modern yang secara reaktif menampilkan pratinjau rendered email saat templat dipilih.
+      - Dialog konfirmasi SweetAlert2 sebelum pengiriman yang merinci jumlah penerima dan nama templat.
+      - Pengiriman massal asinkron via `Mail::to()->queue(new BroadcastMail())` dengan substitusi merge tags otomatis (`{customer_name}`, `{email}`, `{app_name}`, `{date}`).
+    * **Penyempurnaan Backend & Keamanan (`EmailController.php` & `Email.php`):**
+      - Rute & Endpoint: `GET /admin/mailtemplate/metrics`, `GET /admin/mailtemplate/preview/{id}`, `GET /admin/mailtemplate/content/{id}`, dan `POST /admin/mail/submit`.
+      - Mengubah `join('users')` menjadi `leftJoin('users')` pada query DataTable agar templat tanpa relasi user tetap tampil utuh.
+      - Relasi `Email::belongsTo(User::class)` dan filter penerima aktif di `Email::getCustomers()`.
+      - Pencatatan jejak audit `ActivityLog` untuk pembuatan, pembaruan, penghapusan templat, serta log pengiriman siaran email massal.
+    * **Lokalisasi Bilingual & Pengujian:**
+      - Penyempurnaan kamus bahasa ID & EN lengkap di `resources/lang/id/email.php` dan `resources/lang/en/email.php`.
+      - Menambahkan test case `test_email_template_and_broadcast_features_metrics_preview_and_queue` pada [`tests/Feature/StarterkitTest.php`](file:///d:/site/aplikasi/salimapps/tests/Feature/StarterkitTest.php).
+    * **Status automated test suite:** 49 test cases, 864 assertions lulus 100% (Green).
 
 ---
 

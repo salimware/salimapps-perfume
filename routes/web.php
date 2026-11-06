@@ -169,6 +169,9 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/mailtemplate/save', [EmailController::class, 'save'])->name('template.save');
 		Route::post('/admin/mailtemplate/delete', [EmailController::class, 'delete'])->name('template.delete');
 		Route::post('/admin/mailtemplate/upload-image', [EmailController::class, 'uploadImage'])->name('template.upload.image');
+		Route::get('/admin/mailtemplate/metrics', [EmailController::class, 'getMetrics'])->name('template.metrics');
+		Route::get('/admin/mailtemplate/preview/{id}', [EmailController::class, 'preview'])->name('template.preview');
+		Route::get('/admin/mailtemplate/content/{id}', [EmailController::class, 'getContent'])->name('template.content');
 
 		Route::get('/admin/mail/broadcast', [EmailController::class, 'broadcast'])->name('mail.broadcast');
 		Route::post('/admin/mail/submit', [EmailController::class, 'submit'])->name('broadcast.submit');

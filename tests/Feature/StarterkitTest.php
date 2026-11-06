@@ -2456,4 +2456,104 @@ class StarterkitTest extends TestCase
         $deleteGroupRes->assertStatus(200);
         $this->assertNull(\App\Models\UserGroup::find($createdGroup->user_group_id));
     }
+
+    /**
+     * Test Email Templates and Mail Broadcast: Metrics, Merge Tags, Live Preview, and Queue Submission.
+     */
+    public function test_email_template_and_broadcast_features_metrics_preview_and_queue(): void
+    {
+        $user = \App\Models\User::first();
+        $this->assertNotNull($user);
+        $sessionData = ['user' => $user->toArray()];
+
+        // 1. Visit Email Template List view
+        $response = $this->actingAs($user)->withSession($sessionData)->get('/admin/email');
+        $response->assertStatus(200);
+        $response->assertSee('id="metric-total"', false);
+        $response->assertSee('id="metric-recipients"', false);
+        $response->assertSee('id="metric-broadcasts"', false);
+        $response->assertSee('id="table-template"', false);
+        $response->assertSee('id="button-broadcast-page"', false);
+
+        // 2. Test Email Template Metrics endpoint
+        $metricsRes = $this->actingAs($user)->withSession($sessionData)->get('/admin/mailtemplate/metrics');
+        $metricsRes->assertStatus(200);
+        $metricsRes->assertJsonStructure([
+            'status',
+            'metrics' => ['total', 'recipients', 'broadcasts'],
+        ]);
+
+        // 3. Create a test email template with merge tags via in-place save
+        $saveTemplateRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/mailtemplate/save', [
+            'template_name' => 'Newsletter Diskon 2026',
+            'content'       => '<p>Halo {customer_name}, selamat datang di {app_name}! Email: {email}, Tanggal: {date}</p>',
+        ]);
+        $saveTemplateRes->assertStatus(200);
+        $saveTemplateRes->assertJson(['status' => 'success']);
+        $newEncId = $saveTemplateRes->json('primary_key');
+        $this->assertNotEmpty($newEncId);
+
+        $createdTemplate = \App\Models\Email::where('template_name', 'Newsletter Diskon 2026')->first();
+        $this->assertNotNull($createdTemplate);
+
+        // 4. Test Preview Endpoint
+        $previewRes = $this->actingAs($user)->withSession($sessionData)->get('/admin/mailtemplate/preview/' . $createdTemplate->template_id);
+        $previewRes->assertStatus(200);
+        $previewRes->assertJsonStructure(['status', 'template_name', 'rendered_html', 'raw_content']);
+        $previewRes->assertSee('Budi Santoso');
+        $previewRes->assertSee('budisantoso@example.com');
+
+        // 5. Test Add & Edit Form (GET)
+        $addForm = $this->actingAs($user)->withSession($sessionData)->get('/admin/mailtemplate/add');
+        $addForm->assertStatus(200);
+        $addForm->assertSee('id="form-template"', false);
+        $addForm->assertSee('id="input-name"', false);
+        $addForm->assertSee('id="button-save"', false);
+
+        $editForm = $this->actingAs($user)->withSession($sessionData)->get('/admin/mailtemplate/edit?primary_key=' . urlencode($newEncId));
+        $editForm->assertStatus(200);
+        $editForm->assertSee('Newsletter Diskon 2026');
+
+        // 6. Test Broadcast View
+        $broadcastView = $this->actingAs($user)->withSession($sessionData)->get('/admin/mail/broadcast');
+        $broadcastView->assertStatus(200);
+        $broadcastView->assertSee('id="form-broadcast"', false);
+        $broadcastView->assertSee('id="input-template"', false);
+        $broadcastView->assertSee('id="input-customer"', false);
+        $broadcastView->assertSee('id="live-preview-body"', false);
+
+        // 7. Test Broadcast Mail Dispatch
+        \Illuminate\Support\Facades\Mail::fake();
+
+        // Create a test customer with valid email
+        $testCustomer = \App\Models\Customer::create([
+            'customer_name' => 'Klien Broadcast Test',
+            'email'         => 'klienbroadcast@example.com',
+            'phone'         => '081234567899',
+            'status'        => 1,
+            'user_id'       => $user->user_id,
+        ]);
+        $this->assertNotNull($testCustomer->customer_id);
+
+        $broadcastSubmit = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/mail/submit', [
+            'template_id' => $createdTemplate->template_id,
+            'customer_id' => [$testCustomer->customer_id],
+        ]);
+        $broadcastSubmit->assertStatus(200);
+        $broadcastSubmit->assertJson(['status' => 'success', 'sent_count' => 1]);
+
+        \Illuminate\Support\Facades\Mail::assertQueued(\App\Mail\BroadcastMail::class, function ($mail) use ($testCustomer) {
+            return $mail->hasTo('klienbroadcast@example.com');
+        });
+
+        // 8. Test Delete Template
+        $deleteTemplateRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/mailtemplate/delete', [
+            'selected' => [$createdTemplate->template_id],
+        ]);
+        $deleteTemplateRes->assertStatus(200);
+        $this->assertNull(\App\Models\Email::find($createdTemplate->template_id));
+
+        // Cleanup test customer
+        $testCustomer->delete();
+    }
 }

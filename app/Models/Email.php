@@ -29,21 +29,23 @@ class Email extends Model
 
         $columns = [
             'mail_template.template_id',
-            'mail_template.created_at',
             'mail_template.template_name',
+            'mail_template.created_at',
             'users.full_name',
+            'mail_template.template_id',
         ];
         $orderColumn = $columns[$orderColumnIndex] ?? $columns[0];
 
         $query = DB::table('mail_template')
-            ->join('users', 'users.user_id', '=', 'mail_template.user_id')
-            ->select('mail_template.*', 'users.full_name');
+            ->leftJoin('users', 'users.user_id', '=', 'mail_template.user_id')
+            ->select('mail_template.*', 'users.full_name', 'users.user_name');
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('users.full_name', 'like', "%{$search}%")
-                  ->orWhere('mail_template.template_name', 'like', "%{$search}%")
-                  ->orWhere('mail_template.created_at', 'like', "%{$search}%");
+                $q->where('mail_template.template_name', 'like', "%{$search}%")
+                  ->orWhere('users.full_name', 'like', "%{$search}%")
+                  ->orWhere('users.user_name', 'like', "%{$search}%")
+                  ->orWhere('mail_template.content', 'like', "%{$search}%");
             });
         }
 
@@ -56,7 +58,7 @@ class Email extends Model
         $data = $query->get();
 
         return [
-            'data' => $data,
+            'data'  => $data,
             'total' => $totalData,
         ];
     }
@@ -70,7 +72,15 @@ class Email extends Model
     {
         return DB::table('customers')
             ->select('customer_id', 'customer_name', 'email')
+            ->where('status', 1)
+            ->whereNotNull('email')
+            ->where('email', '!=', '')
             ->orderBy('customer_name', 'asc')
             ->get();
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id', 'user_id');
     }
 }
