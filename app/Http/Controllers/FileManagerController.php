@@ -101,27 +101,83 @@ class FileManagerController extends Controller
         foreach ($paginatedImages as $image) {
             $baseName = basename($image);
             $nameChunks = str_split($baseName, 14);
-            $ext = pathinfo($image, PATHINFO_EXTENSION);
+            $ext = strtolower(pathinfo($image, PATHINFO_EXTENSION));
 
             if (in_array($image, $directories, true)) {
                 $subDirRelative = $relativeDir !== '' ? $relativeDir . '/' . $baseName : $baseName;
 
                 $data['images'][] = [
-                    'thumb' => '',
-                    'name'  => implode(' ', $nameChunks),
-                    'type'  => 'directory',
-                    'ext'   => $ext,
-                    'path'  => $image,
-                    'href'  => route('filemanager') . '?directory=' . urlencode($subDirRelative) . $targetThumbUrl
+                    'thumb'      => '',
+                    'name'       => implode(' ', $nameChunks),
+                    'raw_name'   => $baseName,
+                    'type'       => 'directory',
+                    'ext'        => $ext ?: 'dir',
+                    'path'       => $image,
+                    'size'       => '-',
+                    'date'       => '-',
+                    'dimensions' => '',
+                    'href'       => route('filemanager') . '?directory=' . urlencode($subDirRelative) . $targetThumbUrl
                 ];
             } else {
+                $fileSize = '-';
+                $lastModified = '-';
+                $dimensions = '';
+                try {
+                    $bytes = Storage::disk('public')->size($image);
+                    if ($bytes < 1024) {
+                        $fileSize = $bytes . ' B';
+                    } elseif ($bytes < 1048576) {
+                        $fileSize = round($bytes / 1024, 1) . ' KB';
+                    } else {
+                        $fileSize = round($bytes / 1048576, 2) . ' MB';
+                    }
+                    $timestamp = Storage::disk('public')->lastModified($image);
+                    $lastModified = date('d M Y H:i', $timestamp);
+
+                    $localFile = storage_path('app/public/' . $image);
+                    if (file_exists($localFile) && in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+                        $imgInfo = @getimagesize($localFile);
+                        if ($imgInfo && !empty($imgInfo[0]) && !empty($imgInfo[1])) {
+                            $dimensions = $imgInfo[0] . ' × ' . $imgInfo[1];
+                        }
+                    }
+                } catch (\Throwable $e) {}
+
                 $data['images'][] = [
-                    'thumb' => Storage::url($image),
-                    'name'  => implode(' ', $nameChunks),
-                    'type'  => 'image',
-                    'ext'   => $ext,
-                    'path'  => $image,
-                    'href'  => Storage::url($image)
+                    'thumb'      => Storage::url($image),
+                    'name'       => implode(' ', $nameChunks),
+                    'raw_name'   => $baseName,
+                    'type'       => 'image',
+                    'ext'        => $ext,
+                    'path'       => $image,
+                    'href'       => Storage::url($image),
+                    'size'       => $fileSize,
+                    'date'       => $lastModified,
+                    'dimensions' => $dimensions,
+                ];
+            }
+        }
+
+        // Build breadcrumbs for folder hierarchy
+        $breadcrumbs = [];
+        $breadcrumbs[] = [
+            'name'      => 'Root',
+            'directory' => '',
+            'href'      => route('filemanager') . '?id=sws' . $targetThumbUrl,
+            'active'    => ($relativeDir === ''),
+        ];
+
+        if ($relativeDir !== '') {
+            $accumulated = '';
+            $segments = explode('/', $relativeDir);
+            $segCount = count($segments);
+            foreach ($segments as $idx => $segment) {
+                $accumulated = ($accumulated === '') ? $segment : $accumulated . '/' . $segment;
+                $breadcrumbs[] = [
+                    'name'      => $segment,
+                    'directory' => $accumulated,
+                    'href'      => route('filemanager') . '?id=sws&directory=' . urlencode($accumulated) . $targetThumbUrl,
+                    'active'    => ($idx === $segCount - 1),
                 ];
             }
         }
@@ -130,6 +186,11 @@ class FileManagerController extends Controller
         $data['target'] = $request->query('target', '');
         $data['thumb'] = $request->query('thumb', '');
         $data['filter_name'] = $filterName;
+        $data['breadcrumbs'] = $breadcrumbs;
+        $data['total_items'] = $total;
+        $data['total_directories'] = count($directories);
+        $data['total_files'] = count($files);
+        $data['is_modal'] = $request->ajax() || $request->has('target') || $request->has('thumb');
 
         // Determine parent directory link
         $parentRelative = '';
@@ -187,15 +248,22 @@ class FileManagerController extends Controller
     {
         $directory = $this->resolveFullPath($request->query('directory'));
 
+        // Normalize single file to array for multi-upload support
+        $files = $request->file('file');
+        if (!is_array($files) && $files !== null) {
+            $files = [$files];
+            $request->merge(['file' => $files]);
+        }
+
         $validator = Validator::make($request->all(), [
             'file'   => 'required|array',
-            'file.*' => 'required|file|mimes:jpeg,png,jpg,gif,webp|max:3072',
+            'file.*' => 'required|file|mimes:jpeg,png,jpg,gif,webp,svg|max:5120',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi gagal. Pastikan format file gambar (jpeg, png, jpg, gif, webp) dan maks 3MB.',
+                'message' => 'Validasi gagal. Pastikan format file gambar (jpeg, png, jpg, gif, webp, svg) dan maks 5MB.',
                 'errors' => $validator->errors(),
             ], 400);
         }
@@ -207,10 +275,10 @@ class FileManagerController extends Controller
             $mimeType = $file->getMimeType();
             $originalName = $file->getClientOriginalName();
 
-            if (!in_array($mimeType, ['image/jpeg', 'image/png', 'image/jpg', 'image/gif', 'image/webp'], true)) {
+            if (!in_array($mimeType, ['image/jpeg', 'image/png', 'image/jpg', 'image/gif', 'image/webp', 'image/svg+xml'], true)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Tipe file tidak valid. Hanya gambar yang diizinkan.'
+                    'message' => 'Tipe file tidak valid. Hanya gambar (JPEG, PNG, JPG, GIF, WebP, SVG) yang diizinkan.'
                 ], 400);
             }
 
@@ -288,6 +356,8 @@ class FileManagerController extends Controller
                 'message' => 'Centang file atau folder yang akan dihapus!',
             ]);
         }
+
+        $paths = array_unique($paths);
 
         $base = $this->getBaseDirectory();
         $protectedRoots = [

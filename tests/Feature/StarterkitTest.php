@@ -2900,4 +2900,78 @@ class StarterkitTest extends TestCase
         $this->assertEquals(7, \Illuminate\Support\Facades\DB::table('configs')->where('code', 'design')->count());
         $this->assertEquals(39, \Illuminate\Support\Facades\DB::table('configs')->where('code', 'config')->count());
     }
+
+    /**
+     * Test Modernized File Manager: Standalone Page, Modal Mode, Toolbar, and Strict DB Row Count.
+     */
+    public function test_modern_filemanager_views_standalone_page_and_modal_mode(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if (!$user) {
+            $this->markTestSkipped('No admin user found in database.');
+        }
+
+        $sessionData = [
+            'user' => [
+                'user_id'    => $user->user_id,
+                'user_name'  => $user->user_name,
+                'full_name'  => $user->full_name,
+                'email'      => $user->email,
+                'image'      => $user->image,
+                'user_group' => [
+                    'user_group_id'   => $user->userGroup ? $user->userGroup->user_group_id : 1,
+                    'user_group_name' => $user->userGroup ? $user->userGroup->user_group_name : 'Administrator',
+                    'permission'      => $user->userGroup && is_array($user->userGroup->permission) ? $user->userGroup->permission : []
+                ]
+            ]
+        ];
+
+        // 1. Standalone Page Mode GET /filemanager
+        $pageResponse = $this->actingAs($user)->withSession($sessionData)->get('/filemanager');
+        $pageResponse->assertStatus(200);
+
+        // Verify page layout & executive headers
+        $pageResponse->assertSee('File Manager');
+        $pageResponse->assertSee('filemanager-standalone-mode');
+        $pageResponse->assertSee('fm-stat-card');
+        $pageResponse->assertSee('Total Item');
+        $pageResponse->assertSee('Direktori');
+        $pageResponse->assertSee('Berkas Gambar');
+
+        // Verify interactive toolbar and dual view controls
+        $pageResponse->assertSee('id="button-parent"', false);
+        $pageResponse->assertSee('id="button-refresh"', false);
+        $pageResponse->assertSee('id="button-upload"', false);
+        $pageResponse->assertSee('id="button-folder"', false);
+        $pageResponse->assertSee('id="button-delete"', false);
+        $pageResponse->assertSee('id="button-search"', false);
+        $pageResponse->assertSee('id="btn-view-grid"', false);
+        $pageResponse->assertSee('id="btn-view-list"', false);
+        $pageResponse->assertSee('id="fm-drag-overlay"', false);
+        $pageResponse->assertSee('id="modal-fm-preview"', false);
+        $pageResponse->assertSee('id="check-all-items"', false);
+
+        // 2. Modal Mode GET /filemanager?target=input-image&thumb=thumb-image (AJAX or with target)
+        $modalResponse = $this->actingAs($user)->withSession($sessionData)
+            ->getJson('/filemanager?target=input-image&thumb=thumb-image');
+        $modalResponse->assertStatus(200);
+
+        $content = $modalResponse->getContent();
+        $this->assertStringContainsString('id="filemanager"', $content);
+        $this->assertStringContainsString('id="body-panel"', $content);
+        $this->assertStringContainsString('target=input-image', $content);
+        $this->assertStringContainsString('thumb=thumb-image', $content);
+        $this->assertStringContainsString('data-bs-dismiss="modal"', $content);
+
+        // 3. Search filter in directory
+        $searchResponse = $this->actingAs($user)->withSession($sessionData)
+            ->get('/filemanager?filter_name=logo');
+        $searchResponse->assertStatus(200);
+        $searchResponse->assertSee('value="logo"', false);
+
+        // 4. Strict DB Row Count Verification: table configs must strictly remain 46 rows
+        $totalConfigs = \Illuminate\Support\Facades\DB::table('configs')->count();
+        $this->assertEquals(46, $totalConfigs, "Configs table count must remain strictly 46 rows");
+    }
 }
