@@ -76,4 +76,7 @@ return [
     'profile_view_logins'   => 'View All Login History',
     'profile_view_acts'     => 'View All Activity Logs',
     'profile_password_note' => 'Leave password fields empty if you do not wish to change your password.',
+    'tab_profile'           => 'Profile & Information',
+    'tab_security'          => 'Security & Password',
+    'tab_logs'              => 'Sessions & Activity History',
 ];

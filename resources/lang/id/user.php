@@ -76,4 +76,7 @@ return [
     'profile_view_logins'   => 'Lihat Semua Riwayat Login',
     'profile_view_acts'     => 'Lihat Semua Log Aktivitas',
     'profile_password_note' => 'Kosongkan kolom password jika Anda tidak berniat mengganti password.',
+    'tab_profile'           => 'Data Diri & Profil',
+    'tab_security'          => 'Keamanan & Kata Sandi',
+    'tab_logs'              => 'Riwayat Sesi & Aktivitas',
 ];
