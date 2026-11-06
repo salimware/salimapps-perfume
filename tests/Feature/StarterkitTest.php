@@ -2974,4 +2974,104 @@ class StarterkitTest extends TestCase
         $totalConfigs = \Illuminate\Support\Facades\DB::table('configs')->count();
         $this->assertEquals(46, $totalConfigs, "Configs table count must remain strictly 46 rows");
     }
+
+    /**
+     * Test Modernized Content Management: Posts, Pages, Categories, SERP Preview, and Strict DB Row Count.
+     */
+    public function test_modern_content_management_posts_pages_categories_and_strict_db_count(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if (!$user) {
+            $this->markTestSkipped('No admin user found in database.');
+        }
+
+        $sessionData = [
+            'user' => [
+                'user_id'    => $user->user_id,
+                'user_name'  => $user->user_name,
+                'full_name'  => $user->full_name,
+                'email'      => $user->email,
+                'image'      => $user->image,
+                'user_group' => [
+                    'user_group_id'   => $user->userGroup ? $user->userGroup->user_group_id : 1,
+                    'user_group_name' => $user->userGroup ? $user->userGroup->user_group_name : 'Administrator',
+                    'permission'      => $user->userGroup && is_array($user->userGroup->permission) ? $user->userGroup->permission : []
+                ]
+            ]
+        ];
+
+        // 1. Posts Index View
+        $postsIndex = $this->actingAs($user)->withSession($sessionData)->get('/admin/posts');
+        $postsIndex->assertStatus(200);
+        $postsIndex->assertSee('id="metric-total"', false);
+        $postsIndex->assertSee('id="metric-published"', false);
+        $postsIndex->assertSee('id="metric-draft"', false);
+        $postsIndex->assertSee('id="metric-views"', false);
+        $postsIndex->assertSee('id="table-posts"', false);
+        $postsIndex->assertSee('id="input-filter"', false);
+        $postsIndex->assertSee('id="input-category-filter"', false);
+        $postsIndex->assertSee('id="input-user-filter"', false);
+        $postsIndex->assertSee('id="button-reset-filter"', false);
+
+        // 2. Posts Add Form View
+        $postsAdd = $this->actingAs($user)->withSession($sessionData)->get('/admin/posts/add');
+        $postsAdd->assertStatus(200);
+        $postsAdd->assertSee('id="input-title"', false);
+        $postsAdd->assertSee('id="input-slug"', false);
+        $postsAdd->assertSee('id="button-generate-slug"', false);
+        $postsAdd->assertSee('id="slug-preview"', false);
+        $postsAdd->assertSee('id="reading-time-indicator"', false);
+        $postsAdd->assertSee('id="input-content"', false);
+        $postsAdd->assertSee('id="input-excerpt"', false);
+        $postsAdd->assertSee('id="input-is-featured"', false);
+        $postsAdd->assertSee('id="thumb-image"', false);
+        $postsAdd->assertSee('id="input-image"', false);
+        $postsAdd->assertSee('id="serp-preview-title"', false);
+        $postsAdd->assertSee('id="input-meta-title"', false);
+        $postsAdd->assertSee('id="input-meta-desc"', false);
+        $postsAdd->assertSee('id="button-save"', false);
+        $postsAdd->assertSee('id="button-preview"', false);
+        $postsAdd->assertSee('id="button-preview-head"', false);
+        $postsAdd->assertSee('id="button-header-save"', false);
+
+        // 3. Pages Index View
+        $pagesIndex = $this->actingAs($user)->withSession($sessionData)->get('/admin/pages');
+        $pagesIndex->assertStatus(200);
+        $pagesIndex->assertSee('id="metric-total"', false);
+        $pagesIndex->assertSee('id="metric-published"', false);
+        $pagesIndex->assertSee('id="metric-draft"', false);
+        $pagesIndex->assertSee('id="metric-trash"', false);
+        $pagesIndex->assertSee('id="table-pages"', false);
+        $pagesIndex->assertSee('id="input-filter"', false);
+
+        // 4. Pages Add Form View
+        $pagesAdd = $this->actingAs($user)->withSession($sessionData)->get('/admin/pages/add');
+        $pagesAdd->assertStatus(200);
+        $pagesAdd->assertSee('id="input-title"', false);
+        $pagesAdd->assertSee('id="input-slug"', false);
+        $pagesAdd->assertSee('id="button-generate-slug"', false);
+        $pagesAdd->assertSee('id="reading-time-indicator"', false);
+        $pagesAdd->assertSee('id="input-content"', false);
+        $pagesAdd->assertSee('id="thumb-image"', false);
+        $pagesAdd->assertSee('id="input-image"', false);
+        $pagesAdd->assertSee('id="serp-preview-title"', false);
+        $pagesAdd->assertSee('id="button-save"', false);
+        $pagesAdd->assertSee('id="button-header-save"', false);
+
+        // 5. Categories Index View
+        $catIndex = $this->actingAs($user)->withSession($sessionData)->get('/admin/categories');
+        $catIndex->assertStatus(200);
+        $catIndex->assertSee('id="metric-total"', false);
+        $catIndex->assertSee('id="metric-active"', false);
+        $catIndex->assertSee('id="metric-empty"', false);
+        $catIndex->assertSee('id="datatable"', false);
+        $catIndex->assertSee('id="modal-category"', false);
+        $catIndex->assertSee('id="button-add"', false);
+        $catIndex->assertSee('id="button-refresh"', false);
+
+        // 6. Strict DB Row Count Verification: table configs must strictly remain 46 rows
+        $totalConfigs = \Illuminate\Support\Facades\DB::table('configs')->count();
+        $this->assertEquals(46, $totalConfigs, "Configs table count must remain strictly 46 rows");
+    }
 }

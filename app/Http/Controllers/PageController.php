@@ -149,6 +149,22 @@ class PageController extends Controller
         ]);
     }
 
+    /**
+     * Clean and normalize image path to prevent port mismatch or absolute URL issues.
+     */
+    protected function cleanImagePath(?string $image): string
+    {
+        if (empty($image)) {
+            return '';
+        }
+
+        $image = preg_replace('#^https?://[^/]+#i', '', trim($image));
+        $image = preg_replace('#^/storage/#i', '', $image);
+        $image = ltrim($image, '/');
+
+        return $image;
+    }
+
     public function save(Request $request)
     {
         $json = [];
@@ -164,6 +180,8 @@ class PageController extends Controller
             $slugBase = ($rawSlug !== '') ? $rawSlug : $request->input('title');
             $status = $request->has('status') ? (int) $request->input('status') : 1;
             $isPage = $request->has('category_id') ? (int) $request->input('category_id') : 1;
+            $coverImage = $this->cleanImagePath($request->input('image'));
+            $ogImage = $this->cleanImagePath($request->input('og_image'));
 
             if (empty($request->input('primary_key'))) {
                 $slug = $this->generateUniqueSlug($slugBase, 0);
@@ -175,9 +193,9 @@ class PageController extends Controller
                     'meta_title'       => $request->input('meta_title'),
                     'meta_description' => $request->input('meta_description'),
                     'meta_keywords'    => $request->input('meta_keywords'),
-                    'og_image'         => $request->input('og_image'),
+                    'og_image'         => $ogImage,
                     'content'          => $cleanContent,
-                    'image'            => $request->input('image'),
+                    'image'            => $coverImage,
                     'created_at'       => now(),
                     'updated_at'       => now(),
                     'user_id'          => $userId
@@ -197,9 +215,9 @@ class PageController extends Controller
                     'meta_title'       => $request->input('meta_title'),
                     'meta_description' => $request->input('meta_description'),
                     'meta_keywords'    => $request->input('meta_keywords'),
-                    'og_image'         => $request->input('og_image'),
+                    'og_image'         => $ogImage,
                     'content'          => $cleanContent,
-                    'image'            => $request->input('image'),
+                    'image'            => $coverImage,
                     'updated_at'       => now(),
                     'user_id'          => $userId
                 ]);

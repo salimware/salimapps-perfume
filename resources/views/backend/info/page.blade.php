@@ -2,145 +2,215 @@
 
 @section('title', $title)
 
+@push('styles')
+<style>
+  .metric-stat-card {
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    border: 1px solid #e2e8f0;
+  }
+  .metric-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.06);
+    border-color: #cbd5e1;
+  }
+  .metric-icon-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .status-toggle {
+    transition: all 0.2s ease;
+  }
+  .status-toggle:hover {
+    transform: scale(1.05);
+  }
+</style>
+@endpush
+
 @section('content')
 <div class="content-wrapper">
+  {{-- Executive Page Heading --}}
   <div class="page-heading">
-    <h1 class="page-title">{{ $title }}</h1>
-    <div class="card">
-      <div class="card-body">
+    <div class="page-header d-flex flex-wrap justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="page-title mb-1 fw-bold text-dark font-22">
+          <i class="fa-solid fa-file-lines text-primary me-2"></i> {{ $title }}
+        </h1>
+        <div class="text-muted small">
+          Manajemen Halaman Statis &bull; Kelola halaman informasi, kebijakan privasi, syarat ketentuan, dan profil
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
+        <a href="{{ route('dashboard.index') }}" class="btn btn-outline-secondary btn-sm">
+          <i class="fa fa-home me-1"></i> {{ __('page.text_home') }}
+        </a>
+        <a href="{{ route('pages.add') }}" id="button-add" data-bs-toggle="tooltip" title="{{ __('page.button_add') }}" class="btn btn-primary btn-sm">
+          <i class="fa fa-plus me-1"></i> {{ __('page.button_add') }}
+        </a>
+        <button type="button" id="button-delete" data-bs-toggle="tooltip" title="{{ __('page.button_delete') }}" class="btn btn-outline-danger btn-sm">
+          <i class="fa-solid fa-trash-can me-1"></i> {{ __('page.button_delete') }}
+        </button>
+      </div>
+    </div>
+
+    {{-- Breadcrumb Navigation --}}
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body py-2 px-3">
         <nav aria-label="breadcrumb">
-          <ol class="breadcrumb">
+          <ol class="breadcrumb mb-0">
             @foreach ($breadcrumbs as $breadcrumb)
-            @if ($breadcrumb['href'] !== '')
-            <li class="breadcrumb-item">
-              <a href="{{ $breadcrumb['href'] }}"><i class="fa {{ $breadcrumb['icon'] }}"></i> {{ $breadcrumb['text'] }}</a>
-            </li>
-            @else
-            <li class="breadcrumb-item">{{ $breadcrumb['icon'] }} {{ $breadcrumb['text'] }}</li>
-            @endif
+              @if ($breadcrumb['href'] !== '')
+                <li class="breadcrumb-item">
+                  <a href="{{ $breadcrumb['href'] }}" class="text-decoration-none">
+                    <i class="fa {{ $breadcrumb['icon'] }}"></i> {{ $breadcrumb['text'] }}
+                  </a>
+                </li>
+              @else
+                <li class="breadcrumb-item active text-dark fw-semibold" aria-current="page">
+                  {{ $breadcrumb['icon'] }} {{ $breadcrumb['text'] }}
+                </li>
+              @endif
             @endforeach
           </ol>
         </nav>
       </div>
     </div>
   </div>
+
   <div class="page-content fade-in-up">
-    <!-- Summary Metric Cards -->
-    <div class="row mb-3">
-      <div class="col-lg-3 col-md-6 col-sm-6 col-12 mb-3">
-        <div class="ibox bg-primary color-white widget-stat mb-0">
-          <div class="ibox-body">
-            <h2 class="m-b-5 font-strong" id="metric-total">{{ $metrics['total'] ?? 0 }}</h2>
-            <div class="m-b-5">{{ __('page.metric_total') }}</div>
-            <i class="fa-solid fa-file-lines widget-stat-icon"></i>
-            <div><small>{{ __('page.metric_total_desc') }}</small></div>
+    {{-- Summary Metric Cards --}}
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100 metric-stat-card">
+          <div class="card-body p-3 d-flex align-items-center">
+            <div class="metric-icon-box me-3" style="background: #e0f2fe; color: #0284c7;">
+              <i class="fa-solid fa-file-lines"></i>
+            </div>
+            <div>
+              <div class="text-muted small text-uppercase fw-semibold" style="font-size: 11px;">{{ __('page.metric_total') }}</div>
+              <h3 class="fw-bold mb-0 text-dark" id="metric-total">{{ $metrics['total'] ?? 0 }}</h3>
+              <small class="text-muted" style="font-size: 11px;">{{ __('page.metric_total_desc') }}</small>
+            </div>
           </div>
         </div>
       </div>
-      <div class="col-lg-3 col-md-6 col-sm-6 col-12 mb-3">
-        <div class="ibox bg-success color-white widget-stat mb-0">
-          <div class="ibox-body">
-            <h2 class="m-b-5 font-strong" id="metric-published">{{ $metrics['published'] ?? 0 }}</h2>
-            <div class="m-b-5">{{ __('page.metric_published') }}</div>
-            <i class="fa-solid fa-circle-check widget-stat-icon"></i>
-            <div><small>{{ __('page.metric_published_desc') }}</small></div>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100 metric-stat-card">
+          <div class="card-body p-3 d-flex align-items-center">
+            <div class="metric-icon-box me-3" style="background: #dcfce7; color: #16a34a;">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <div>
+              <div class="text-muted small text-uppercase fw-semibold" style="font-size: 11px;">{{ __('page.metric_published') }}</div>
+              <h3 class="fw-bold mb-0 text-dark" id="metric-published">{{ $metrics['published'] ?? 0 }}</h3>
+              <small class="text-muted" style="font-size: 11px;">{{ __('page.metric_published_desc') }}</small>
+            </div>
           </div>
         </div>
       </div>
-      <div class="col-lg-3 col-md-6 col-sm-6 col-12 mb-3">
-        <div class="ibox bg-warning color-white widget-stat mb-0">
-          <div class="ibox-body">
-            <h2 class="m-b-5 font-strong" id="metric-draft">{{ $metrics['draft'] ?? 0 }}</h2>
-            <div class="m-b-5">{{ __('page.metric_draft') }}</div>
-            <i class="fa-solid fa-file-pen widget-stat-icon"></i>
-            <div><small>{{ __('page.metric_draft_desc') }}</small></div>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100 metric-stat-card">
+          <div class="card-body p-3 d-flex align-items-center">
+            <div class="metric-icon-box me-3" style="background: #fef3c7; color: #d97706;">
+              <i class="fa-solid fa-file-pen"></i>
+            </div>
+            <div>
+              <div class="text-muted small text-uppercase fw-semibold" style="font-size: 11px;">{{ __('page.metric_draft') }}</div>
+              <h3 class="fw-bold mb-0 text-dark" id="metric-draft">{{ $metrics['draft'] ?? 0 }}</h3>
+              <small class="text-muted" style="font-size: 11px;">{{ __('page.metric_draft_desc') }}</small>
+            </div>
           </div>
         </div>
       </div>
-      <div class="col-lg-3 col-md-6 col-sm-6 col-12 mb-3">
-        <div class="ibox bg-danger color-white widget-stat mb-0">
-          <div class="ibox-body">
-            <h2 class="m-b-5 font-strong" id="metric-trash">{{ $metrics['trash'] ?? 0 }}</h2>
-            <div class="m-b-5">{{ __('page.metric_trash') }}</div>
-            <i class="fa-solid fa-trash-can widget-stat-icon"></i>
-            <div><small>{{ __('page.metric_trash_desc') }}</small></div>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100 metric-stat-card">
+          <div class="card-body p-3 d-flex align-items-center">
+            <div class="metric-icon-box me-3" style="background: #fee2e2; color: #dc2626;">
+              <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <div>
+              <div class="text-muted small text-uppercase fw-semibold" style="font-size: 11px;">{{ __('page.metric_trash') }}</div>
+              <h3 class="fw-bold mb-0 text-dark" id="metric-trash">{{ $metrics['trash'] ?? 0 }}</h3>
+              <small class="text-muted" style="font-size: 11px;">{{ __('page.metric_trash_desc') }}</small>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Main Table Container -->
-    <div class="row">
-      <div class="col-md-12">
-        <div class="ibox">
-          <div class="ibox-head">
-            <div class="ibox-title">{{ $subtitle }}</div>
-            <div class="ml-auto">
-              <a href="{{ route('pages.add') }}" id="button-add" data-toggle="tooltip" title="{{ __('page.button_add') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-success"><i class="fa fa-plus"></i> {{ __('page.button_add') }}</a>
-              <button type="button" id="button-delete" data-toggle="tooltip" title="{{ __('page.button_delete') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-danger"><i class="fa-solid fa-trash-can"></i> {{ __('page.button_delete') }}</button>
-            </div>
-          </div>
-          <div class="ibox-body" id="form-body">
-            <div class="table-responsive">
-              <div style="display: flex; justify-content: space-between; margin-bottom: 10px;" class="container-fluid">
-                <div class="col-sm-6 col-12">
-                  <div class="col row">
-                    <div class="form-group col-sm-4">
-                      <div class="input-group-icon">
-                        <div class="input-icon">
-                          <i class="fa-solid fa-filter"></i>
-                        </div>
-                        <select name="filter" id="input-filter" class="form-select form-select-filter">
-                          <option value="0">{{ __('page.text_show_all') }}</option>
-                          <option value="1">{{ __('page.text_published') }}</option>
-                          <option value="2">{{ __('page.text_draft') }}</option>
-                          <option value="3">{{ __('page.text_trash') }}</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div class="form-group col-sm-6">
-                      <div class="input-group-icon">
-                        <div class="input-icon">
-                          <i class="fa-solid fa-tag"></i>
-                        </div>
-                        <select name="bulk" id="input-bulk" class="form-select form-select-filter">
-                          <option value="0">{{ __('page.text_bulk_action') }}</option>
-                          <option value="1">{{ __('page.text_published') }}</option>
-                          <option value="2">{{ __('page.text_draft') }}</option>
-                          <option value="3">{{ __('page.text_trash') }}</option>
-                        </select>
-                      </div>
-                    </div>
-                    <button type="button" id="button-apply" data-toggle="tooltip" title="{{ __('page.button_app') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading" class="btn btn-secondary btn-sm col-sm-2"><i class="fa-solid fa-circle-check"></i> {{ __('page.button_app') }}</button>
-                  </div>
-                </div>
-                <div class="col-sm-6 col-12">
-                  <div class="form-group ms-5">
-                    <div class="input-group-icon">
-                      <div class="input-icon">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                      </div>
-                      <input type="text" name="search" id="input-search" placeholder="{{ __('page.text_search') }}" class="form-control"/>
-                    </div>
-                  </div>
-                </div>
+    {{-- Main Table Container --}}
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+      <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+        <div class="fw-bold text-dark d-flex align-items-center">
+          <i class="fa-solid fa-list-check text-primary me-2"></i> {{ $subtitle }}
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm" onclick="populateData();" title="Muat Ulang Data">
+            <i class="fa-solid fa-arrows-rotate"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="card-body p-3 p-md-4" id="form-body">
+        {{-- Filter Toolbar --}}
+        <div class="p-3 mb-3 bg-light rounded-3 border">
+          <div class="row g-2 align-items-center justify-content-between">
+            <div class="col-12 col-md-7 d-flex flex-wrap align-items-center gap-2">
+              <div class="input-group input-group-sm" style="max-width: 170px;">
+                <span class="input-group-text bg-white"><i class="fa-solid fa-filter text-muted"></i></span>
+                <select name="filter" id="input-filter" class="form-select form-select-sm">
+                  <option value="0">{{ __('page.text_show_all') }}</option>
+                  <option value="1">{{ __('page.text_published') }}</option>
+                  <option value="2">{{ __('page.text_draft') }}</option>
+                  <option value="3">{{ __('page.text_trash') }}</option>
+                </select>
               </div>
-              <table id="table-pages" class="table table-bordered table-hover dataTable">
-                <thead>
-                  <tr>
-                    <th>
-                      <input type="checkbox" onclick="$('input[name*=\'selected\']').prop('checked', this.checked);" />
-                    </th>
-                    <th>{{ __('page.column_date') }}</th>
-                    <th>{{ __('page.column_title') }}</th>
-                    <th>{{ __('page.column_user') }}</th>
-                    <th>{{ __('page.column_status') }}</th>
-                    <th>{{ __('page.column_action') }}</th>
-                  </tr>
-                </thead>
-              </table>
+
+              <div class="input-group input-group-sm" style="max-width: 180px;">
+                <span class="input-group-text bg-white"><i class="fa-solid fa-tag text-muted"></i></span>
+                <select name="bulk" id="input-bulk" class="form-select form-select-sm">
+                  <option value="0">{{ __('page.text_bulk_action') }}</option>
+                  <option value="1">{{ __('page.text_published') }}</option>
+                  <option value="2">{{ __('page.text_draft') }}</option>
+                  <option value="3">{{ __('page.text_trash') }}</option>
+                </select>
+              </div>
+
+              <button type="button" id="button-apply" data-toggle="tooltip" title="{{ __('page.button_app') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading" class="btn btn-secondary btn-sm">
+                <i class="fa-solid fa-circle-check me-1"></i> {{ __('page.button_app') }}
+              </button>
+            </div>
+
+            <div class="col-12 col-md-5">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                <input type="text" name="search" id="input-search" placeholder="{{ __('page.text_search') }}" class="form-control form-control-sm" autocomplete="off"/>
+              </div>
             </div>
           </div>
+        </div>
+
+        {{-- Table --}}
+        <div class="table-responsive">
+          <table id="table-pages" class="table table-bordered table-hover dataTable align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th style="width: 1%; text-align: center;">
+                  <input type="checkbox" class="form-check-input" onclick="$('input[name*=\'selected\']').prop('checked', this.checked);" />
+                </th>
+                <th style="width: 120px;">{{ __('page.column_date') }}</th>
+                <th>{{ __('page.column_title') }}</th>
+                <th style="width: 150px;">{{ __('page.column_user') }}</th>
+                <th style="text-align: center; width: 120px;">{{ __('page.column_status') }}</th>
+                <th style="text-align: center; width: 80px;">{{ __('page.column_action') }}</th>
+              </tr>
+            </thead>
+          </table>
         </div>
       </div>
     </div>
@@ -215,7 +285,7 @@
         'width': '1%',
         'className': 'text-center',
         'render': function (data, type, row, meta){
-          return '<input type="checkbox" name="selected[]" value="' + row.page_id + '">';
+          return '<input type="checkbox" name="selected[]" value="' + row.page_id + '" class="form-check-input">';
         }
       },
       {
@@ -248,7 +318,7 @@
           } else if (row.status == 2) {
             return '<button type="button" class="btn btn-xs btn-warning text-white status-toggle" data-id="' + row.encrypt_id + '" data-current="2" title="{{ __("page.tooltip_toggle_publish") }}" style="border-radius: 12px; padding: 2px 10px; font-size: 11px;"><i class="fa-solid fa-file-pen me-1"></i> {{ __("page.text_draft") }}</button>';
           } else {
-            return '<span class="badge badge-danger" style="border-radius: 12px; padding: 4px 10px; font-size: 11px;"><i class="fa-solid fa-trash-can me-1"></i> {{ __("page.text_trash") }}</span>';
+            return '<span class="badge bg-danger" style="border-radius: 12px; padding: 4px 10px; font-size: 11px;"><i class="fa-solid fa-trash-can me-1"></i> {{ __("page.text_trash") }}</span>';
           }
         }
       },
@@ -263,11 +333,12 @@
             <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
               <i class="fa-solid fa-ellipsis"></i>
             </button>
-            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdownMenuButton1">
-              <li><a class="dropdown-item" href="` + row.edit + `"><i class='fa-solid fa-pen-to-square me-1'></i> {{ __('page.text_edit') }}</a></li>
-              <li><a class="dropdown-item" href="javascript:duplicatePage('` + row.encrypt_id + `')"><i class='fa-solid fa-clone me-1'></i> {{ __('page.text_duplicate') }}</a></li>
-              <li><a class="dropdown-item" href="javascript:trashPage('` + row.encrypt_id + `')"><i class='fa-solid fa-trash-can me-1'></i> {{ __('page.text_delete') }}</a></li>
-              <li><a class="dropdown-item" href="` + row.view + `" target="_blank"><i class='fa-solid fa-eye me-1'></i> {{ __('page.text_view') }}</a></li>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="dropdownMenuButton1">
+              <li><a class="dropdown-item" href="` + row.edit + `"><i class='fa-solid fa-pen-to-square me-2 text-primary'></i> {{ __('page.text_edit') }}</a></li>
+              <li><a class="dropdown-item" href="javascript:duplicatePage('` + row.encrypt_id + `')"><i class='fa-solid fa-clone me-2 text-info'></i> {{ __('page.text_duplicate') }}</a></li>
+              <li><a class="dropdown-item text-danger" href="javascript:trashPage('` + row.encrypt_id + `')"><i class='fa-solid fa-trash-can me-2'></i> {{ __('page.text_delete') }}</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="` + row.view + `" target="_blank"><i class='fa-solid fa-arrow-up-right-from-square me-2 text-secondary'></i> {{ __('page.text_view') }}</a></li>
             </ul>
           </div>`;
         }
@@ -299,48 +370,48 @@
           primary_key: encryptId
         },
         dataType: 'json',
-        success: function(response) {
-          if (response.status === 'success') {
-            Swal.fire({
+        success: function(json) {
+          if (json.status === 'success') {
+            const Toast = Swal.mixin({
               toast: true,
               position: 'top-end',
-              icon: 'success',
-              title: response.message,
               showConfirmButton: false,
-              timer: 1500
+              timer: 1800,
+              timerProgressBar: true
+            });
+            Toast.fire({
+              icon: 'success',
+              title: json.message
             });
 
-            if (response.new_status === 1) {
-              btn.removeClass('btn-warning text-white').addClass('btn-success')
-                 .attr('title', '{{ __("page.tooltip_toggle_draft") }}')
-                 .html('<i class="fa-solid fa-circle-check me-1"></i> {{ __("page.text_published") }}');
-            } else {
-              btn.removeClass('btn-success').addClass('btn-warning text-white')
-                 .attr('title', '{{ __("page.tooltip_toggle_publish") }}')
-                 .html('<i class="fa-solid fa-file-pen me-1"></i> {{ __("page.text_draft") }}');
+            if (json.metrics) {
+              updateMetricCards(json.metrics);
             }
-
-            if (response.metrics) {
-              updateMetricCards(response.metrics);
-            }
+            populateData();
           } else {
-            btn.html(originalHtml);
+            btn.prop('disabled', false).html(originalHtml);
+            Swal.fire({
+              icon: 'error',
+              title: 'Error',
+              text: json.message || 'Gagal mengubah status.'
+            });
           }
         },
-        error: function() {
-          btn.html(originalHtml);
+        error: function(xhr, ajaxOptions, thrownError) {
+          btn.prop('disabled', false).html(originalHtml);
           Swal.fire({
             icon: 'error',
             title: 'Error',
-            text: 'Gagal memperbarui status halaman.'
+            text: thrownError || 'Gagal menghubungi server.'
           });
-        },
-        complete: function() {
-          btn.prop('disabled', false);
         }
       });
     });
   }
+
+  $('#input-filter').on('change', function() {
+    populateData();
+  });
 
   function duplicatePage(page_id) {
     $.ajax({
@@ -357,17 +428,16 @@
           title: json['message'],
           showConfirmButton: false,
           timer: 1500
+        }).then((result) => {
+          if (json.metrics) updateMetricCards(json.metrics);
+          populateData();
         });
-        if (json['metrics']) {
-          updateMetricCards(json['metrics']);
-        }
-        populateData();
       },
       error: function(xhr, ajaxOptions, thrownError) {
         $('#div-warning').remove();
         $('#form-body').prepend(
           `<div id="div-warning" class="alert alert-danger alert-dismissable fade show">
-          <button class="close" data-dismiss="alert" aria-label="Close">×</button><strong>
+          <button class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button><strong>
           Warning!</strong>` + thrownError + `</div>`);
       }
     });
@@ -388,25 +458,20 @@
           title: json['message'],
           showConfirmButton: false,
           timer: 1500
+        }).then((result) => {
+          if (json.metrics) updateMetricCards(json.metrics);
+          populateData();
         });
-        if (json['metrics']) {
-          updateMetricCards(json['metrics']);
-        }
-        populateData();
       },
       error: function(xhr, ajaxOptions, thrownError) {
         $('#div-warning').remove();
         $('#form-body').prepend(
           `<div id="div-warning" class="alert alert-danger alert-dismissable fade show">
-          <button class="close" data-dismiss="alert" aria-label="Close">×</button><strong>
+          <button class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button><strong>
           Warning!</strong>` + thrownError + `</div>`);
       }
     });
   }
-
-  $('#input-filter').on('change', function() {
-    populateData();
-  });
 
   $('#button-apply').on('click', function() {
     var button = $(this);
@@ -425,7 +490,7 @@
       $.ajax({
         url: '{{ route("pages.bulk") }}',
         type: 'post',
-        data: '_token={{ csrf_token() }}&bulk=' + bulk + "&" + selected,
+        data: 'bulk=' + bulk + "&" + selected + '&_token={{ csrf_token() }}',
         dataType: 'json',
         beforeSend: function() {
           button.html(button.attr("data-loading-text"));
@@ -453,11 +518,10 @@
               title: json['message'],
               showConfirmButton: false,
               timer: 1500
+            }).then((result) => {
+              if (json.metrics) updateMetricCards(json.metrics);
+              populateData();
             });
-            if (json['metrics']) {
-              updateMetricCards(json['metrics']);
-            }
-            populateData();
           }
         },
         error: function(xhr, ajaxOptions, thrownError) {
@@ -499,7 +563,7 @@
           $.ajax({
             url: '{{ route("pages.delete") }}',
             type: 'post',
-            data: '_token={{ csrf_token() }}&' + selected,
+            data: selected + '&_token={{ csrf_token() }}',
             dataType: 'json',
             beforeSend: function() {
               button.html(button.attr("data-loading-text"));
@@ -527,11 +591,10 @@
                   title: json['message'],
                   showConfirmButton: false,
                   timer: 1500
+                }).then((result) => {
+                  if (json.metrics) updateMetricCards(json.metrics);
+                  populateData();
                 });
-                if (json['metrics']) {
-                  updateMetricCards(json['metrics']);
-                }
-                populateData();
               }
             },
             error: function(xhr, ajaxOptions, thrownError) {

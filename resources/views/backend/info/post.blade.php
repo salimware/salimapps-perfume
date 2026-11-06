@@ -2,174 +2,254 @@
 
 @section('title', $title)
 
+@push('styles')
+<style>
+  .metric-stat-card {
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    border: 1px solid #e2e8f0;
+  }
+  .metric-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.06);
+    border-color: #cbd5e1;
+  }
+  .metric-icon-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .status-toggle {
+    transition: all 0.2s ease;
+  }
+  .status-toggle:hover {
+    transform: scale(1.05);
+  }
+</style>
+@endpush
+
 @section('content')
 <div class="content-wrapper">
+  {{-- Executive Page Heading --}}
   <div class="page-heading">
-    <h1 class="page-title">{{ $title }}</h1>
-    <div class="card">
-      <div class="card-body">
+    <div class="page-header d-flex flex-wrap justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="page-title mb-1 fw-bold text-dark font-22">
+          <i class="fa-solid fa-newspaper text-primary me-2"></i> {{ $title }}
+        </h1>
+        <div class="text-muted small">
+          Manajemen Artikel & Wawasan &bull; Publikasikan berita, tutorial, dan artikel blog website
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
+        <a href="{{ route('dashboard.index') }}" class="btn btn-outline-secondary btn-sm">
+          <i class="fa fa-home me-1"></i> {{ __('post.text_home') }}
+        </a>
+        <a href="{{ route('categories') }}" id="button-categories" data-bs-toggle="tooltip" title="{{ __('category.text_category') }}" class="btn btn-outline-info btn-sm">
+          <i class="fa-solid fa-tags me-1"></i> {{ __('category.text_category') }}
+        </a>
+        <a href="{{ route('posts.add') }}" id="button-add" data-bs-toggle="tooltip" title="{{ __('post.button_add') }}" class="btn btn-primary btn-sm">
+          <i class="fa fa-plus me-1"></i> {{ __('post.button_add') }}
+        </a>
+        <button type="button" id="button-delete" data-bs-toggle="tooltip" title="{{ __('post.button_delete') }}" class="btn btn-outline-danger btn-sm">
+          <i class="fa-solid fa-trash-can me-1"></i> {{ __('post.button_delete') }}
+        </button>
+      </div>
+    </div>
+
+    {{-- Breadcrumb Navigation --}}
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body py-2 px-3">
         <nav aria-label="breadcrumb">
-          <ol class="breadcrumb">
+          <ol class="breadcrumb mb-0">
             @foreach ($breadcrumbs as $breadcrumb)
-            @if ($breadcrumb['href'] !== '')
-            <li class="breadcrumb-item">
-              <a href="{{ $breadcrumb['href'] }}"><i class="fa {{ $breadcrumb['icon'] }}"></i> {{ $breadcrumb['text'] }}</a>
-            </li>
-            @else
-            <li class="breadcrumb-item">{{ $breadcrumb['icon'] }} {{ $breadcrumb['text'] }}</li>
-            @endif
+              @if ($breadcrumb['href'] !== '')
+                <li class="breadcrumb-item">
+                  <a href="{{ $breadcrumb['href'] }}" class="text-decoration-none">
+                    <i class="fa {{ $breadcrumb['icon'] }}"></i> {{ $breadcrumb['text'] }}
+                  </a>
+                </li>
+              @else
+                <li class="breadcrumb-item active text-dark fw-semibold" aria-current="page">
+                  {{ $breadcrumb['icon'] }} {{ $breadcrumb['text'] }}
+                </li>
+              @endif
             @endforeach
           </ol>
         </nav>
       </div>
     </div>
   </div>
+
   <div class="page-content fade-in-up">
-    <!-- Summary Metric Cards -->
-    <div class="row mb-3">
-      <div class="col-lg-3 col-md-6 col-sm-6 col-12 mb-3">
-        <div class="ibox bg-primary color-white widget-stat mb-0">
-          <div class="ibox-body">
-            <h2 class="m-b-5 font-strong" id="metric-total">{{ $metrics['total'] ?? 0 }}</h2>
-            <div class="m-b-5">{{ __('post.metric_total') }}</div>
-            <i class="fa-solid fa-newspaper widget-stat-icon"></i>
-            <div><small>{{ __('post.metric_total_desc') }}</small></div>
+    {{-- Executive Summary Metric Cards --}}
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100 metric-stat-card">
+          <div class="card-body p-3 d-flex align-items-center">
+            <div class="metric-icon-box me-3" style="background: #e0f2fe; color: #0284c7;">
+              <i class="fa-solid fa-newspaper"></i>
+            </div>
+            <div>
+              <div class="text-muted small text-uppercase fw-semibold" style="font-size: 11px;">{{ __('post.metric_total') }}</div>
+              <h3 class="fw-bold mb-0 text-dark" id="metric-total">{{ $metrics['total'] ?? 0 }}</h3>
+              <small class="text-muted" style="font-size: 11px;">{{ __('post.metric_total_desc') }}</small>
+            </div>
           </div>
         </div>
       </div>
-      <div class="col-lg-3 col-md-6 col-sm-6 col-12 mb-3">
-        <div class="ibox bg-success color-white widget-stat mb-0">
-          <div class="ibox-body">
-            <h2 class="m-b-5 font-strong" id="metric-published">{{ $metrics['published'] ?? 0 }}</h2>
-            <div class="m-b-5">{{ __('post.metric_published') }}</div>
-            <i class="fa-solid fa-circle-check widget-stat-icon"></i>
-            <div><small>{{ __('post.metric_published_desc') }}</small></div>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100 metric-stat-card">
+          <div class="card-body p-3 d-flex align-items-center">
+            <div class="metric-icon-box me-3" style="background: #dcfce7; color: #16a34a;">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <div>
+              <div class="text-muted small text-uppercase fw-semibold" style="font-size: 11px;">{{ __('post.metric_published') }}</div>
+              <h3 class="fw-bold mb-0 text-dark" id="metric-published">{{ $metrics['published'] ?? 0 }}</h3>
+              <small class="text-muted" style="font-size: 11px;">{{ __('post.metric_published_desc') }}</small>
+            </div>
           </div>
         </div>
       </div>
-      <div class="col-lg-3 col-md-6 col-sm-6 col-12 mb-3">
-        <div class="ibox bg-warning color-white widget-stat mb-0">
-          <div class="ibox-body">
-            <h2 class="m-b-5 font-strong" id="metric-draft">{{ $metrics['draft'] ?? 0 }}</h2>
-            <div class="m-b-5">{{ __('post.metric_draft') }}</div>
-            <i class="fa-solid fa-file-pen widget-stat-icon"></i>
-            <div><small>{{ __('post.metric_draft_desc') }}</small></div>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100 metric-stat-card">
+          <div class="card-body p-3 d-flex align-items-center">
+            <div class="metric-icon-box me-3" style="background: #fef3c7; color: #d97706;">
+              <i class="fa-solid fa-file-pen"></i>
+            </div>
+            <div>
+              <div class="text-muted small text-uppercase fw-semibold" style="font-size: 11px;">{{ __('post.metric_draft') }}</div>
+              <h3 class="fw-bold mb-0 text-dark" id="metric-draft">{{ $metrics['draft'] ?? 0 }}</h3>
+              <small class="text-muted" style="font-size: 11px;">{{ __('post.metric_draft_desc') }}</small>
+            </div>
           </div>
         </div>
       </div>
-      <div class="col-lg-3 col-md-6 col-sm-6 col-12 mb-3">
-        <div class="ibox bg-info color-white widget-stat mb-0">
-          <div class="ibox-body">
-            <h2 class="m-b-5 font-strong" id="metric-views">{{ number_format($metrics['views'] ?? 0) }}</h2>
-            <div class="m-b-5">{{ __('post.metric_views') }}</div>
-            <i class="fa-solid fa-eye widget-stat-icon"></i>
-            <div><small>{{ __('post.metric_views_desc') }}</small></div>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100 metric-stat-card">
+          <div class="card-body p-3 d-flex align-items-center">
+            <div class="metric-icon-box me-3" style="background: #f3e8ff; color: #9333ea;">
+              <i class="fa-solid fa-eye"></i>
+            </div>
+            <div>
+              <div class="text-muted small text-uppercase fw-semibold" style="font-size: 11px;">{{ __('post.metric_views') }}</div>
+              <h3 class="fw-bold mb-0 text-dark" id="metric-views">{{ number_format($metrics['views'] ?? 0) }}</h3>
+              <small class="text-muted" style="font-size: 11px;">{{ __('post.metric_views_desc') }}</small>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Main Table Container -->
-    <div class="row">
-      <div class="col-md-12">
-        <div class="ibox">
-          <div class="ibox-head">
-            <div class="ibox-title">{{ $subtitle }}</div>
-            <div class="ml-auto d-flex align-items-center" style="gap: 8px;">
-              <a href="{{ route('categories') }}" id="button-categories" data-toggle="tooltip" title="{{ __('category.text_category') }}" class="btn btn-outline-info"><i class="fa-solid fa-tags"></i> {{ __('category.text_category') }}</a>
-              <a href="{{ route('posts.add') }}" id="button-add" data-toggle="tooltip" title="{{ __('post.button_add') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-success"><i class="fa fa-plus"></i> {{ __('post.button_add') }}</a>
-              <button type="button" id="button-delete" data-toggle="tooltip" title="{{ __('post.button_delete') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading..." class="btn btn-danger"><i class="fa-solid fa-trash-can"></i> {{ __('post.button_delete') }}</button>
-            </div>
-          </div>
-          <div class="ibox-body" id="form-body">
-            <!-- Filter Toolbar -->
-            <div class="p-3 mb-3 bg-light rounded border">
-              <div class="row g-2 align-items-center">
-                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                  <div class="input-group input-group-sm">
-                    <span class="input-group-text"><i class="fa-solid fa-filter text-muted"></i></span>
-                    <select name="filter" id="input-filter" class="form-select form-select-sm">
-                      <option value="0">{{ __('post.text_show_all') }}</option>
-                      <option value="1">{{ __('post.text_published') }}</option>
-                      <option value="2">{{ __('post.text_draft') }}</option>
-                      <option value="3">{{ __('post.text_trash') }}</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                  <div class="input-group input-group-sm">
-                    <span class="input-group-text"><i class="fa-solid fa-folder text-muted"></i></span>
-                    <select name="category_id" id="input-category-filter" class="form-select form-select-sm">
-                      <option value="0">{{ __('post.text_all_categories') }}</option>
-                      @if (!empty($categories))
-                      @foreach ($categories as $cat)
-                      <option value="{{ $cat->post_category_id }}">{{ $cat->post_category_title }}</option>
-                      @endforeach
-                      @endif
-                    </select>
-                  </div>
-                </div>
-                <div class="col-lg-2 col-md-4 col-sm-6 col-12">
-                  <div class="input-group input-group-sm">
-                    <span class="input-group-text"><i class="fa-solid fa-user-pen text-muted"></i></span>
-                    <select name="user_id" id="input-user-filter" class="form-select form-select-sm">
-                      <option value="0">{{ __('post.text_all_authors') }}</option>
-                      @if (!empty($authors))
-                      @foreach ($authors as $author)
-                      <option value="{{ $author->user_id }}">{{ $author->full_name }}</option>
-                      @endforeach
-                      @endif
-                    </select>
-                  </div>
-                </div>
-                <div class="col-lg-4 col-md-12 col-12">
-                  <div class="input-group input-group-sm">
-                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
-                    <input type="text" name="search" id="input-search" placeholder="{{ __('post.text_search') }}" class="form-control form-control-sm"/>
-                    <button type="button" class="btn btn-outline-secondary" id="button-reset-filter" title="Reset Filter"><i class="fa-solid fa-rotate-left"></i></button>
-                  </div>
-                </div>
-              </div>
-              <hr class="my-2">
-              <div class="row g-2 align-items-center">
-                <div class="col-auto">
-                  <span class="small text-muted fw-bold me-1"><i class="fa-solid fa-check-double"></i> {{ __('post.text_bulk_action') }}:</span>
-                </div>
-                <div class="col-auto">
-                  <select name="bulk" id="input-bulk" class="form-select form-select-sm">
-                    <option value="0">{{ __('post.text_bulk_action') }}</option>
-                    <option value="1">{{ __('post.text_published') }}</option>
-                    <option value="2">{{ __('post.text_draft') }}</option>
-                    <option value="3">{{ __('post.text_trash') }}</option>
-                  </select>
-                </div>
-                <div class="col-auto">
-                  <button type="button" id="button-apply" data-toggle="tooltip" title="{{ __('post.button_app') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading" class="btn btn-secondary btn-sm"><i class="fa-solid fa-circle-check"></i> {{ __('post.button_app') }}</button>
-                </div>
-              </div>
-            </div>
+    {{-- Main Table Container --}}
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+      <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+        <div class="fw-bold text-dark d-flex align-items-center">
+          <i class="fa-solid fa-list-check text-primary me-2"></i> {{ $subtitle }}
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm" onclick="populateData();" title="Muat Ulang Data">
+            <i class="fa-solid fa-arrows-rotate"></i>
+          </button>
+        </div>
+      </div>
 
-            <!-- Table -->
-            <div class="table-responsive">
-              <table id="table-posts" class="table table-bordered table-hover dataTable align-middle">
-                <thead class="thead-default">
-                  <tr>
-                    <th style="width: 1%; text-align: center;">
-                      <input type="checkbox" onclick="$('input[name*=\'selected\']').prop('checked', this.checked);" />
-                    </th>
-                    <th style="width: 60px; text-align: center;">{{ __('post.column_image') }}</th>
-                    <th style="width: 100px;">{{ __('post.column_date') }}</th>
-                    <th>{{ __('post.column_title') }}</th>
-                    <th>{{ __('post.column_categories') }}</th>
-                    <th style="width: 130px;">{{ __('post.column_user') }}</th>
-                    <th style="text-align: center; width: 90px;">{{ __('post.column_views') }}</th>
-                    <th style="text-align: center; width: 120px;">{{ __('post.column_status') }}</th>
-                    <th style="text-align: center; width: 80px;">{{ __('post.column_action') }}</th>
-                  </tr>
-                </thead>
-              </table>
+      <div class="card-body p-3 p-md-4" id="form-body">
+        {{-- Filter Toolbar --}}
+        <div class="p-3 mb-3 bg-light rounded-3 border">
+          <div class="row g-2 align-items-center">
+            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="fa-solid fa-filter text-muted"></i></span>
+                <select name="filter" id="input-filter" class="form-select form-select-sm">
+                  <option value="0">{{ __('post.text_show_all') }}</option>
+                  <option value="1">{{ __('post.text_published') }}</option>
+                  <option value="2">{{ __('post.text_draft') }}</option>
+                  <option value="3">{{ __('post.text_trash') }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="fa-solid fa-folder text-muted"></i></span>
+                <select name="category_id" id="input-category-filter" class="form-select form-select-sm">
+                  <option value="0">{{ __('post.text_all_categories') }}</option>
+                  @if (!empty($categories))
+                    @foreach ($categories as $cat)
+                      <option value="{{ $cat->post_category_id }}">{{ $cat->post_category_title }}</option>
+                    @endforeach
+                  @endif
+                </select>
+              </div>
+            </div>
+            <div class="col-lg-2 col-md-4 col-sm-6 col-12">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="fa-solid fa-user-pen text-muted"></i></span>
+                <select name="user_id" id="input-user-filter" class="form-select form-select-sm">
+                  <option value="0">{{ __('post.text_all_authors') }}</option>
+                  @if (!empty($authors))
+                    @foreach ($authors as $author)
+                      <option value="{{ $author->user_id }}">{{ $author->full_name }}</option>
+                    @endforeach
+                  @endif
+                </select>
+              </div>
+            </div>
+            <div class="col-lg-4 col-md-12 col-12">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                <input type="text" name="search" id="input-search" placeholder="{{ __('post.text_search') }}" class="form-control form-control-sm" autocomplete="off"/>
+                <button type="button" class="btn btn-outline-secondary" id="button-reset-filter" title="Reset Filter">
+                  <i class="fa-solid fa-rotate-left"></i>
+                </button>
+              </div>
             </div>
           </div>
+          <hr class="my-2">
+          <div class="row g-2 align-items-center">
+            <div class="col-auto">
+              <span class="small text-muted fw-bold me-1"><i class="fa-solid fa-check-double text-primary"></i> {{ __('post.text_bulk_action') }}:</span>
+            </div>
+            <div class="col-auto">
+              <select name="bulk" id="input-bulk" class="form-select form-select-sm">
+                <option value="0">{{ __('post.text_bulk_action') }}</option>
+                <option value="1">{{ __('post.text_published') }}</option>
+                <option value="2">{{ __('post.text_draft') }}</option>
+                <option value="3">{{ __('post.text_trash') }}</option>
+              </select>
+            </div>
+            <div class="col-auto">
+              <button type="button" id="button-apply" data-toggle="tooltip" title="{{ __('post.button_app') }}" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Loading" class="btn btn-secondary btn-sm">
+                <i class="fa-solid fa-circle-check me-1"></i> {{ __('post.button_app') }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {{-- Table --}}
+        <div class="table-responsive">
+          <table id="table-posts" class="table table-bordered table-hover dataTable align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th style="width: 1%; text-align: center;">
+                  <input type="checkbox" class="form-check-input" onclick="$('input[name*=\'selected\']').prop('checked', this.checked);" />
+                </th>
+                <th style="width: 60px; text-align: center;">{{ __('post.column_image') }}</th>
+                <th style="width: 100px;">{{ __('post.column_date') }}</th>
+                <th>{{ __('post.column_title') }}</th>
+                <th>{{ __('post.column_categories') }}</th>
+                <th style="width: 130px;">{{ __('post.column_user') }}</th>
+                <th style="text-align: center; width: 90px;">{{ __('post.column_views') }}</th>
+                <th style="text-align: center; width: 120px;">{{ __('post.column_status') }}</th>
+                <th style="text-align: center; width: 80px;">{{ __('post.column_action') }}</th>
+              </tr>
+            </thead>
+          </table>
         </div>
       </div>
     </div>
@@ -246,7 +326,7 @@
         'width': '1%',
         'className': 'text-center',
         'render': function (data, type, row, meta){
-          return '<input type="checkbox" name="selected[]" value="' + row.post_id + '">';
+          return '<input type="checkbox" name="selected[]" value="' + row.post_id + '" class="form-check-input">';
         }
       },
       {
@@ -313,7 +393,7 @@
           } else if (row.status == 2) {
             return '<button type="button" class="btn btn-xs btn-warning text-white status-toggle" data-id="' + row.encrypt_id + '" data-current="2" title="{{ __("post.tooltip_toggle_publish") }}" style="border-radius: 12px; padding: 2px 10px; font-size: 11px;"><i class="fa-solid fa-file-pen me-1"></i> {{ __("post.text_draft") }}</button>';
           } else {
-            return '<span class="badge badge-danger" style="border-radius: 12px; padding: 4px 10px; font-size: 11px;"><i class="fa-solid fa-trash-can me-1"></i> {{ __("post.text_trash") }}</span>';
+            return '<span class="badge bg-danger" style="border-radius: 12px; padding: 4px 10px; font-size: 11px;"><i class="fa-solid fa-trash-can me-1"></i> {{ __("post.text_trash") }}</span>';
           }
         }
       },
@@ -328,11 +408,12 @@
             <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
               <i class="fa-solid fa-ellipsis"></i>
             </button>
-            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdownMenuButton1">
-              <li><a class="dropdown-item" href="` + row.edit + `"><i class='fa-solid fa-pen-to-square me-1'></i> {{ __('post.text_edit') }}</a></li>
-              <li><a class="dropdown-item" href="javascript:duplicatePost('` + row.encrypt_id + `')"><i class='fa-solid fa-clone me-1'></i> {{ __('post.text_duplicate') }}</a></li>
-              <li><a class="dropdown-item" href="javascript:trashPost('` + row.encrypt_id + `')"><i class='fa-solid fa-trash-can me-1'></i> {{ __('post.text_delete') }}</a></li>
-              <li><a class="dropdown-item" href="` + row.view + `" target="_blank"><i class='fa-solid fa-eye me-1'></i> {{ __('post.text_view') }}</a></li>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="dropdownMenuButton1">
+              <li><a class="dropdown-item" href="` + row.edit + `"><i class='fa-solid fa-pen-to-square me-2 text-primary'></i> {{ __('post.text_edit') }}</a></li>
+              <li><a class="dropdown-item" href="javascript:duplicatePost('` + row.encrypt_id + `')"><i class='fa-solid fa-clone me-2 text-info'></i> {{ __('post.text_duplicate') }}</a></li>
+              <li><a class="dropdown-item text-danger" href="javascript:trashPost('` + row.encrypt_id + `')"><i class='fa-solid fa-trash-can me-2'></i> {{ __('post.text_delete') }}</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="` + row.view + `" target="_blank"><i class='fa-solid fa-arrow-up-right-from-square me-2 text-secondary'></i> {{ __('post.text_view') }}</a></li>
             </ul>
           </div>`;
         }
@@ -442,7 +523,7 @@
         $('#div-warning').remove();
         $('#form-body').prepend(
           `<div id="div-warning" class="alert alert-danger alert-dismissable fade show">
-          <button class="close" data-dismiss="alert" aria-label="Close">×</button><strong>
+          <button class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button><strong>
           Warning!</strong>` + thrownError + `</div>`);
       }
     });
@@ -472,7 +553,7 @@
         $('#div-warning').remove();
         $('#form-body').prepend(
           `<div id="div-warning" class="alert alert-danger alert-dismissable fade show">
-          <button class="close" data-dismiss="alert" aria-label="Close">×</button><strong>
+          <button class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button><strong>
           Warning!</strong>` + thrownError + `</div>`);
       }
     });
