@@ -25,14 +25,51 @@ class UpdateController extends Controller
             'href'  => route('update')
         );
 
-        $data = array();
+        // System & Server Diagnostics
+        $basePath = base_path();
+        $diskFree = @disk_free_space($basePath);
+        $diskTotal = @disk_total_space($basePath);
+        $diskUsedPercent = ($diskTotal && $diskFree) ? round((($diskTotal - $diskFree) / $diskTotal) * 100, 1) : 0;
+
+        $formatBytes = function ($bytes) {
+            if (!$bytes || $bytes <= 0) return '0 B';
+            $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+            $i = floor(log($bytes, 1024));
+            return round($bytes / pow(1024, $i), 2) . ' ' . ($units[$i] ?? 'B');
+        };
+
+        $diagnostics = [
+            'php_version'         => PHP_VERSION,
+            'laravel_version'     => app()->version(),
+            'db_driver'           => DB::connection()->getDriverName(),
+            'db_name'             => DB::connection()->getDatabaseName(),
+            'server_sapi'         => php_sapi_name(),
+            'os_family'           => PHP_OS_FAMILY,
+            'upload_max_filesize' => ini_get('upload_max_filesize'),
+            'post_max_size'       => ini_get('post_max_size'),
+            'memory_limit'        => ini_get('memory_limit'),
+            'max_execution_time'  => ini_get('max_execution_time') ? ini_get('max_execution_time') . 's' : 'Unlimited',
+            'disk_free'           => $formatBytes($diskFree),
+            'disk_total'          => $formatBytes($diskTotal),
+            'disk_used_percent'   => $diskUsedPercent,
+            'extensions'          => [
+                'zip'       => class_exists('ZipArchive'),
+                'pdo_mysql' => extension_loaded('pdo_mysql'),
+                'mbstring'  => extension_loaded('mbstring'),
+                'curl'      => extension_loaded('curl'),
+                'gd'        => extension_loaded('gd') || extension_loaded('imagick'),
+                'fileinfo'  => extension_loaded('fileinfo'),
+                'openssl'   => extension_loaded('openssl'),
+                'opcache'   => extension_loaded('Zend OPcache'),
+            ]
+        ];
 
         return view('backend.setting.update', 
             [
                 'title'         => __('config.text_update'),
-                'subtitle'      => __('config.text_update'),
+                'subtitle'      => 'Pusat Pembaruan Sistem & Diagnosa Server',
                 'breadcrumbs'   => $breadcrumbs,
-                'data'          => $data
+                'diagnostics'   => $diagnostics,
             ]
         );
     }
@@ -137,8 +174,8 @@ class UpdateController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'File berhasil dipindahkan',
-            'next' => route('update.clean', ['token' => $token]),
+            'message' => 'Berkas pembaruan berhasil dipindahkan ke direktori sistem',
+            'next' => route('update.sql', ['token' => $token]),
         ]);
     }
 
@@ -148,12 +185,14 @@ class UpdateController extends Controller
 
         if (file_exists($sqlFile)) {
             $query = file_get_contents($sqlFile);
-            DB::unprepared($query);
+            if (!empty(trim($query))) {
+                DB::unprepared($query);
+            }
         }
 
         return response()->json([
             'status' => 'success',
-            'message' => 'SQL berhasil dieksekusi (jika ada)',
+            'message' => 'Struktur database diverifikasi & diperbarui (jika ada skrip SQL)',
             'next' => route('update.clean', ['token' => $token]),
         ]);
     }
@@ -165,9 +204,13 @@ class UpdateController extends Controller
             File::deleteDirectory($path);
         }
 
+        try {
+            \Illuminate\Support\Facades\Artisan::call('view:clear');
+        } catch (\Throwable $e) {}
+
         return response()->json([
             'status' => 'success',
-            'message' => 'Update selesai dan file sementara dibersihkan',
+            'message' => 'Pembaruan sistem berhasil diselesaikan dan berkas sementara telah dibersihkan.',
         ]);
     }
 }

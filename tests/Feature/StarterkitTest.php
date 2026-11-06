@@ -2758,4 +2758,59 @@ class StarterkitTest extends TestCase
         $this->assertArrayHasKey('receiver', $emailValResponse->json('error'));
         $this->assertArrayHasKey('message', $emailValResponse->json('error'));
     }
+
+    /**
+     * Test modern system update diagnostics dashboard and error views (403 and 404).
+     */
+    public function test_system_update_diagnostics_and_error_pages(): void
+    {
+        $user = User::where('role', 'admin')->first();
+        if (!$user) {
+            $user = User::factory()->create(['role' => 'admin', 'status' => 1]);
+        }
+
+        $sessionData = [
+            'user' => [
+                'user_id'    => $user->user_id,
+                'user_name'  => $user->user_name,
+                'full_name'  => $user->full_name,
+                'email'      => $user->email,
+                'image'      => $user->image,
+                'user_group' => [
+                    'user_group_id'   => $user->userGroup ? $user->userGroup->user_group_id : 1,
+                    'user_group_name' => $user->userGroup ? $user->userGroup->user_group_name : 'Administrator',
+                    'permissions'     => json_encode(['menu-dashboard', 'menu-setting', 'menu-update'])
+                ]
+            ]
+        ];
+
+        // 1. Test /admin/update diagnostics page rendering
+        $updateResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/update');
+        $updateResponse->assertStatus(200);
+        $updateResponse->assertSee('PHP ' . PHP_VERSION);
+        $updateResponse->assertSee('Laravel Framework');
+        $updateResponse->assertSee('id="dropzone-area"', false);
+        $updateResponse->assertSee('id="button-upload"', false);
+        $updateResponse->assertSee('id="progress-bar"', false);
+        $updateResponse->assertSee('id="terminal-console"', false);
+
+        // 2. Test /admin/update/upload file validation
+        $uploadVal = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/update/upload', []);
+        $uploadVal->assertStatus(422);
+        $uploadVal->assertJsonValidationErrors(['file']);
+
+        // 3. Test /admin/denied view (403 Forbidden)
+        $deniedResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/denied');
+        $deniedResponse->assertStatus(403);
+        $deniedResponse->assertSee('HTTP 403');
+        $deniedResponse->assertSee('Akses Ditolak');
+        $deniedResponse->assertSee(route('dashboard.index'));
+
+        // 4. Test /admin/not-found view (404 Not Found)
+        $notFoundResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/not-found');
+        $notFoundResponse->assertStatus(404);
+        $notFoundResponse->assertSee('HTTP 404');
+        $notFoundResponse->assertSee('Halaman Tidak Ditemukan');
+        $notFoundResponse->assertSee(route('dashboard.index'));
+    }
 }

@@ -201,13 +201,13 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
             'href'  => route('error.denied')
         );
 
-		return response()->view('backend.error.notfound', 
+		return response()->view('backend.error.denied', 
 			[
-				'title'         => 'Permission',
-                'subtitle'      => 'Akses Ditolak',
-                'denied'        => 'Anda tidak punya akses untuk halaman tersebut!',
+				'title'         => 'Akses Ditolak (403)',
+                'subtitle'      => 'Hak Akses Tidak Memadai',
+                'denied'        => 'Anda tidak memiliki hak akses untuk membuka halaman atau fitur ini.',
                 'breadcrumbs'   => $breadcrumbs
-			], 404);
+			], 403);
 	})->name('error.denied');
 
 	Route::get('/admin/not-found', function () {
@@ -226,9 +226,9 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 
 		return response()->view('backend.error.notfound', 
 			[
-				'title'         => 'Tidak Ditemukan',
+				'title'         => 'Halaman Tidak Ditemukan (404)',
 				'subtitle'      => 'Halaman Tidak Ditemukan',
-				'denied'        => 'Halaman yang anda tuju tidak ditemukan!',
+				'denied'        => 'Halaman atau URL yang Anda tuju tidak ditemukan pada sistem.',
 				'breadcrumbs'   => $breadcrumbs
 			], 404);
 	})->name('admin.error.notfound');
