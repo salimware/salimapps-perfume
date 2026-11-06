@@ -90,10 +90,16 @@ $(document).ready(function() {
 	        var $button = $(this);
 	        var $icon = $button.find('> i');
 
+	        var targetInput = $target.parent().find('input');
+	        if (!targetInput.length || !targetInput.attr('id')) {
+	            targetInput = $target.closest('div').parent().find('input[type="hidden"]');
+	        }
+	        var targetInputId = targetInput.attr('id') || 'input-image';
+
 	        $('#modal-image').remove();
 
 	        $.ajax({
-	            url: '/filemanager?target=' + $target.parent().find('input').attr('id') + '&thumb=' + $target.attr('id'),
+	            url: '/filemanager?target=' + targetInputId + '&thumb=' + $target.attr('id'),
 	            dataType: 'html',
 	            beforeSend: function() {
 	                $button.prop('disabled', true);

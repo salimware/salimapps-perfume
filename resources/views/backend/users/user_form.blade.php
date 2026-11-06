@@ -232,7 +232,7 @@
                       </h6>
                     </div>
                     <div class="card-body text-center user-image-box">
-                      <a href="javascript:void(0);" id="thumb-image" data-bs-toggle="image" title="Klik untuk memilih foto">
+                      <a href="javascript:void(0);" id="thumb-image" title="Klik untuk memilih foto">
                         <img src="{{ $data['thumb'] }}" class="img-fluid img-thumbnail rounded-circle shadow-sm" style="width: 140px; height: 140px; object-fit: cover; cursor: pointer;" alt="Avatar" data-placeholder="{{ $data['placeholder'] }}" />
                       </a>
                       <input type="hidden" name="image" value="{{ $data['image'] }}" id="input-image"/>
@@ -273,10 +273,27 @@ $(document).ready(function() {
     }
   });
 
-  // Image picker helper buttons
+  // Image picker direct File Manager launcher
+  function openFileManager(thumbId, inputId) {
+    $('#modal-image').remove();
+    $.ajax({
+      url: "{{ route('filemanager') }}?target=" + inputId + "&thumb=" + thumbId,
+      dataType: 'html',
+      success: function(html) {
+        $('body').append('<div id="modal-image" class="modal">' + html + '</div>');
+        $('#modal-image').modal('show');
+      }
+    });
+  }
+
   $('#button-choose-image').on('click', function(e) {
     e.preventDefault();
-    $('#thumb-image').trigger('click');
+    openFileManager('thumb-image', 'input-image');
+  });
+
+  $('#thumb-image').on('click', function(e) {
+    e.preventDefault();
+    openFileManager('thumb-image', 'input-image');
   });
 
   $('#button-clear-image').on('click', function(e) {

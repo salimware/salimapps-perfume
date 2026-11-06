@@ -189,15 +189,15 @@
                   {{-- Interactive Avatar --}}
                   <div class="user-image-box text-center mb-3">
                     <div class="profile-avatar-wrapper mb-2" id="avatar-container">
-                      <a href="javascript:void(0);" id="thumb-image" data-bs-toggle="image" title="{{ __('user.button_choose_image') }}">
+                      <a href="javascript:void(0);" id="thumb-image" title="{{ __('user.button_choose_image') }}">
                         <img src="{{ $data['thumb'] }}" class="profile-avatar-img" id="img-avatar" alt="Foto Profil" data-placeholder="{{ $data['placeholder'] }}" />
                         <div class="profile-avatar-overlay">
                           <i class="fa fa-camera mb-1 d-block font-14"></i>
                           {{ __('user.button_choose_image') }}
                         </div>
                       </a>
+                      <input type="hidden" name="image" value="{{ $data['image'] }}" id="input-image"/>
                     </div>
-                    <input type="hidden" name="image" value="{{ $data['image'] }}" id="input-image"/>
 
                     <div class="d-flex justify-content-center gap-2 mb-2">
                       <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2" id="button-choose-avatar" title="{{ __('user.button_choose_image') }}">
@@ -615,10 +615,27 @@ $(document).ready(function() {
     }
   }
 
-  // Image picker helper buttons
+  // Image picker direct File Manager launcher
+  function openFileManager(thumbId, inputId) {
+    $('#modal-image').remove();
+    $.ajax({
+      url: "{{ route('filemanager') }}?target=" + inputId + "&thumb=" + thumbId,
+      dataType: 'html',
+      success: function(html) {
+        $('body').append('<div id="modal-image" class="modal">' + html + '</div>');
+        $('#modal-image').modal('show');
+      }
+    });
+  }
+
   $('#button-choose-avatar').on('click', function(e) {
     e.preventDefault();
-    $('#thumb-image').trigger('click');
+    openFileManager('thumb-image', 'input-image');
+  });
+
+  $('#thumb-image').on('click', function(e) {
+    e.preventDefault();
+    openFileManager('thumb-image', 'input-image');
   });
 
   $('#button-clear-avatar').on('click', function(e) {

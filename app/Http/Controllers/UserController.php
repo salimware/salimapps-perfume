@@ -58,9 +58,7 @@ class UserController extends Controller
         $result = User::getDataTable($params);
 
         $formattedData = $result['data']->map(function ($user) {
-            $image = !empty($user->image) && Storage::disk('public')->exists($user->image)
-                ? Storage::url($user->image)
-                : Storage::url('uploads/images/no-image.png');
+            $image = $this->resolveImageUrl($user->image);
 
             $encId = Crypt::encryptString((string) $user->user_id);
 
@@ -132,8 +130,8 @@ class UserController extends Controller
             $data['phone']         = $user->phone;
             $data['user_group_id'] = $user->user_group_id;
             $data['status']        = (int) $user->status;
-            $data['image']         = $user->image;
-            $data['thumb']         = !empty($user->image) && Storage::disk('public')->exists($user->image) ? Storage::url($user->image) : $placeholder;
+            $data['image']         = $this->cleanImagePath($user->image) ?? '';
+            $data['thumb']         = $this->resolveImageUrl($user->image, $placeholder);
         } else {
             $data['user_name']     = "";
             $data['full_name']     = "";
@@ -260,6 +258,8 @@ class UserController extends Controller
             return response()->json($json);
         }
 
+        $cleanImage = $this->cleanImagePath($request->input('image'));
+
         if ($userId === 0) {
             $user = User::create([
                 'user_name'     => $username,
@@ -269,7 +269,7 @@ class UserController extends Controller
                 'user_group_id' => $userGroupId,
                 'status'        => $status,
                 'role'          => 'admin',
-                'image'         => $request->input('image'),
+                'image'         => $cleanImage,
                 'password'      => Hash::make($password),
             ]);
 
@@ -286,7 +286,7 @@ class UserController extends Controller
                 'phone'         => $request->input('phone'),
                 'user_group_id' => $userGroupId,
                 'status'        => $status,
-                'image'         => $request->input('image'),
+                'image'         => $cleanImage,
             ];
 
             if (!empty($password)) {
@@ -510,6 +510,28 @@ class UserController extends Controller
         ]);
     }
 
+    protected function cleanImagePath(?string $image): ?string
+    {
+        if (empty($image)) {
+            return null;
+        }
+        $clean = preg_replace('#^https?://[^/]+/#', '', $image);
+        $clean = ltrim(preg_replace('#^/?storage/#', '', $clean), '/');
+        return $clean !== '' ? $clean : null;
+    }
+
+    protected function resolveImageUrl(?string $image, string $placeholder = ''): string
+    {
+        if (empty($placeholder)) {
+            $placeholder = Storage::url('uploads/images/no-image.png');
+        }
+        $clean = $this->cleanImagePath($image);
+        if ($clean && Storage::disk('public')->exists($clean)) {
+            return Storage::url($clean);
+        }
+        return $placeholder;
+    }
+
     private function calculateMetrics(): array
     {
         $counts = DB::table('users')
@@ -559,8 +581,8 @@ class UserController extends Controller
         $data['full_name']   = $user->full_name ?? '';
         $data['email']       = $user->email ?? '';
         $data['phone']       = $user->phone ?? '';
-        $data['image']       = $user->image ?? '';
-        $data['thumb']       = !empty($user->image) && Storage::disk('public')->exists($user->image) ? Storage::url($user->image) : $placeholder;
+        $data['image']       = $this->cleanImagePath($user->image) ?? '';
+        $data['thumb']       = $this->resolveImageUrl($user->image, $placeholder);
         $data['placeholder'] = $placeholder;
         $data['group_name']  = $user->userGroup->user_group_name ?? 'Administrator';
         $data['role']        = $user->role ?? 'admin';

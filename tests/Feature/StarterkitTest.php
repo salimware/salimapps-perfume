@@ -2586,15 +2586,17 @@ class StarterkitTest extends TestCase
         $mismatchRes->assertJson(['status' => 'error']);
         $this->assertArrayHasKey('confirm', $mismatchRes->json('error'));
 
-        // 3. Test successful profile update without user_group_id or status
+        // 3. Test successful profile update without user_group_id or status, and normalize image path
         $origName  = $user->full_name;
         $origPhone = $user->phone;
+        $origImage = $user->image;
 
         $saveRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/profile/save', [
             'primary_key' => $encId,
             'full_name'   => 'Admin Profile Test Updated',
             'email'       => $user->email,
             'phone'       => '089988776655',
+            'image'       => 'http://127.0.0.1:8001/storage/uploads/images/default/general/wa.png',
             'password'    => '',
             'confirm'     => '',
         ]);
@@ -2604,13 +2606,20 @@ class StarterkitTest extends TestCase
         $fresh = \App\Models\User::find($user->user_id);
         $this->assertEquals('Admin Profile Test Updated', $fresh->full_name);
         $this->assertEquals('089988776655', $fresh->phone);
+        $this->assertEquals('uploads/images/default/general/wa.png', $fresh->image);
         $this->assertEquals($user->user_group_id, $fresh->user_group_id);
         $this->assertEquals($user->status, $fresh->status);
+
+        // 4. Verify profile page renders the saved image thumbnail cleanly
+        $freshResponse = $this->actingAs($fresh)->withSession(['user' => $fresh->toArray()])->get('/admin/profile');
+        $freshResponse->assertStatus(200);
+        $freshResponse->assertSee('uploads/images/default/general/wa.png');
 
         // Restore original data
         $fresh->update([
             'full_name' => $origName,
             'phone'     => $origPhone,
+            'image'     => $origImage,
         ]);
     }
 }

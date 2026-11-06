@@ -108,11 +108,35 @@
   $('a.thumbnail').on('click', function(e) {
     e.preventDefault();
 
-    @if ($data['thumb'])
-    $('#{{ $data['thumb'] }}').find('img').attr('src', $(this).find('img').attr('src'));
+    var imgPath = $(this).parent().find('input').val();
+    var imgSrc = $(this).find('img').attr('src');
+
+    @if (!empty($data['thumb']))
+    var $thumbElem = $('#{{ $data['thumb'] }}');
+    if ($thumbElem.length) {
+      if ($thumbElem.is('img')) {
+        $thumbElem.attr('src', imgSrc);
+      } else {
+        $thumbElem.find('img').attr('src', imgSrc);
+      }
+    }
     @endif
 
-    $('#{{ $data['target'] }}').val($(this).parent().find('input').val());
+    @if (!empty($data['target']))
+    var $targetElem = $('#{{ $data['target'] }}');
+    if ($targetElem.length) {
+      $targetElem.val(imgPath);
+    }
+    @endif
+
+    @if (!empty($data['thumb']))
+    if (!$('#{{ $data['target'] }}').length) {
+      var $fallback = $('#{{ $data['thumb'] }}').closest('.user-image-box, .profile-avatar-wrapper, div').parent().find('input[type="hidden"][name="image"], #input-image');
+      if ($fallback.length) {
+        $fallback.val(imgPath);
+      }
+    }
+    @endif
 
     $('#modal-image').modal('hide');
   });
