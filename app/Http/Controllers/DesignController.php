@@ -35,9 +35,14 @@ class DesignController extends Controller
 
         if (!empty($sliders)) {
             foreach ($sliders as $slider) {
-                if (Storage::disk('public')->exists($slider['image'])) {
-                    $image = $slider['image'];
-                    $thumb = Storage::url($slider['image']);
+                $rawImg = $slider['image'] ?? '';
+                $clean = $this->cleanImagePath($rawImg);
+                if (!empty($clean) && Storage::disk('public')->exists($clean)) {
+                    $image = $clean;
+                    $thumb = Storage::url($clean);
+                } elseif (!empty($clean)) {
+                    $image = $clean;
+                    $thumb = str_starts_with($clean, 'http') ? $clean : Storage::url($clean);
                 } else {
                     $image = '';
                     $thumb = $placeholder;
@@ -46,9 +51,9 @@ class DesignController extends Controller
                 $data['sliders'][] = array(
                     'image'         => $image,
                     'thumb'         => $thumb,
-                    'title'         => $slider['title'],
-                    'description'   => $slider['description'],
-                    'url'           => $slider['url']
+                    'title'         => $slider['title'] ?? '',
+                    'description'   => $slider['description'] ?? '',
+                    'url'           => $slider['url'] ?? ''
                 );
             }
         } else {
@@ -153,21 +158,67 @@ class DesignController extends Controller
         );
     }
 
+    protected function cleanImagePath(?string $image): string
+    {
+        if (empty($image)) {
+            return '';
+        }
+        $clean = preg_replace('#^https?://[^/]+/#', '', $image);
+        $clean = ltrim(preg_replace('#^/?storage/#', '', $clean), '/');
+        return $clean;
+    }
+
     public function save(Request $request)
     {
         $json = array();
 
         if (!$json) {
-            $designData = collect($request->all())->filter(function ($value, $key) {
-                return str_starts_with($key, 'design_');
+            $allowedDesignKeys = [
+                'design_client',
+                'design_footer',
+                'design_interval',
+                'design_menu',
+                'design_share',
+                'design_slider',
+                'design_socmed',
+            ];
+
+            $designData = collect($request->all())->filter(function ($value, $key) use ($allowedDesignKeys) {
+                return in_array($key, $allowedDesignKeys, true);
             })->toArray();
+
+            if (isset($designData['design_slider']) && is_array($designData['design_slider'])) {
+                foreach ($designData['design_slider'] as &$sl) {
+                    if (isset($sl['image'])) {
+                        $sl['image'] = $this->cleanImagePath($sl['image']);
+                    }
+                }
+            }
 
             Config::saveConfig('design', $designData);
 
-            $frontendConfigData = collect($request->all())->filter(function ($value, $key) {
-                return str_starts_with($key, 'config_whatsapp_') ||
-                       str_starts_with($key, 'config_announcement_') ||
-                       str_starts_with($key, 'config_cookie_consent_');
+            $allowedConfigKeys = [
+                'config_whatsapp_status',
+                'config_whatsapp_phone',
+                'config_whatsapp_title',
+                'config_whatsapp_description',
+                'config_whatsapp_message',
+                'config_whatsapp_position',
+                'config_announcement_status',
+                'config_announcement_text',
+                'config_announcement_link',
+                'config_announcement_link_text',
+                'config_announcement_bg',
+                'config_announcement_color',
+                'config_cookie_consent_status',
+                'config_cookie_consent_text',
+                'config_cookie_consent_btn',
+                'config_cookie_consent_policy_url',
+                'config_cookie_consent_policy_text',
+            ];
+
+            $frontendConfigData = collect($request->all())->filter(function ($value, $key) use ($allowedConfigKeys) {
+                return in_array($key, $allowedConfigKeys, true);
             })->map(function ($value) {
                 return $value ?? '';
             })->toArray();
@@ -314,7 +365,7 @@ class DesignController extends Controller
                         if (!empty($c['name']) || !empty($c['image'])) {
                             $cleanClients[] = [
                                 'name'  => !empty($c['name']) ? strip_tags($c['name']) : '',
-                                'image' => !empty($c['image']) ? strip_tags($c['image']) : '',
+                                'image' => !empty($c['image']) ? $this->cleanImagePath(strip_tags($c['image'])) : '',
                                 'url'   => !empty($c['url']) ? strip_tags($c['url']) : '#',
                             ];
                         }

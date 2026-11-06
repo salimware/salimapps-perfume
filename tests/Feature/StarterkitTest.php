@@ -2813,4 +2813,91 @@ class StarterkitTest extends TestCase
         $notFoundResponse->assertSee('Halaman Tidak Ditemukan');
         $notFoundResponse->assertSee(route('dashboard.index'));
     }
+
+    /**
+     * Test modern theme design view, slider normalization, and strict 46-row DB constraint.
+     */
+    public function test_modern_theme_design_view_slider_and_strict_row_count(): void
+    {
+        $user = User::where('role', 'admin')->first();
+        if (!$user) {
+            $user = User::factory()->create(['role' => 'admin', 'status' => 1]);
+        }
+
+        $sessionData = [
+            'user' => [
+                'user_id'    => $user->user_id,
+                'user_name'  => $user->user_name,
+                'full_name'  => $user->full_name,
+                'email'      => $user->email,
+                'image'      => $user->image,
+                'user_group' => [
+                    'user_group_id'   => $user->userGroup ? $user->userGroup->user_group_id : 1,
+                    'user_group_name' => $user->userGroup ? $user->userGroup->user_group_name : 'Administrator',
+                    'permissions'     => json_encode(['menu-dashboard', 'menu-setting', 'menu-design'])
+                ]
+            ]
+        ];
+
+        // 1. Initial count check
+        $this->assertEquals(46, \Illuminate\Support\Facades\DB::table('configs')->count());
+
+        // 2. Access /admin/design and verify modern tabbed layout
+        $response = $this->actingAs($user)->withSession($sessionData)->get('/admin/design');
+        $response->assertStatus(200);
+
+        // Verify tabs exist
+        $response->assertSee('id="pills-slider-tab"', false);
+        $response->assertSee('id="pills-menu-tab"', false);
+        $response->assertSee('id="pills-section-tab"', false);
+        $response->assertSee('id="pills-footer-tab"', false);
+        $response->assertSee('id="pills-whatsapp-tab"', false);
+        $response->assertSee('id="pills-announcement-tab"', false);
+        $response->assertSee('id="pills-cookie-tab"', false);
+
+        // Verify action buttons
+        $response->assertSee('id="button-save"', false);
+        $response->assertSee('id="button-header-save"', false);
+        $response->assertSee('id="button-cancel"', false);
+        $response->assertSee('id="button-add-section"', false);
+
+        // 3. Test saving design sliders with path normalization across ports
+        $savePayload = [
+            'design_interval' => '4500',
+            'design_slider'   => [
+                [
+                    'image'       => 'http://127.0.0.1:8001/storage/uploads/images/default/general/sws-logo.png',
+                    'title'       => 'Slide Modern 1',
+                    'description' => 'Solusi Digital Terbaik',
+                    'url'         => '/promo-modern-1'
+                ],
+                [
+                    'image'       => '/storage/uploads/images/default/general/sws-logo.png',
+                    'title'       => 'Slide Modern 2',
+                    'description' => 'Transformasi Cepat',
+                    'url'         => '/promo-modern-2'
+                ]
+            ],
+            'design_client'   => '1',
+            'design_share'    => '1',
+        ];
+
+        $saveRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/design/save', $savePayload);
+        $saveRes->assertStatus(200);
+        $saveRes->assertJson(['status' => 'success']);
+
+        // Verify sliders stored in DB with normalized relative path
+        $sliders = \App\Models\Config::getConfig('design_slider');
+        $this->assertIsArray($sliders);
+        $this->assertCount(2, $sliders);
+        $this->assertEquals('uploads/images/default/general/sws-logo.png', $sliders[0]['image']);
+        $this->assertEquals('uploads/images/default/general/sws-logo.png', $sliders[1]['image']);
+        $this->assertEquals('Slide Modern 1', $sliders[0]['title']);
+
+        // 4. Verify DB row count remains strictly 46 rows (39 config + 7 design)
+        $totalConfigs = \Illuminate\Support\Facades\DB::table('configs')->count();
+        $this->assertEquals(46, $totalConfigs, "Configs table count must remain strictly 46 rows");
+        $this->assertEquals(7, \Illuminate\Support\Facades\DB::table('configs')->where('code', 'design')->count());
+        $this->assertEquals(39, \Illuminate\Support\Facades\DB::table('configs')->where('code', 'config')->count());
+    }
 }
