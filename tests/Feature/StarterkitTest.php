@@ -2556,4 +2556,61 @@ class StarterkitTest extends TestCase
         // Cleanup test customer
         $testCustomer->delete();
     }
+
+    public function test_user_profile_management_view_update_and_security(): void
+    {
+        $user = \App\Models\User::first();
+        $this->assertNotNull($user);
+        $sessionData = ['user' => $user->toArray()];
+
+        // 1. Visit Profile page
+        $response = $this->actingAs($user)->withSession($sessionData)->get('/admin/profile');
+        $response->assertStatus(200);
+        $response->assertSee('id="display-fullname"', false);
+        $response->assertSee('id="display-username"', false);
+        $response->assertSee('id="password-strength-bar"', false);
+        $response->assertSee('id="button-save"', false);
+        $response->assertSee('id="avatar-container"', false);
+
+        $encId = \Illuminate\Support\Facades\Crypt::encryptString((string) $user->user_id);
+
+        // 2. Test password mismatch validation
+        $mismatchRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/profile/save', [
+            'primary_key' => $encId,
+            'full_name'   => $user->full_name,
+            'email'       => $user->email,
+            'password'    => 'NewSecret2026!',
+            'confirm'     => 'MismatchSecret',
+        ]);
+        $mismatchRes->assertStatus(200);
+        $mismatchRes->assertJson(['status' => 'error']);
+        $this->assertArrayHasKey('confirm', $mismatchRes->json('error'));
+
+        // 3. Test successful profile update without user_group_id or status
+        $origName  = $user->full_name;
+        $origPhone = $user->phone;
+
+        $saveRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/profile/save', [
+            'primary_key' => $encId,
+            'full_name'   => 'Admin Profile Test Updated',
+            'email'       => $user->email,
+            'phone'       => '089988776655',
+            'password'    => '',
+            'confirm'     => '',
+        ]);
+        $saveRes->assertStatus(200);
+        $saveRes->assertJson(['status' => 'success']);
+
+        $fresh = \App\Models\User::find($user->user_id);
+        $this->assertEquals('Admin Profile Test Updated', $fresh->full_name);
+        $this->assertEquals('089988776655', $fresh->phone);
+        $this->assertEquals($user->user_group_id, $fresh->user_group_id);
+        $this->assertEquals($user->status, $fresh->status);
+
+        // Restore original data
+        $fresh->update([
+            'full_name' => $origName,
+            'phone'     => $origPhone,
+        ]);
+    }
 }

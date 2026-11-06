@@ -170,7 +170,19 @@ class UserController extends Controller
             }
         }
 
+        $existingUser = null;
+        if ($userId > 0) {
+            $existingUser = User::find($userId);
+            if (!$existingUser) {
+                return response()->json(['status' => 'error', 'message' => 'Pengguna tidak ditemukan.'], 404);
+            }
+        }
+
         $username = trim((string) $request->input('user_name', ''));
+        if (empty($username) && $existingUser) {
+            $username = $existingUser->user_name;
+        }
+
         if (empty($username)) {
             $json['error']['username'] = __('user.error_username');
         } elseif (preg_match('/\s/', $username)) {
@@ -216,12 +228,26 @@ class UserController extends Controller
             $json['error']['confirm'] = __('user.error_confirm');
         }
 
-        $userGroupId = (int) $request->input('user_group_id', 0);
-        if ($userGroupId <= 0) {
-            $json['error']['usergroup'] = __('user.select_group');
+        // Handle user_group_id: if sent in form, validate; if omitted (e.g. updating profile), retain existing
+        if ($request->has('user_group_id')) {
+            $userGroupId = (int) $request->input('user_group_id', 0);
+            if ($userGroupId <= 0) {
+                $json['error']['usergroup'] = __('user.select_group');
+            }
+        } elseif ($existingUser) {
+            $userGroupId = (int) $existingUser->user_group_id;
+        } else {
+            $userGroupId = 1;
         }
 
-        $status = $request->has('status') ? (int) $request->input('status') : 1;
+        // Handle status: if sent in form, validate; if omitted (e.g. updating profile), retain existing
+        if ($request->has('status')) {
+            $status = (int) $request->input('status');
+        } elseif ($existingUser) {
+            $status = (int) $existingUser->status;
+        } else {
+            $status = 1;
+        }
 
         // Guard: Prevent deactivating self
         if ($userId > 0 && $userId === (int) $currentAuthId && $status === 0) {
@@ -268,6 +294,14 @@ class UserController extends Controller
             }
 
             User::where('user_id', $userId)->update($updateData);
+
+            // If updating current logged in user's profile, refresh session array immediately
+            if ($userId === (int) $currentAuthId) {
+                $freshUser = User::with('userGroup')->find($userId);
+                if ($freshUser) {
+                    session(['user' => $freshUser->toArray()]);
+                }
+            }
 
             ActivityLog::record('update', 'user', 'Memperbarui pengguna "' . $username . '"', [
                 'id' => $userId,
@@ -511,7 +545,12 @@ class UserController extends Controller
             ],
         ];
 
-        $user = User::where('user_id', session('user')['user_id'] ?? Auth::id())->first();
+        $userId = Auth::id() ?? session('user.user_id') ?? 1;
+        $user = User::with('userGroup')->where('user_id', $userId)->first();
+        if (!$user) {
+            $user = User::with('userGroup')->first();
+        }
+
         $placeholder = Storage::url('uploads/images/no-image.png');
 
         $data = [];
@@ -523,12 +562,37 @@ class UserController extends Controller
         $data['image']       = $user->image ?? '';
         $data['thumb']       = !empty($user->image) && Storage::disk('public')->exists($user->image) ? Storage::url($user->image) : $placeholder;
         $data['placeholder'] = $placeholder;
+        $data['group_name']  = $user->userGroup->user_group_name ?? 'Administrator';
+        $data['role']        = $user->role ?? 'admin';
+        $data['created_at']  = $user->created_at ? $user->created_at->format('d M Y, H:i') : '-';
+        $data['status']      = $user->status ?? 1;
+
+        // Fetch recent 5 login records for this user
+        $recentLogins = DB::table('login_logs')
+            ->where('user_id', $user->user_id)
+            ->orderBy('log_id', 'desc')
+            ->limit(5)
+            ->get();
+
+        // Fetch recent 5 activity records for this user
+        $recentActivities = DB::table('activity_logs')
+            ->where('user_id', $user->user_id)
+            ->orderBy('log_id', 'desc')
+            ->limit(5)
+            ->get();
+
+        $loginCount = DB::table('login_logs')->where('user_id', $user->user_id)->where('status', 'success')->count();
+        $activityCount = DB::table('activity_logs')->where('user_id', $user->user_id)->count();
 
         return view('backend.users.profile', [
-            'title'       => __('user.user_profile'),
-            'subtitle'    => __('user.detail_profile'),
-            'breadcrumbs' => $breadcrumbs,
-            'data'        => $data,
+            'title'            => __('user.user_profile'),
+            'subtitle'         => __('user.detail_profile'),
+            'breadcrumbs'      => $breadcrumbs,
+            'data'             => $data,
+            'recentLogins'     => $recentLogins,
+            'recentActivities' => $recentActivities,
+            'loginCount'       => $loginCount,
+            'activityCount'    => $activityCount,
         ]);
     }
 }
