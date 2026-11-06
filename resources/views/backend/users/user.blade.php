@@ -2,6 +2,45 @@
 
 @section('title', $title)
 
+@push('styles')
+<style>
+  #table-users-length-wrapper .dataTables_length,
+  .dataTables_length {
+    margin-bottom: 0 !important;
+  }
+  #table-users-length-wrapper .dataTables_length label,
+  .dataTables_length label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 0;
+    font-size: 13px;
+    color: #495057;
+    font-weight: 500;
+  }
+  #table-users-length-wrapper .dataTables_length select,
+  .dataTables_length select {
+    display: inline-block;
+    width: auto !important;
+    min-width: 65px;
+    height: 32px;
+    padding: 2px 8px;
+    font-size: 13px;
+    color: #495057;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    background-color: #fff;
+    cursor: pointer;
+  }
+  #table-users-length-wrapper .dataTables_length select:focus,
+  .dataTables_length select:focus {
+    border-color: #3b82f6;
+    outline: 0;
+    box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.25);
+  }
+</style>
+@endpush
+
 @section('content')
 <div class="content-wrapper">
   <div class="page-heading">
@@ -100,20 +139,20 @@
           </div>
 
           <div class="ibox-body" id="form-body">
-            <div class="table-responsive">
-              <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;" class="container-fluid px-0">
-                <div class="col-sm-4 col-12 text-end">
-                  <div class="form-group mb-0">
-                    <div class="input-group-icon">
-                      <div class="input-icon">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                      </div>
-                      <input type="text" name="search" id="input-search" placeholder="{{ __('user.text_search') }}" class="form-control form-control-sm"/>
-                    </div>
+            <!-- Table Controls: dataTables_length and Search on single line -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div id="table-users-length-wrapper" class="d-flex align-items-center"></div>
+              <div class="d-flex align-items-center" style="min-width: 250px; max-width: 320px;">
+                <div class="input-group-icon w-100">
+                  <div class="input-icon">
+                    <i class="fa-solid fa-magnifying-glass"></i>
                   </div>
+                  <input type="text" name="search" id="input-search" placeholder="{{ __('user.text_search') }}" class="form-control form-control-sm" autocomplete="off"/>
                 </div>
               </div>
+            </div>
 
+            <div class="table-responsive">
               <table id="table-users" class="table table-striped table-bordered table-hover w-100">
                 <thead>
                   <tr>
@@ -153,6 +192,9 @@ $(document).ready(function() {
     searching: false,
     pageLength: 10,
     order: [[2, 'asc']],
+    initComplete: function() {
+      moveLengthToToolbar();
+    },
     ajax: {
       url: "{{ route('users.datatables') }}",
       type: "GET",
@@ -255,6 +297,18 @@ $(document).ready(function() {
       }
     ]
   });
+
+  // Move DataTables length select into the custom toolbar row
+  function moveLengthToToolbar() {
+    if ($('#table-users_length').length && $('#table-users-length-wrapper').length) {
+      const $firstRow = $('#table-users_wrapper > .row:first-child');
+      $('#table-users_length').appendTo('#table-users-length-wrapper');
+      if ($firstRow.find('#table-users_length').length === 0 && $firstRow.text().trim() === '') {
+        $firstRow.remove();
+      }
+    }
+  }
+  moveLengthToToolbar();
 
   // Search input with debounce
   let searchTimer;

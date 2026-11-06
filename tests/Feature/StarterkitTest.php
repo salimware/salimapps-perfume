@@ -2327,6 +2327,8 @@ class StarterkitTest extends TestCase
         $response->assertSee('id="metric-inactive"', false);
         $response->assertSee('id="button-export"', false);
         $response->assertSee('id="table-users"', false);
+        $response->assertSee('id="table-users-length-wrapper"', false);
+        $response->assertSee('id="input-search"', false);
 
         // 2. Test User Metrics endpoint
         $metricsRes = $this->actingAs($user)->withSession($sessionData)->get('/admin/users/metrics');
@@ -2418,6 +2420,8 @@ class StarterkitTest extends TestCase
         $groupResponse->assertSee('id="metric-total-groups"', false);
         $groupResponse->assertSee('id="metric-total-members"', false);
         $groupResponse->assertSee('id="table-usergroups"', false);
+        $groupResponse->assertSee('id="table-usergroups-length-wrapper"', false);
+        $groupResponse->assertSee('id="input-search"', false);
 
         // 11. Test User Group Metrics endpoint
         $groupMetrics = $this->actingAs($user)->withSession($sessionData)->get('/admin/usergroup/metrics');
