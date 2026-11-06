@@ -122,170 +122,175 @@
   </div>
 
   <div class="page-content fade-in-up">
-    <div class="row">
+    {{-- Form wraps both left and right columns so all inputs (including image) serialize seamlessly --}}
+    <form action="#" method="post" enctype="multipart/form-data" id="form-user">
+      @csrf
+      <input type="hidden" name="primary_key" value="{{ $data['primary_key'] }}">
 
-      {{-- KOLOM KIRI (col-lg-4 col-12): Kartu Identitas & Riwayat Sesi --}}
-      <div class="col-lg-4 col-12 mb-4">
-        
-        {{-- Card 1: Executive Profile Card --}}
-        <div class="card border shadow-sm mb-4">
-          <div class="card-header bg-light py-2 d-flex justify-content-between align-items-center">
-            <h6 class="mb-0 fw-bold text-dark font-14">
-              <i class="fa-solid fa-user-shield text-primary me-2"></i> {{ __('user.detail_profile') }}
-            </h6>
-            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 font-11">
-              <span class="online-indicator me-1"></span> {{ __('user.entry_active') }}
-            </span>
-          </div>
+      <div class="row">
 
-          <div class="card-body text-center pt-4 pb-3">
-            {{-- Interactive Avatar --}}
-            <div class="profile-avatar-wrapper mb-3" id="avatar-container">
-              <a href="javascript:void(0);" id="thumb-image" data-bs-toggle="image" title="{{ __('user.button_choose_image') }}">
-                <img src="{{ $data['thumb'] }}" class="profile-avatar-img" id="img-avatar" alt="Foto Profil" data-placeholder="{{ $data['placeholder'] }}" />
-                <div class="profile-avatar-overlay">
-                  <i class="fa fa-camera mb-1 d-block font-14"></i>
-                  {{ __('user.button_choose_image') }}
-                </div>
-              </a>
-            </div>
-
-            <div class="d-flex justify-content-center gap-2 mb-3">
-              <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2" onclick="$('#thumb-image').trigger('click');">
-                <i class="fa fa-camera me-1"></i> {{ __('user.button_choose_image') }}
-              </button>
-              <button type="button" class="btn btn-outline-danger btn-sm py-1 px-2" id="button-clear-avatar" title="{{ __('user.button_clear_image') }}">
-                <i class="fa fa-trash-can"></i>
-              </button>
-            </div>
-
-            <h5 class="fw-bold mb-1 text-dark" id="display-fullname">{{ $data['full_name'] ?: 'Administrator' }}</h5>
-            <div class="text-muted font-13 mb-2" id="display-username">{{ '@' . $data['user_name'] }}</div>
-
-            <div class="mb-3">
-              <span class="badge bg-primary px-3 py-2 rounded-pill font-12 shadow-sm">
-                <i class="fa-solid fa-shield-halved me-1"></i> {{ $data['group_name'] }}
+        {{-- KOLOM KIRI (col-lg-4 col-12): Kartu Identitas & Riwayat Sesi --}}
+        <div class="col-lg-4 col-12 mb-4">
+          
+          {{-- Card 1: Executive Profile Card --}}
+          <div class="card border shadow-sm mb-4">
+            <div class="card-header bg-light py-2 d-flex justify-content-between align-items-center">
+              <h6 class="mb-0 fw-bold text-dark font-14">
+                <i class="fa-solid fa-user-shield text-primary me-2"></i> {{ __('user.detail_profile') }}
+              </h6>
+              <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 font-11">
+                <span class="online-indicator me-1"></span> {{ __('user.entry_active') }}
               </span>
             </div>
 
-            {{-- Stat Boxes --}}
-            <div class="row g-2 mb-3 text-center">
-              <div class="col-6">
-                <div class="p-2 border rounded bg-light">
-                  <div class="text-muted font-11 fw-semibold text-uppercase">{{ __('user.profile_total_logins') }}</div>
-                  <div class="fw-bold font-18 text-primary">{{ number_format($loginCount) }}</div>
+            <div class="card-body text-center pt-4 pb-3">
+              {{-- Interactive Avatar with proper parent container matching common.js Image Manager --}}
+              <div class="user-image-box text-center mb-3">
+                <div class="profile-avatar-wrapper mb-2" id="avatar-container">
+                  <a href="javascript:void(0);" id="thumb-image" data-bs-toggle="image" title="{{ __('user.button_choose_image') }}">
+                    <img src="{{ $data['thumb'] }}" class="profile-avatar-img" id="img-avatar" alt="Foto Profil" data-placeholder="{{ $data['placeholder'] }}" />
+                    <div class="profile-avatar-overlay">
+                      <i class="fa fa-camera mb-1 d-block font-14"></i>
+                      {{ __('user.button_choose_image') }}
+                    </div>
+                  </a>
+                </div>
+                {{-- Hidden input inside same parent container as #thumb-image --}}
+                <input type="hidden" name="image" value="{{ $data['image'] }}" id="input-image"/>
+
+                <div class="d-flex justify-content-center gap-2 mb-2">
+                  <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2" id="button-choose-avatar" title="{{ __('user.button_choose_image') }}">
+                    <i class="fa fa-folder-open me-1"></i> {{ __('user.button_choose_image') }}
+                  </button>
+                  <button type="button" class="btn btn-outline-danger btn-sm py-1 px-2" id="button-clear-avatar" title="{{ __('user.button_clear_image') }}">
+                    <i class="fa fa-trash-can me-1"></i> {{ __('user.button_clear_image') }}
+                  </button>
                 </div>
               </div>
-              <div class="col-6">
-                <div class="p-2 border rounded bg-light">
-                  <div class="text-muted font-11 fw-semibold text-uppercase">{{ __('user.profile_total_acts') }}</div>
-                  <div class="fw-bold font-18 text-info">{{ number_format($activityCount) }}</div>
+
+              <h5 class="fw-bold mb-1 text-dark" id="display-fullname">{{ $data['full_name'] ?: 'Administrator' }}</h5>
+              <div class="text-muted font-13 mb-2" id="display-username">{{ '@' . $data['user_name'] }}</div>
+
+              <div class="mb-3">
+                <span class="badge bg-primary px-3 py-2 rounded-pill font-12 shadow-sm">
+                  <i class="fa-solid fa-shield-halved me-1"></i> {{ $data['group_name'] }}
+                </span>
+              </div>
+
+              {{-- Stat Boxes --}}
+              <div class="row g-2 mb-3 text-center">
+                <div class="col-6">
+                  <div class="p-2 border rounded bg-light">
+                    <div class="text-muted font-11 fw-semibold text-uppercase">{{ __('user.profile_total_logins') }}</div>
+                    <div class="fw-bold font-18 text-primary">{{ number_format($loginCount) }}</div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="p-2 border rounded bg-light">
+                    <div class="text-muted font-11 fw-semibold text-uppercase">{{ __('user.profile_total_acts') }}</div>
+                    <div class="fw-bold font-18 text-info">{{ number_format($activityCount) }}</div>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {{-- User Detail List --}}
-            <ul class="list-group list-group-flush text-start font-13">
-              <li class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
-                <span class="text-muted"><i class="fa fa-envelope text-secondary me-2"></i> Email</span>
-                <span class="fw-semibold text-truncate ms-2" style="max-width: 180px;" id="display-email">{{ $data['email'] }}</span>
-              </li>
-              <li class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
-                <span class="text-muted"><i class="fa-brands fa-whatsapp text-success me-2"></i> WhatsApp</span>
-                <span class="fw-semibold" id="display-phone">{{ $data['phone'] ?: '-' }}</span>
-              </li>
-              <li class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
-                <span class="text-muted"><i class="fa fa-calendar-check text-secondary me-2"></i> {{ __('user.profile_joined_at') }}</span>
-                <span class="fw-semibold">{{ $data['created_at'] }}</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        {{-- Card 2: 5 Sesi Login Terakhir --}}
-        <div class="card border shadow-sm mb-4">
-          <div class="card-header bg-light py-2 d-flex justify-content-between align-items-center">
-            <h6 class="mb-0 fw-bold text-dark font-14">
-              <i class="fa-solid fa-clock-rotate-left text-warning me-2"></i> {{ __('user.profile_recent_logins') }}
-            </h6>
-            <a href="{{ route('login-history') }}" class="font-12 text-primary text-decoration-none">
-              {{ __('user.profile_view_logins') }} &rarr;
-            </a>
-          </div>
-          <div class="card-body p-0">
-            @if ($recentLogins->isEmpty())
-            <div class="text-center py-4 text-muted font-13">
-              <i class="fa fa-shield-alt font-24 mb-2 d-block text-secondary"></i>
-              Belum ada riwayat sesi login tercatat.
+              {{-- User Detail List --}}
+              <ul class="list-group list-group-flush text-start font-13">
+                <li class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
+                  <span class="text-muted"><i class="fa fa-envelope text-secondary me-2"></i> Email</span>
+                  <span class="fw-semibold text-truncate ms-2" style="max-width: 180px;" id="display-email">{{ $data['email'] }}</span>
+                </li>
+                <li class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
+                  <span class="text-muted"><i class="fa-brands fa-whatsapp text-success me-2"></i> WhatsApp</span>
+                  <span class="fw-semibold" id="display-phone">{{ $data['phone'] ?: '-' }}</span>
+                </li>
+                <li class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
+                  <span class="text-muted"><i class="fa fa-calendar-check text-secondary me-2"></i> {{ __('user.profile_joined_at') }}</span>
+                  <span class="fw-semibold">{{ $data['created_at'] }}</span>
+                </li>
+              </ul>
             </div>
-            @else
-            <ul class="list-group list-group-flush font-13">
-              @foreach ($recentLogins as $login)
-              <li class="list-group-item px-3 py-2 d-flex align-items-center gap-2">
-                <div class="log-item-icon {{ $login->status === 'success' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}">
-                  <i class="fa-solid {{ str_contains(strtolower($login->device ?? ''), 'mobile') ? 'fa-mobile-screen' : 'fa-laptop' }}"></i>
-                </div>
-                <div class="flex-grow-1 min-w-0">
-                  <div class="d-flex justify-content-between align-items-center">
-                    <span class="fw-semibold text-truncate font-12">{{ $login->browser ?: 'Browser' }}</span>
-                    <span class="badge {{ $login->status === 'success' ? 'bg-success' : 'bg-danger' }} font-10">
-                      {{ $login->status === 'success' ? 'Sukses' : 'Gagal' }}
-                    </span>
+          </div>
+
+          {{-- Card 2: 5 Sesi Login Terakhir --}}
+          <div class="card border shadow-sm mb-4">
+            <div class="card-header bg-light py-2 d-flex justify-content-between align-items-center">
+              <h6 class="mb-0 fw-bold text-dark font-14">
+                <i class="fa-solid fa-clock-rotate-left text-warning me-2"></i> {{ __('user.profile_recent_logins') }}
+              </h6>
+              <a href="{{ route('login-history') }}" class="font-12 text-primary text-decoration-none">
+                {{ __('user.profile_view_logins') }} &rarr;
+              </a>
+            </div>
+            <div class="card-body p-0">
+              @if ($recentLogins->isEmpty())
+              <div class="text-center py-4 text-muted font-13">
+                <i class="fa fa-shield-alt font-24 mb-2 d-block text-secondary"></i>
+                Belum ada riwayat sesi login tercatat.
+              </div>
+              @else
+              <ul class="list-group list-group-flush font-13">
+                @foreach ($recentLogins as $login)
+                <li class="list-group-item px-3 py-2 d-flex align-items-center gap-2">
+                  <div class="log-item-icon {{ $login->status === 'success' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}">
+                    <i class="fa-solid {{ str_contains(strtolower($login->device ?? ''), 'mobile') ? 'fa-mobile-screen' : 'fa-laptop' }}"></i>
                   </div>
-                  <div class="text-muted font-11 d-flex justify-content-between">
-                    <span><i class="fa fa-network-wired me-1"></i> {{ $login->ip_address }}</span>
-                    <span>{{ date('d M, H:i', strtotime($login->created_at)) }}</span>
+                  <div class="flex-grow-1 min-w-0">
+                    <div class="d-flex justify-content-between align-items-center">
+                      <span class="fw-semibold text-truncate font-12">{{ $login->browser ?: 'Browser' }}</span>
+                      <span class="badge {{ $login->status === 'success' ? 'bg-success' : 'bg-danger' }} font-10">
+                        {{ $login->status === 'success' ? 'Sukses' : 'Gagal' }}
+                      </span>
+                    </div>
+                    <div class="text-muted font-11 d-flex justify-content-between">
+                      <span><i class="fa fa-network-wired me-1"></i> {{ $login->ip_address }}</span>
+                      <span>{{ date('d M, H:i', strtotime($login->created_at)) }}</span>
+                    </div>
                   </div>
-                </div>
-              </li>
-              @endforeach
-            </ul>
-            @endif
-          </div>
-        </div>
-
-        {{-- Card 3: 5 Aktivitas Terakhir --}}
-        <div class="card border shadow-sm">
-          <div class="card-header bg-light py-2 d-flex justify-content-between align-items-center">
-            <h6 class="mb-0 fw-bold text-dark font-14">
-              <i class="fa-solid fa-list-check text-info me-2"></i> {{ __('user.profile_recent_acts') }}
-            </h6>
-            <a href="{{ route('activity-log') }}" class="font-12 text-primary text-decoration-none">
-              {{ __('user.profile_view_acts') }} &rarr;
-            </a>
-          </div>
-          <div class="card-body p-0">
-            @if ($recentActivities->isEmpty())
-            <div class="text-center py-4 text-muted font-13">
-              <i class="fa fa-file-lines font-24 mb-2 d-block text-secondary"></i>
-              Belum ada log aktivitas tercatat.
+                </li>
+                @endforeach
+              </ul>
+              @endif
             </div>
-            @else
-            <ul class="list-group list-group-flush font-13">
-              @foreach ($recentActivities as $act)
-              <li class="list-group-item px-3 py-2">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                  <span class="badge bg-secondary font-10 text-uppercase">{{ $act->module ?: 'System' }}</span>
-                  <span class="text-muted font-10">{{ date('d M, H:i', strtotime($act->created_at)) }}</span>
-                </div>
-                <div class="text-dark font-12 text-truncate" title="{{ $act->description }}">
-                  {{ $act->description }}
-                </div>
-              </li>
-              @endforeach
-            </ul>
-            @endif
           </div>
+
+          {{-- Card 3: 5 Aktivitas Terakhir --}}
+          <div class="card border shadow-sm">
+            <div class="card-header bg-light py-2 d-flex justify-content-between align-items-center">
+              <h6 class="mb-0 fw-bold text-dark font-14">
+                <i class="fa-solid fa-list-check text-info me-2"></i> {{ __('user.profile_recent_acts') }}
+              </h6>
+              <a href="{{ route('activity-log') }}" class="font-12 text-primary text-decoration-none">
+                {{ __('user.profile_view_acts') }} &rarr;
+              </a>
+            </div>
+            <div class="card-body p-0">
+              @if ($recentActivities->isEmpty())
+              <div class="text-center py-4 text-muted font-13">
+                <i class="fa fa-file-lines font-24 mb-2 d-block text-secondary"></i>
+                Belum ada log aktivitas tercatat.
+              </div>
+              @else
+              <ul class="list-group list-group-flush font-13">
+                @foreach ($recentActivities as $act)
+                <li class="list-group-item px-3 py-2">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="badge bg-secondary font-10 text-uppercase">{{ $act->module ?: 'System' }}</span>
+                    <span class="text-muted font-10">{{ date('d M, H:i', strtotime($act->created_at)) }}</span>
+                  </div>
+                  <div class="text-dark font-12 text-truncate" title="{{ $act->description }}">
+                    {{ $act->description }}
+                  </div>
+                </li>
+                @endforeach
+              </ul>
+              @endif
+            </div>
+          </div>
+
         </div>
 
-      </div>
-
-      {{-- KOLOM KANAN (col-lg-8 col-12): Form Profil & Keamanan --}}
-      <div class="col-lg-8 col-12 mb-4">
-        <form action="#" method="post" enctype="multipart/form-data" id="form-user">
-          @csrf
-          <input type="hidden" name="primary_key" value="{{ $data['primary_key'] }}">
-          <input type="hidden" name="image" value="{{ $data['image'] }}" id="input-image"/>
+        {{-- KOLOM KANAN (col-lg-8 col-12): Form Profil & Keamanan --}}
+        <div class="col-lg-8 col-12 mb-4">
 
           {{-- Card Form 1: Data Diri & Kontak --}}
           <div class="card border shadow-sm mb-4">
@@ -441,10 +446,11 @@
               </div>
             </div>
           </div>
-        </form>
-      </div>
 
-    </div>
+        </div>
+
+      </div>
+    </form>
   </div>
 </div>
 @endsection
@@ -544,26 +550,18 @@ $(document).ready(function() {
     }
   }
 
-  // Clear avatar photo
+  // Image picker helper buttons
+  $('#button-choose-avatar').on('click', function(e) {
+    e.preventDefault();
+    $('#thumb-image').trigger('click');
+  });
+
   $('#button-clear-avatar').on('click', function(e) {
     e.preventDefault();
-    const placeholder = $('#img-avatar').data('placeholder');
+    const $img = $('#thumb-image img');
+    $img.attr('src', $img.data('placeholder'));
     $('#input-image').val('');
-    $('#img-avatar').attr('src', placeholder);
   });
-
-  // Watch for image picker changes on #input-image or #thumb-image
-  const observer = new MutationObserver(function() {
-    const newSrc = $('#thumb-image img').attr('src');
-    if (newSrc) {
-      $('#img-avatar').attr('src', newSrc);
-    }
-  });
-
-  const targetNode = document.getElementById('thumb-image');
-  if (targetNode) {
-    observer.observe(targetNode, { attributes: true, subtree: true, attributeFilter: ['src'] });
-  }
 
   // Header quick save button sync
   $('#button-header-save').on('click', function() {
