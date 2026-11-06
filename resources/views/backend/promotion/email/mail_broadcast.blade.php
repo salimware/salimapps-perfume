@@ -178,7 +178,8 @@ $(document).ready(function() {
 
   // Recipient selection counter
   function updateRecipientCount() {
-    const count = $('#input-customer').val() ? $('#input-customer').val().length : 0;
+    const val = $('#input-customer').val();
+    const count = Array.isArray(val) ? val.length : (val ? 1 : 0);
     $('#badge-recipient-count').text(count + " {{ __('email.recipients_selected') }}");
     if (count > 0) {
       $('#badge-recipient-count').removeClass('bg-secondary').addClass('bg-success');
@@ -187,20 +188,20 @@ $(document).ready(function() {
     }
   }
 
-  $('#input-customer').on('change', function() {
+  $('#input-customer').on('change changed.bs.select', function() {
     updateRecipientCount();
   });
 
   // Select all & deselect all
-  $('#btn-select-all').on('click', function() {
-    $('#input-customer option').prop('selected', true);
-    $('#input-customer').selectpicker('refresh');
+  $('#btn-select-all').on('click', function(e) {
+    e.preventDefault();
+    $('#input-customer').selectpicker('selectAll');
     updateRecipientCount();
   });
 
-  $('#btn-deselect-all').on('click', function() {
-    $('#input-customer option').prop('selected', false);
-    $('#input-customer').selectpicker('refresh');
+  $('#btn-deselect-all').on('click', function(e) {
+    e.preventDefault();
+    $('#input-customer').selectpicker('deselectAll');
     updateRecipientCount();
   });
 
@@ -308,8 +309,7 @@ $(document).ready(function() {
             showConfirmButton: true
           }).then(() => {
             // Reset customer selection
-            $('#input-customer option').prop('selected', false);
-            $('#input-customer').selectpicker('refresh');
+            $('#input-customer').selectpicker('deselectAll');
             updateRecipientCount();
           });
         } else {
