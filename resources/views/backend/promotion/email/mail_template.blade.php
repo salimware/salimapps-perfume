@@ -294,7 +294,7 @@ $(document).ready(function() {
       confirmButtonText: "Hapus",
       cancelButtonText: "Batal"
     }).then((result) => {
-      if (result.isConfirmed) {
+      if (result && (result.isConfirmed || result.value)) {
         deleteTemplates([id]);
       }
     });
@@ -326,7 +326,7 @@ $(document).ready(function() {
       confirmButtonText: "Hapus",
       cancelButtonText: "Batal"
     }).then((result) => {
-      if (result.isConfirmed) {
+      if (result && (result.isConfirmed || result.value)) {
         deleteTemplates(selected);
       }
     });

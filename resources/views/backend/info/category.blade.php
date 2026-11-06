@@ -467,7 +467,7 @@ $(document).ready(function() {
       confirmButtonText: '<i class="fa fa-trash"></i> Ya, Hapus!',
       cancelButtonText: 'Batal'
     }).then((result) => {
-      if (result.isConfirmed) {
+      if (result && (result.isConfirmed || result.value)) {
         deleteCategories([key]);
       }
     });
@@ -499,7 +499,7 @@ $(document).ready(function() {
       confirmButtonText: '<i class="fa fa-trash"></i> Ya, Hapus Semua!',
       cancelButtonText: 'Batal'
     }).then((result) => {
-      if (result.isConfirmed) {
+      if (result && (result.isConfirmed || result.value)) {
         deleteCategories(selected);
       }
     });

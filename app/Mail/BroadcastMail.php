@@ -9,6 +9,8 @@ use Illuminate\Queue\SerializesModels;
 
 class BroadcastMail extends Mailable
 {
+    use Queueable, SerializesModels;
+
     public $subjectText;
     public $content;
 
@@ -20,7 +22,11 @@ class BroadcastMail extends Mailable
 
     public function build()
     {
-        return $this->subject($this->subjectText)
+        $fromAddress = config('mail.from.address') ?: env('MAIL_FROM_ADDRESS') ?: 'noreply@salimapps.com';
+        $fromName    = config('mail.from.name') ?: env('MAIL_FROM_NAME') ?: config('app.name', 'SalimApps');
+
+        return $this->from($fromAddress, $fromName)
+                    ->subject($this->subjectText)
                     ->html($this->content);
     }
 }

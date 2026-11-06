@@ -296,14 +296,22 @@ class EmailController extends Controller
         $appName = DB::table('configs')->where('code', 'config_title')->value('value') ?? config('app.name', 'SalimApps');
         $todayDate = date('d M Y');
 
-        foreach ($customerList as $customer) {
-            $content = str_replace(
-                ['{customer_name}', '{email}', '{app_name}', '{date}'],
-                [$customer->customer_name, $customer->email, $appName, $todayDate],
-                $template->content
-            );
+        try {
+            foreach ($customerList as $customer) {
+                $content = str_replace(
+                    ['{customer_name}', '{email}', '{app_name}', '{date}'],
+                    [$customer->customer_name, $customer->email, $appName, $todayDate],
+                    $template->content
+                );
 
-            Mail::to($customer->email)->queue(new BroadcastMail($template->template_name, $content));
+                Mail::to($customer->email)->queue(new BroadcastMail($template->template_name, $content));
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Broadcast error: ' . $e->getMessage());
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Gagal mengirim email: ' . $e->getMessage(),
+            ], 500);
         }
 
         ActivityLog::record('broadcast', 'email', 'Mengirim siaran email "' . $template->template_name . '" ke ' . count($customerList) . ' pelanggan', [

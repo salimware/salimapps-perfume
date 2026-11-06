@@ -337,7 +337,7 @@ $(document).ready(function() {
       confirmButtonText: "Hapus",
       cancelButtonText: "Batal"
     }).then((result) => {
-      if (result.isConfirmed) {
+      if (result && (result.isConfirmed || result.value)) {
         deleteUsers([key]);
       }
     });
@@ -369,7 +369,7 @@ $(document).ready(function() {
       confirmButtonText: "Hapus",
       cancelButtonText: "Batal"
     }).then((result) => {
-      if (result.isConfirmed) {
+      if (result && (result.isConfirmed || result.value)) {
         deleteUsers(selected);
       }
     });

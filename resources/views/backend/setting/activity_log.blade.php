@@ -378,7 +378,7 @@
         confirmButtonText: 'Ya, Hapus!',
         cancelButtonText: 'Batal'
       }).then((result) => {
-        if (result.isConfirmed) {
+        if (result && (result.isConfirmed || result.value)) {
           $.ajax({
             url: "{{ route('activity-log.delete') }}",
             type: 'POST',
@@ -424,7 +424,7 @@
         confirmButtonText: 'Ya, Bersihkan Semua!',
         cancelButtonText: 'Batal'
       }).then((result) => {
-        if (result.isConfirmed) {
+        if (result && (result.isConfirmed || result.value)) {
           $.ajax({
             url: "{{ route('activity-log.clear') }}",
             type: 'POST',

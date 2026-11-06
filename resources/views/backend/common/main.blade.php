@@ -231,6 +231,22 @@
 
   <!-- Sweet Alert -->
   <script src="{{ asset('assets/vendors/sweetalert/sweetalert2.min.js') }}"></script>
+  <script>
+    // SweetAlert2 v9 -> v10+ compatibility polyfill for isConfirmed / isDismissed
+    if (window.Swal && typeof window.Swal.fire === 'function') {
+      var _origSwalFire = window.Swal.fire;
+      window.Swal.fire = function() {
+        return _origSwalFire.apply(this, arguments).then(function(result) {
+          if (result && typeof result.isConfirmed === 'undefined') {
+            result.isConfirmed = (result.value !== undefined && !result.dismiss);
+            result.isDismissed = (result.dismiss !== undefined);
+            result.isDenied = false;
+          }
+          return result;
+        });
+      };
+    }
+  </script>
 
   <!-- Avatar Datatables -->
   <script src="{{ asset('assets/vendors/jquery-avatar/jquery.letterpic.min.js') }}"></script>

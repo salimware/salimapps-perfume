@@ -326,7 +326,7 @@ $(document).ready(function() {
       confirmButtonText: "{{ __('customer.button_delete') }}",
       cancelButtonText: "{{ __('customer.button_cancel') }}"
     }).then((result) => {
-      if (result.isConfirmed) {
+      if (result && (result.isConfirmed || result.value)) {
         deleteCustomers([id]);
       }
     });
@@ -358,7 +358,7 @@ $(document).ready(function() {
       confirmButtonText: "{{ __('customer.button_delete') }}",
       cancelButtonText: "{{ __('customer.button_cancel') }}"
     }).then((result) => {
-      if (result.isConfirmed) {
+      if (result && (result.isConfirmed || result.value)) {
         deleteCustomers(selected);
       }
     });

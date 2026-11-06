@@ -555,7 +555,7 @@ $(document).ready(function() {
       confirmButtonText: "{{ __('login_history.confirm_btn_yes') }}",
       cancelButtonText: "{{ __('login_history.confirm_btn_cancel') }}"
     }).then((result) => {
-      if (result.isConfirmed) {
+      if (result && (result.isConfirmed || result.value)) {
         $.ajax({
           url: "{{ route('login-history.delete') }}",
           type: "POST",
@@ -612,7 +612,7 @@ $(document).ready(function() {
       confirmButtonText: "{{ __('login_history.confirm_btn_yes') }}",
       cancelButtonText: "{{ __('login_history.confirm_btn_cancel') }}"
     }).then((result) => {
-      if (result.isConfirmed) {
+      if (result && (result.isConfirmed || result.value)) {
         $.ajax({
           url: "{{ route('login-history.delete') }}",
           type: "POST",
@@ -655,7 +655,7 @@ $(document).ready(function() {
       confirmButtonText: "{{ __('login_history.confirm_btn_yes') }}",
       cancelButtonText: "{{ __('login_history.confirm_btn_cancel') }}"
     }).then((result) => {
-      if (result.isConfirmed) {
+      if (result && (result.isConfirmed || result.value)) {
         $.ajax({
           url: "{{ route('login-history.clear') }}",
           type: "POST",

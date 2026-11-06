@@ -276,7 +276,7 @@ $(document).ready(function() {
       confirmButtonText: '<i class="fa-solid fa-paper-plane me-1"></i> Ya, Kirim Sekarang!',
       cancelButtonText: 'Batal'
     }).then((result) => {
-      if (result.isConfirmed) {
+      if (result && (result.isConfirmed || result.value)) {
         sendBroadcast();
       }
     });

@@ -391,7 +391,7 @@
         confirmButtonText: "{{ __('page.button_delete') }}",
         cancelButtonText: "{{ __('page.button_cancel') }}"
       }).then((result) => {
-        if (result.isConfirmed) {
+        if (result && (result.isConfirmed || result.value)) {
           $.ajax({
             url: "{{ route('contacts.delete') }}",
             type: 'POST',
@@ -437,7 +437,7 @@
         confirmButtonText: "{{ __('page.button_delete') }}",
         cancelButtonText: "{{ __('page.button_cancel') }}"
       }).then((result) => {
-        if (result.isConfirmed) {
+        if (result && (result.isConfirmed || result.value)) {
           $.ajax({
             url: "{{ route('contacts.delete') }}",
             type: 'POST',
