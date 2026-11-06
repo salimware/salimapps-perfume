@@ -160,6 +160,32 @@ class ConfigController extends Controller
         $data['config_custom_head'] = Config::getConfig('config_custom_head') ?? '';
         $data['config_custom_body'] = Config::getConfig('config_custom_body') ?? '';
 
+        // WhatsApp Floating Popup Widget
+        $whatsapp_status = Config::getConfig('config_whatsapp_status');
+        $data['config_whatsapp_status'] = ($whatsapp_status !== null && $whatsapp_status !== '') ? $whatsapp_status : '0';
+        $data['config_whatsapp_phone'] = Config::getConfig('config_whatsapp_phone') ?? '';
+        $data['config_whatsapp_title'] = Config::getConfig('config_whatsapp_title') ?? 'Customer Support';
+        $data['config_whatsapp_description'] = Config::getConfig('config_whatsapp_description') ?? 'Halo! Ada yang bisa kami bantu?';
+        $data['config_whatsapp_message'] = Config::getConfig('config_whatsapp_message') ?? 'Halo Admin, saya tertarik dengan informasi di website.';
+        $data['config_whatsapp_position'] = Config::getConfig('config_whatsapp_position') ?? 'right';
+
+        // Announcement Bar
+        $announcement_status = Config::getConfig('config_announcement_status');
+        $data['config_announcement_status'] = ($announcement_status !== null && $announcement_status !== '') ? $announcement_status : '0';
+        $data['config_announcement_text'] = Config::getConfig('config_announcement_text') ?? '';
+        $data['config_announcement_link'] = Config::getConfig('config_announcement_link') ?? '';
+        $data['config_announcement_link_text'] = Config::getConfig('config_announcement_link_text') ?? 'Pelajari Selengkapnya';
+        $data['config_announcement_bg'] = Config::getConfig('config_announcement_bg') ?? '#0d6efd';
+        $data['config_announcement_color'] = Config::getConfig('config_announcement_color') ?? '#ffffff';
+
+        // Cookie Consent GDPR
+        $cookie_status = Config::getConfig('config_cookie_consent_status');
+        $data['config_cookie_consent_status'] = ($cookie_status !== null && $cookie_status !== '') ? $cookie_status : '0';
+        $data['config_cookie_consent_text'] = Config::getConfig('config_cookie_consent_text') ?? 'Kami menggunakan cookie untuk memastikan Anda mendapatkan pengalaman terbaik di situs web kami.';
+        $data['config_cookie_consent_btn'] = Config::getConfig('config_cookie_consent_btn') ?? 'Saya Setuju';
+        $data['config_cookie_consent_policy_url'] = Config::getConfig('config_cookie_consent_policy_url') ?? '';
+        $data['config_cookie_consent_policy_text'] = Config::getConfig('config_cookie_consent_policy_text') ?? 'Kebijakan Privasi';
+
         return view('backend.setting.config', 
             [
                 'title'         => __('config.text_setting'),
@@ -168,6 +194,16 @@ class ConfigController extends Controller
                 'data'          => $data
             ]
         );
+    }
+
+    protected function cleanImagePath(?string $image): string
+    {
+        if (empty($image)) {
+            return '';
+        }
+        $clean = preg_replace('#^https?://[^/]+/#', '', $image);
+        $clean = ltrim(preg_replace('#^/?storage/#', '', $clean), '/');
+        return $clean;
     }
 
     public function save(Request $request)
@@ -179,9 +215,54 @@ class ConfigController extends Controller
         }
 
         if (!$json) {
-            $configData = collect($request->all())->filter(function ($value, $key) {
-                return str_starts_with($key, 'config_');
-            })->map(function ($value) {
+            $allowedKeys = [
+                'config_company',
+                'config_phone',
+                'config_email',
+                'config_address',
+                'config_description',
+                'config_image',
+                'config_navbar_logo',
+                'config_favicon',
+                'config_email_engine',
+                'config_email_host',
+                'config_email_port',
+                'config_email_username',
+                'config_email_password',
+                'config_email_encryption',
+                'config_email_address',
+                'config_email_sender',
+                'config_turnstile_status',
+                'config_turnstile_site_key',
+                'config_turnstile_secret_key',
+                'config_ga_id',
+                'config_custom_head',
+                'config_custom_body',
+                'config_whatsapp_status',
+                'config_whatsapp_phone',
+                'config_whatsapp_title',
+                'config_whatsapp_description',
+                'config_whatsapp_message',
+                'config_whatsapp_position',
+                'config_announcement_status',
+                'config_announcement_text',
+                'config_announcement_link',
+                'config_announcement_link_text',
+                'config_announcement_bg',
+                'config_announcement_color',
+                'config_cookie_consent_status',
+                'config_cookie_consent_text',
+                'config_cookie_consent_btn',
+                'config_cookie_consent_policy_url',
+                'config_cookie_consent_policy_text',
+            ];
+
+            $configData = collect($request->all())->filter(function ($value, $key) use ($allowedKeys) {
+                return in_array($key, $allowedKeys, true);
+            })->map(function ($value, $key) {
+                if (in_array($key, ['config_image', 'config_navbar_logo', 'config_favicon'], true)) {
+                    return $this->cleanImagePath($value);
+                }
                 return $value ?? '';
             })->toArray();
 

@@ -2622,4 +2622,140 @@ class StarterkitTest extends TestCase
             'image'     => $origImage,
         ]);
     }
+
+    /**
+     * Test modern integrated system configuration view, multi-tab updates, and strict 46-row DB constraint.
+     */
+    public function test_integrated_system_configuration_view_update_and_row_count(): void
+    {
+        $user = User::where('role', 'admin')->first();
+        if (!$user) {
+            $user = User::factory()->create(['role' => 'admin', 'status' => 1]);
+        }
+
+        $sessionData = [
+            'user' => [
+                'user_id'    => $user->user_id,
+                'user_name'  => $user->user_name,
+                'full_name'  => $user->full_name,
+                'email'      => $user->email,
+                'image'      => $user->image,
+                'user_group' => [
+                    'user_group_id'   => $user->userGroup ? $user->userGroup->user_group_id : 1,
+                    'user_group_name' => $user->userGroup ? $user->userGroup->user_group_name : 'Administrator',
+                    'permissions'     => json_encode(['menu-dashboard', 'menu-setting', 'menu-config'])
+                ]
+            ]
+        ];
+
+        // 1. Initial configs count check
+        $this->assertEquals(46, \Illuminate\Support\Facades\DB::table('configs')->count(), 'Configs table must start with exactly 46 rows');
+
+        // 2. Access /admin/config and verify modern tabbed interface elements
+        $response = $this->actingAs($user)->withSession($sessionData)->get('/admin/config');
+        $response->assertStatus(200);
+
+        // Verify all 7 modern tabs exist
+        $response->assertSee('id="pills-general-tab"', false);
+        $response->assertSee('id="pills-mail-tab"', false);
+        $response->assertSee('id="pills-whatsapp-tab"', false);
+        $response->assertSee('id="pills-announcement-tab"', false);
+        $response->assertSee('id="pills-cookie-tab"', false);
+        $response->assertSee('id="pills-captcha-tab"', false);
+        $response->assertSee('id="pills-analytics-tab"', false);
+
+        // Verify key inputs and action buttons
+        $response->assertSee('id="input-company"', false);
+        $response->assertSee('id="thumb-image"', false);
+        $response->assertSee('id="thumb-navbar-logo"', false);
+        $response->assertSee('id="thumb-favicon"', false);
+        $response->assertSee('id="button-save"', false);
+        $response->assertSee('id="button-header-save"', false);
+        $response->assertSee('id="button-cancel"', false);
+        $response->assertSee('id="button-send"', false);
+
+        // 3. Test validation error when company name is empty
+        $valResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/config/save', [
+            'config_company' => '',
+        ]);
+        $valResponse->assertStatus(200);
+        $valResponse->assertJson(['status' => 'error']);
+        $this->assertArrayHasKey('company', $valResponse->json('error'));
+
+        // 4. Test comprehensive save with image normalization across all tabs
+        $savePayload = [
+            'config_company'                    => 'SalimApps Executive Modernized',
+            'config_phone'                      => '081234567890',
+            'config_email'                      => 'exec@salimapps.test',
+            'config_address'                    => 'Jl. Sudirman No. 46, Jakarta Pusat',
+            'config_description'                => 'SalimApps Enterprise Starterkit Platform',
+            'config_image'                      => 'http://127.0.0.1:8001/storage/uploads/images/default/general/sws-logo.png',
+            'config_navbar_logo'                => '/storage/uploads/images/default/general/sws-logo.png',
+            'config_favicon'                    => 'uploads/images/default/general/sws-logo.png',
+            'config_email_engine'               => 'smtp',
+            'config_email_host'                 => 'smtp.mailtrap.io',
+            'config_email_port'                 => '2525',
+            'config_email_username'             => 'testuser',
+            'config_email_password'             => 'testpass',
+            'config_email_encryption'           => 'tls',
+            'config_email_address'              => 'noreply@salimapps.test',
+            'config_email_sender'               => 'SalimApps Automated',
+            'config_whatsapp_status'            => '1',
+            'config_whatsapp_phone'             => '628999111222',
+            'config_whatsapp_title'             => 'Executive Helpdesk',
+            'config_whatsapp_description'       => 'Ada yang perlu kami bantu hari ini?',
+            'config_whatsapp_message'           => 'Halo saya ingin konsultasi produk.',
+            'config_whatsapp_position'          => 'right',
+            'config_announcement_status'        => '1',
+            'config_announcement_text'          => 'Super Flash Sale 80% Spesial Bulan Ini',
+            'config_announcement_link'          => '/special-deal',
+            'config_announcement_link_text'     => 'Dapatkan Promo',
+            'config_announcement_bg'            => '#1e293b',
+            'config_announcement_color'         => '#38bdf8',
+            'config_cookie_consent_status'      => '1',
+            'config_cookie_consent_text'        => 'Privasi Anda penting bagi kami. Kami menggunakan cookie yang esensial.',
+            'config_cookie_consent_btn'         => 'Mengerti & Setuju',
+            'config_cookie_consent_policy_url'  => '/kebijakan-privasi',
+            'config_cookie_consent_policy_text' => 'Kebijakan Privasi Lengkap',
+            'config_turnstile_status'           => '1',
+            'config_turnstile_site_key'         => '0x4AAAAAAexecsite999',
+            'config_turnstile_secret_key'       => '0x4AAAAAAexecsecret999',
+            'config_ga_id'                      => 'G-EXEC999MODERN',
+            'config_custom_head'                => '<meta name="executive-config" content="verified">',
+            'config_custom_body'                => '<!-- executive beacon -->',
+        ];
+
+        $saveResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/config/save', $savePayload);
+        $saveResponse->assertStatus(200);
+        $saveResponse->assertJson(['status' => 'success']);
+
+        // Verify database values and image path sanitization
+        $this->assertEquals('SalimApps Executive Modernized', \App\Models\Config::getConfig('config_company'));
+        $this->assertEquals('uploads/images/default/general/sws-logo.png', \App\Models\Config::getConfig('config_image'));
+        $this->assertEquals('uploads/images/default/general/sws-logo.png', \App\Models\Config::getConfig('config_navbar_logo'));
+        $this->assertEquals('uploads/images/default/general/sws-logo.png', \App\Models\Config::getConfig('config_favicon'));
+        $this->assertEquals('1', \App\Models\Config::getConfig('config_whatsapp_status'));
+        $this->assertEquals('628999111222', \App\Models\Config::getConfig('config_whatsapp_phone'));
+        $this->assertEquals('Executive Helpdesk', \App\Models\Config::getConfig('config_whatsapp_title'));
+        $this->assertEquals('Super Flash Sale 80% Spesial Bulan Ini', \App\Models\Config::getConfig('config_announcement_text'));
+        $this->assertEquals('Mengerti & Setuju', \App\Models\Config::getConfig('config_cookie_consent_btn'));
+        $this->assertEquals('0x4AAAAAAexecsite999', \App\Models\Config::getConfig('config_turnstile_site_key'));
+        $this->assertEquals('G-EXEC999MODERN', \App\Models\Config::getConfig('config_ga_id'));
+
+        // 5. Verify strict row count preservation (strictly 46 rows total, 39 config + 7 design)
+        $totalConfigs = \Illuminate\Support\Facades\DB::table('configs')->count();
+        $this->assertEquals(46, $totalConfigs, "Configs table count must remain strictly 46 rows after updates");
+        $this->assertEquals(39, \Illuminate\Support\Facades\DB::table('configs')->where('code', 'config')->count());
+        $this->assertEquals(7, \Illuminate\Support\Facades\DB::table('configs')->where('code', 'design')->count());
+
+        // 6. Test instant email testing validation
+        $emailValResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/send-email', [
+            'receiver' => '',
+            'message'  => '',
+        ]);
+        $emailValResponse->assertStatus(200);
+        $emailValResponse->assertJson(['status' => 'error']);
+        $this->assertArrayHasKey('receiver', $emailValResponse->json('error'));
+        $this->assertArrayHasKey('message', $emailValResponse->json('error'));
+    }
 }
