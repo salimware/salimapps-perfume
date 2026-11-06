@@ -120,32 +120,6 @@ class DesignController extends Controller
             $data['design_share'] = '0';
         }
 
-        // WhatsApp Popup
-        $whatsapp_status = Config::getConfig('config_whatsapp_status');
-        $data['config_whatsapp_status'] = ($whatsapp_status !== null && $whatsapp_status !== '') ? $whatsapp_status : '0';
-        $data['config_whatsapp_phone'] = Config::getConfig('config_whatsapp_phone') ?? '';
-        $data['config_whatsapp_title'] = Config::getConfig('config_whatsapp_title') ?? 'Customer Support';
-        $data['config_whatsapp_description'] = Config::getConfig('config_whatsapp_description') ?? 'Halo! Ada yang bisa kami bantu?';
-        $data['config_whatsapp_message'] = Config::getConfig('config_whatsapp_message') ?? 'Halo Admin, saya tertarik dengan informasi di website.';
-        $data['config_whatsapp_position'] = Config::getConfig('config_whatsapp_position') ?? 'right';
-
-        // Announcement Bar
-        $announcement_status = Config::getConfig('config_announcement_status');
-        $data['config_announcement_status'] = ($announcement_status !== null && $announcement_status !== '') ? $announcement_status : '0';
-        $data['config_announcement_text'] = Config::getConfig('config_announcement_text') ?? '';
-        $data['config_announcement_link'] = Config::getConfig('config_announcement_link') ?? '';
-        $data['config_announcement_link_text'] = Config::getConfig('config_announcement_link_text') ?? 'Pelajari Selengkapnya';
-        $data['config_announcement_bg'] = Config::getConfig('config_announcement_bg') ?? '#0d6efd';
-        $data['config_announcement_color'] = Config::getConfig('config_announcement_color') ?? '#ffffff';
-
-        // Cookie Consent GDPR
-        $cookie_status = Config::getConfig('config_cookie_consent_status');
-        $data['config_cookie_consent_status'] = ($cookie_status !== null && $cookie_status !== '') ? $cookie_status : '0';
-        $data['config_cookie_consent_text'] = Config::getConfig('config_cookie_consent_text') ?? 'Kami menggunakan cookie untuk memastikan Anda mendapatkan pengalaman terbaik di situs web kami.';
-        $data['config_cookie_consent_btn'] = Config::getConfig('config_cookie_consent_btn') ?? 'Saya Setuju';
-        $data['config_cookie_consent_policy_url'] = Config::getConfig('config_cookie_consent_policy_url') ?? '';
-        $data['config_cookie_consent_policy_text'] = Config::getConfig('config_cookie_consent_policy_text') ?? 'Kebijakan Privasi';
-
         $data['pages'] = DB::table('pages')->select('page_id', 'title', 'slug')->where('status', '1')->get();
         
         return view('backend.setting.design', 
@@ -197,41 +171,11 @@ class DesignController extends Controller
 
             Config::saveConfig('design', $designData);
 
-            $allowedConfigKeys = [
-                'config_whatsapp_status',
-                'config_whatsapp_phone',
-                'config_whatsapp_title',
-                'config_whatsapp_description',
-                'config_whatsapp_message',
-                'config_whatsapp_position',
-                'config_announcement_status',
-                'config_announcement_text',
-                'config_announcement_link',
-                'config_announcement_link_text',
-                'config_announcement_bg',
-                'config_announcement_color',
-                'config_cookie_consent_status',
-                'config_cookie_consent_text',
-                'config_cookie_consent_btn',
-                'config_cookie_consent_policy_url',
-                'config_cookie_consent_policy_text',
-            ];
-
-            $frontendConfigData = collect($request->all())->filter(function ($value, $key) use ($allowedConfigKeys) {
-                return in_array($key, $allowedConfigKeys, true);
-            })->map(function ($value) {
-                return $value ?? '';
-            })->toArray();
-
-            if (!empty($frontendConfigData)) {
-                Config::saveConfig('config', $frontendConfigData);
-            }
-
             if (!empty($request->input('sections'))) {
                 Config::orderSection($request->input('sections'));
             }
 
-            ActivityLog::record('update', 'design', 'Memperbarui konfigurasi desain tema dan widget frontend (WhatsApp, Pengumuman, Cookie).');
+            ActivityLog::record('update', 'design', 'Memperbarui konfigurasi desain tema (Slider, Menu, Sections, Footer).');
 
             $json['status'] = 'success';
             $json['message'] = __('design.text_success');
@@ -282,6 +226,11 @@ class DesignController extends Controller
             $clients = $request->input('clients', []);
             if (empty($clients) || !is_array($clients)) {
                 $json['error']['clients'] = 'Minimal tambahkan 1 item klien / logo';
+            }
+        } elseif ($type === 'portfolio') {
+            $portfolioItems = $request->input('portfolio', []);
+            if (empty($portfolioItems) || !is_array($portfolioItems)) {
+                $json['error']['portfolio'] = 'Minimal tambahkan 1 item portofolio';
             }
         }
 
@@ -375,6 +324,26 @@ class DesignController extends Controller
                     'subtitle' => $request->input('clients_subtitle', ''),
                     'items'    => $cleanClients,
                 ]);
+            } elseif ($type === 'portfolio') {
+                $cleanPortfolio = [];
+                $rawPortfolio = $request->input('portfolio', []);
+                if (is_array($rawPortfolio)) {
+                    foreach ($rawPortfolio as $p) {
+                        if (!empty($p['title']) || !empty($p['image'])) {
+                            $cleanPortfolio[] = [
+                                'title'       => !empty($p['title']) ? strip_tags($p['title']) : '',
+                                'category'    => !empty($p['category']) ? strip_tags($p['category']) : '',
+                                'description' => !empty($p['description']) ? strip_tags($p['description']) : '',
+                                'image'       => !empty($p['image']) ? $this->cleanImagePath(strip_tags($p['image'])) : '',
+                                'url'         => !empty($p['url']) ? strip_tags($p['url']) : '',
+                            ];
+                        }
+                    }
+                }
+                $data['design_section_content'] = json_encode([
+                    'subtitle' => $request->input('portfolio_subtitle', ''),
+                    'items'    => $cleanPortfolio,
+                ]);
             }
 
             $sectionTitle = $request->input('design_section_title', 'Section');
@@ -413,7 +382,7 @@ class DesignController extends Controller
             $json['title'] = $result->section_name;
             $json['type'] = $result->section_type ?? 'html';
             $json['content'] = $result->content;
-            if (in_array($json['type'], ['cta', 'features', 'latest_posts', 'faq', 'testimonials', 'clients'])) {
+            if (in_array($json['type'], ['cta', 'features', 'latest_posts', 'faq', 'testimonials', 'clients', 'portfolio'])) {
                 $json['data'] = json_decode($result->content, true) ?: [];
             } else {
                 $json['data'] = null;

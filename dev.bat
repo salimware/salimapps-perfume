@@ -22,14 +22,14 @@ echo ====================================================================
 echo   SalimApps Development Server (Laravel 13)
 echo ====================================================================
 echo   PHP Engine : PHP 8.5.12 (%PHP_BIN%)
-echo   App URL    : http://127.0.0.1:8000
-echo   Admin URL  : http://127.0.0.1:8000/login
+echo   App URL    : http://127.0.0.1:8001
+echo   Admin URL  : http://127.0.0.1:8001/login
 echo ====================================================================
 echo   Tekan Ctrl+C untuk menghentikan server.
 echo.
 
 :: Run Laravel development server
-"%PHP_BIN%" artisan serve --host=127.0.0.1 --port=8000 %*
+"%PHP_BIN%" artisan serve --host=127.0.0.1 --port=8001 %*
 
 if %ERRORLEVEL% neq 0 (
     echo.

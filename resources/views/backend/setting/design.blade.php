@@ -80,6 +80,21 @@
     transform: scale(1.05);
     box-shadow: 0 4px 12px rgba(0,0,0,0.15);
   }
+
+  /* Keep section actions at the far right of the full list row.
+     Plugin DraggableNestableList wraps all li content into <span class="dnl-title">,
+     which shrinks to content width because li uses d-flex.
+     Force li back to block level so the row is full width again. */
+  #myList > li {
+    display: block !important;
+  }
+  #myList > li > span.dnl-title {
+    width: 100% !important;
+  }
+  #myList .section-item-actions {
+    margin-left: auto !important;
+    flex: 0 0 auto !important;
+  }
 </style>
 @endpush
 
@@ -158,21 +173,6 @@
               <li class="nav-item" role="presentation">
                 <a class="nav-link" id="pills-footer-tab" data-bs-toggle="pill" href="#tab-footer" role="tab" aria-controls="pills-footer" aria-selected="false">
                   <i class="fa-solid fa-layer-group text-secondary me-2"></i> {{ __('design.tab_footer') }}
-                </a>
-              </li>
-              <li class="nav-item" role="presentation">
-                <a class="nav-link" id="pills-whatsapp-tab" data-bs-toggle="pill" href="#tab-whatsapp" role="tab" aria-controls="pills-whatsapp" aria-selected="false">
-                  <i class="fa-brands fa-whatsapp text-success me-2"></i> {{ __('design.tab_whatsapp') }}
-                </a>
-              </li>
-              <li class="nav-item" role="presentation">
-                <a class="nav-link" id="pills-announcement-tab" data-bs-toggle="pill" href="#tab-announcement" role="tab" aria-controls="pills-announcement" aria-selected="false">
-                  <i class="fa-solid fa-bullhorn text-warning me-2"></i> {{ __('design.tab_announcement') }}
-                </a>
-              </li>
-              <li class="nav-item" role="presentation">
-                <a class="nav-link" id="pills-cookie-tab" data-bs-toggle="pill" href="#tab-cookie" role="tab" aria-controls="pills-cookie" aria-selected="false">
-                  <i class="fa-solid fa-cookie-bite text-dark me-2"></i> {{ __('design.tab_cookie') }}
                 </a>
               </li>
             </ul>
@@ -371,16 +371,17 @@
                           'faq' => '<span class="badge bg-warning text-dark ms-2">FAQ</span>',
                           'testimonials' => '<span class="badge text-white ms-2" style="background-color: #6f42c1;">Testimoni</span>',
                           'clients' => '<span class="badge text-white ms-2" style="background-color: #0d6efd;">Klien</span>',
+                          'portfolio' => '<span class="badge bg-dark text-white ms-2">Portofolio</span>',
                           default => '<span class="badge bg-secondary text-white ms-2">HTML</span>',
                         };
                       @endphp
                       <li data-id="{{ $section->section_id }}" class="list-group-item d-flex justify-content-between align-items-center py-2 px-3 mb-2 rounded border">
-                        <div class="d-flex align-items-center">
+                        <div class="d-flex align-items-center flex-grow-1" style="min-width: 0;">
                           <i class="fa fa-grip-vertical text-muted me-3" style="cursor: grab;"></i>
-                          <span class="fw-semibold text-dark">{{ $section->section_name }}</span>
+                          <span class="fw-semibold text-dark text-truncate">{{ $section->section_name }}</span>
                           {!! $typeBadge !!}
                         </div>
-                        <div class="d-flex align-items-center gap-1">
+                        <div class="section-item-actions d-flex align-items-center gap-1 ms-auto flex-shrink-0">
                           <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2" title="{{ __('design.button_edit_section') }}" onclick="editSection('{{ $section->section_id }}')">
                             <i class="fa fa-solid fa-edit"></i>
                           </button>
@@ -531,165 +532,6 @@
               </div>
             </div>
 
-            {{-- 5. TAB WHATSAPP POPUP --}}
-            <div class="tab-pane fade" id="tab-whatsapp" role="tabpanel" aria-labelledby="pills-whatsapp-tab">
-              <div class="card border rounded-3 p-4 shadow-none">
-                {{-- Switch Toggle --}}
-                <div class="form-group mb-4 p-3 rounded-3 border bg-light d-flex align-items-center justify-content-between">
-                  <div>
-                    <label class="form-check-label fw-bold text-dark mb-0 d-block" for="toggle-whatsapp-status">
-                      {{ __('design.entry_whatsapp_status') }}
-                    </label>
-                    <small class="text-muted">Aktifkan tombol popup obrolan WhatsApp pada seluruh halaman publik.</small>
-                  </div>
-                  <div class="form-check form-switch d-inline-flex align-items-center gap-2 m-0 p-0">
-                    <input type="hidden" name="config_whatsapp_status" id="input-whatsapp-status" value="{{ $data['config_whatsapp_status'] == '1' ? '1' : '0' }}">
-                    <input class="form-check-input ms-0" type="checkbox" role="switch" id="toggle-whatsapp-status" {{ $data['config_whatsapp_status'] == '1' ? 'checked' : '' }}>
-                    <label class="form-check-label fw-bold mb-0 {{ $data['config_whatsapp_status'] == '1' ? 'text-success' : 'text-muted' }}" id="label-whatsapp-status" for="toggle-whatsapp-status">
-                      <i class="fa fa-power-off me-1"></i> <span>{{ $data['config_whatsapp_status'] == '1' ? __('design.text_enabled') : __('design.text_disabled') }}</span>
-                    </label>
-                  </div>
-                </div>
-
-                {{-- Phone --}}
-                <div class="form-group mb-3">
-                  <label class="form-label fw-semibold text-dark" for="input-whatsapp-phone">{{ __('design.entry_whatsapp_phone') }}</label>
-                  <div class="input-group" style="max-width: 450px;">
-                    <span class="input-group-text bg-light"><i class="fab fa-whatsapp text-success"></i></span>
-                    <input type="text" name="config_whatsapp_phone" value="{{ $data['config_whatsapp_phone'] }}" placeholder="6281234567890" id="input-whatsapp-phone" class="form-control font-monospace"/>
-                  </div>
-                  <small class="text-muted font-11"><i class="fa fa-info-circle"></i> {{ __('design.help_whatsapp_phone') }}</small>
-                </div>
-
-                {{-- Title --}}
-                <div class="form-group mb-3">
-                  <label class="form-label fw-semibold text-dark" for="input-whatsapp-title">{{ __('design.entry_whatsapp_title') }}</label>
-                  <div class="input-group" style="max-width: 450px;">
-                    <span class="input-group-text bg-light"><i class="fa fa-user text-muted"></i></span>
-                    <input type="text" name="config_whatsapp_title" value="{{ $data['config_whatsapp_title'] }}" placeholder="Customer Support" id="input-whatsapp-title" class="form-control"/>
-                  </div>
-                </div>
-
-                {{-- Description --}}
-                <div class="form-group mb-3">
-                  <label class="form-label fw-semibold text-dark" for="input-whatsapp-description">{{ __('design.entry_whatsapp_description') }}</label>
-                  <textarea id="input-whatsapp-description" name="config_whatsapp_description" class="form-control" rows="2" placeholder="Halo! Ada yang bisa kami bantu?">{{ $data['config_whatsapp_description'] }}</textarea>
-                </div>
-
-                {{-- Message --}}
-                <div class="form-group mb-3">
-                  <label class="form-label fw-semibold text-dark" for="input-whatsapp-message">{{ __('design.entry_whatsapp_message') }}</label>
-                  <textarea id="input-whatsapp-message" name="config_whatsapp_message" class="form-control" rows="2" placeholder="Halo Admin, saya tertarik dengan informasi di website.">{{ $data['config_whatsapp_message'] }}</textarea>
-                  <small class="text-muted font-11"><i class="fa fa-info-circle"></i> {{ __('design.help_whatsapp_message') }}</small>
-                </div>
-
-                {{-- Position --}}
-                <div class="form-group mb-0">
-                  <label class="form-label fw-semibold text-dark" for="input-whatsapp-position">{{ __('design.entry_whatsapp_position') }}</label>
-                  <select name="config_whatsapp_position" id="input-whatsapp-position" class="form-select" style="max-width: 320px;">
-                    <option value="right" {{ $data['config_whatsapp_position'] == 'right' ? 'selected' : '' }}>{{ __('design.text_whatsapp_position_right') }}</option>
-                    <option value="left" {{ $data['config_whatsapp_position'] == 'left' ? 'selected' : '' }}>{{ __('design.text_whatsapp_position_left') }}</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {{-- 6. TAB ANNOUNCEMENT BAR --}}
-            <div class="tab-pane fade" id="tab-announcement" role="tabpanel" aria-labelledby="pills-announcement-tab">
-              <div class="card border rounded-3 p-4 shadow-none">
-                {{-- Switch Toggle --}}
-                <div class="form-group mb-4 p-3 rounded-3 border bg-light d-flex align-items-center justify-content-between">
-                  <div>
-                    <label class="form-check-label fw-bold text-dark mb-0 d-block" for="toggle-announcement-status">
-                      {{ __('design.entry_announcement_status') }}
-                    </label>
-                    <small class="text-muted">Tampilkan bilah pengumuman di bagian paling atas situs web.</small>
-                  </div>
-                  <div class="form-check form-switch d-inline-flex align-items-center gap-2 m-0 p-0">
-                    <input type="hidden" name="config_announcement_status" id="input-announcement-status" value="{{ $data['config_announcement_status'] }}">
-                    <input class="form-check-input ms-0" type="checkbox" id="toggle-announcement-status" {{ $data['config_announcement_status'] == '1' ? 'checked' : '' }}>
-                    <label class="form-check-label fw-bold mb-0 {{ $data['config_announcement_status'] == '1' ? 'text-success' : 'text-muted' }}" for="toggle-announcement-status" id="label-announcement-status">
-                      <span>{{ $data['config_announcement_status'] == '1' ? __('design.text_enabled') : __('design.text_disabled') }}</span>
-                    </label>
-                  </div>
-                </div>
-
-                {{-- Text --}}
-                <div class="form-group mb-3">
-                  <label class="form-label fw-semibold text-dark" for="input-announcement-text">{{ __('design.entry_announcement_text') }}</label>
-                  <textarea id="input-announcement-text" name="config_announcement_text" class="form-control" rows="2" placeholder="Promo Spesial Hari Ini!">{{ $data['config_announcement_text'] }}</textarea>
-                  <small class="text-muted font-11"><i class="fa fa-info-circle"></i> {{ __('design.help_announcement_text') }}</small>
-                </div>
-
-                <div class="row">
-                  <div class="col-md-7 mb-3">
-                    <label class="form-label fw-semibold text-dark" for="input-announcement-link">{{ __('design.entry_announcement_link') }}</label>
-                    <input type="text" name="config_announcement_link" value="{{ $data['config_announcement_link'] }}" placeholder="https://... atau /page/promo" id="input-announcement-link" class="form-control"/>
-                  </div>
-                  <div class="col-md-5 mb-3">
-                    <label class="form-label fw-semibold text-dark" for="input-announcement-link-text">{{ __('design.entry_announcement_link_text') }}</label>
-                    <input type="text" name="config_announcement_link_text" value="{{ $data['config_announcement_link_text'] }}" placeholder="Pelajari Selengkapnya" id="input-announcement-link-text" class="form-control"/>
-                  </div>
-                </div>
-
-                <div class="row">
-                  <div class="col-md-6 mb-0">
-                    <label class="form-label fw-semibold text-dark" for="input-announcement-bg">{{ __('design.entry_announcement_bg') }}</label>
-                    <input type="color" name="config_announcement_bg" value="{{ $data['config_announcement_bg'] }}" id="input-announcement-bg" class="form-control form-control-color" style="height: 38px; width: 100%; max-width: 140px;"/>
-                  </div>
-                  <div class="col-md-6 mb-0">
-                    <label class="form-label fw-semibold text-dark" for="input-announcement-color">{{ __('design.entry_announcement_color') }}</label>
-                    <input type="color" name="config_announcement_color" value="{{ $data['config_announcement_color'] }}" id="input-announcement-color" class="form-control form-control-color" style="height: 38px; width: 100%; max-width: 140px;"/>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {{-- 7. TAB COOKIE CONSENT --}}
-            <div class="tab-pane fade" id="tab-cookie" role="tabpanel" aria-labelledby="pills-cookie-tab">
-              <div class="card border rounded-3 p-4 shadow-none">
-                {{-- Switch Toggle --}}
-                <div class="form-group mb-4 p-3 rounded-3 border bg-light d-flex align-items-center justify-content-between">
-                  <div>
-                    <label class="form-check-label fw-bold text-dark mb-0 d-block" for="toggle-cookie-status">
-                      {{ __('design.entry_cookie_status') }}
-                    </label>
-                    <small class="text-muted">Tampilkan banner persetujuan cookie untuk kepatuhan privasi (GDPR / UU PDP).</small>
-                  </div>
-                  <div class="form-check form-switch d-inline-flex align-items-center gap-2 m-0 p-0">
-                    <input type="hidden" name="config_cookie_consent_status" id="input-cookie-status" value="{{ $data['config_cookie_consent_status'] }}">
-                    <input class="form-check-input ms-0" type="checkbox" id="toggle-cookie-status" {{ $data['config_cookie_consent_status'] == '1' ? 'checked' : '' }}>
-                    <label class="form-check-label fw-bold mb-0 {{ $data['config_cookie_consent_status'] == '1' ? 'text-success' : 'text-muted' }}" for="toggle-cookie-status" id="label-cookie-status">
-                      <span>{{ $data['config_cookie_consent_status'] == '1' ? __('design.text_enabled') : __('design.text_disabled') }}</span>
-                    </label>
-                  </div>
-                </div>
-
-                {{-- Text --}}
-                <div class="form-group mb-3">
-                  <label class="form-label fw-semibold text-dark" for="input-cookie-text">{{ __('design.entry_cookie_text') }}</label>
-                  <textarea id="input-cookie-text" name="config_cookie_consent_text" class="form-control" rows="3" placeholder="Kami menggunakan cookie untuk memastikan Anda mendapatkan pengalaman terbaik di situs web kami.">{{ $data['config_cookie_consent_text'] }}</textarea>
-                </div>
-
-                {{-- Button Text --}}
-                <div class="form-group mb-3">
-                  <label class="form-label fw-semibold text-dark" for="input-cookie-btn">{{ __('design.entry_cookie_btn') }}</label>
-                  <input type="text" name="config_cookie_consent_btn" value="{{ $data['config_cookie_consent_btn'] }}" placeholder="Saya Setuju" id="input-cookie-btn" class="form-control" style="max-width: 320px;"/>
-                </div>
-
-                <div class="row">
-                  <div class="col-md-7 mb-0">
-                    <label class="form-label fw-semibold text-dark" for="input-cookie-policy-url">{{ __('design.entry_cookie_policy_url') }}</label>
-                    <input type="text" name="config_cookie_consent_policy_url" value="{{ $data['config_cookie_consent_policy_url'] }}" placeholder="/page/kebijakan-privasi" id="input-cookie-policy-url" class="form-control"/>
-                  </div>
-                  <div class="col-md-5 mb-0">
-                    <label class="form-label fw-semibold text-dark" for="input-cookie-policy-text">{{ __('design.entry_cookie_policy_text') }}</label>
-                    <input type="text" name="config_cookie_consent_policy_text" value="{{ $data['config_cookie_consent_policy_text'] }}" placeholder="Kebijakan Privasi" id="input-cookie-policy-text" class="form-control"/>
-                  </div>
-                </div>
-              </div>
-            </div>
-
           </div>
 
           {{-- Persistent Sticky Bottom Action Bar --}}
@@ -734,6 +576,7 @@
               <option value="faq">FAQ (Tanya Jawab Accordion)</option>
               <option value="testimonials">Testimoni Klien (Slider Carousel)</option>
               <option value="clients">Logo Klien &amp; Partner (Showcase / Grid Logo)</option>
+              <option value="portfolio">Portofolio &amp; Hasil Karya (Grid + Filter Kategori)</option>
             </select>
             <small class="form-text text-muted">Pilih tipe komponen untuk menyesuaikan tampilan section di beranda.</small>
           </div>
@@ -914,6 +757,38 @@
             </div>
           </div>
 
+          {{-- PANE 8: Portofolio & Hasil Karya --}}
+          <div id="pane-section-portfolio" class="section-pane" style="display: none;">
+            <div class="form-group mb-3">
+              <label class="form-label fw-bold text-dark" for="input-portfolio-subtitle">Sub-judul / Pengantar Portofolio</label>
+              <input type="text" name="portfolio_subtitle" id="input-portfolio-subtitle" class="form-control" placeholder="Contoh: Berikut sebagian hasil kerja dan proyek yang pernah kami kerjakan">
+            </div>
+            <div class="form-group mb-0">
+              <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+                <label class="form-label fw-bold text-dark mb-0">Daftar Proyek / Karya</label>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-add-portfolio"><i class="fa fa-plus me-1"></i> Tambah Portofolio</button>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle" id="table-portfolio">
+                  <thead class="table-light">
+                    <tr>
+                      <th style="width: 140px;" class="text-center">Gambar Proyek</th>
+                      <th style="width: 25%;">Judul / Nama Proyek</th>
+                      <th style="width: 18%;">Kategori</th>
+                      <th>Deskripsi Singkat</th>
+                      <th style="width: 16%;">Tautan (Opsional)</th>
+                      <th style="width: 50px;" class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <!-- Item Portofolio ditambahkan via script JS -->
+                  </tbody>
+                </table>
+              </div>
+              <small class="text-muted">Klik thumbnail untuk memilih gambar dari File Manager atau gunakan tombol upload. Kategori yang sama akan otomatis menjadi tombol filter di halaman beranda. Kosongkan kategori jika tidak ingin menggunakan filter.</small>
+            </div>
+          </div>
+
           <input type="hidden" name="section_id" id="input-section-id" value="">
         </form>
       </div>
@@ -1061,6 +936,7 @@
   let faqRowIndex = 0;
   let testimonialRowIndex = 0;
   let clientRowIndex = 0;
+  let portfolioRowIndex = 0;
 
   function switchSectionPane(type) {
     $('.section-pane').hide();
@@ -1076,6 +952,8 @@
       $('#pane-section-testimonials').show();
     } else if (type === 'clients') {
       $('#pane-section-clients').show();
+    } else if (type === 'portfolio') {
+      $('#pane-section-portfolio').show();
     } else {
       $('#pane-section-html').show();
     }
@@ -1202,6 +1080,92 @@
     addClientRow('', '', '#');
   });
 
+  function addPortfolioRow(title = '', category = '', description = '', image = '', url = '') {
+    var placeholder = '{{ $data["placeholder"] ?? asset("uploads/images/no-image.png") }}';
+    var safeT = (title || '').replace(/"/g, '&quot;');
+    var safeC = (category || '').replace(/"/g, '&quot;');
+    var safeU = (url || '').replace(/"/g, '&quot;');
+    var imgSrc = image ? (image.startsWith('http') ? image : (image.startsWith('/storage/') ? image : '/storage/' + image)) : placeholder;
+    var rowHtml = `
+    <tr id="portfolio-row-${portfolioRowIndex}">
+      <td class="text-center">
+        <div class="d-flex align-items-center justify-content-center gap-1">
+          <a href="javascript:void(0)" id="thumb-portfolio-${portfolioRowIndex}" onclick="openFileManager('thumb-portfolio-${portfolioRowIndex}', 'input-portfolio-${portfolioRowIndex}')" class="img-thumbnail thumb-image thumb-image-modern p-1" title="Pilih dari File Manager">
+            <img src="${imgSrc}" alt="" data-placeholder="${placeholder}" style="width: 75px; height: 48px; object-fit: cover;"/>
+          </a>
+          <input type="hidden" name="portfolio[${portfolioRowIndex}][image]" value="${image}" id="input-portfolio-${portfolioRowIndex}" />
+          <label class="btn btn-sm btn-outline-secondary mb-0 p-1 px-2" title="Upload Langsung" style="cursor: pointer;">
+            <i class="fa fa-upload"></i>
+            <input type="file" class="portfolio-file-input" data-index="${portfolioRowIndex}" accept="image/*" style="display: none;">
+          </label>
+        </div>
+      </td>
+      <td>
+        <input type="text" name="portfolio[${portfolioRowIndex}][title]" value="${safeT}" class="form-control form-control-sm" placeholder="Judul Proyek">
+      </td>
+      <td>
+        <input type="text" name="portfolio[${portfolioRowIndex}][category]" value="${safeC}" class="form-control form-control-sm" placeholder="Contoh: Website">
+      </td>
+      <td>
+        <textarea name="portfolio[${portfolioRowIndex}][description]" class="form-control form-control-sm" rows="2" placeholder="Deskripsi singkat proyek">${description || ''}</textarea>
+      </td>
+      <td>
+        <input type="text" name="portfolio[${portfolioRowIndex}][url]" value="${safeU}" class="form-control form-control-sm font-monospace" placeholder="https://...">
+      </td>
+      <td class="text-center">
+        <button type="button" class="btn btn-danger btn-sm" onclick="$('#portfolio-row-${portfolioRowIndex}').remove()"><i class="fa fa-trash"></i></button>
+      </td>
+    </tr>`;
+    $('#table-portfolio tbody').append(rowHtml);
+    portfolioRowIndex++;
+  }
+
+  $('#btn-add-portfolio').on('click', function() {
+    addPortfolioRow('', '', '', '', '');
+  });
+
+  $(document).on('change', '.portfolio-file-input', function() {
+    var input = this;
+    if (!input.files || !input.files[0]) return;
+    var index = $(input).data('index');
+    var formData = new FormData();
+    formData.append('image', input.files[0]);
+    formData.append('_token', '{{ csrf_token() }}');
+
+    var $thumb = $('#thumb-portfolio-' + index);
+    $thumb.find('img').css('opacity', '0.3');
+
+    $.ajax({
+      url: '{{ route("design.upload.image") }}',
+      type: 'POST',
+      data: formData,
+      processData: false,
+      contentType: false,
+      success: function(res) {
+        if (res.status === 'success') {
+          var savedPath = res.path || res.url;
+          $('#input-portfolio-' + index).val(savedPath);
+          $thumb.find('img').attr('src', res.url).css('opacity', '1');
+        } else {
+          $thumb.find('img').css('opacity', '1');
+          Swal.fire({
+            icon: 'error',
+            title: 'Upload Gagal',
+            text: res.message || 'Gagal mengupload gambar portofolio'
+          });
+        }
+      },
+      error: function() {
+        $thumb.find('img').css('opacity', '1');
+        Swal.fire({
+          icon: 'error',
+          title: 'Upload Gagal',
+          text: 'Gagal mengupload gambar'
+        });
+      }
+    });
+  });
+
   $(document).on('change', '.client-file-input', function() {
     var input = this;
     if (!input.files || !input.files[0]) return;
@@ -1297,6 +1261,13 @@
     addClientRow('Bank Mandiri', '', '#');
     addClientRow('Astra International', '', '#');
     addClientRow('Pertamina', '', '#');
+
+    // Reset Portfolio
+    $('#input-portfolio-subtitle').val('');
+    $('#table-portfolio tbody').empty();
+    portfolioRowIndex = 0;
+    addPortfolioRow('Sistem Informasi Manajemen Sekolah', 'Sistem Informasi', 'Aplikasi web terintegrasi untuk akademik, keuangan, dan administrasi sekolah.', '', '');
+    addPortfolioRow('Website Company Profile', 'Website', 'Desain company profile modern dengan animasi interaktif dan SEO friendly.', '', '');
 
     $('#modal-section .modal-title').text("{{ __('design.button_add_section') }}");
     $('#form-section .alert, #form-section .text-danger').remove();
@@ -1411,6 +1382,22 @@
             }
           } else {
             addClientRow('', '', '#');
+          }
+        } else if (secType === 'portfolio') {
+          $('#table-portfolio tbody').empty();
+          portfolioRowIndex = 0;
+          if (json['data']) {
+            $('#input-portfolio-subtitle').val(json['data']['subtitle'] || '');
+            var pfItems = json['data']['items'] || [];
+            if (pfItems.length > 0) {
+              pfItems.forEach(function(item) {
+                addPortfolioRow(item.title, item.category || '', item.description || '', item.image, item.url || '');
+              });
+            } else {
+              addPortfolioRow('', '', '', '', '');
+            }
+          } else {
+            addPortfolioRow('', '', '', '', '');
           }
         }
 
@@ -1566,64 +1553,6 @@
     </tr>`;
     $('#footer tbody').append(newRow);
   }
-
-  // Toggles Handlers
-  $('#toggle-whatsapp-status').on('change', function() {
-    var isChecked = $(this).is(':checked');
-    if (isChecked) {
-      $('#input-whatsapp-status').val('1');
-      $('#label-whatsapp-status')
-        .removeClass('text-muted')
-        .addClass('text-success')
-        .find('span')
-        .text('{{ __("design.text_enabled") }}');
-    } else {
-      $('#input-whatsapp-status').val('0');
-      $('#label-whatsapp-status')
-        .removeClass('text-success')
-        .addClass('text-muted')
-        .find('span')
-        .text('{{ __("design.text_disabled") }}');
-    }
-  });
-
-  $('#toggle-announcement-status').on('change', function() {
-    var isChecked = $(this).is(':checked');
-    if (isChecked) {
-      $('#input-announcement-status').val('1');
-      $('#label-announcement-status')
-        .removeClass('text-muted')
-        .addClass('text-success')
-        .find('span')
-        .text('{{ __("design.text_enabled") }}');
-    } else {
-      $('#input-announcement-status').val('0');
-      $('#label-announcement-status')
-        .removeClass('text-success')
-        .addClass('text-muted')
-        .find('span')
-        .text('{{ __("design.text_disabled") }}');
-    }
-  });
-
-  $('#toggle-cookie-status').on('change', function() {
-    var isChecked = $(this).is(':checked');
-    if (isChecked) {
-      $('#input-cookie-status').val('1');
-      $('#label-cookie-status')
-        .removeClass('text-muted')
-        .addClass('text-success')
-        .find('span')
-        .text('{{ __("design.text_enabled") }}');
-    } else {
-      $('#input-cookie-status').val('0');
-      $('#label-cookie-status')
-        .removeClass('text-success')
-        .addClass('text-muted')
-        .find('span')
-        .text('{{ __("design.text_disabled") }}');
-    }
-  });
 
   // Save Design Form via AJAX
   $('#button-save').on('click', function() {

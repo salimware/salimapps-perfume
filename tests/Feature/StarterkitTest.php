@@ -559,7 +559,8 @@ class StarterkitTest extends TestCase
 
         $saveResponse = $this->actingAs($user)
             ->withSession($sessionData)
-            ->postJson('/admin/design/save', [
+            ->postJson('/admin/config/save', [
+                'config_company'              => 'SalimApps',
                 'config_whatsapp_status'      => '1',
                 'config_whatsapp_phone'       => '6281234567890',
                 'config_whatsapp_title'       => 'CS SalimApps',
@@ -571,16 +572,23 @@ class StarterkitTest extends TestCase
         $saveResponse->assertStatus(200)
             ->assertJson(['status' => 'success']);
 
-        $designPage = $this->actingAs($user)
+        $configPage = $this->actingAs($user)
             ->withSession($sessionData)
-            ->get('/admin/design');
+            ->get('/admin/config');
 
-        $designPage->assertStatus(200)
+        $configPage->assertStatus(200)
             ->assertSee('pills-whatsapp-tab')
             ->assertSee('toggle-whatsapp-status')
             ->assertSee('input-whatsapp-status')
             ->assertSee('6281234567890')
             ->assertSee('CS SalimApps');
+
+        $designPage = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->get('/admin/design');
+
+        $designPage->assertStatus(200)
+            ->assertDontSee('id="pills-whatsapp-tab"', false);
     }
 
     /**
@@ -820,10 +828,11 @@ class StarterkitTest extends TestCase
 
         $sessionData = ['user' => $user->toArray()];
 
-        // 1. Save announcement and cookie configs via themes design
+        // 1. Save announcement and cookie configs via system configuration
         $saveResponse = $this->actingAs($user)
             ->withSession($sessionData)
-            ->postJson('/admin/design/save', [
+            ->postJson('/admin/config/save', [
+                'config_company'                => 'SalimApps',
                 'config_announcement_status'    => '1',
                 'config_announcement_text'      => 'Diskon Spesial 50% Khusus Hari Ini',
                 'config_announcement_link'      => '/contact',
@@ -835,13 +844,21 @@ class StarterkitTest extends TestCase
 
         $saveResponse->assertStatus(200)->assertJson(['status' => 'success']);
 
-        // Verify tabs rendered in /admin/design
+        // Verify tabs rendered in /admin/config
+        $configPage = $this->actingAs($user)
+            ->withSession($sessionData)
+            ->get('/admin/config');
+        $configPage->assertStatus(200)
+            ->assertSee('pills-announcement-tab')
+            ->assertSee('pills-cookie-tab');
+
+        // Verify duplicate tabs removed from /admin/design
         $designPage = $this->actingAs($user)
             ->withSession($sessionData)
             ->get('/admin/design');
         $designPage->assertStatus(200)
-            ->assertSee('pills-announcement-tab')
-            ->assertSee('pills-cookie-tab');
+            ->assertDontSee('id="pills-announcement-tab"', false)
+            ->assertDontSee('id="pills-cookie-tab"', false);
 
         // 2. Verify rendering on frontend
         $homeResponse = $this->get('/');
@@ -1265,6 +1282,77 @@ class StarterkitTest extends TestCase
 
             // Cleanup test section
             \Illuminate\Support\Facades\DB::table('sections')->where('section_id', $clientSection->section_id)->delete();
+        }
+    }
+
+    /**
+     * Test Section component builder for Portfolio (CRUD & frontend rendering).
+     */
+    public function test_section_portfolio_component_builder_crud_and_rendering(): void
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+        $sessionData = $user ? ['user' => $user->toArray(), 'locale' => 'id'] : ['locale' => 'id'];
+
+        if ($user) {
+            // 1. Save Portfolio Section
+            $portfolioResponse = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/design/savesection', [
+                'design_section_title' => 'Portofolio Hasil Karya',
+                'design_section_type'  => 'portfolio',
+                'portfolio_subtitle'   => 'Beberapa proyek terbaik yang pernah kami kerjakan',
+                'portfolio'            => [
+                    [
+                        'title'       => 'Aplikasi Point of Sale Kasir',
+                        'category'    => 'Aplikasi Web',
+                        'description' => 'Sistem kasir multi cabang dengan laporan penjualan real-time.',
+                        'image'       => 'uploads/images/sections/portfolio_test.png',
+                        'url'         => 'https://example.com/portfolio-1',
+                    ],
+                    [
+                        'title'       => 'Desain Company Profile',
+                        'category'    => 'Website',
+                        'description' => '',
+                        'image'       => '',
+                        'url'         => '',
+                    ],
+                ],
+            ]);
+            $portfolioResponse->assertStatus(200)->assertJson(['status' => 'success']);
+
+            $portfolioSection = \Illuminate\Support\Facades\DB::table('sections')->where('section_name', 'Portofolio Hasil Karya')->first();
+            $this->assertNotNull($portfolioSection);
+            $this->assertEquals('portfolio', $portfolioSection->section_type);
+
+            // 2. Get Portfolio Section JSON
+            $getPortfolio = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/design/getsection', [
+                'section_id' => $portfolioSection->section_id,
+            ]);
+            $getPortfolio->assertStatus(200)
+                         ->assertJson([
+                             'title' => 'Portofolio Hasil Karya',
+                             'type'  => 'portfolio',
+                             'data'  => [
+                                 'subtitle' => 'Beberapa proyek terbaik yang pernah kami kerjakan',
+                             ],
+                         ]);
+
+            // 3. Frontend Homepage renders portfolio section (grid + filter)
+            $homeResponse = $this->get('/');
+            $homeResponse->assertStatus(200)
+                         ->assertSee('Portofolio Hasil Karya')
+                         ->assertSee('Aplikasi Point of Sale Kasir')
+                         ->assertSee('Desain Company Profile')
+                         ->assertSee('section-portfolio')
+                         ->assertSee('pf-filter-bar')
+                         ->assertSee('pf-item');
+
+            // 4. Admin design page includes Portfolio option
+            $adminDesignResponse = $this->actingAs($user)->withSession($sessionData)->get('/admin/design');
+            $adminDesignResponse->assertStatus(200)
+                                ->assertSee('Portofolio &amp; Hasil Karya', false)
+                                ->assertSee('pane-section-portfolio', false);
+
+            // Cleanup test section
+            \Illuminate\Support\Facades\DB::table('sections')->where('section_id', $portfolioSection->section_id)->delete();
         }
     }
 
@@ -2855,9 +2943,9 @@ class StarterkitTest extends TestCase
         $response->assertSee('id="pills-menu-tab"', false);
         $response->assertSee('id="pills-section-tab"', false);
         $response->assertSee('id="pills-footer-tab"', false);
-        $response->assertSee('id="pills-whatsapp-tab"', false);
-        $response->assertSee('id="pills-announcement-tab"', false);
-        $response->assertSee('id="pills-cookie-tab"', false);
+        $response->assertDontSee('id="pills-whatsapp-tab"', false);
+        $response->assertDontSee('id="pills-announcement-tab"', false);
+        $response->assertDontSee('id="pills-cookie-tab"', false);
 
         // Verify action buttons
         $response->assertSee('id="button-save"', false);

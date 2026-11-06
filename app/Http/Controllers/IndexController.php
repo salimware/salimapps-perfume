@@ -56,7 +56,6 @@ class IndexController extends Controller
 
 		$data['sections'] = Config::getSections();
 		$data['design_client'] = Config::getConfig('design_client');
-		$data['design_portfolio'] = Config::getConfig('design_portfolio');
 
 		return view('index', [
 			'title'		=> Config::getConfig('config_company'),
