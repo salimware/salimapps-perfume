@@ -2475,6 +2475,10 @@ class StarterkitTest extends TestCase
         $addForm->assertSee('id="form-user"', false);
         $addForm->assertSee('id="input-username"', false);
         $addForm->assertSee('id="button-save"', false);
+        $addForm->assertSee('id="avatar-container"', false);
+        $addForm->assertSee('id="password-strength-bar"', false);
+        $addForm->assertSee('id="password-match-text"', false);
+        $addForm->assertSee('id="button-header-save"', false);
 
         $editForm = $this->actingAs($user)->withSession($sessionData)->get('/admin/users/edit?primary_key=' . urlencode($newEncId));
         $editForm->assertStatus(200);
@@ -2520,6 +2524,16 @@ class StarterkitTest extends TestCase
         ]);
 
         // 12. Create test user group
+        $addGroupForm = $this->actingAs($user)->withSession($sessionData)->get('/admin/usergroup/add');
+        $addGroupForm->assertStatus(200);
+        $addGroupForm->assertSee('id="form-usergroup"', false);
+        $addGroupForm->assertSee('id="input-name"', false);
+        $addGroupForm->assertSee('id="input-filter-permissions"', false);
+        $addGroupForm->assertSee('id="badge-permission-count"', false);
+        $addGroupForm->assertSee('id="button-header-save"', false);
+        $addGroupForm->assertSee('id="btn-expand-all"', false);
+        $addGroupForm->assertSee('id="btn-collapse-all"', false);
+
         $saveGroupRes = $this->actingAs($user)->withSession($sessionData)->postJson('/admin/usergroup/save', [
             'user_group_name' => 'Tester Group 2026',
             'permissions'     => ['menu-dashboard', 'menu-info'],
