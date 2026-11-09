@@ -52,7 +52,7 @@
               @endif
 
               @if($clientImg)
-                <img src="{{ $clientImg }}" class="img-fluid client-logo-img" alt="{{ $item['name'] ?? 'Klien' }}">
+                <img src="{{ $clientImg }}" class="img-fluid client-logo-img" alt="{{ $item['name'] ?? 'Klien' }}" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='{{ asset('assets/img/no-image.png') }}';">
               @else
                 <div class="client-logo-fallback">
                   <i class="fa fa-building fa-2x mb-1 text-secondary opacity-50"></i>

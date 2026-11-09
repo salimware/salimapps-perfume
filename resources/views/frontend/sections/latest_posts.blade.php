@@ -32,7 +32,7 @@
         <div class="post-card">
           <div class="post-thumb-wrapper">
             <a href="{{ '/post/' . $post->slug }}">
-              <img src="{{ $image }}" class="post-thumb" alt="{{ $post->title }}">
+              <img src="{{ $image }}" class="post-thumb" alt="{{ $post->title }}" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='{{ $placeholder }}';">
             </a>
             <div class="post-date-badge">
               <i class="fa fa-calendar-alt"></i> {{ date('d M Y', strtotime($post->created_at)) }}

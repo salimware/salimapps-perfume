@@ -63,7 +63,7 @@
         <div class="row mt-5">
           <div class="col-lg-4 col-md-6 footer-contact">
             <div class="logo">
-              <a href="{{ route('index') }}"><img src="{{ $config_image }}" alt="{{ $config_company }}" class="img-fluid"></a>
+              <a href="{{ route('index') }}"><img src="{{ $config_image }}" alt="{{ $config_company }}" class="img-fluid" loading="lazy" decoding="async"></a>
             </div>
             <h3><a href="/">{{ $config_company }}</a></h3>
             <p class="identity">
@@ -136,7 +136,7 @@
                 @foreach ($recents as $recent)
                 <div class="post-item clearfix">
                   <a href="{{ $recent['url'] }}">
-                    <img class="img-thumbnail" src="{{ $recent['image'] }}" alt="{{ $recent['title'] }}">
+                    <img class="img-thumbnail" src="{{ $recent['image'] }}" alt="{{ $recent['title'] }}" loading="lazy" decoding="async">
                   </a>
                   <h4><a href="{{ $recent['url'] }}">{{ $recent['title'] }}</a></h4>
                   <time><i class="bi bi-clock"></i> {{ $recent['date'] }}</time>

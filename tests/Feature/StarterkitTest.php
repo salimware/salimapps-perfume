@@ -1343,6 +1343,11 @@ class StarterkitTest extends TestCase
                          ->assertSee('Desain Company Profile')
                          ->assertSee('section-portfolio')
                          ->assertSee('pf-filter-bar')
+                         ->assertSee('pf-filter-wrapper')
+                         ->assertSee('pf-card')
+                         ->assertSee('pf-thumb')
+                         ->assertSee('loading="lazy"', false)
+                         ->assertSee('decoding="async"', false)
                          ->assertSee('pf-item');
 
             // 4. Admin design page includes Portfolio option

@@ -19,7 +19,7 @@
 <header id="header" class="d-flex align-items-center">
   <div class="container d-flex align-items-center justify-content-between">
     <div class="logo">
-      <a href="{{ route('index') }}"><img src="{{ $config_image }}" alt="{{ $config_company }}" class="img-fluid"></a>
+      <a href="{{ route('index') }}"><img src="{{ $config_image }}" alt="{{ $config_company }}" class="img-fluid" loading="eager" fetchpriority="high"></a>
     </div>
     <nav id="navbar" class="navbar">
       <ul>
