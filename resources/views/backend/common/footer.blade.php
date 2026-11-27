@@ -7,7 +7,7 @@
             <i class="fa fa-globe me-1 mr-1"></i> Lihat Website
         </a>
         <span class="text-muted d-none d-md-inline" style="opacity: 0.4;">|</span>
-        <span class="d-none d-md-inline-block text-secondary">SalimApps <b>v1.0</b></span>
+        <span class="d-none d-md-inline-block text-secondary">SalimApps Perfume <b>v1.0</b></span>
     </div>
     <div class="to-top" title="Kembali ke atas"><i class="fa-solid fa-angles-up fa fa-angle-double-up"></i></div>
 </footer>

@@ -1,64 +1,97 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400"></a></p>
+# SalimApps Perfume
+## Sistem Informasi Manajemen & Penjualan Toko / Grosir Parfum
+### Modern Architecture: Laravel 13 Slim Skeleton & PHP 8.5
 
-<p align="center">
-<a href="https://travis-ci.org/laravel/framework"><img src="https://travis-ci.org/laravel/framework.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+SalimApps Perfume adalah aplikasi web komprehensif yang dirancang khusus untuk operasional **Toko Retail & Grosir Parfum**. Sistem ini mengelola inventaris bibit parfum murni (dalam satuan gram/ml/kg/kaleng), pelarut (Absolute, Solfior, Alkohol murni), botol kemasan & aksesoris, peracikan parfum kustom (*custom formulation*), Point of Sale (POS) kasir ritel, hingga penjualan grosir B2B dengan skema harga bertingkat (*wholesale tiered pricing*).
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 🌟 Fitur Utama (Core Modules)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+1. **Katalog & Master Data Parfum**
+   - Bibit parfum murni (Fragrance Oil) berdasarkan Brand Produsen (Luzi, Mane, Iberchem, CPL Aromas, dll.).
+   - Fragrance Family (Woody, Floral, Fresh, Oriental, Gourmand, Fruity, dll.) & Olfactory Notes (Top, Middle, Base).
+   - Bahan pelarut & campuran (Absolute, Alkohol 96%, Aquades, Fixative).
+   - Botol, kemasan, & aksesoris (Spray 30ml/50ml/100ml, Roll-on 3ml/6ml/12ml, tutup, injektor).
+   - Manajemen multi-satuan & konversi unit (ml, gr, pcs, lusin, kg, kaleng segel).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+2. **Kasir POS & Transaksi Retail**
+   - Transaksi cepat kasir toko fisik dengan barcode scanner & printer thermal (58mm/80mm).
+   - Mode racik parfum langsung: bibit (ml) + campuran pelarut (ml) + pilihan botol.
+   - Manajemen kas kasir (Opening Cash, Cash Drawer, Closing Shift).
 
-## Learning Laravel
+3. **Penjualan Grosir B2B (Wholesale)**
+   - Skema harga bertingkat (*Tiered Pricing*: Ecer, Lusinan, Grosir Karton/Kaleng Segel).
+   - Manajemen pesanan grosir, termin tempo piutang, surat jalan, dan faktur invoice komersial.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+4. **Inventaris & Pengurangan Bahan Otomatis (BOM / Racikan)**
+   - Formula racikan standar (misal konsentrasi 1:1, 2:1, atau murni) yang otomatis memotong stok bibit, pelarut, dan botol saat transaksi terjadi.
+   - Peringatan stok menipis (*low-stock threshold alert*) untuk bibit favorit.
+   - Riwayat kartu stok (*stock ledger*) & stok opname.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains over 1500 video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+5. **Pengadaan & Supplier (Purchasing)**
+   - Purchase Order (PO) ke distributor/importer bibit parfum.
+   - Penerimaan barang, penyesuaian HPP (*Cost of Goods Sold*), dan hutang usaha.
 
-## Laravel Sponsors
+6. **Laporan & Analitik Bisnis**
+   - Laporan laba kotor & margin per racikan/botol.
+   - Analisis aroma terlaris (*fast-moving scents*) dan aroma slow-moving.
+   - Arus kas (*cash flow*), piutang pelanggan grosir, dan hutang supplier.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the Laravel [Patreon page](https://patreon.com/taylorotwell).
+7. **Katalog Publik & Online Order**
+   - Halaman katalog publik aroma parfum dengan deskripsi wangi, inspirasi merek terkenal, dan rekomendasi notes.
+   - Direct Order / Chat via WhatsApp Button terintegrasi.
 
-### Premium Partners
+---
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Cubet Techno Labs](https://cubettech.com)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[Many](https://www.many.co.uk)**
-- **[Webdock, Fast VPS Hosting](https://www.webdock.io/en)**
-- **[DevSquad](https://devsquad.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[OP.GG](https://op.gg)**
-- **[WebReinvent](https://webreinvent.com/?utm_source=laravel&utm_medium=github&utm_campaign=patreon-sponsors)**
-- **[Lendio](https://lendio.com)**
+## 🛠️ Tech Stack & Konvensi
 
-## Contributing
+* **Runtime:** PHP 8.5.x (64-bit NTS)
+* **Framework:** Laravel 13.x (Streamlined Slim Skeleton di `bootstrap/app.php`)
+* **Database:** MariaDB / MySQL (InnoDb, utf8mb4)
+* **Frontend Admin:** Blade Layouts + Atlantis jQuery Theme (DataTables, Select2, SweetAlert, Summernote)
+* **Dokumentasi Konvensi:** [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)
+* **Product Requirement Document (PRD):** [`docs/PRD-Aplikasi-Toko-Grosir-Parfum.md`](docs/PRD-Aplikasi-Toko-Grosir-Parfum.md)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## 🚀 Panduan Menjalankan Sistem
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 1. Prasyarat Lingkungan
+Pastikan PHP 8.5 dan MySQL berjalan di Laragon.
 
-## Security Vulnerabilities
+### 2. Konfigurasi Environment (`.env`)
+```env
+APP_NAME="SalimApps Perfume"
+APP_ENV=local
+APP_DEBUG=true
+APP_URL=http://127.0.0.1:8001
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=salimapps_perfume
+DB_USERNAME=root
+DB_PASSWORD=optap2000
+DB_PREFIX=sws_
+```
 
-## License
+### 3. Menjalankan Server Development
+Jalankan file batch:
+```cmd
+dev.bat
+```
+Atau manual melalui terminal:
+```powershell
+$env:PATH = "D:\laragon\bin\php\php-8.5.12-nts-Win32-vs17-x64;" + $env:PATH
+php artisan serve --port=8001
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Akses sistem di:
+- **Katalog Publik:** `http://127.0.0.1:8001/`
+- **Panel Manajemen:** `http://127.0.0.1:8001/login`
+
+---
+
+## 📄 Lisensi
+Hak Cipta &copy; 2026 SalimApps Perfume. Seluruh hak cipta dilindungi undang-undang.

@@ -65,7 +65,23 @@ class Menu {
 	        'id'        => 'menu-product',
 	        'name'      => __('sidebar.text_product'),
 	        'permission'=> 'access_product',
-	        'href'      => '#',
+	        'href'      => route('products'),
+	        'children'  => []
+	    ];
+
+		$catalog[] = [
+	        'id'        => 'menu-brand',
+	        'name'      => __('sidebar.text_brand'),
+	        'permission'=> 'access_brand',
+	        'href'      => route('brands'),
+	        'children'  => []
+	    ];
+
+		$catalog[] = [
+	        'id'        => 'menu-fragrance-profile',
+	        'name'      => __('sidebar.text_fragrance_profile'),
+	        'permission'=> 'access_fragrance_profile',
+	        'href'      => route('fragrance-profiles'),
 	        'children'  => []
 	    ];
 
@@ -73,7 +89,7 @@ class Menu {
 	        'id'        => 'menu-unit',
 	        'name'      => __('sidebar.text_unit'),
 	        'permission'=> 'access_unit',
-	        'href'      => '#',
+	        'href'      => route('units'),
 	        'children'  => []
 	    ];
 

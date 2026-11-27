@@ -261,14 +261,15 @@
     <div class="col-lg-6 d-none d-lg-flex align-items-center justify-content-center login-left-panel">
       <div class="login-left-content">
         <h1 class="mb-4 d-flex align-items-center justify-content-center flex-wrap">
-          <img src="{{ $config_image }}" onerror="this.onerror=null;this.src='{{ \Illuminate\Support\Facades\Storage::url('uploads/images/navbar-logo.png') }}';" alt="{{ $config_company ?: 'SalimApps' }}" class="login-left-logo">
-          <span>{{ $config_company ? $config_company . ' ERP' : 'SalimApps ERP' }}</span>
+          <img src="{{ $config_image }}" onerror="this.onerror=null;this.src='{{ \Illuminate\Support\Facades\Storage::url('uploads/images/navbar-logo.png') }}';" alt="{{ $config_company ?: 'SalimApps Perfume' }}" class="login-left-logo">
+          <span>{{ $config_company ? $config_company : 'SalimApps Perfume' }}</span>
         </h1>
-        <p class="mb-4">Sistem Enterprise Resource Planning (ERP) terintegrasi untuk mengelola operasional bisnis Anda dengan lebih efisien. Mulai dari Manajemen Inventaris, Penjualan, HRIS, hingga Keuangan, semuanya terkelola secara praktis dalam 1 sistem terpusat.</p>
+        <p class="mb-4">Sistem Terpadu Penjualan Toko &amp; Grosir Parfum. Kelola inventaris bibit aroma (ml/gram/kg), formulasi racikan custom, kemasan botol &amp; pelarut, transaksi kasir POS cepat, hingga pesanan grosir B2B dalam satu sistem terpusat.</p>
         <ul class="list-unstyled">
-          <li class="mb-3"><i class="fa fa-check-circle"></i> Real-time Monitoring &amp; Inventory</li>
-          <li class="mb-3"><i class="fa fa-check-circle"></i> Manajemen Multi Outlet Terpusat</li>
-          <li class="mb-3"><i class="fa fa-check-circle"></i> Laporan &amp; Analisis Data Akurat</li>
+          <li class="mb-3"><i class="fa fa-check-circle"></i> Manajemen Bibit Murni, Pelarut &amp; Botol Kemasan</li>
+          <li class="mb-3"><i class="fa fa-check-circle"></i> Kasir POS Retail &amp; Grosir Tiered Pricing</li>
+          <li class="mb-3"><i class="fa fa-check-circle"></i> Formula Racikan Custom &amp; Potong Stok Otomatis</li>
+          <li class="mb-3"><i class="fa fa-check-circle"></i> Laporan Laba Rugi &amp; Fragrance Fast-Moving</li>
         </ul>
       </div>
     </div>

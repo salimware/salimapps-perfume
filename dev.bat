@@ -19,7 +19,7 @@ set "PATH=%PHP_DIR%;%PATH%"
 
 cls
 echo ====================================================================
-echo   SalimApps Development Server (Laravel 13)
+echo   SalimApps Perfume Development Server (Laravel 13)
 echo ====================================================================
 echo   PHP Engine : PHP 8.5.12 (%PHP_BIN%)
 echo   App URL    : http://127.0.0.1:8001

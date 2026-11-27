@@ -1,4 +1,6 @@
 {
+    "name": "salimapps-perfume",
+    "description": "SalimApps Perfume - Sistem Informasi Manajemen & Penjualan Toko / Grosir Parfum",
     "private": true,
     "scripts": {
         "dev": "npm run development",

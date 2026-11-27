@@ -3,7 +3,7 @@
 
 Dokumen ini merupakan panduan konvensi resmi (*coding standards, security guidelines, and architectural rules*) untuk seluruh pengembangan, pembaruan, dan pemeliharaan aplikasi **SalimApps**.
 
-Setiap penambahan fitur, perubahan kode, atau *refactoring* **wajib** mematuhi aturan yang tercantum di bawah ini dan dicatat ke dalam dokumen PRD ([`docs/PRD-Upgrade-Laravel-13-SalimApps.md`](file:///d:/site/aplikasi/salimapps/docs/PRD-Upgrade-Laravel-13-SalimApps.md)).
+Setiap penambahan fitur, perubahan kode, atau *refactoring* **wajib** mematuhi aturan yang tercantum di bawah ini dan dicatat ke dalam dokumen PRD ([`docs/PRD-Aplikasi-Toko-Grosir-Parfum.md`](PRD-Aplikasi-Toko-Grosir-Parfum.md)).
 
 ---
 

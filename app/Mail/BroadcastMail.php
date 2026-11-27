@@ -22,8 +22,8 @@ class BroadcastMail extends Mailable
 
     public function build()
     {
-        $fromAddress = config('mail.from.address') ?: env('MAIL_FROM_ADDRESS') ?: 'noreply@salimapps.com';
-        $fromName    = config('mail.from.name') ?: env('MAIL_FROM_NAME') ?: config('app.name', 'SalimApps');
+        $fromAddress = config('mail.from.address') ?: env('MAIL_FROM_ADDRESS') ?: 'noreply@salimapps-perfume.com';
+        $fromName    = config('mail.from.name') ?: env('MAIL_FROM_NAME') ?: config('app.name', 'SalimApps Perfume');
 
         return $this->from($fromAddress, $fromName)
                     ->subject($this->subjectText)

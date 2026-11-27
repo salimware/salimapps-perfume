@@ -24,6 +24,10 @@ use App\Http\Controllers\Frontend\FrontPageController;
 use App\Http\Controllers\Frontend\FrontPostController;
 use App\Http\Controllers\Frontend\FrontContactController;
 use App\Http\Controllers\Frontend\SitemapController;
+use App\Http\Controllers\Perfume\ProductController;
+use App\Http\Controllers\Perfume\BrandController;
+use App\Http\Controllers\Perfume\FragranceProfileController;
+use App\Http\Controllers\Perfume\UnitController;
 
 /*
 |--------------------------------------------------------------------------
@@ -97,6 +101,55 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/customers/save', [CustomerController::class, 'save'])->name('customers.save');
 		Route::post('/admin/customers/delete', [CustomerController::class, 'delete'])->name('customers.delete');
 		Route::post('/admin/customers/toggle-status', [CustomerController::class, 'toggleStatus'])->name('customers.toggle.status');
+	});
+
+	// Perfume Master Data: Products & Raw Materials
+	Route::middleware('permission:menu-product')->group(function () {
+		Route::get('/admin/products', [ProductController::class, 'index'])->name('products');
+		Route::get('/admin/products/add', [ProductController::class, 'showForm'])->name('products.add');
+		Route::get('/admin/products/edit', [ProductController::class, 'showForm'])->name('products.edit');
+		Route::get('/admin/products/datatables', [ProductController::class, 'getProducts'])->name('products.datatables');
+		Route::get('/admin/products/metrics', [ProductController::class, 'getMetrics'])->name('products.metrics');
+		Route::get('/admin/products/quick-search', [ProductController::class, 'quickSearch'])->name('products.quick-search');
+		Route::post('/admin/products/save', [ProductController::class, 'save'])->name('products.save');
+		Route::post('/admin/products/delete', [ProductController::class, 'delete'])->name('products.delete');
+		Route::post('/admin/products/toggle-status', [ProductController::class, 'toggleStatus'])->name('products.toggle.status');
+	});
+
+	// Perfume Master Data: Brands & Manufacturers
+	Route::middleware('permission:menu-brand|menu-product')->group(function () {
+		Route::get('/admin/brands', [BrandController::class, 'index'])->name('brands');
+		Route::get('/admin/brands/add', [BrandController::class, 'showForm'])->name('brands.add');
+		Route::get('/admin/brands/edit', [BrandController::class, 'showForm'])->name('brands.edit');
+		Route::get('/admin/brands/datatables', [BrandController::class, 'getBrands'])->name('brands.datatables');
+		Route::get('/admin/brands/metrics', [BrandController::class, 'getMetrics'])->name('brands.metrics');
+		Route::post('/admin/brands/save', [BrandController::class, 'save'])->name('brands.save');
+		Route::post('/admin/brands/delete', [BrandController::class, 'delete'])->name('brands.delete');
+		Route::post('/admin/brands/toggle-status', [BrandController::class, 'toggleStatus'])->name('brands.toggle.status');
+	});
+
+	// Perfume Master Data: Fragrance Profiles (Olfactory Families)
+	Route::middleware('permission:menu-fragrance-profile|menu-product')->group(function () {
+		Route::get('/admin/fragrance-profiles', [FragranceProfileController::class, 'index'])->name('fragrance-profiles');
+		Route::get('/admin/fragrance-profiles/add', [FragranceProfileController::class, 'showForm'])->name('fragrance-profiles.add');
+		Route::get('/admin/fragrance-profiles/edit', [FragranceProfileController::class, 'showForm'])->name('fragrance-profiles.edit');
+		Route::get('/admin/fragrance-profiles/datatables', [FragranceProfileController::class, 'getProfiles'])->name('fragrance-profiles.datatables');
+		Route::get('/admin/fragrance-profiles/metrics', [FragranceProfileController::class, 'getMetrics'])->name('fragrance-profiles.metrics');
+		Route::post('/admin/fragrance-profiles/save', [FragranceProfileController::class, 'save'])->name('fragrance-profiles.save');
+		Route::post('/admin/fragrance-profiles/delete', [FragranceProfileController::class, 'delete'])->name('fragrance-profiles.delete');
+		Route::post('/admin/fragrance-profiles/toggle-status', [FragranceProfileController::class, 'toggleStatus'])->name('fragrance-profiles.toggle.status');
+	});
+
+	// Perfume Master Data: Units & Conversions
+	Route::middleware('permission:menu-unit')->group(function () {
+		Route::get('/admin/units', [UnitController::class, 'index'])->name('units');
+		Route::get('/admin/units/add', [UnitController::class, 'showForm'])->name('units.add');
+		Route::get('/admin/units/edit', [UnitController::class, 'showForm'])->name('units.edit');
+		Route::get('/admin/units/datatables', [UnitController::class, 'getUnits'])->name('units.datatables');
+		Route::get('/admin/units/metrics', [UnitController::class, 'getMetrics'])->name('units.metrics');
+		Route::post('/admin/units/save', [UnitController::class, 'save'])->name('units.save');
+		Route::post('/admin/units/delete', [UnitController::class, 'delete'])->name('units.delete');
+		Route::post('/admin/units/toggle-status', [UnitController::class, 'toggleStatus'])->name('units.toggle.status');
 	});
 
 	Route::middleware('permission:menu-user')->group(function () {
