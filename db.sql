@@ -1,7 +1,7 @@
 /*M!999999\- enable the sandbox mode */ 
 -- MariaDB dump 10.19-11.7.2-MariaDB, for Win64 (AMD64)
 --
--- Host: localhost    Database: salimapps
+-- Host: localhost    Database: salimapps_perfume
 -- ------------------------------------------------------
 -- Server version	10.6.23-MariaDB-log
 
@@ -41,7 +41,7 @@ CREATE TABLE `sws_activity_logs` (
   KEY `sws_activity_logs_username_index` (`username`),
   KEY `sws_activity_logs_action_index` (`action`),
   KEY `sws_activity_logs_module_index` (`module`)
-) ENGINE=InnoDB AUTO_INCREMENT=2264 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2607 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2248,7 +2248,345 @@ INSERT INTO `sws_activity_logs` VALUES
 (2260,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Portofolio\" (Tipe: portfolio)',NULL,NULL,'127.0.0.1','Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:160.0) Gecko/20100101 Firefox/160.0','2026-11-06 00:09:20','2026-11-06 00:09:20'),
 (2261,1,'salimwaresolution@gmail.com','update','design','Memperbarui konfigurasi desain tema (Slider, Menu, Sections, Footer).',NULL,NULL,'127.0.0.1','Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:160.0) Gecko/20100101 Firefox/160.0','2026-11-06 00:09:44','2026-11-06 00:09:44'),
 (2262,1,'salimwaresolution@gmail.com','update','design','Memperbarui konfigurasi desain tema (Slider, Menu, Sections, Footer).',NULL,NULL,'127.0.0.1','Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:160.0) Gecko/20100101 Firefox/160.0','2026-11-06 00:24:34','2026-11-06 00:24:34'),
-(2263,1,'salimwaresolution@gmail.com','logout','auth','Pengguna \"salimware99\" melakukan logout.',NULL,NULL,'127.0.0.1','Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:160.0) Gecko/20100101 Firefox/160.0','2026-11-06 00:25:58','2026-11-06 00:25:58');
+(2263,1,'salimwaresolution@gmail.com','logout','auth','Pengguna \"salimware99\" melakukan logout.',NULL,NULL,'127.0.0.1','Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:160.0) Gecko/20100101 Firefox/160.0','2026-11-06 00:25:58','2026-11-06 00:25:58'),
+(2264,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Promo Ramadhan\" (Tipe: html)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:45','2026-11-27 01:55:45'),
+(2265,1,'salimwaresolution@gmail.com','create','email_template','Menambahkan templat surel baru \"Newsletter Test 2026\"',NULL,'{\"id\":125}','127.0.0.1','Symfony','2026-11-27 01:55:46','2026-11-27 01:55:46'),
+(2266,1,'salimwaresolution@gmail.com','delete','email_template','Menghapus templat surel ID: 125',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:46','2026-11-27 01:55:46'),
+(2267,1,'salimwaresolution@gmail.com','create','page','Membuat halaman baru \"Security Audit Page\"',NULL,'{\"title\":\"Security Audit Page\",\"id\":318}','127.0.0.1','Symfony','2026-11-27 01:55:46','2026-11-27 01:55:46'),
+(2268,1,'salimwaresolution@gmail.com','create','post','Membuat artikel baru \"Blog Security Review\"',NULL,'{\"title\":\"Blog Security Review\",\"id\":281}','127.0.0.1','Symfony','2026-11-27 01:55:46','2026-11-27 01:55:46'),
+(2269,1,'salimwaresolution@gmail.com','delete','post','Menghapus permanen artikel ID: 281',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:46','2026-11-27 01:55:46'),
+(2270,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:46','2026-11-27 01:55:46'),
+(2271,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Promo Spesial SalimApps\" (Tipe: cta)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:47','2026-11-27 01:55:47'),
+(2272,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Fitur Unggulan SalimApps\" (Tipe: features)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:47','2026-11-27 01:55:47'),
+(2273,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Wawasan Terkini\" (Tipe: latest_posts)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:47','2026-11-27 01:55:47'),
+(2274,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:49','2026-11-27 01:55:49'),
+(2275,1,'salimwaresolution@gmail.com','create','page','Membuat halaman baru \"Tentang Kami SEO Test\"',NULL,'{\"title\":\"Tentang Kami SEO Test\",\"id\":320}','127.0.0.1','Symfony','2026-11-27 01:55:50','2026-11-27 01:55:50'),
+(2276,1,'salimwaresolution@gmail.com','create','post','Membuat artikel baru \"Artikel SEO Modern 2026\"',NULL,'{\"title\":\"Artikel SEO Modern 2026\",\"id\":282}','127.0.0.1','Symfony','2026-11-27 01:55:50','2026-11-27 01:55:50'),
+(2277,1,'salimwaresolution@gmail.com','status_change','contact','Mengubah status pesan kontak ID 239 (Ahmad Salim) menjadi status 2',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:50','2026-11-27 01:55:50'),
+(2278,1,'salimwaresolution@gmail.com','delete','contact','Menghapus pesan kontak ID: 239',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:51','2026-11-27 01:55:51'),
+(2279,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:51','2026-11-27 01:55:51'),
+(2280,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Pertanyaan yang Sering Diajukan\" (Tipe: faq)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:51','2026-11-27 01:55:51'),
+(2281,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Ulasan Klien Kami\" (Tipe: testimonials)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:51','2026-11-27 01:55:51'),
+(2282,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Klien & Partner Unggulan\" (Tipe: clients)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:52','2026-11-27 01:55:52'),
+(2283,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Portofolio Hasil Karya\" (Tipe: portfolio)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:52','2026-11-27 01:55:52'),
+(2284,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:53','2026-11-27 01:55:53'),
+(2286,1,'salimwaresolution@gmail.com','status_change','contact','Menandai semua (2) pesan kontak sebagai sudah dibaca.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:54','2026-11-27 01:55:54'),
+(2287,NULL,'System','login','auth','Percobaan login gagal untuk akun \"nonexistent_tester@example.com\" (User account not found).',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:54','2026-11-27 01:55:54'),
+(2288,NULL,'System','login','auth','Pengguna \"salimware99\" berhasil login.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:54','2026-11-27 01:55:54'),
+(2289,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:55','2026-11-27 01:55:55'),
+(2290,1,'salimwaresolution@gmail.com','update','post','Mengubah status artikel \"Artikel Uji Coba Publikasi\" menjadi Draft',NULL,'{\"post_id\":111,\"status\":2}','127.0.0.1','Symfony','2026-11-27 01:55:56','2026-11-27 01:55:56'),
+(2291,1,'salimwaresolution@gmail.com','update','post','Mengubah status artikel \"Artikel Uji Coba Publikasi\" menjadi Published',NULL,'{\"post_id\":111,\"status\":1}','127.0.0.1','Symfony','2026-11-27 01:55:56','2026-11-27 01:55:56'),
+(2292,1,'salimwaresolution@gmail.com','create','post','Membuat artikel baru \"Panduan Arsitektur Modern\"',NULL,'{\"title\":\"Panduan Arsitektur Modern\",\"id\":283}','127.0.0.1','Symfony','2026-11-27 01:55:56','2026-11-27 01:55:56'),
+(2293,1,'salimwaresolution@gmail.com','create','page','Membuat halaman baru \"Kebijakan Privasi Modern\"',NULL,'{\"title\":\"Kebijakan Privasi Modern\",\"id\":321}','127.0.0.1','Symfony','2026-11-27 01:55:57','2026-11-27 01:55:57'),
+(2294,1,'salimwaresolution@gmail.com','update','page','Mengubah status halaman \"Kebijakan Privasi Modern\" menjadi Draft',NULL,'{\"page_id\":\"321\",\"status\":2}','127.0.0.1','Symfony','2026-11-27 01:55:57','2026-11-27 01:55:57'),
+(2295,1,'salimwaresolution@gmail.com','update','page','Mengubah status halaman \"Kebijakan Privasi Modern\" menjadi Published',NULL,'{\"page_id\":\"321\",\"status\":1}','127.0.0.1','Symfony','2026-11-27 01:55:57','2026-11-27 01:55:57'),
+(2296,1,'salimwaresolution@gmail.com','create','category','Membuat kategori artikel baru \"Cyber Security & Privacy\"',NULL,'{\"id\":31,\"slug\":\"cyber-sec-priv\"}','127.0.0.1','Symfony','2026-11-27 01:55:58','2026-11-27 01:55:58'),
+(2297,1,'salimwaresolution@gmail.com','update','category','Memperbarui kategori artikel \"Cyber Security Modern\"',NULL,'{\"id\":31,\"slug\":\"cyber-sec-priv\"}','127.0.0.1','Symfony','2026-11-27 01:55:58','2026-11-27 01:55:58'),
+(2298,1,'salimwaresolution@gmail.com','delete','category','Menghapus kategori artikel ID: 31',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:58','2026-11-27 01:55:58'),
+(2299,1,'salimwaresolution@gmail.com','export','contact','Mengekspor 79 pesan kontak ke format CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:58','2026-11-27 01:55:58'),
+(2300,1,'salimwaresolution@gmail.com','export','contact','Mengekspor 79 pesan kontak ke format CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:55:58','2026-11-27 01:55:58'),
+(2301,1,'salimwaresolution@gmail.com','status_change','customer','Mengubah status pelanggan \"Budi Santoso Test\" menjadi Nonaktif',NULL,'{\"id\":41,\"status\":0}','127.0.0.1','Symfony','2026-11-27 01:55:59','2026-11-27 01:55:59'),
+(2302,1,'salimwaresolution@gmail.com','status_change','customer','Mengubah status pelanggan \"Budi Santoso Test\" menjadi Aktif',NULL,'{\"id\":41,\"status\":1}','127.0.0.1','Symfony','2026-11-27 01:55:59','2026-11-27 01:55:59'),
+(2303,1,'salimwaresolution@gmail.com','update','customer','Memperbarui data pelanggan \"Budi Santoso Updated\"',NULL,'{\"id\":\"41\"}','127.0.0.1','Symfony','2026-11-27 01:56:00','2026-11-27 01:56:00'),
+(2304,1,'salimwaresolution@gmail.com','export','customer','Mengekspor 3 data pelanggan ke CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:56:00','2026-11-27 01:56:00'),
+(2305,1,'salimwaresolution@gmail.com','export','customer','Mengekspor 3 data pelanggan ke CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:56:00','2026-11-27 01:56:00'),
+(2306,1,'salimwaresolution@gmail.com','delete','customer','Menghapus pelanggan ID: 41',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:56:00','2026-11-27 01:56:00'),
+(2307,1,'salimwaresolution@gmail.com','create','user','Menambahkan pengguna baru \"testoperator2026\"',NULL,'{\"id\":31}','127.0.0.1','Symfony','2026-11-27 01:56:00','2026-11-27 01:56:00'),
+(2308,1,'salimwaresolution@gmail.com','status_change','user','Mengubah status pengguna \"testoperator2026\" menjadi Nonaktif',NULL,'{\"id\":31}','127.0.0.1','Symfony','2026-11-27 01:56:00','2026-11-27 01:56:00'),
+(2309,1,'salimwaresolution@gmail.com','status_change','user','Mengubah status pengguna \"testoperator2026\" menjadi Aktif',NULL,'{\"id\":31}','127.0.0.1','Symfony','2026-11-27 01:56:00','2026-11-27 01:56:00'),
+(2310,1,'salimwaresolution@gmail.com','export','user','Mengekspor daftar pengguna ke CSV',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:56:00','2026-11-27 01:56:00'),
+(2311,1,'salimwaresolution@gmail.com','delete','user','Menghapus pengguna: testoperator2026',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:56:00','2026-11-27 01:56:00'),
+(2312,1,'salimwaresolution@gmail.com','create','user_group','Menambahkan grup pengguna baru \"Tester Group 2026\"',NULL,'{\"id\":28}','127.0.0.1','Symfony','2026-11-27 01:56:01','2026-11-27 01:56:01'),
+(2313,1,'salimwaresolution@gmail.com','delete','user_group','Menghapus grup pengguna: Tester Group 2026',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:56:01','2026-11-27 01:56:01'),
+(2314,1,'salimwaresolution@gmail.com','create','email_template','Menambahkan templat surel baru \"Newsletter Diskon 2026\"',NULL,'{\"id\":126}','127.0.0.1','Symfony','2026-11-27 01:56:01','2026-11-27 01:56:01'),
+(2315,1,'salimwaresolution@gmail.com','broadcast','email','Mengirim siaran email \"Newsletter Diskon 2026\" ke 1 pelanggan',NULL,'{\"template_id\":126,\"sent_count\":1}','127.0.0.1','Symfony','2026-11-27 01:56:02','2026-11-27 01:56:02'),
+(2316,1,'salimwaresolution@gmail.com','delete','email_template','Menghapus templat surel ID: 126',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:56:02','2026-11-27 01:56:02'),
+(2317,1,'salimwaresolution@gmail.com','update','user','Memperbarui pengguna \"salimware99\"',NULL,'{\"id\":1}','127.0.0.1','Symfony','2026-11-27 01:56:02','2026-11-27 01:56:02'),
+(2318,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:56:03','2026-11-27 01:56:03'),
+(2319,1,'salimwaresolution@gmail.com','update','design','Memperbarui konfigurasi desain tema (Slider, Menu, Sections, Footer).',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 01:56:04','2026-11-27 01:56:04'),
+(2320,1,'salimwaresolution@gmail.com','create','brand','Menambahkan brand perfume baru: Symrise Test Fragrance','{\"name\":\"Symrise Test Fragrance\",\"slug\":\"symrise-test-fragrance\",\"type\":\"manufacturer\",\"country\":\"Jerman\",\"description\":\"Test brand producer description\",\"logo\":null,\"is_active\":true,\"updated_at\":\"2026-11-27T09:43:31.000000Z\",\"created_at\":\"2026-11-27T09:43:31.000000Z\",\"id\":14}',NULL,'127.0.0.1','Symfony','2026-11-27 02:43:31','2026-11-27 02:43:31'),
+(2321,1,'salimwaresolution@gmail.com','update','brand','Mengubah status brand Symrise Test Fragrance menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:43:31','2026-11-27 02:43:31'),
+(2322,1,'salimwaresolution@gmail.com','delete','brand','Menghapus brand perfume: Symrise Test Fragrance',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:43:31','2026-11-27 02:43:31'),
+(2323,1,'salimwaresolution@gmail.com','create','unit','Menambahkan satuan baru: Drum Besi (drm_test)','{\"name\":\"Drum Besi\",\"symbol\":\"drm_test\",\"type\":\"package\",\"is_active\":true,\"updated_at\":\"2026-11-27T09:43:31.000000Z\",\"created_at\":\"2026-11-27T09:43:31.000000Z\",\"id\":10}',NULL,'127.0.0.1','Symfony','2026-11-27 02:43:31','2026-11-27 02:43:31'),
+(2324,1,'salimwaresolution@gmail.com','update','unit','Mengubah status satuan Drum Besi menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:43:31','2026-11-27 02:43:31'),
+(2325,1,'salimwaresolution@gmail.com','delete','unit','Menghapus satuan: Drum Besi (drm_test)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:43:31','2026-11-27 02:43:31'),
+(2326,1,'salimwaresolution@gmail.com','create','product','Menambahkan produk parfum baru: Test Fragrance Oil Premium (TEST-ROUGE-01)','{\"product_code\":\"TEST-ROUGE-01\",\"name\":\"Test Fragrance Oil Premium\",\"slug\":\"test-fragrance-oil-premium\",\"type\":\"fragrance_oil\",\"brand_id\":1,\"inspiration_brand_id\":null,\"fragrance_profile_id\":1,\"gender\":\"unisex\",\"top_notes\":\"Red Berries, Bergamot\",\"middle_notes\":\"Rose Damask, Jasmine\",\"base_notes\":\"Amber, Oakmoss, Vanilla\",\"base_unit_id\":1,\"cost_price\":1200,\"retail_price\":2500,\"stock_quantity\":5000,\"min_stock_alert\":500,\"image\":null,\"description\":\"Test perfume product description\",\"is_active\":true,\"updated_at\":\"2026-11-27T09:43:31.000000Z\",\"created_at\":\"2026-11-27T09:43:31.000000Z\",\"id\":14}',NULL,'127.0.0.1','Symfony','2026-11-27 02:43:31','2026-11-27 02:43:31'),
+(2327,1,'salimwaresolution@gmail.com','update','product','Mengubah status produk Test Fragrance Oil Premium menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:43:32','2026-11-27 02:43:32'),
+(2328,1,'salimwaresolution@gmail.com','delete','product','Menghapus produk: Test Fragrance Oil Premium',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:43:32','2026-11-27 02:43:32'),
+(2329,1,'salimwaresolution@gmail.com','create','brand','Menambahkan brand perfume baru: Symrise Test Fragrance','{\"name\":\"Symrise Test Fragrance\",\"slug\":\"symrise-test-fragrance\",\"type\":\"manufacturer\",\"country\":\"Jerman\",\"description\":\"Test brand producer description\",\"logo\":null,\"is_active\":true,\"updated_at\":\"2026-11-27T09:43:43.000000Z\",\"created_at\":\"2026-11-27T09:43:43.000000Z\",\"id\":15}',NULL,'127.0.0.1','Symfony','2026-11-27 02:43:43','2026-11-27 02:43:43'),
+(2330,1,'salimwaresolution@gmail.com','update','brand','Mengubah status brand Symrise Test Fragrance menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:43:43','2026-11-27 02:43:43'),
+(2331,1,'salimwaresolution@gmail.com','delete','brand','Menghapus brand perfume: Symrise Test Fragrance',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:43:43','2026-11-27 02:43:43'),
+(2332,1,'salimwaresolution@gmail.com','create','unit','Menambahkan satuan baru: Drum Besi (drm_test)','{\"name\":\"Drum Besi\",\"symbol\":\"drm_test\",\"type\":\"package\",\"is_active\":true,\"updated_at\":\"2026-11-27T09:43:43.000000Z\",\"created_at\":\"2026-11-27T09:43:43.000000Z\",\"id\":11}',NULL,'127.0.0.1','Symfony','2026-11-27 02:43:43','2026-11-27 02:43:43'),
+(2333,1,'salimwaresolution@gmail.com','update','unit','Mengubah status satuan Drum Besi menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:43:43','2026-11-27 02:43:43'),
+(2334,1,'salimwaresolution@gmail.com','delete','unit','Menghapus satuan: Drum Besi (drm_test)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:43:43','2026-11-27 02:43:43'),
+(2335,1,'salimwaresolution@gmail.com','create','product','Menambahkan produk parfum baru: Test Fragrance Oil Premium (TEST-ROUGE-01)','{\"product_code\":\"TEST-ROUGE-01\",\"name\":\"Test Fragrance Oil Premium\",\"slug\":\"test-fragrance-oil-premium\",\"type\":\"fragrance_oil\",\"brand_id\":1,\"inspiration_brand_id\":null,\"fragrance_profile_id\":1,\"gender\":\"unisex\",\"top_notes\":\"Red Berries, Bergamot\",\"middle_notes\":\"Rose Damask, Jasmine\",\"base_notes\":\"Amber, Oakmoss, Vanilla\",\"base_unit_id\":1,\"cost_price\":1200,\"retail_price\":2500,\"stock_quantity\":5000,\"min_stock_alert\":500,\"image\":null,\"description\":\"Test perfume product description\",\"is_active\":true,\"updated_at\":\"2026-11-27T09:43:43.000000Z\",\"created_at\":\"2026-11-27T09:43:43.000000Z\",\"id\":15}',NULL,'127.0.0.1','Symfony','2026-11-27 02:43:43','2026-11-27 02:43:43'),
+(2336,1,'salimwaresolution@gmail.com','update','product','Mengubah status produk Test Fragrance Oil Premium menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:43:43','2026-11-27 02:43:43'),
+(2337,1,'salimwaresolution@gmail.com','delete','product','Menghapus produk: Test Fragrance Oil Premium',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:43:44','2026-11-27 02:43:44'),
+(2338,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Promo Ramadhan\" (Tipe: html)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:44:49','2026-11-27 02:44:49'),
+(2339,1,'salimwaresolution@gmail.com','create','email_template','Menambahkan templat surel baru \"Newsletter Test 2026\"',NULL,'{\"id\":127}','127.0.0.1','Symfony','2026-11-27 02:44:49','2026-11-27 02:44:49'),
+(2340,1,'salimwaresolution@gmail.com','delete','email_template','Menghapus templat surel ID: 127',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:44:49','2026-11-27 02:44:49'),
+(2341,1,'salimwaresolution@gmail.com','create','page','Membuat halaman baru \"Security Audit Page\"',NULL,'{\"title\":\"Security Audit Page\",\"id\":322}','127.0.0.1','Symfony','2026-11-27 02:44:50','2026-11-27 02:44:50'),
+(2342,1,'salimwaresolution@gmail.com','create','post','Membuat artikel baru \"Blog Security Review\"',NULL,'{\"title\":\"Blog Security Review\",\"id\":285}','127.0.0.1','Symfony','2026-11-27 02:44:50','2026-11-27 02:44:50'),
+(2343,1,'salimwaresolution@gmail.com','delete','post','Menghapus permanen artikel ID: 285',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:44:50','2026-11-27 02:44:50'),
+(2344,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:44:50','2026-11-27 02:44:50'),
+(2345,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Promo Spesial SalimApps\" (Tipe: cta)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:44:51','2026-11-27 02:44:51'),
+(2346,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Fitur Unggulan SalimApps\" (Tipe: features)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:44:51','2026-11-27 02:44:51'),
+(2347,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Wawasan Terkini\" (Tipe: latest_posts)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:44:51','2026-11-27 02:44:51'),
+(2348,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:44:54','2026-11-27 02:44:54'),
+(2349,1,'salimwaresolution@gmail.com','create','page','Membuat halaman baru \"Tentang Kami SEO Test\"',NULL,'{\"title\":\"Tentang Kami SEO Test\",\"id\":324}','127.0.0.1','Symfony','2026-11-27 02:44:55','2026-11-27 02:44:55'),
+(2350,1,'salimwaresolution@gmail.com','create','post','Membuat artikel baru \"Artikel SEO Modern 2026\"',NULL,'{\"title\":\"Artikel SEO Modern 2026\",\"id\":286}','127.0.0.1','Symfony','2026-11-27 02:44:55','2026-11-27 02:44:55'),
+(2351,1,'salimwaresolution@gmail.com','status_change','contact','Mengubah status pesan kontak ID 243 (Ahmad Salim) menjadi status 2',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:44:56','2026-11-27 02:44:56'),
+(2352,1,'salimwaresolution@gmail.com','delete','contact','Menghapus pesan kontak ID: 243',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:44:56','2026-11-27 02:44:56'),
+(2353,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:44:56','2026-11-27 02:44:56'),
+(2354,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Pertanyaan yang Sering Diajukan\" (Tipe: faq)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:44:56','2026-11-27 02:44:56'),
+(2355,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Ulasan Klien Kami\" (Tipe: testimonials)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:44:57','2026-11-27 02:44:57'),
+(2356,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Klien & Partner Unggulan\" (Tipe: clients)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:44:57','2026-11-27 02:44:57'),
+(2357,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Portofolio Hasil Karya\" (Tipe: portfolio)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:44:58','2026-11-27 02:44:58'),
+(2358,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:44:59','2026-11-27 02:44:59'),
+(2360,1,'salimwaresolution@gmail.com','status_change','contact','Menandai semua (2) pesan kontak sebagai sudah dibaca.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:00','2026-11-27 02:45:00'),
+(2361,NULL,'System','login','auth','Percobaan login gagal untuk akun \"nonexistent_tester@example.com\" (User account not found).',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:01','2026-11-27 02:45:01'),
+(2362,NULL,'System','login','auth','Pengguna \"salimware99\" berhasil login.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:01','2026-11-27 02:45:01'),
+(2363,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:02','2026-11-27 02:45:02'),
+(2364,1,'salimwaresolution@gmail.com','update','post','Mengubah status artikel \"Artikel Uji Coba Publikasi\" menjadi Draft',NULL,'{\"post_id\":111,\"status\":2}','127.0.0.1','Symfony','2026-11-27 02:45:04','2026-11-27 02:45:04'),
+(2365,1,'salimwaresolution@gmail.com','update','post','Mengubah status artikel \"Artikel Uji Coba Publikasi\" menjadi Published',NULL,'{\"post_id\":111,\"status\":1}','127.0.0.1','Symfony','2026-11-27 02:45:04','2026-11-27 02:45:04'),
+(2366,1,'salimwaresolution@gmail.com','create','post','Membuat artikel baru \"Panduan Arsitektur Modern\"',NULL,'{\"title\":\"Panduan Arsitektur Modern\",\"id\":287}','127.0.0.1','Symfony','2026-11-27 02:45:04','2026-11-27 02:45:04'),
+(2367,1,'salimwaresolution@gmail.com','create','page','Membuat halaman baru \"Kebijakan Privasi Modern\"',NULL,'{\"title\":\"Kebijakan Privasi Modern\",\"id\":325}','127.0.0.1','Symfony','2026-11-27 02:45:05','2026-11-27 02:45:05'),
+(2368,1,'salimwaresolution@gmail.com','update','page','Mengubah status halaman \"Kebijakan Privasi Modern\" menjadi Draft',NULL,'{\"page_id\":\"325\",\"status\":2}','127.0.0.1','Symfony','2026-11-27 02:45:05','2026-11-27 02:45:05'),
+(2369,1,'salimwaresolution@gmail.com','update','page','Mengubah status halaman \"Kebijakan Privasi Modern\" menjadi Published',NULL,'{\"page_id\":\"325\",\"status\":1}','127.0.0.1','Symfony','2026-11-27 02:45:05','2026-11-27 02:45:05'),
+(2370,1,'salimwaresolution@gmail.com','create','category','Membuat kategori artikel baru \"Cyber Security & Privacy\"',NULL,'{\"id\":32,\"slug\":\"cyber-sec-priv\"}','127.0.0.1','Symfony','2026-11-27 02:45:06','2026-11-27 02:45:06'),
+(2371,1,'salimwaresolution@gmail.com','update','category','Memperbarui kategori artikel \"Cyber Security Modern\"',NULL,'{\"id\":32,\"slug\":\"cyber-sec-priv\"}','127.0.0.1','Symfony','2026-11-27 02:45:06','2026-11-27 02:45:06'),
+(2372,1,'salimwaresolution@gmail.com','delete','category','Menghapus kategori artikel ID: 32',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:06','2026-11-27 02:45:06'),
+(2373,1,'salimwaresolution@gmail.com','export','contact','Mengekspor 80 pesan kontak ke format CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:07','2026-11-27 02:45:07'),
+(2374,1,'salimwaresolution@gmail.com','export','contact','Mengekspor 80 pesan kontak ke format CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:07','2026-11-27 02:45:07'),
+(2375,1,'salimwaresolution@gmail.com','status_change','customer','Mengubah status pelanggan \"Budi Santoso Test\" menjadi Nonaktif',NULL,'{\"id\":43,\"status\":0}','127.0.0.1','Symfony','2026-11-27 02:45:09','2026-11-27 02:45:09'),
+(2376,1,'salimwaresolution@gmail.com','status_change','customer','Mengubah status pelanggan \"Budi Santoso Test\" menjadi Aktif',NULL,'{\"id\":43,\"status\":1}','127.0.0.1','Symfony','2026-11-27 02:45:09','2026-11-27 02:45:09'),
+(2377,1,'salimwaresolution@gmail.com','update','customer','Memperbarui data pelanggan \"Budi Santoso Updated\"',NULL,'{\"id\":\"43\"}','127.0.0.1','Symfony','2026-11-27 02:45:10','2026-11-27 02:45:10'),
+(2378,1,'salimwaresolution@gmail.com','export','customer','Mengekspor 3 data pelanggan ke CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:10','2026-11-27 02:45:10'),
+(2379,1,'salimwaresolution@gmail.com','export','customer','Mengekspor 3 data pelanggan ke CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:10','2026-11-27 02:45:10'),
+(2380,1,'salimwaresolution@gmail.com','delete','customer','Menghapus pelanggan ID: 43',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:10','2026-11-27 02:45:10'),
+(2381,1,'salimwaresolution@gmail.com','create','user','Menambahkan pengguna baru \"testoperator2026\"',NULL,'{\"id\":32}','127.0.0.1','Symfony','2026-11-27 02:45:10','2026-11-27 02:45:10'),
+(2382,1,'salimwaresolution@gmail.com','status_change','user','Mengubah status pengguna \"testoperator2026\" menjadi Nonaktif',NULL,'{\"id\":32}','127.0.0.1','Symfony','2026-11-27 02:45:10','2026-11-27 02:45:10'),
+(2383,1,'salimwaresolution@gmail.com','status_change','user','Mengubah status pengguna \"testoperator2026\" menjadi Aktif',NULL,'{\"id\":32}','127.0.0.1','Symfony','2026-11-27 02:45:10','2026-11-27 02:45:10'),
+(2384,1,'salimwaresolution@gmail.com','export','user','Mengekspor daftar pengguna ke CSV',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:11','2026-11-27 02:45:11'),
+(2385,1,'salimwaresolution@gmail.com','delete','user','Menghapus pengguna: testoperator2026',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:11','2026-11-27 02:45:11'),
+(2386,1,'salimwaresolution@gmail.com','create','user_group','Menambahkan grup pengguna baru \"Tester Group 2026\"',NULL,'{\"id\":29}','127.0.0.1','Symfony','2026-11-27 02:45:12','2026-11-27 02:45:12'),
+(2387,1,'salimwaresolution@gmail.com','delete','user_group','Menghapus grup pengguna: Tester Group 2026',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:12','2026-11-27 02:45:12'),
+(2388,1,'salimwaresolution@gmail.com','create','email_template','Menambahkan templat surel baru \"Newsletter Diskon 2026\"',NULL,'{\"id\":128}','127.0.0.1','Symfony','2026-11-27 02:45:12','2026-11-27 02:45:12'),
+(2389,1,'salimwaresolution@gmail.com','broadcast','email','Mengirim siaran email \"Newsletter Diskon 2026\" ke 1 pelanggan',NULL,'{\"template_id\":128,\"sent_count\":1}','127.0.0.1','Symfony','2026-11-27 02:45:13','2026-11-27 02:45:13'),
+(2390,1,'salimwaresolution@gmail.com','delete','email_template','Menghapus templat surel ID: 128',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:13','2026-11-27 02:45:13'),
+(2391,1,'salimwaresolution@gmail.com','update','user','Memperbarui pengguna \"salimware99\"',NULL,'{\"id\":1}','127.0.0.1','Symfony','2026-11-27 02:45:14','2026-11-27 02:45:14'),
+(2392,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:17','2026-11-27 02:45:17'),
+(2393,1,'salimwaresolution@gmail.com','update','design','Memperbarui konfigurasi desain tema (Slider, Menu, Sections, Footer).',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:19','2026-11-27 02:45:19'),
+(2394,1,'salimwaresolution@gmail.com','create','brand','Menambahkan brand perfume baru: Symrise Test Fragrance','{\"name\":\"Symrise Test Fragrance\",\"slug\":\"symrise-test-fragrance\",\"type\":\"manufacturer\",\"country\":\"Jerman\",\"description\":\"Test brand producer description\",\"logo\":null,\"is_active\":true,\"updated_at\":\"2026-11-27T09:45:49.000000Z\",\"created_at\":\"2026-11-27T09:45:49.000000Z\",\"id\":16}',NULL,'127.0.0.1','Symfony','2026-11-27 02:45:49','2026-11-27 02:45:49'),
+(2395,1,'salimwaresolution@gmail.com','update','brand','Mengubah status brand Symrise Test Fragrance menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:49','2026-11-27 02:45:49'),
+(2396,1,'salimwaresolution@gmail.com','delete','brand','Menghapus brand perfume: Symrise Test Fragrance',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:49','2026-11-27 02:45:49'),
+(2397,1,'salimwaresolution@gmail.com','create','unit','Menambahkan satuan baru: Drum Besi (drm_test)','{\"name\":\"Drum Besi\",\"symbol\":\"drm_test\",\"type\":\"package\",\"is_active\":true,\"updated_at\":\"2026-11-27T09:45:49.000000Z\",\"created_at\":\"2026-11-27T09:45:49.000000Z\",\"id\":12}',NULL,'127.0.0.1','Symfony','2026-11-27 02:45:49','2026-11-27 02:45:49'),
+(2398,1,'salimwaresolution@gmail.com','update','unit','Mengubah status satuan Drum Besi menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:49','2026-11-27 02:45:49'),
+(2399,1,'salimwaresolution@gmail.com','delete','unit','Menghapus satuan: Drum Besi (drm_test)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:49','2026-11-27 02:45:49'),
+(2400,1,'salimwaresolution@gmail.com','create','product','Menambahkan produk parfum baru: Test Fragrance Oil Premium (TEST-ROUGE-01)','{\"product_code\":\"TEST-ROUGE-01\",\"name\":\"Test Fragrance Oil Premium\",\"slug\":\"test-fragrance-oil-premium\",\"type\":\"fragrance_oil\",\"brand_id\":1,\"inspiration_brand_id\":null,\"fragrance_profile_id\":1,\"gender\":\"unisex\",\"top_notes\":\"Red Berries, Bergamot\",\"middle_notes\":\"Rose Damask, Jasmine\",\"base_notes\":\"Amber, Oakmoss, Vanilla\",\"base_unit_id\":1,\"cost_price\":1200,\"retail_price\":2500,\"stock_quantity\":5000,\"min_stock_alert\":500,\"image\":null,\"description\":\"Test perfume product description\",\"is_active\":true,\"updated_at\":\"2026-11-27T09:45:50.000000Z\",\"created_at\":\"2026-11-27T09:45:50.000000Z\",\"id\":16}',NULL,'127.0.0.1','Symfony','2026-11-27 02:45:50','2026-11-27 02:45:50'),
+(2401,1,'salimwaresolution@gmail.com','update','product','Mengubah status produk Test Fragrance Oil Premium menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:50','2026-11-27 02:45:50'),
+(2402,1,'salimwaresolution@gmail.com','delete','product','Menghapus produk: Test Fragrance Oil Premium',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:45:50','2026-11-27 02:45:50'),
+(2403,1,'salimwaresolution@gmail.com','create','brand','Menambahkan brand perfume baru: Symrise Test Fragrance','{\"name\":\"Symrise Test Fragrance\",\"slug\":\"symrise-test-fragrance\",\"type\":\"manufacturer\",\"country\":\"Jerman\",\"description\":\"Test brand producer description\",\"logo\":null,\"is_active\":true,\"updated_at\":\"2026-11-27T09:46:43.000000Z\",\"created_at\":\"2026-11-27T09:46:43.000000Z\",\"id\":17}',NULL,'127.0.0.1','Symfony','2026-11-27 02:46:43','2026-11-27 02:46:43'),
+(2404,1,'salimwaresolution@gmail.com','update','brand','Mengubah status brand Symrise Test Fragrance menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:44','2026-11-27 02:46:44'),
+(2405,1,'salimwaresolution@gmail.com','delete','brand','Menghapus brand perfume: Symrise Test Fragrance',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:44','2026-11-27 02:46:44'),
+(2406,1,'salimwaresolution@gmail.com','create','unit','Menambahkan satuan baru: Drum Besi (drm_test)','{\"name\":\"Drum Besi\",\"symbol\":\"drm_test\",\"type\":\"package\",\"is_active\":true,\"updated_at\":\"2026-11-27T09:46:44.000000Z\",\"created_at\":\"2026-11-27T09:46:44.000000Z\",\"id\":13}',NULL,'127.0.0.1','Symfony','2026-11-27 02:46:44','2026-11-27 02:46:44'),
+(2407,1,'salimwaresolution@gmail.com','update','unit','Mengubah status satuan Drum Besi menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:44','2026-11-27 02:46:44'),
+(2408,1,'salimwaresolution@gmail.com','delete','unit','Menghapus satuan: Drum Besi (drm_test)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:44','2026-11-27 02:46:44'),
+(2409,1,'salimwaresolution@gmail.com','create','product','Menambahkan produk parfum baru: Test Fragrance Oil Premium (TEST-ROUGE-01)','{\"product_code\":\"TEST-ROUGE-01\",\"name\":\"Test Fragrance Oil Premium\",\"slug\":\"test-fragrance-oil-premium\",\"type\":\"fragrance_oil\",\"brand_id\":1,\"inspiration_brand_id\":null,\"fragrance_profile_id\":1,\"gender\":\"unisex\",\"top_notes\":\"Red Berries, Bergamot\",\"middle_notes\":\"Rose Damask, Jasmine\",\"base_notes\":\"Amber, Oakmoss, Vanilla\",\"base_unit_id\":1,\"cost_price\":1200,\"retail_price\":2500,\"stock_quantity\":5000,\"min_stock_alert\":500,\"image\":null,\"description\":\"Test perfume product description\",\"is_active\":true,\"updated_at\":\"2026-11-27T09:46:44.000000Z\",\"created_at\":\"2026-11-27T09:46:44.000000Z\",\"id\":17}',NULL,'127.0.0.1','Symfony','2026-11-27 02:46:44','2026-11-27 02:46:44'),
+(2410,1,'salimwaresolution@gmail.com','update','product','Mengubah status produk Test Fragrance Oil Premium menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:44','2026-11-27 02:46:44'),
+(2411,1,'salimwaresolution@gmail.com','delete','product','Menghapus produk: Test Fragrance Oil Premium',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:44','2026-11-27 02:46:44'),
+(2412,1,'salimwaresolution@gmail.com','create','brand','Menambahkan brand perfume baru: Symrise Test Fragrance','{\"name\":\"Symrise Test Fragrance\",\"slug\":\"symrise-test-fragrance\",\"type\":\"manufacturer\",\"country\":\"Jerman\",\"description\":\"Test brand producer description\",\"logo\":null,\"is_active\":true,\"updated_at\":\"2026-11-27T09:46:54.000000Z\",\"created_at\":\"2026-11-27T09:46:54.000000Z\",\"id\":18}',NULL,'127.0.0.1','Symfony','2026-11-27 02:46:54','2026-11-27 02:46:54'),
+(2413,1,'salimwaresolution@gmail.com','update','brand','Mengubah status brand Symrise Test Fragrance menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:54','2026-11-27 02:46:54'),
+(2414,1,'salimwaresolution@gmail.com','delete','brand','Menghapus brand perfume: Symrise Test Fragrance',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:54','2026-11-27 02:46:54'),
+(2415,1,'salimwaresolution@gmail.com','create','unit','Menambahkan satuan baru: Drum Besi (drm_test)','{\"name\":\"Drum Besi\",\"symbol\":\"drm_test\",\"type\":\"package\",\"is_active\":true,\"updated_at\":\"2026-11-27T09:46:54.000000Z\",\"created_at\":\"2026-11-27T09:46:54.000000Z\",\"id\":14}',NULL,'127.0.0.1','Symfony','2026-11-27 02:46:54','2026-11-27 02:46:54'),
+(2416,1,'salimwaresolution@gmail.com','update','unit','Mengubah status satuan Drum Besi menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:54','2026-11-27 02:46:54'),
+(2417,1,'salimwaresolution@gmail.com','delete','unit','Menghapus satuan: Drum Besi (drm_test)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:54','2026-11-27 02:46:54'),
+(2418,1,'salimwaresolution@gmail.com','create','product','Menambahkan produk parfum baru: Test Fragrance Oil Premium (TEST-ROUGE-01)','{\"product_code\":\"TEST-ROUGE-01\",\"name\":\"Test Fragrance Oil Premium\",\"slug\":\"test-fragrance-oil-premium\",\"type\":\"fragrance_oil\",\"brand_id\":1,\"inspiration_brand_id\":null,\"fragrance_profile_id\":1,\"gender\":\"unisex\",\"top_notes\":\"Red Berries, Bergamot\",\"middle_notes\":\"Rose Damask, Jasmine\",\"base_notes\":\"Amber, Oakmoss, Vanilla\",\"base_unit_id\":1,\"cost_price\":1200,\"retail_price\":2500,\"stock_quantity\":5000,\"min_stock_alert\":500,\"image\":null,\"description\":\"Test perfume product description\",\"is_active\":true,\"updated_at\":\"2026-11-27T09:46:54.000000Z\",\"created_at\":\"2026-11-27T09:46:54.000000Z\",\"id\":18}',NULL,'127.0.0.1','Symfony','2026-11-27 02:46:54','2026-11-27 02:46:54'),
+(2419,1,'salimwaresolution@gmail.com','update','product','Mengubah status produk Test Fragrance Oil Premium menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:54','2026-11-27 02:46:54'),
+(2420,1,'salimwaresolution@gmail.com','delete','product','Menghapus produk: Test Fragrance Oil Premium',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:54','2026-11-27 02:46:54'),
+(2421,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Promo Ramadhan\" (Tipe: html)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:57','2026-11-27 02:46:57'),
+(2422,1,'salimwaresolution@gmail.com','create','email_template','Menambahkan templat surel baru \"Newsletter Test 2026\"',NULL,'{\"id\":129}','127.0.0.1','Symfony','2026-11-27 02:46:57','2026-11-27 02:46:57'),
+(2423,1,'salimwaresolution@gmail.com','delete','email_template','Menghapus templat surel ID: 129',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:57','2026-11-27 02:46:57'),
+(2424,1,'salimwaresolution@gmail.com','create','page','Membuat halaman baru \"Security Audit Page\"',NULL,'{\"title\":\"Security Audit Page\",\"id\":326}','127.0.0.1','Symfony','2026-11-27 02:46:57','2026-11-27 02:46:57'),
+(2425,1,'salimwaresolution@gmail.com','create','post','Membuat artikel baru \"Blog Security Review\"',NULL,'{\"title\":\"Blog Security Review\",\"id\":289}','127.0.0.1','Symfony','2026-11-27 02:46:57','2026-11-27 02:46:57'),
+(2426,1,'salimwaresolution@gmail.com','delete','post','Menghapus permanen artikel ID: 289',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:57','2026-11-27 02:46:57'),
+(2427,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:58','2026-11-27 02:46:58'),
+(2428,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Promo Spesial SalimApps\" (Tipe: cta)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:59','2026-11-27 02:46:59'),
+(2429,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Fitur Unggulan SalimApps\" (Tipe: features)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:59','2026-11-27 02:46:59'),
+(2430,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Wawasan Terkini\" (Tipe: latest_posts)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:46:59','2026-11-27 02:46:59'),
+(2431,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:00','2026-11-27 02:47:00'),
+(2432,1,'salimwaresolution@gmail.com','create','page','Membuat halaman baru \"Tentang Kami SEO Test\"',NULL,'{\"title\":\"Tentang Kami SEO Test\",\"id\":328}','127.0.0.1','Symfony','2026-11-27 02:47:01','2026-11-27 02:47:01'),
+(2433,1,'salimwaresolution@gmail.com','create','post','Membuat artikel baru \"Artikel SEO Modern 2026\"',NULL,'{\"title\":\"Artikel SEO Modern 2026\",\"id\":290}','127.0.0.1','Symfony','2026-11-27 02:47:01','2026-11-27 02:47:01'),
+(2434,1,'salimwaresolution@gmail.com','status_change','contact','Mengubah status pesan kontak ID 247 (Ahmad Salim) menjadi status 2',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:02','2026-11-27 02:47:02'),
+(2435,1,'salimwaresolution@gmail.com','delete','contact','Menghapus pesan kontak ID: 247',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:02','2026-11-27 02:47:02'),
+(2436,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:02','2026-11-27 02:47:02'),
+(2437,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Pertanyaan yang Sering Diajukan\" (Tipe: faq)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:03','2026-11-27 02:47:03'),
+(2438,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Ulasan Klien Kami\" (Tipe: testimonials)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:03','2026-11-27 02:47:03'),
+(2439,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Klien & Partner Unggulan\" (Tipe: clients)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:03','2026-11-27 02:47:03'),
+(2440,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Portofolio Hasil Karya\" (Tipe: portfolio)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:04','2026-11-27 02:47:04'),
+(2441,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:04','2026-11-27 02:47:04'),
+(2443,1,'salimwaresolution@gmail.com','status_change','contact','Menandai semua (2) pesan kontak sebagai sudah dibaca.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:05','2026-11-27 02:47:05'),
+(2444,NULL,'System','login','auth','Percobaan login gagal untuk akun \"nonexistent_tester@example.com\" (User account not found).',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:06','2026-11-27 02:47:06'),
+(2445,NULL,'System','login','auth','Pengguna \"salimware99\" berhasil login.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:06','2026-11-27 02:47:06'),
+(2446,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:06','2026-11-27 02:47:06'),
+(2447,1,'salimwaresolution@gmail.com','update','post','Mengubah status artikel \"Artikel Uji Coba Publikasi\" menjadi Draft',NULL,'{\"post_id\":111,\"status\":2}','127.0.0.1','Symfony','2026-11-27 02:47:08','2026-11-27 02:47:08'),
+(2448,1,'salimwaresolution@gmail.com','update','post','Mengubah status artikel \"Artikel Uji Coba Publikasi\" menjadi Published',NULL,'{\"post_id\":111,\"status\":1}','127.0.0.1','Symfony','2026-11-27 02:47:08','2026-11-27 02:47:08'),
+(2449,1,'salimwaresolution@gmail.com','create','post','Membuat artikel baru \"Panduan Arsitektur Modern\"',NULL,'{\"title\":\"Panduan Arsitektur Modern\",\"id\":291}','127.0.0.1','Symfony','2026-11-27 02:47:08','2026-11-27 02:47:08'),
+(2450,1,'salimwaresolution@gmail.com','create','page','Membuat halaman baru \"Kebijakan Privasi Modern\"',NULL,'{\"title\":\"Kebijakan Privasi Modern\",\"id\":329}','127.0.0.1','Symfony','2026-11-27 02:47:09','2026-11-27 02:47:09'),
+(2451,1,'salimwaresolution@gmail.com','update','page','Mengubah status halaman \"Kebijakan Privasi Modern\" menjadi Draft',NULL,'{\"page_id\":\"329\",\"status\":2}','127.0.0.1','Symfony','2026-11-27 02:47:09','2026-11-27 02:47:09'),
+(2452,1,'salimwaresolution@gmail.com','update','page','Mengubah status halaman \"Kebijakan Privasi Modern\" menjadi Published',NULL,'{\"page_id\":\"329\",\"status\":1}','127.0.0.1','Symfony','2026-11-27 02:47:09','2026-11-27 02:47:09'),
+(2453,1,'salimwaresolution@gmail.com','create','category','Membuat kategori artikel baru \"Cyber Security & Privacy\"',NULL,'{\"id\":33,\"slug\":\"cyber-sec-priv\"}','127.0.0.1','Symfony','2026-11-27 02:47:09','2026-11-27 02:47:09'),
+(2454,1,'salimwaresolution@gmail.com','update','category','Memperbarui kategori artikel \"Cyber Security Modern\"',NULL,'{\"id\":33,\"slug\":\"cyber-sec-priv\"}','127.0.0.1','Symfony','2026-11-27 02:47:09','2026-11-27 02:47:09'),
+(2455,1,'salimwaresolution@gmail.com','delete','category','Menghapus kategori artikel ID: 33',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:09','2026-11-27 02:47:09'),
+(2456,1,'salimwaresolution@gmail.com','export','contact','Mengekspor 81 pesan kontak ke format CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:10','2026-11-27 02:47:10'),
+(2457,1,'salimwaresolution@gmail.com','export','contact','Mengekspor 81 pesan kontak ke format CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:10','2026-11-27 02:47:10'),
+(2458,1,'salimwaresolution@gmail.com','status_change','customer','Mengubah status pelanggan \"Budi Santoso Test\" menjadi Nonaktif',NULL,'{\"id\":45,\"status\":0}','127.0.0.1','Symfony','2026-11-27 02:47:11','2026-11-27 02:47:11'),
+(2459,1,'salimwaresolution@gmail.com','status_change','customer','Mengubah status pelanggan \"Budi Santoso Test\" menjadi Aktif',NULL,'{\"id\":45,\"status\":1}','127.0.0.1','Symfony','2026-11-27 02:47:11','2026-11-27 02:47:11'),
+(2460,1,'salimwaresolution@gmail.com','update','customer','Memperbarui data pelanggan \"Budi Santoso Updated\"',NULL,'{\"id\":\"45\"}','127.0.0.1','Symfony','2026-11-27 02:47:12','2026-11-27 02:47:12'),
+(2461,1,'salimwaresolution@gmail.com','export','customer','Mengekspor 3 data pelanggan ke CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:12','2026-11-27 02:47:12'),
+(2462,1,'salimwaresolution@gmail.com','export','customer','Mengekspor 3 data pelanggan ke CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:12','2026-11-27 02:47:12'),
+(2463,1,'salimwaresolution@gmail.com','delete','customer','Menghapus pelanggan ID: 45',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:12','2026-11-27 02:47:12'),
+(2464,1,'salimwaresolution@gmail.com','create','user','Menambahkan pengguna baru \"testoperator2026\"',NULL,'{\"id\":33}','127.0.0.1','Symfony','2026-11-27 02:47:12','2026-11-27 02:47:12'),
+(2465,1,'salimwaresolution@gmail.com','status_change','user','Mengubah status pengguna \"testoperator2026\" menjadi Nonaktif',NULL,'{\"id\":33}','127.0.0.1','Symfony','2026-11-27 02:47:12','2026-11-27 02:47:12'),
+(2466,1,'salimwaresolution@gmail.com','status_change','user','Mengubah status pengguna \"testoperator2026\" menjadi Aktif',NULL,'{\"id\":33}','127.0.0.1','Symfony','2026-11-27 02:47:12','2026-11-27 02:47:12'),
+(2467,1,'salimwaresolution@gmail.com','export','user','Mengekspor daftar pengguna ke CSV',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:12','2026-11-27 02:47:12'),
+(2468,1,'salimwaresolution@gmail.com','delete','user','Menghapus pengguna: testoperator2026',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:12','2026-11-27 02:47:12'),
+(2469,1,'salimwaresolution@gmail.com','create','user_group','Menambahkan grup pengguna baru \"Tester Group 2026\"',NULL,'{\"id\":30}','127.0.0.1','Symfony','2026-11-27 02:47:13','2026-11-27 02:47:13'),
+(2470,1,'salimwaresolution@gmail.com','delete','user_group','Menghapus grup pengguna: Tester Group 2026',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:13','2026-11-27 02:47:13'),
+(2471,1,'salimwaresolution@gmail.com','create','email_template','Menambahkan templat surel baru \"Newsletter Diskon 2026\"',NULL,'{\"id\":130}','127.0.0.1','Symfony','2026-11-27 02:47:13','2026-11-27 02:47:13'),
+(2472,1,'salimwaresolution@gmail.com','broadcast','email','Mengirim siaran email \"Newsletter Diskon 2026\" ke 1 pelanggan',NULL,'{\"template_id\":130,\"sent_count\":1}','127.0.0.1','Symfony','2026-11-27 02:47:14','2026-11-27 02:47:14'),
+(2473,1,'salimwaresolution@gmail.com','delete','email_template','Menghapus templat surel ID: 130',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:14','2026-11-27 02:47:14'),
+(2474,1,'salimwaresolution@gmail.com','update','user','Memperbarui pengguna \"salimware99\"',NULL,'{\"id\":1}','127.0.0.1','Symfony','2026-11-27 02:47:14','2026-11-27 02:47:14'),
+(2475,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:15','2026-11-27 02:47:15'),
+(2476,1,'salimwaresolution@gmail.com','update','design','Memperbarui konfigurasi desain tema (Slider, Menu, Sections, Footer).',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:47:16','2026-11-27 02:47:16'),
+(2477,1,'salimwaresolution@gmail.com','create','brand','Menambahkan brand perfume baru: Symrise Test Fragrance','{\"name\":\"Symrise Test Fragrance\",\"slug\":\"symrise-test-fragrance\",\"type\":\"manufacturer\",\"country\":\"Jerman\",\"description\":\"Test brand producer description\",\"logo\":null,\"is_active\":true,\"updated_at\":\"2026-11-27T09:51:40.000000Z\",\"created_at\":\"2026-11-27T09:51:40.000000Z\",\"id\":19}',NULL,'127.0.0.1','Symfony','2026-11-27 02:51:40','2026-11-27 02:51:40'),
+(2478,1,'salimwaresolution@gmail.com','update','brand','Mengubah status brand Symrise Test Fragrance menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:40','2026-11-27 02:51:40'),
+(2479,1,'salimwaresolution@gmail.com','delete','brand','Menghapus brand perfume: Symrise Test Fragrance',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:40','2026-11-27 02:51:40'),
+(2480,1,'salimwaresolution@gmail.com','create','unit','Menambahkan satuan baru: Drum Besi (drm_test)','{\"name\":\"Drum Besi\",\"symbol\":\"drm_test\",\"type\":\"package\",\"is_active\":true,\"updated_at\":\"2026-11-27T09:51:40.000000Z\",\"created_at\":\"2026-11-27T09:51:40.000000Z\",\"id\":15}',NULL,'127.0.0.1','Symfony','2026-11-27 02:51:40','2026-11-27 02:51:40'),
+(2481,1,'salimwaresolution@gmail.com','update','unit','Mengubah status satuan Drum Besi menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:40','2026-11-27 02:51:40'),
+(2482,1,'salimwaresolution@gmail.com','delete','unit','Menghapus satuan: Drum Besi (drm_test)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:40','2026-11-27 02:51:40'),
+(2483,1,'salimwaresolution@gmail.com','create','product','Menambahkan produk parfum baru: Test Fragrance Oil Premium (TEST-ROUGE-01)','{\"product_code\":\"TEST-ROUGE-01\",\"name\":\"Test Fragrance Oil Premium\",\"slug\":\"test-fragrance-oil-premium\",\"type\":\"fragrance_oil\",\"brand_id\":1,\"inspiration_brand_id\":null,\"fragrance_profile_id\":1,\"gender\":\"unisex\",\"top_notes\":\"Red Berries, Bergamot\",\"middle_notes\":\"Rose Damask, Jasmine\",\"base_notes\":\"Amber, Oakmoss, Vanilla\",\"base_unit_id\":1,\"cost_price\":1200,\"retail_price\":2500,\"stock_quantity\":5000,\"min_stock_alert\":500,\"image\":null,\"description\":\"Test perfume product description\",\"is_active\":true,\"updated_at\":\"2026-11-27T09:51:40.000000Z\",\"created_at\":\"2026-11-27T09:51:40.000000Z\",\"id\":19}',NULL,'127.0.0.1','Symfony','2026-11-27 02:51:40','2026-11-27 02:51:40'),
+(2484,1,'salimwaresolution@gmail.com','update','product','Mengubah status produk Test Fragrance Oil Premium menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:40','2026-11-27 02:51:40'),
+(2485,1,'salimwaresolution@gmail.com','delete','product','Menghapus produk: Test Fragrance Oil Premium',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:40','2026-11-27 02:51:40'),
+(2486,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Promo Ramadhan\" (Tipe: html)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:43','2026-11-27 02:51:43'),
+(2487,1,'salimwaresolution@gmail.com','create','email_template','Menambahkan templat surel baru \"Newsletter Test 2026\"',NULL,'{\"id\":131}','127.0.0.1','Symfony','2026-11-27 02:51:43','2026-11-27 02:51:43'),
+(2488,1,'salimwaresolution@gmail.com','delete','email_template','Menghapus templat surel ID: 131',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:43','2026-11-27 02:51:43'),
+(2489,1,'salimwaresolution@gmail.com','create','page','Membuat halaman baru \"Security Audit Page\"',NULL,'{\"title\":\"Security Audit Page\",\"id\":330}','127.0.0.1','Symfony','2026-11-27 02:51:43','2026-11-27 02:51:43'),
+(2490,1,'salimwaresolution@gmail.com','create','post','Membuat artikel baru \"Blog Security Review\"',NULL,'{\"title\":\"Blog Security Review\",\"id\":293}','127.0.0.1','Symfony','2026-11-27 02:51:43','2026-11-27 02:51:43'),
+(2491,1,'salimwaresolution@gmail.com','delete','post','Menghapus permanen artikel ID: 293',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:43','2026-11-27 02:51:43'),
+(2492,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:44','2026-11-27 02:51:44'),
+(2493,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Promo Spesial SalimApps\" (Tipe: cta)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:45','2026-11-27 02:51:45'),
+(2494,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Fitur Unggulan SalimApps\" (Tipe: features)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:45','2026-11-27 02:51:45'),
+(2495,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Wawasan Terkini\" (Tipe: latest_posts)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:45','2026-11-27 02:51:45'),
+(2496,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:46','2026-11-27 02:51:46'),
+(2497,1,'salimwaresolution@gmail.com','create','page','Membuat halaman baru \"Tentang Kami SEO Test\"',NULL,'{\"title\":\"Tentang Kami SEO Test\",\"id\":332}','127.0.0.1','Symfony','2026-11-27 02:51:47','2026-11-27 02:51:47'),
+(2498,1,'salimwaresolution@gmail.com','create','post','Membuat artikel baru \"Artikel SEO Modern 2026\"',NULL,'{\"title\":\"Artikel SEO Modern 2026\",\"id\":294}','127.0.0.1','Symfony','2026-11-27 02:51:47','2026-11-27 02:51:47'),
+(2499,1,'salimwaresolution@gmail.com','status_change','contact','Mengubah status pesan kontak ID 251 (Ahmad Salim) menjadi status 2',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:48','2026-11-27 02:51:48'),
+(2500,1,'salimwaresolution@gmail.com','delete','contact','Menghapus pesan kontak ID: 251',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:48','2026-11-27 02:51:48'),
+(2501,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:48','2026-11-27 02:51:48'),
+(2502,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Pertanyaan yang Sering Diajukan\" (Tipe: faq)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:49','2026-11-27 02:51:49'),
+(2503,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Ulasan Klien Kami\" (Tipe: testimonials)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:49','2026-11-27 02:51:49'),
+(2504,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Klien & Partner Unggulan\" (Tipe: clients)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:49','2026-11-27 02:51:49'),
+(2505,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Portofolio Hasil Karya\" (Tipe: portfolio)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:50','2026-11-27 02:51:50'),
+(2506,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:50','2026-11-27 02:51:50'),
+(2508,1,'salimwaresolution@gmail.com','status_change','contact','Menandai semua (2) pesan kontak sebagai sudah dibaca.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:51','2026-11-27 02:51:51'),
+(2509,NULL,'System','login','auth','Percobaan login gagal untuk akun \"nonexistent_tester@example.com\" (User account not found).',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:52','2026-11-27 02:51:52'),
+(2510,NULL,'System','login','auth','Pengguna \"salimware99\" berhasil login.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:52','2026-11-27 02:51:52'),
+(2511,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:52','2026-11-27 02:51:52'),
+(2512,1,'salimwaresolution@gmail.com','update','post','Mengubah status artikel \"Artikel Uji Coba Publikasi\" menjadi Draft',NULL,'{\"post_id\":111,\"status\":2}','127.0.0.1','Symfony','2026-11-27 02:51:54','2026-11-27 02:51:54'),
+(2513,1,'salimwaresolution@gmail.com','update','post','Mengubah status artikel \"Artikel Uji Coba Publikasi\" menjadi Published',NULL,'{\"post_id\":111,\"status\":1}','127.0.0.1','Symfony','2026-11-27 02:51:54','2026-11-27 02:51:54'),
+(2514,1,'salimwaresolution@gmail.com','create','post','Membuat artikel baru \"Panduan Arsitektur Modern\"',NULL,'{\"title\":\"Panduan Arsitektur Modern\",\"id\":295}','127.0.0.1','Symfony','2026-11-27 02:51:54','2026-11-27 02:51:54'),
+(2515,1,'salimwaresolution@gmail.com','create','page','Membuat halaman baru \"Kebijakan Privasi Modern\"',NULL,'{\"title\":\"Kebijakan Privasi Modern\",\"id\":333}','127.0.0.1','Symfony','2026-11-27 02:51:55','2026-11-27 02:51:55'),
+(2516,1,'salimwaresolution@gmail.com','update','page','Mengubah status halaman \"Kebijakan Privasi Modern\" menjadi Draft',NULL,'{\"page_id\":\"333\",\"status\":2}','127.0.0.1','Symfony','2026-11-27 02:51:55','2026-11-27 02:51:55'),
+(2517,1,'salimwaresolution@gmail.com','update','page','Mengubah status halaman \"Kebijakan Privasi Modern\" menjadi Published',NULL,'{\"page_id\":\"333\",\"status\":1}','127.0.0.1','Symfony','2026-11-27 02:51:55','2026-11-27 02:51:55'),
+(2518,1,'salimwaresolution@gmail.com','create','category','Membuat kategori artikel baru \"Cyber Security & Privacy\"',NULL,'{\"id\":34,\"slug\":\"cyber-sec-priv\"}','127.0.0.1','Symfony','2026-11-27 02:51:56','2026-11-27 02:51:56'),
+(2519,1,'salimwaresolution@gmail.com','update','category','Memperbarui kategori artikel \"Cyber Security Modern\"',NULL,'{\"id\":34,\"slug\":\"cyber-sec-priv\"}','127.0.0.1','Symfony','2026-11-27 02:51:56','2026-11-27 02:51:56'),
+(2520,1,'salimwaresolution@gmail.com','delete','category','Menghapus kategori artikel ID: 34',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:56','2026-11-27 02:51:56'),
+(2521,1,'salimwaresolution@gmail.com','export','contact','Mengekspor 82 pesan kontak ke format CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:56','2026-11-27 02:51:56'),
+(2522,1,'salimwaresolution@gmail.com','export','contact','Mengekspor 82 pesan kontak ke format CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:56','2026-11-27 02:51:56'),
+(2523,1,'salimwaresolution@gmail.com','status_change','customer','Mengubah status pelanggan \"Budi Santoso Test\" menjadi Nonaktif',NULL,'{\"id\":47,\"status\":0}','127.0.0.1','Symfony','2026-11-27 02:51:58','2026-11-27 02:51:58'),
+(2524,1,'salimwaresolution@gmail.com','status_change','customer','Mengubah status pelanggan \"Budi Santoso Test\" menjadi Aktif',NULL,'{\"id\":47,\"status\":1}','127.0.0.1','Symfony','2026-11-27 02:51:58','2026-11-27 02:51:58'),
+(2525,1,'salimwaresolution@gmail.com','update','customer','Memperbarui data pelanggan \"Budi Santoso Updated\"',NULL,'{\"id\":\"47\"}','127.0.0.1','Symfony','2026-11-27 02:51:58','2026-11-27 02:51:58'),
+(2526,1,'salimwaresolution@gmail.com','export','customer','Mengekspor 3 data pelanggan ke CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:58','2026-11-27 02:51:58'),
+(2527,1,'salimwaresolution@gmail.com','export','customer','Mengekspor 3 data pelanggan ke CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:58','2026-11-27 02:51:58'),
+(2528,1,'salimwaresolution@gmail.com','delete','customer','Menghapus pelanggan ID: 47',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:58','2026-11-27 02:51:58'),
+(2529,1,'salimwaresolution@gmail.com','create','user','Menambahkan pengguna baru \"testoperator2026\"',NULL,'{\"id\":34}','127.0.0.1','Symfony','2026-11-27 02:51:58','2026-11-27 02:51:58'),
+(2530,1,'salimwaresolution@gmail.com','status_change','user','Mengubah status pengguna \"testoperator2026\" menjadi Nonaktif',NULL,'{\"id\":34}','127.0.0.1','Symfony','2026-11-27 02:51:59','2026-11-27 02:51:59'),
+(2531,1,'salimwaresolution@gmail.com','status_change','user','Mengubah status pengguna \"testoperator2026\" menjadi Aktif',NULL,'{\"id\":34}','127.0.0.1','Symfony','2026-11-27 02:51:59','2026-11-27 02:51:59'),
+(2532,1,'salimwaresolution@gmail.com','export','user','Mengekspor daftar pengguna ke CSV',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:59','2026-11-27 02:51:59'),
+(2533,1,'salimwaresolution@gmail.com','delete','user','Menghapus pengguna: testoperator2026',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:51:59','2026-11-27 02:51:59'),
+(2534,1,'salimwaresolution@gmail.com','create','user_group','Menambahkan grup pengguna baru \"Tester Group 2026\"',NULL,'{\"id\":31}','127.0.0.1','Symfony','2026-11-27 02:52:00','2026-11-27 02:52:00'),
+(2535,1,'salimwaresolution@gmail.com','delete','user_group','Menghapus grup pengguna: Tester Group 2026',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:52:00','2026-11-27 02:52:00'),
+(2536,1,'salimwaresolution@gmail.com','create','email_template','Menambahkan templat surel baru \"Newsletter Diskon 2026\"',NULL,'{\"id\":132}','127.0.0.1','Symfony','2026-11-27 02:52:00','2026-11-27 02:52:00'),
+(2537,1,'salimwaresolution@gmail.com','broadcast','email','Mengirim siaran email \"Newsletter Diskon 2026\" ke 1 pelanggan',NULL,'{\"template_id\":132,\"sent_count\":1}','127.0.0.1','Symfony','2026-11-27 02:52:01','2026-11-27 02:52:01'),
+(2538,1,'salimwaresolution@gmail.com','delete','email_template','Menghapus templat surel ID: 132',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:52:01','2026-11-27 02:52:01'),
+(2539,1,'salimwaresolution@gmail.com','update','user','Memperbarui pengguna \"salimware99\"',NULL,'{\"id\":1}','127.0.0.1','Symfony','2026-11-27 02:52:01','2026-11-27 02:52:01'),
+(2540,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:52:02','2026-11-27 02:52:02'),
+(2541,1,'salimwaresolution@gmail.com','update','design','Memperbarui konfigurasi desain tema (Slider, Menu, Sections, Footer).',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:52:03','2026-11-27 02:52:03'),
+(2542,1,'salimwaresolution@gmail.com','create','brand','Menambahkan brand perfume baru: Symrise Test Fragrance','{\"name\":\"Symrise Test Fragrance\",\"slug\":\"symrise-test-fragrance\",\"type\":\"manufacturer\",\"country\":\"Jerman\",\"description\":\"Test brand producer description\",\"logo\":null,\"is_active\":true,\"updated_at\":\"2026-11-27T09:53:10.000000Z\",\"created_at\":\"2026-11-27T09:53:10.000000Z\",\"id\":20}',NULL,'127.0.0.1','Symfony','2026-11-27 02:53:10','2026-11-27 02:53:10'),
+(2543,1,'salimwaresolution@gmail.com','update','brand','Mengubah status brand Symrise Test Fragrance menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:10','2026-11-27 02:53:10'),
+(2544,1,'salimwaresolution@gmail.com','delete','brand','Menghapus brand perfume: Symrise Test Fragrance',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:10','2026-11-27 02:53:10'),
+(2545,1,'salimwaresolution@gmail.com','create','unit','Menambahkan satuan baru: Drum Besi (drm_test)','{\"name\":\"Drum Besi\",\"symbol\":\"drm_test\",\"type\":\"package\",\"is_active\":true,\"updated_at\":\"2026-11-27T09:53:10.000000Z\",\"created_at\":\"2026-11-27T09:53:10.000000Z\",\"id\":16}',NULL,'127.0.0.1','Symfony','2026-11-27 02:53:10','2026-11-27 02:53:10'),
+(2546,1,'salimwaresolution@gmail.com','update','unit','Mengubah status satuan Drum Besi menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:10','2026-11-27 02:53:10'),
+(2547,1,'salimwaresolution@gmail.com','delete','unit','Menghapus satuan: Drum Besi (drm_test)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:10','2026-11-27 02:53:10'),
+(2548,1,'salimwaresolution@gmail.com','create','product','Menambahkan produk parfum baru: Test Fragrance Oil Premium (TEST-ROUGE-01)','{\"product_code\":\"TEST-ROUGE-01\",\"name\":\"Test Fragrance Oil Premium\",\"slug\":\"test-fragrance-oil-premium\",\"type\":\"fragrance_oil\",\"brand_id\":1,\"inspiration_brand_id\":null,\"fragrance_profile_id\":1,\"gender\":\"unisex\",\"top_notes\":\"Red Berries, Bergamot\",\"middle_notes\":\"Rose Damask, Jasmine\",\"base_notes\":\"Amber, Oakmoss, Vanilla\",\"base_unit_id\":1,\"cost_price\":1200,\"retail_price\":2500,\"stock_quantity\":5000,\"min_stock_alert\":500,\"image\":null,\"description\":\"Test perfume product description\",\"is_active\":true,\"updated_at\":\"2026-11-27T09:53:10.000000Z\",\"created_at\":\"2026-11-27T09:53:10.000000Z\",\"id\":20}',NULL,'127.0.0.1','Symfony','2026-11-27 02:53:10','2026-11-27 02:53:10'),
+(2549,1,'salimwaresolution@gmail.com','update','product','Mengubah status produk Test Fragrance Oil Premium menjadi: Nonaktif',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:10','2026-11-27 02:53:10'),
+(2550,1,'salimwaresolution@gmail.com','delete','product','Menghapus produk: Test Fragrance Oil Premium',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:10','2026-11-27 02:53:10'),
+(2551,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Promo Ramadhan\" (Tipe: html)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:13','2026-11-27 02:53:13'),
+(2552,1,'salimwaresolution@gmail.com','create','email_template','Menambahkan templat surel baru \"Newsletter Test 2026\"',NULL,'{\"id\":133}','127.0.0.1','Symfony','2026-11-27 02:53:13','2026-11-27 02:53:13'),
+(2553,1,'salimwaresolution@gmail.com','delete','email_template','Menghapus templat surel ID: 133',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:13','2026-11-27 02:53:13'),
+(2554,1,'salimwaresolution@gmail.com','create','page','Membuat halaman baru \"Security Audit Page\"',NULL,'{\"title\":\"Security Audit Page\",\"id\":334}','127.0.0.1','Symfony','2026-11-27 02:53:14','2026-11-27 02:53:14'),
+(2555,1,'salimwaresolution@gmail.com','create','post','Membuat artikel baru \"Blog Security Review\"',NULL,'{\"title\":\"Blog Security Review\",\"id\":297}','127.0.0.1','Symfony','2026-11-27 02:53:14','2026-11-27 02:53:14'),
+(2556,1,'salimwaresolution@gmail.com','delete','post','Menghapus permanen artikel ID: 297',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:14','2026-11-27 02:53:14'),
+(2557,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:14','2026-11-27 02:53:14'),
+(2558,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Promo Spesial SalimApps\" (Tipe: cta)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:15','2026-11-27 02:53:15'),
+(2559,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Fitur Unggulan SalimApps\" (Tipe: features)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:15','2026-11-27 02:53:15'),
+(2560,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Wawasan Terkini\" (Tipe: latest_posts)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:15','2026-11-27 02:53:15'),
+(2561,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:17','2026-11-27 02:53:17'),
+(2562,1,'salimwaresolution@gmail.com','create','page','Membuat halaman baru \"Tentang Kami SEO Test\"',NULL,'{\"title\":\"Tentang Kami SEO Test\",\"id\":336}','127.0.0.1','Symfony','2026-11-27 02:53:18','2026-11-27 02:53:18'),
+(2563,1,'salimwaresolution@gmail.com','create','post','Membuat artikel baru \"Artikel SEO Modern 2026\"',NULL,'{\"title\":\"Artikel SEO Modern 2026\",\"id\":298}','127.0.0.1','Symfony','2026-11-27 02:53:19','2026-11-27 02:53:19'),
+(2564,1,'salimwaresolution@gmail.com','status_change','contact','Mengubah status pesan kontak ID 255 (Ahmad Salim) menjadi status 2',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:19','2026-11-27 02:53:19'),
+(2565,1,'salimwaresolution@gmail.com','delete','contact','Menghapus pesan kontak ID: 255',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:19','2026-11-27 02:53:19'),
+(2566,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:20','2026-11-27 02:53:20'),
+(2567,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Pertanyaan yang Sering Diajukan\" (Tipe: faq)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:21','2026-11-27 02:53:21'),
+(2568,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Ulasan Klien Kami\" (Tipe: testimonials)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:21','2026-11-27 02:53:21'),
+(2569,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Klien & Partner Unggulan\" (Tipe: clients)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:22','2026-11-27 02:53:22'),
+(2570,1,'salimwaresolution@gmail.com','create','section','Membuat section beranda baru \"Portofolio Hasil Karya\" (Tipe: portfolio)',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:23','2026-11-27 02:53:23'),
+(2571,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:24','2026-11-27 02:53:24'),
+(2573,1,'salimwaresolution@gmail.com','status_change','contact','Menandai semua (2) pesan kontak sebagai sudah dibaca.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:25','2026-11-27 02:53:25'),
+(2574,NULL,'System','login','auth','Percobaan login gagal untuk akun \"nonexistent_tester@example.com\" (User account not found).',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:26','2026-11-27 02:53:26'),
+(2575,NULL,'System','login','auth','Pengguna \"salimware99\" berhasil login.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:26','2026-11-27 02:53:26'),
+(2576,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:27','2026-11-27 02:53:27'),
+(2577,1,'salimwaresolution@gmail.com','update','post','Mengubah status artikel \"Artikel Uji Coba Publikasi\" menjadi Draft',NULL,'{\"post_id\":111,\"status\":2}','127.0.0.1','Symfony','2026-11-27 02:53:29','2026-11-27 02:53:29'),
+(2578,1,'salimwaresolution@gmail.com','update','post','Mengubah status artikel \"Artikel Uji Coba Publikasi\" menjadi Published',NULL,'{\"post_id\":111,\"status\":1}','127.0.0.1','Symfony','2026-11-27 02:53:29','2026-11-27 02:53:29'),
+(2579,1,'salimwaresolution@gmail.com','create','post','Membuat artikel baru \"Panduan Arsitektur Modern\"',NULL,'{\"title\":\"Panduan Arsitektur Modern\",\"id\":299}','127.0.0.1','Symfony','2026-11-27 02:53:29','2026-11-27 02:53:29'),
+(2580,1,'salimwaresolution@gmail.com','create','page','Membuat halaman baru \"Kebijakan Privasi Modern\"',NULL,'{\"title\":\"Kebijakan Privasi Modern\",\"id\":337}','127.0.0.1','Symfony','2026-11-27 02:53:31','2026-11-27 02:53:31'),
+(2581,1,'salimwaresolution@gmail.com','update','page','Mengubah status halaman \"Kebijakan Privasi Modern\" menjadi Draft',NULL,'{\"page_id\":\"337\",\"status\":2}','127.0.0.1','Symfony','2026-11-27 02:53:31','2026-11-27 02:53:31'),
+(2582,1,'salimwaresolution@gmail.com','update','page','Mengubah status halaman \"Kebijakan Privasi Modern\" menjadi Published',NULL,'{\"page_id\":\"337\",\"status\":1}','127.0.0.1','Symfony','2026-11-27 02:53:31','2026-11-27 02:53:31'),
+(2583,1,'salimwaresolution@gmail.com','create','category','Membuat kategori artikel baru \"Cyber Security & Privacy\"',NULL,'{\"id\":35,\"slug\":\"cyber-sec-priv\"}','127.0.0.1','Symfony','2026-11-27 02:53:31','2026-11-27 02:53:31'),
+(2584,1,'salimwaresolution@gmail.com','update','category','Memperbarui kategori artikel \"Cyber Security Modern\"',NULL,'{\"id\":35,\"slug\":\"cyber-sec-priv\"}','127.0.0.1','Symfony','2026-11-27 02:53:31','2026-11-27 02:53:31'),
+(2585,1,'salimwaresolution@gmail.com','delete','category','Menghapus kategori artikel ID: 35',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:31','2026-11-27 02:53:31'),
+(2586,1,'salimwaresolution@gmail.com','export','contact','Mengekspor 83 pesan kontak ke format CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:32','2026-11-27 02:53:32'),
+(2587,1,'salimwaresolution@gmail.com','export','contact','Mengekspor 83 pesan kontak ke format CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:32','2026-11-27 02:53:32'),
+(2588,1,'salimwaresolution@gmail.com','status_change','customer','Mengubah status pelanggan \"Budi Santoso Test\" menjadi Nonaktif',NULL,'{\"id\":49,\"status\":0}','127.0.0.1','Symfony','2026-11-27 02:53:33','2026-11-27 02:53:33'),
+(2589,1,'salimwaresolution@gmail.com','status_change','customer','Mengubah status pelanggan \"Budi Santoso Test\" menjadi Aktif',NULL,'{\"id\":49,\"status\":1}','127.0.0.1','Symfony','2026-11-27 02:53:33','2026-11-27 02:53:33'),
+(2590,1,'salimwaresolution@gmail.com','update','customer','Memperbarui data pelanggan \"Budi Santoso Updated\"',NULL,'{\"id\":\"49\"}','127.0.0.1','Symfony','2026-11-27 02:53:34','2026-11-27 02:53:34'),
+(2591,1,'salimwaresolution@gmail.com','export','customer','Mengekspor 3 data pelanggan ke CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:34','2026-11-27 02:53:34'),
+(2592,1,'salimwaresolution@gmail.com','export','customer','Mengekspor 3 data pelanggan ke CSV.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:34','2026-11-27 02:53:34'),
+(2593,1,'salimwaresolution@gmail.com','delete','customer','Menghapus pelanggan ID: 49',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:34','2026-11-27 02:53:34'),
+(2594,1,'salimwaresolution@gmail.com','create','user','Menambahkan pengguna baru \"testoperator2026\"',NULL,'{\"id\":35}','127.0.0.1','Symfony','2026-11-27 02:53:34','2026-11-27 02:53:34'),
+(2595,1,'salimwaresolution@gmail.com','status_change','user','Mengubah status pengguna \"testoperator2026\" menjadi Nonaktif',NULL,'{\"id\":35}','127.0.0.1','Symfony','2026-11-27 02:53:34','2026-11-27 02:53:34'),
+(2596,1,'salimwaresolution@gmail.com','status_change','user','Mengubah status pengguna \"testoperator2026\" menjadi Aktif',NULL,'{\"id\":35}','127.0.0.1','Symfony','2026-11-27 02:53:34','2026-11-27 02:53:34'),
+(2597,1,'salimwaresolution@gmail.com','export','user','Mengekspor daftar pengguna ke CSV',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:35','2026-11-27 02:53:35'),
+(2598,1,'salimwaresolution@gmail.com','delete','user','Menghapus pengguna: testoperator2026',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:35','2026-11-27 02:53:35'),
+(2599,1,'salimwaresolution@gmail.com','create','user_group','Menambahkan grup pengguna baru \"Tester Group 2026\"',NULL,'{\"id\":32}','127.0.0.1','Symfony','2026-11-27 02:53:36','2026-11-27 02:53:36'),
+(2600,1,'salimwaresolution@gmail.com','delete','user_group','Menghapus grup pengguna: Tester Group 2026',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:36','2026-11-27 02:53:36'),
+(2601,1,'salimwaresolution@gmail.com','create','email_template','Menambahkan templat surel baru \"Newsletter Diskon 2026\"',NULL,'{\"id\":134}','127.0.0.1','Symfony','2026-11-27 02:53:36','2026-11-27 02:53:36'),
+(2602,1,'salimwaresolution@gmail.com','broadcast','email','Mengirim siaran email \"Newsletter Diskon 2026\" ke 1 pelanggan',NULL,'{\"template_id\":134,\"sent_count\":1}','127.0.0.1','Symfony','2026-11-27 02:53:37','2026-11-27 02:53:37'),
+(2603,1,'salimwaresolution@gmail.com','delete','email_template','Menghapus templat surel ID: 134',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:37','2026-11-27 02:53:37'),
+(2604,1,'salimwaresolution@gmail.com','update','user','Memperbarui pengguna \"salimware99\"',NULL,'{\"id\":1}','127.0.0.1','Symfony','2026-11-27 02:53:37','2026-11-27 02:53:37'),
+(2605,1,'salimwaresolution@gmail.com','config_change','config','Memperbarui konfigurasi sistem website.',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:38','2026-11-27 02:53:38'),
+(2606,1,'salimwaresolution@gmail.com','update','design','Memperbarui konfigurasi desain tema (Slider, Menu, Sections, Footer).',NULL,NULL,'127.0.0.1','Symfony','2026-11-27 02:53:39','2026-11-27 02:53:39');
 /*!40000 ALTER TABLE `sws_activity_logs` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -2277,51 +2615,51 @@ CREATE TABLE `sws_configs` (
 LOCK TABLES `sws_configs` WRITE;
 /*!40000 ALTER TABLE `sws_configs` DISABLE KEYS */;
 INSERT INTO `sws_configs` VALUES
-('config','config_address','Jakarta, Indonesia',0,'2026-11-02 00:53:49','2026-11-05 22:13:39'),
-('config','config_announcement_bg','#ee4b1c',0,'2026-11-02 19:06:46','2026-11-05 22:13:40'),
-('config','config_announcement_color','#ffffff',0,'2026-11-02 19:06:46','2026-11-05 22:13:40'),
-('config','config_announcement_link','/contact',0,'2026-11-02 18:58:11','2026-11-05 22:13:40'),
-('config','config_announcement_link_text','Klaim Sekarang',0,'2026-11-02 18:58:11','2026-11-05 22:13:40'),
-('config','config_announcement_status','0',0,'2026-11-02 18:58:11','2026-11-05 22:54:59'),
-('config','config_announcement_text','Diskon Spesial 50% Khusus Hari Ini',0,'2026-11-02 18:58:11','2026-11-05 22:13:40'),
-('config','config_company','SalimApps',0,'2026-11-02 00:53:49','2026-11-05 22:13:39'),
-('config','config_cookie_consent_btn','Saya Setuju',0,'2026-11-02 18:58:11','2026-11-05 22:13:40'),
-('config','config_cookie_consent_policy_text','Kebijakan Privasi',0,'2026-11-02 19:06:46','2026-11-05 22:13:40'),
-('config','config_cookie_consent_policy_url','',0,'2026-11-02 19:06:46','2026-11-05 22:13:40'),
+('config','config_address','Jakarta, Indonesia',0,'2026-11-02 00:53:49','2026-11-27 02:53:38'),
+('config','config_announcement_bg','#ee4b1c',0,'2026-11-02 19:06:46','2026-11-27 02:53:38'),
+('config','config_announcement_color','#ffffff',0,'2026-11-02 19:06:46','2026-11-27 02:53:38'),
+('config','config_announcement_link','/contact',0,'2026-11-02 18:58:11','2026-11-27 02:53:38'),
+('config','config_announcement_link_text','Klaim Sekarang',0,'2026-11-02 18:58:11','2026-11-27 02:53:38'),
+('config','config_announcement_status','0',0,'2026-11-02 18:58:11','2026-11-27 02:53:38'),
+('config','config_announcement_text','Selamat Datang di SalimApps Perfume - Pusat Grosir & Retail Bibit Parfum',0,'2026-11-02 18:58:11','2026-11-27 02:53:38'),
+('config','config_company','SalimApps Perfume',0,'2026-11-02 00:53:49','2026-11-27 02:53:38'),
+('config','config_cookie_consent_btn','Saya Setuju',0,'2026-11-02 18:58:11','2026-11-27 02:53:38'),
+('config','config_cookie_consent_policy_text','Kebijakan Privasi',0,'2026-11-02 19:06:46','2026-11-27 02:53:38'),
+('config','config_cookie_consent_policy_url','',0,'2026-11-02 19:06:46','2026-11-27 02:53:38'),
 ('config','config_cookie_consent_status','1',0,'2026-11-02 18:58:11','2026-11-02 18:58:11'),
-('config','config_cookie_consent_text','Situs ini menggunakan cookie untuk pengalaman optimal.',0,'2026-11-02 18:58:11','2026-11-05 22:13:40'),
-('config','config_custom_body','',0,'2026-11-02 22:14:48','2026-11-05 22:13:40'),
-('config','config_custom_head','',0,'2026-11-02 22:14:48','2026-11-05 22:13:40'),
-('config','config_description','Platform Aplikasi SalimApps',0,'2026-11-02 00:53:49','2026-11-05 22:13:39'),
-('config','config_email','admin@salimapps.com',0,'2026-11-02 00:53:49','2026-11-05 22:13:39'),
-('config','config_email_address','today88parfum@gmail.com',0,'2026-11-02 01:30:39','2026-11-05 22:13:39'),
+('config','config_cookie_consent_text','Situs ini menggunakan cookie untuk pengalaman optimal.',0,'2026-11-02 18:58:11','2026-11-27 02:53:38'),
+('config','config_custom_body','',0,'2026-11-02 22:14:48','2026-11-27 02:53:38'),
+('config','config_custom_head','',0,'2026-11-02 22:14:48','2026-11-27 02:53:38'),
+('config','config_description','Sistem Informasi Penjualan Toko & Grosir Parfum (Retail & Grosir B2B)',0,'2026-11-02 00:53:49','2026-11-27 02:53:38'),
+('config','config_email','admin@salimapps.com',0,'2026-11-02 00:53:49','2026-11-27 02:53:38'),
+('config','config_email_address','today88parfum@gmail.com',0,'2026-11-02 01:30:39','2026-11-27 02:53:38'),
 ('config','config_email_encryption','tls',0,'2026-11-02 01:30:39','2026-11-05 19:32:29'),
 ('config','config_email_engine','smtp',0,'2026-11-02 01:30:39','2026-11-05 21:03:23'),
-('config','config_email_host','smtp-relay.brevo.com',0,'2026-11-02 01:30:39','2026-11-05 22:13:39'),
-('config','config_email_password','xsmtpsib-f7ba24b4e235fc86c77bb783eb8ba87ca92a0b34c49de9395fa214d4d5cb972d-LaCZhIyXBAn37Syd',0,'2026-11-02 01:30:39','2026-11-05 22:13:39'),
-('config','config_email_port','587',0,'2026-11-02 01:30:39','2026-11-05 22:13:39'),
-('config','config_email_sender','Today 88 Store',0,'2026-11-02 01:30:39','2026-11-05 22:13:40'),
-('config','config_email_username','b1614e001@smtp-brevo.com',0,'2026-11-02 01:30:39','2026-11-05 22:13:39'),
+('config','config_email_host','smtp-relay.brevo.com',0,'2026-11-02 01:30:39','2026-11-27 02:53:38'),
+('config','config_email_password','xsmtpsib-f7ba24b4e235fc86c77bb783eb8ba87ca92a0b34c49de9395fa214d4d5cb972d-LaCZhIyXBAn37Syd',0,'2026-11-02 01:30:39','2026-11-27 02:53:38'),
+('config','config_email_port','587',0,'2026-11-02 01:30:39','2026-11-27 02:53:38'),
+('config','config_email_sender','Today 88 Store',0,'2026-11-02 01:30:39','2026-11-27 02:53:38'),
+('config','config_email_username','b1614e001@smtp-brevo.com',0,'2026-11-02 01:30:39','2026-11-27 02:53:38'),
 ('config','config_favicon','uploads/images/default/general/sws-logo.png',0,'2026-11-02 01:26:36','2026-11-03 20:45:39'),
-('config','config_ga_id','',0,'2026-11-02 22:14:48','2026-11-05 22:13:40'),
+('config','config_ga_id','',0,'2026-11-02 22:14:48','2026-11-27 02:53:38'),
 ('config','config_image','uploads/images/default/general/sws-logo.png',0,'2026-11-02 01:26:36','2026-11-04 02:40:15'),
-('config','config_navbar_logo','uploads/images/default/general/sws-logo_1793766264.png',0,'2026-11-03 20:59:54','2026-11-05 22:13:39'),
-('config','config_phone','08984599966',0,'2026-11-02 00:53:49','2026-11-05 22:13:39'),
-('config','config_turnstile_secret_key','secret_valid_key',0,'2026-11-02 19:29:57','2026-11-05 22:13:40'),
-('config','config_turnstile_site_key','0x4AAAAAAtestkey123',0,'2026-11-02 19:29:57','2026-11-05 22:13:40'),
-('config','config_turnstile_status','0',0,'2026-11-02 19:29:57','2026-11-05 22:13:40'),
-('config','config_whatsapp_description','Halo pengunjung!',0,'2026-11-02 00:54:39','2026-11-05 22:51:41'),
-('config','config_whatsapp_message','Tanya produk',0,'2026-11-02 00:54:39','2026-11-05 22:51:41'),
-('config','config_whatsapp_phone','628999888777',0,'2026-11-02 00:54:39','2026-11-05 22:51:41'),
+('config','config_navbar_logo','uploads/images/default/general/sws-logo_1793766264.png',0,'2026-11-03 20:59:54','2026-11-27 02:53:38'),
+('config','config_phone','08984599966',0,'2026-11-02 00:53:49','2026-11-27 02:53:38'),
+('config','config_turnstile_secret_key','secret_valid_key',0,'2026-11-02 19:29:57','2026-11-27 02:53:38'),
+('config','config_turnstile_site_key','0x4AAAAAAtestkey123',0,'2026-11-02 19:29:57','2026-11-27 02:53:38'),
+('config','config_turnstile_status','0',0,'2026-11-02 19:29:57','2026-11-27 02:53:38'),
+('config','config_whatsapp_description','Konsultasi bibit parfum, racikan aroma, atau pemesanan grosir',0,'2026-11-02 00:54:39','2026-11-27 02:53:38'),
+('config','config_whatsapp_message','Halo Admin SalimApps Perfume, saya ingin bertanya terkait produk parfum dan harga grosir.',0,'2026-11-02 00:54:39','2026-11-27 02:53:38'),
+('config','config_whatsapp_phone','628999888777',0,'2026-11-02 00:54:39','2026-11-27 02:53:38'),
 ('config','config_whatsapp_position','right',0,'2026-11-02 00:54:39','2026-11-02 00:54:39'),
-('config','config_whatsapp_status','0',0,'2026-11-02 00:42:46','2026-11-05 22:51:41'),
-('config','config_whatsapp_title','Support Bot',0,'2026-11-02 00:54:39','2026-11-05 22:51:41'),
+('config','config_whatsapp_status','0',0,'2026-11-02 00:42:46','2026-11-27 02:53:38'),
+('config','config_whatsapp_title','CS SalimApps Perfume',0,'2026-11-02 00:54:39','2026-11-27 02:53:38'),
 ('design','design_client','1',0,'2025-03-26 23:52:44','2025-03-26 23:52:44'),
 ('design','design_footer','[{\"page_id\":\"4\"},{\"page_id\":\"4\"},{\"page_id\":\"4\"}]',1,'2025-03-26 23:52:44','2026-11-04 21:04:47'),
-('design','design_interval','5000',0,'2025-03-26 23:52:44','2026-11-06 00:03:30'),
+('design','design_interval','5000',0,'2025-03-26 23:52:44','2026-11-27 02:53:39'),
 ('design','design_menu','[{\"text\":\"Home\",\"href\":\"/\",\"icon\":\"fas fa-solid fa-layer-group\",\"target\":\"_self\",\"title\":\"\"},{\"text\":\"Tentang Kami\",\"href\":\"/page/tentang-kami\",\"icon\":\"fas fa-solid fa-layer-group\",\"target\":\"_self\",\"title\":\"\"},{\"text\":\"Layanan\",\"href\":\"/#services\",\"icon\":\"fas fa-solid fa-layer-group\",\"target\":\"_self\",\"title\":\"\"},{\"text\":\"Portofolio\",\"href\":\"/#portfolio-584\",\"icon\":\"fas fa-solid fa-layer-group\",\"target\":\"_self\",\"title\":\"\"},{\"text\":\"Mitra\",\"href\":\"/#clients-317\",\"icon\":\"fas fa-solid fa-layer-group\",\"target\":\"_self\",\"title\":\"\"},{\"text\":\"Artikel\",\"href\":\"/posts\",\"icon\":\"fas fa-solid fa-layer-group\",\"target\":\"_self\",\"title\":\"\"},{\"text\":\"Kontak\",\"href\":\"/contact\",\"icon\":\"fas fa-solid fa-layer-group\",\"target\":\"_self\",\"title\":\"\"}]',0,'2025-03-26 23:52:44','2026-11-06 00:24:34'),
 ('design','design_share','1',0,'2025-03-26 23:52:44','2026-11-04 21:04:47'),
-('design','design_slider','[{\"image\":\"uploads\\/images\\/default\\/sliders\\/hero-carousel-1.jpg\",\"title\":\"Bangun Aplikasi Website, Desktop dan Mobile\",\"description\":\"Butuh aplikasi untuk kebutuhan bisnis Anda. Kami menyediakan jasa pembuatan aplikasi berbasis Website, Desktop dan Mobile. Mulai kesuksesan bisnis Anda melalui layanan aplikasi dari kami.\",\"url\":\"#\"},{\"image\":\"uploads\\/images\\/default\\/sliders\\/hero-carousel-2.jpg\",\"title\":\"Aplikasi Mobile Berbasis Android\",\"description\":\"Kini zamannya dimana transaksi bisa dilakukan kapanpun dan dimanapun. Kenalkan bisnis anda dengan Platform Aplikasi Mobile.\",\"url\":\"#\"},{\"image\":\"uploads\\/images\\/default\\/sliders\\/hero-carousel-3.jpg\",\"title\":\"Website Design & Development\",\"description\":\"Kembangkan bisnis anda melalui promosi dengan website anda sendiri. Tersedia dengan berbagai macam jenis website mulai dari Ecommerce, Portal Berita, Sekolah, Perusahaan, Profile Pribadi dll.\",\"url\":\"#\"}]',1,'2025-03-26 23:52:44','2026-11-06 00:03:30'),
+('design','design_slider','[{\"image\":\"uploads/images/default/sliders/hero-carousel-1.jpg\",\"title\":\"Pusat Grosir Bibit & Biang Parfum Berkualitas\",\"description\":\"Menyediakan aneka bibit parfum murni impor terlengkap (Luzi, Mane, Iberchem, CPL Aromas, dll.) untuk kebutuhan toko, reseller, dan industri fragrance.\",\"url\":\"#\"},{\"image\":\"uploads/images/default/sliders/hero-carousel-2.jpg\",\"title\":\"Layanan Racik Parfum Custom & Eceran\",\"description\":\"Kemudahan racik parfum dengan formulasi presisi, pilihan botol eksklusif (spray, roll-on), dan pelarut aroma berkualitas tinggi (Absolute, Solfior).\",\"url\":\"#\"},{\"image\":\"uploads/images/default/sliders/hero-carousel-3.jpg\",\"title\":\"Paket Usaha & Suplai Grosir Lengkap\",\"description\":\"Tingkatkan bisnis parfum Anda bersama kami. Dapatkan skema harga bertingkat khusus grosir, botol spray/roll-on, aksesoris, dan dukungan stok konsisten.\",\"url\":\"#\"}]',1,'2025-03-26 23:52:44','2026-11-27 02:53:39'),
 ('design','design_socmed','[{\"title\":\"Facebook\",\"icon\":\"fa-brands fa-facebook\",\"url\":\"https:\\/\\/facebook.com\\/salimwaresolution\\/\"},{\"title\":\"Instagram\",\"icon\":\"fa-brands fa-instagram\",\"url\":\"https:\\/\\/www.instagram.com\\/iqbalsoftware\"},{\"title\":\"Twiter\",\"icon\":\"fa-brands fa-twitter\",\"url\":\"https:\\/\\/twitter.com\\/salimwareapps\"},{\"title\":\"Tiktok\",\"icon\":\"fa-brands fa-tiktok\",\"url\":\"#\"},{\"title\":\"Youtube\",\"icon\":\"fa-brands fa-youtube\",\"url\":\"https:\\/\\/www.youtube.com\\/channel\\/UCVNUkPhvoZu5-CNj2Ndr92w\"},{\"title\":\"Whatsapp\",\"icon\":\"fa-brands fa-whatsapp\",\"url\":\"https:\\/\\/wa.me\\/628984599966?text=Hai Admin, saya mau tanya terkait Aplikasi!\"},{\"title\":\"Lindked In\",\"icon\":\"fa-brands fa-linkedin\",\"url\":\"https:\\/\\/www.linkedin.com\\/in\\/salimware-solution\\/\"}]',1,'2025-03-26 23:52:44','2025-03-26 23:52:44');
 /*!40000 ALTER TABLE `sws_configs` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -2345,7 +2683,7 @@ CREATE TABLE `sws_contacts` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`contact_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=239 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=259 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2431,7 +2769,12 @@ INSERT INTO `sws_contacts` VALUES
 (227,'Siti Rahma','siti@example.com','081299887766','Pertanyaan Layanan','Halo admin, pesan ini terverifikasi captcha.',1,'127.0.0.1','2026-11-05 21:40:37','2026-11-05 21:40:39'),
 (231,'Siti Rahma','siti@example.com','081299887766','Pertanyaan Layanan','Halo admin, pesan ini terverifikasi captcha.',1,'127.0.0.1','2026-11-05 21:57:14','2026-11-05 21:57:16'),
 (235,'Siti Rahma','siti@example.com','081299887766','Pertanyaan Layanan','Halo admin, pesan ini terverifikasi captcha.',1,'127.0.0.1','2026-11-05 22:13:25','2026-11-05 22:13:27'),
-(238,'Mira','mira@mail.com','0813XXXXXX','Test','halo, apakah bisa buat aplikasi?',1,'127.0.0.1','2026-11-05 23:49:46','2026-11-05 23:50:14');
+(238,'Mira','mira@mail.com','0813XXXXXX','Test','halo, apakah bisa buat aplikasi?',1,'127.0.0.1','2026-11-05 23:49:46','2026-11-05 23:50:14'),
+(240,'Siti Rahma','siti@example.com','081299887766','Pertanyaan Layanan','Halo admin, pesan ini terverifikasi captcha.',1,'127.0.0.1','2026-11-27 01:55:51','2026-11-27 01:55:54'),
+(244,'Siti Rahma','siti@example.com','081299887766','Pertanyaan Layanan','Halo admin, pesan ini terverifikasi captcha.',1,'127.0.0.1','2026-11-27 02:44:56','2026-11-27 02:45:00'),
+(248,'Siti Rahma','siti@example.com','081299887766','Pertanyaan Layanan','Halo admin, pesan ini terverifikasi captcha.',1,'127.0.0.1','2026-11-27 02:47:03','2026-11-27 02:47:05'),
+(252,'Siti Rahma','siti@example.com','081299887766','Pertanyaan Layanan','Halo admin, pesan ini terverifikasi captcha.',1,'127.0.0.1','2026-11-27 02:51:49','2026-11-27 02:51:51'),
+(256,'Siti Rahma','siti@example.com','081299887766','Pertanyaan Layanan','Halo admin, pesan ini terverifikasi captcha.',1,'127.0.0.1','2026-11-27 02:53:20','2026-11-27 02:53:25');
 /*!40000 ALTER TABLE `sws_contacts` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -2454,7 +2797,7 @@ CREATE TABLE `sws_customers` (
   `status` int(1) DEFAULT 1,
   `user_id` int(5) DEFAULT NULL,
   KEY `customer_id` (`customer_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=41 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=51 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2499,6 +2842,49 @@ LOCK TABLES `sws_failed_jobs` WRITE;
 UNLOCK TABLES;
 
 --
+-- Table structure for table `sws_fragrance_profiles`
+--
+
+DROP TABLE IF EXISTS `sws_fragrance_profiles`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sws_fragrance_profiles` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) NOT NULL,
+  `slug` varchar(120) NOT NULL,
+  `description` text DEFAULT NULL,
+  `color_badge` varchar(20) NOT NULL DEFAULT '#4f46e5',
+  `icon` varchar(50) DEFAULT 'fa-solid fa-sparkles',
+  `sort_order` int(11) NOT NULL DEFAULT 0,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `sws_fragrance_profiles_slug_unique` (`slug`),
+  KEY `sws_fragrance_profiles_is_active_index` (`is_active`),
+  KEY `sws_fragrance_profiles_sort_order_index` (`sort_order`)
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `sws_fragrance_profiles`
+--
+
+LOCK TABLES `sws_fragrance_profiles` WRITE;
+/*!40000 ALTER TABLE `sws_fragrance_profiles` DISABLE KEYS */;
+INSERT INTO `sws_fragrance_profiles` VALUES
+(1,'Woody','woody','Aroma kayu hangat yang elegan dan maskulin (Cedarwood, Sandalwood, Agarwood/Oud, Vetiver)','#854d0e','fa-tree',1,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(2,'Floral','floral','Aroma bunga mekar segar nan feminin memikat (Rose, Jasmine, Lavender, Peony, Lily)','#db2777','fa-spa',2,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(3,'Fresh / Citrus','fresh-citrus','Kesegaran buah sitrun berenergi dan membangkitkan semangat (Bergamot, Lemon, Orange, Grapefruit)','#ca8a04','fa-lemon',3,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(4,'Oriental / Amber','oriental-amber','Wangi eksotis sensual dengan sentuhan rempah hangat (Amber, Spices, Resin, Balsamic)','#ea580c','fa-fire-flame-curved',4,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(5,'Gourmand / Sweet','gourmand-sweet','Aroma manis menggoda laksana dessert lezat (Vanilla, Caramel, Chocolate, Coffee, Honey)','#d97706','fa-cake-candles',5,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(6,'Aquatic / Marine','aquatic-marine','Sensasi hembusan udara laut yang bersih, dingin, dan menenangkan (Sea Salt, Oceanic Breeze)','#0284c7','fa-water',6,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(7,'Fruity','fruity','Aroma manis buah-buahan ranum yang ceria dan segar (Apple, Peach, Berries, Pear)','#e11d48','fa-apple-whole',7,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(8,'Aromatic / Fougere','aromatic-fougere','Kombinasi klasik aroma herba dan lumut yang berwibawa (Sage, Rosemary, Lavender, Oakmoss)','#059669','fa-leaf',8,1,'2026-11-27 02:24:07','2026-11-27 02:24:07');
+/*!40000 ALTER TABLE `sws_fragrance_profiles` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `sws_login_logs`
 --
 
@@ -2523,7 +2909,7 @@ CREATE TABLE `sws_login_logs` (
   KEY `sws_login_logs_username_index` (`username`),
   KEY `sws_login_logs_status_index` (`status`),
   KEY `sws_login_logs_ip_address_index` (`ip_address`)
-) ENGINE=InnoDB AUTO_INCREMENT=128 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=138 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2562,7 +2948,7 @@ CREATE TABLE `sws_mail_template` (
   `created_at` datetime DEFAULT NULL,
   `updated_at` datetime DEFAULT NULL,
   PRIMARY KEY (`template_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=125 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=135 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2590,7 +2976,7 @@ CREATE TABLE `sws_migrations` (
   `migration` varchar(191) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=42 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=47 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2625,7 +3011,12 @@ INSERT INTO `sws_migrations` VALUES
 (38,'2026_11_04_000001_add_config_navbar_logo_to_configs',10),
 (39,'2026_11_04_000002_add_menu_logs_permission_to_admin_groups',11),
 (40,'2026_11_05_000001_update_design_menu_article_link',12),
-(41,'2026_11_05_000002_add_excerpt_and_featured_to_posts_table',13);
+(41,'2026_11_05_000002_add_excerpt_and_featured_to_posts_table',13),
+(42,'2026_11_28_000001_create_perfume_brands_table',14),
+(43,'2026_11_28_000002_create_fragrance_profiles_table',14),
+(44,'2026_11_28_000003_create_perfume_units_table',14),
+(45,'2026_11_28_000004_create_perfume_products_table',14),
+(46,'2026_11_28_000005_create_perfume_product_units_and_tiers_table',14);
 /*!40000 ALTER TABLE `sws_migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -2652,7 +3043,7 @@ CREATE TABLE `sws_pages` (
   `is_page` int(1) DEFAULT 1,
   `status` int(1) DEFAULT 1,
   KEY `page_id` (`page_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=318 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=338 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2692,6 +3083,54 @@ CREATE TABLE `sws_password_resets` (
 LOCK TABLES `sws_password_resets` WRITE;
 /*!40000 ALTER TABLE `sws_password_resets` DISABLE KEYS */;
 /*!40000 ALTER TABLE `sws_password_resets` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `sws_perfume_brands`
+--
+
+DROP TABLE IF EXISTS `sws_perfume_brands`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sws_perfume_brands` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) NOT NULL,
+  `slug` varchar(120) NOT NULL,
+  `type` varchar(30) NOT NULL DEFAULT 'manufacturer',
+  `country` varchar(50) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `logo` varchar(255) DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `sws_perfume_brands_slug_unique` (`slug`),
+  KEY `sws_perfume_brands_type_index` (`type`),
+  KEY `sws_perfume_brands_is_active_index` (`is_active`)
+) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `sws_perfume_brands`
+--
+
+LOCK TABLES `sws_perfume_brands` WRITE;
+/*!40000 ALTER TABLE `sws_perfume_brands` DISABLE KEYS */;
+INSERT INTO `sws_perfume_brands` VALUES
+(1,'Luzi','luzi','manufacturer','Swiss','Produsen bibit wangi legendaris asal Swiss berstandar IFRA dunia dengan konsentrasi murni kualitas ultra premium.',NULL,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(2,'Mane','mane','manufacturer','Prancis','Fragrance house terkemuka asal Prancis dengan formulasi aroma alami berteknologi distilasi tinggi.',NULL,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(3,'Iberchem','iberchem','manufacturer','Spanyol','Pabrikan minyak wangi ternama Spanyol yang terkenal dengan karakter wangi oriental dan fresh projection kuat.',NULL,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(4,'CPL Aromas','cpl-aromas','manufacturer','Inggris','Rumah fragrance independen terbesar di Inggris spesialis inovasi AromaFusion tahan lama.',NULL,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(5,'Parfex','parfex','manufacturer','Prancis','Produsen minyak wangi dari Grasse, ibu kota parfum dunia di Prancis.',NULL,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(6,'Bell Flavors & Fragrances','bell-flavors-fragrances','manufacturer','Jerman','Produsen aroma dan bahan baku parfum berstandar presisi industri Jerman.',NULL,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(7,'Maison Francis Kurkdjian','maison-francis-kurkdjian','inspiration','Prancis','Brand haute parfumerie mewah pencipta aroma ikonik Baccarat Rouge 540.',NULL,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(8,'Christian Dior','christian-dior','inspiration','Prancis','Rumah mode legendaris pencipta mahakarya aroma Sauvage, Miss Dior, dan J’adore.',NULL,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(9,'Yves Saint Laurent','yves-saint-laurent','inspiration','Prancis','Brand luxury dunia pencetus Black Opium, Libre, dan Y Eau de Parfum.',NULL,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(10,'Creed','creed','inspiration','Prancis','Rumah parfum kerajaan bersejarah pencipta mahakarya Creed Aventus dan Silver Mountain Water.',NULL,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(11,'Jo Malone London','jo-malone-london','inspiration','Inggris','Pencipta keanggunan aroma khas Inggris seperti English Pear & Freesia dan Wood Sage.',NULL,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(12,'Tom Ford','tom-ford','inspiration','USA','Pencetus wangi berani, eksotis, dan berkelas tinggi seperti Oud Wood dan Tobacco Vanille.',NULL,1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(13,'Chanel','chanel','inspiration','Prancis','Ikon abadi parfum dunia pencipta Bleu de Chanel dan Coco Mademoiselle.',NULL,1,'2026-11-27 02:24:07','2026-11-27 02:24:07');
+/*!40000 ALTER TABLE `sws_perfume_brands` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -2740,7 +3179,7 @@ CREATE TABLE `sws_post_category` (
   `user_id` int(5) DEFAULT NULL,
   `created_at` datetime DEFAULT NULL,
   KEY `post_category_id` (`post_category_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=36 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2822,7 +3261,7 @@ CREATE TABLE `sws_posts` (
   `status` int(1) DEFAULT 2,
   `is_featured` tinyint(4) NOT NULL DEFAULT 0,
   KEY `post_id` (`post_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=281 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=301 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2836,9 +3275,171 @@ INSERT INTO `sws_posts` VALUES
 (2,'Merakit Komputer dengan Cepat','merakit-komputer-dengan-cepat',NULL,NULL,NULL,'uploads/images/default/sliders/hero-carousel-1.jpg','<p>Merakit komputer adalah proses menyatukan berbagai komponen hardware menjadi satu kesatuan yang berfungsi, dimulai dari persiapan, pemasangan CPU, RAM, motherboard, hingga pemasangan casing dan koneksi kabel, dan terakhir instalasi sistem operasi. <br>Berikut adalah langkah-langkah umum dalam merakit komputer:<br>1. Persiapan:<br><br>    Ruang Kerja:<br>    Siapkan area kerja yang bersih dan luas, serta permukaan yang tidak berkarpet untuk mencegah statis. <br><br>Alat:<br>Siapkan obeng (Philips #2 dan #0), flash drive USB (8GB atau lebih), dan jika perlu, sarung tangan anti-statis. <br>Komponen:<br>Pastikan semua komponen (CPU, motherboard, RAM, GPU, storage, power supply, casing) sudah tersedia dan kompatibel. <br>Manual:<br>Baca manual komponen untuk memastikan pemasangan yang benar. <br><br>2. Pemasangan Komponen:<br><br>    CPU: Pasang CPU ke soket motherboard dengan hati-hati, pastikan posisinya sesuai. <br><br>RAM: Pasang RAM ke slot motherboard yang sesuai, perhatikan orientasi dan kencangkan. <br>Motherboard: Pasang motherboard ke casing, pastikan baut terpasang dengan benar. <br>Pendingin CPU (Heatsink): Pasang heatsink dan pastikan thermal paste teroles dengan benar. <br>GPU: Pasang kartu grafis ke slot PCI-e motherboard. <br>Storage (SSD/HDD): Pasang SSD/HDD ke slot yang sesuai di casing. <br>Power Supply: Pasang power supply ke casing dan kencangkan. <br>Casing: Pasang panel depan dan koneksi panel depan ke motherboard <br><br>3. Koneksi Kabel:<br><br>    Kabel SATA/Molex: Hubungkan kabel SATA/Molex dari power supply ke storage.<br>    Kabel ATX: Sambungkan kabel ATX dari power supply ke motherboard.<br>    Kabel Panel Depan: Hubungkan kabel panel depan (power, reset, USB, audio) ke motherboard.<br>    Manajemen Kabel: Tata kabel dengan rapi untuk menjaga sirkulasi udara. <br><br>4. Instalasi Sistem Operasi:<br><br>    Boot dari Flash Drive: Masukkan flash drive berisi ISO sistem operasi dan boot dari flash drive. <br><br>Instalasi: Ikuti petunjuk instalasi sistem operasi. <br><br>5. Pengujian:<br><br>    Tes Boot: Setelah instalasi, nyalakan komputer dan periksa apakah sistem berjalan dengan baik.<br>    Tes Komponen: Periksa kinerja setiap komponen (CPU, GPU, RAM, storage). <br><br></p>',NULL,'uploads/images/default/sliders/hero-carousel-1.jpg',1,0,'2025-03-22 07:50:00','2026-11-05 05:21:11',1,0),
 (3,'Ini cuma conoth','ini-cuma-conoth',NULL,NULL,NULL,'uploads/images/default/sliders/hero-carousel-3.jpg','<p>ini cuma contoh</p>',NULL,'uploads/images/default/sliders/hero-carousel-3.jpg',1,0,'2025-03-22 07:52:07','2026-11-05 05:21:11',1,0),
 (4,'Belajar Membuat Aplikasi dengan Laravel','belajar-membuat-aplikasi-dengan-laravel',NULL,NULL,NULL,NULL,'<p>Di Laravel, jika ingin menyisipkan data ke dalam tabel lain berdasarkan hasil SELECT dari tabel lain (INSERT INTO ... SELECT dalam SQL), bisa menggunakan DB::insert() dengan DB::raw() atau langsung menggunakan Query Builder. Berikut beberapa cara yang bisa digunakan:</p>',NULL,'uploads/images/default/sliders/hero-carousel-2.jpg',1,2,'2025-03-23 10:43:27','2026-11-05 05:21:11',1,0),
-(111,'Artikel Uji Coba Publikasi','artikel-uji-coba-publikasi',NULL,NULL,NULL,NULL,'<p>Konten artikel untuk pengujian tautan semua artikel di frontend.</p>',NULL,'uploads/images/default/sliders/hero-carousel-1.jpg',1,0,'2026-11-05 01:58:04','2026-11-06 05:13:30',1,0),
+(111,'Artikel Uji Coba Publikasi','artikel-uji-coba-publikasi',NULL,NULL,NULL,NULL,'<p>Konten artikel untuk pengujian tautan semua artikel di frontend.</p>',NULL,'uploads/images/default/sliders/hero-carousel-1.jpg',1,0,'2026-11-05 01:58:04','2026-11-27 09:53:29',1,0),
 (172,'Memahami Kelebihan dan Kekurangan Linux untuk Penggunaan Umum','memahami-kelebihan-dan-kekurangan-linux-untuk-penggunaan-umum',NULL,NULL,NULL,NULL,'<p><img style=\"width: 100%;\" src=\"/storage/uploads/images/default/artikel/linux_1793863289.png\"><br></p><p>Linux merupakan salah satu sistem operasi open-source dan gratis yang paling populer saat ini. Hal ini dikarenakan Linux memiliki berbagai keunggulan yang tidak dimiliki oleh sistem lain, misalnya Windows.<br><br>Salah satunya, Linux mudah dikembangkan untuk berbagai perangkat. Tidak hanya untuk komputer, sistem operasi ini juga bisa mendukung smartphone, server VPS, bahkan smart TV.<br><br>Namun, ada juga beberapa kekurangan Linux yang perlu Anda pertimbangkan. Nah, di artikel ini, kami akan membahas kelebihan dan kekurangan Linux untuk membantu Anda menentukan pilihan. Baca selengkapnya yuk!<br>Kelebihan dan Kekurangan Linux<br><br>Linux memiliki banyak kelebihan yang membuatnya lebih unggul dari sistem operasi lainnya. Namun, ada juga beberapa kekurangan yang perlu dipertimbangkan apabila Anda ingin beralih ke sistem operasi ini.<br>Kelebihan Linux<br><br>Beberapa kelebihan sistem operasi Linux adalah sebagai berikut:<br>1. Sepenuhnya Gratis<br><br>Seperti yang tadi disebutkan, Anda bisa menggunakan sistem operasi Linux secara gratis, baik untuk penggunaan pribadi maupun bisnis. Linux bisa diinstal di komputer, serta di server tanpa perlu membeli lisensi.<br><br>Selain itu, sebagian besar aplikasi di distro Linux juga tersedia gratis. Apabila Anda membutuhkan aplikasi yang belum disertakan dalam distribusi Linux yang digunakan, Anda bisa mendownloadnya tanpa biaya tambahan.<br>2. Mudah Digunakan<br><br>Dulu, Linux dianggap sebagai sistem operasi yang rumit, terutama bagi pemula. Namun, sekarang sudah banyak distro Linux user-friendly yang tidak membutuhkan pembelajaran ekstensif, seperti Ubuntu.<br><br>Sistem operasi ini terus dikembangkan agar lebih mudah digunakan, misalnya dengan antarmuka berbasis tampilan atau GUI (Graphical User Interface). Melalui antarmuka ini, Anda tidak perlu lagi mengetikkan perintah menggunakan Terminal.<br><br>Namun, apabila ingin menggunakan perintah Linux, Anda tetap bisa melakukannya melalui Terminal. Hal ini menjadikan Linux sebagai sistem operasi yang tidak hanya mudah, tapi juga fleksibel untuk kontrol yang sistem yang lebih menyeluruh.<br>3. Aman dari Serangan<br><br>Linux terkenal sebagai sistem operasi yang aman dari serangan hacker dan virus. Mengingat jumlah pengguna Linux yang belum terlalu banyak, sistem operasi ini jarang menjadi target serangan hacker dan penyebaran malware.<br><br>Sistem operasi ini juga tidak memberikan hak akses administrator kepada penggunanya secara default. Anda harus menggunakan perintah khusus dan memasukkan password untuk mendapatkan hak akses admin di Linux.<br><br>Virus pun sulit masuk ke sistem operasi ini untuk mengubah pengaturan sistem secara diam-diam. Kalau pun berhasil, dampaknya biasanya tidak parah karena Linux memiliki berbagai lapisan keamanan yang membatasi hak akses aplikasi atau proses tertentu.<br><br>Bahkan, meskipun akses root dibobol malware, Linux akan meminimalkan kerusakan yang ditimbulkan dengan membatasi interaksi antara program dan komponen penting lainnya. Hal ini menjadikan Linux lebih tahan terhadap dampak negatif dari serangan, meskipun tidak sepenuhnya kebal.<br>4. Performa Cepat<br><br>Kalau sudah pernah mencoba Linux, Anda mungkin menyadari bahwa performa sistem operasi ini cukup cepat. Mulai dari penginstalan, booting, hingga penggunaan aplikasi secara umum, prosesnya tidak membutuhkan waktu lama.<br><br>Sistem ini juga stabil ketika Anda menggunakannya untuk membuka banyak aplikasi secara bersamaan. Setiap aplikasi berjalan sendiri-sendiri tanpa mengganggu sistem secara keseluruhan.<br><br>Selain itu, Linux lebih efisien dalam mengelola resource hardware seperti RAM dan CPU. Kelebihan ini menjadikan Linux ideal untuk perangkat dengan spesifikasi rendah.<br>5. Privasi Lebih Terjaga<br><br>Linux secara umum lebih menjaga privasi penggunanya, karena tidak mengumpulkan data pengguna secara default. Anda tidak perlu mengubah pengaturan atau cemas tentang data pribadi yang dikirimkan tanpa izin.<br><br>Sementara itu, sistem operasi lain seperti Windows mengaktifkan fitur telemetri secara default, meskipun bisa dinonaktifkan. Fitur ini berfungsi untuk mengumpulkan data penggunaan dan performa sistem.<br><br>Namun, beberapa distribusi atau aplikasi tertentu bisa mengumpulkan data untuk tujuan tertentu.<br><br>Misalnya, Ubuntu dulu sempat menyertakan aplikasi Amazon dalam instalan default, yang dikritik karena diduga mengumpulkan data pengguna. Namun, sejak versi 16.04, aplikasi ini sudah dihapus dari instalan default.<br>6. Banyak Pilihan Distro<br><br>Distro atau distribusi Linux adalah varian sistem operasi yang dikembangkan dari kernel Linux dengan berbagai konfigurasi dan software tambahan.<br><br>Sebagai contoh, bagi pengguna pemula, distro seperti Ubuntu menyediakan tampilan grafis yang user-friendly dan mudah dioperasikan. Sementara bagi pengguna teknis, tersedia distro yang menyediakan kontrol penuh untuk pengelolaan sistem.<br><br>Berikut adalah beberapa contoh distro Linux sesuai fungsinya:<br><br>Linux untuk Pengguna Umum: Ubuntu, Fedora, Arch Linux, Gentoo<br>Linux untuk Edukasi: Edubuntu, UberStudent, openSUSE-Edu, Skolelinux, fedoraEDU<br>Linux untuk Server: Ubuntu Server, Red Hat Enterprise Linux (RHEL), SUSE Linux Enterprise Server, CentOS (Community OS) Linux Server, Debian, Oracle Linux<br>Linux untuk Hacking: Kali Linux, BackBOX, Parrot Security OS, BlackArch, Bugtraq, DEFT Linux<br><br>Dengan banyaknya pilihan ini, Anda bisa menyesuaikan sistem operasi dengan kebutuhan Anda, misalnya untuk penggunaan pribadi, server, atau kebutuhan khusus lainnya seperti keamanan dan pengembangan software.<br>Kekurangan Linux<br><br>Di samping berbagai kelebihannya, Linux juga memiliki beberapa kekurangan, seperti:<br>1. Aplikasi Masih Sedikit<br><br>Meskipun Anda bisa menyelesaikan berbagai tugas dengan aplikasi yang ada di Linux, ketersediaannya memang terbatas dibandingkan dengan sistem operasi lain seperti Windows atau macOS.<br><br>Aplikasi populer seperti Adobe Photoshop, Adobe Illustrator, atau Corel Draw tidak memiliki versi resmi untuk Linux.<br><br>Namun, ada beberapa alternatif yang bisa Anda gunakan, seperti GIMP untuk pengeditan gambar atau Inkscape untuk desain grafis. Kalau perlu, Anda juga bisa menggunakan aplikasi seperti Wine atau Proton untuk menjalankan aplikasi Windows di Linux.<br>2. Kendala Dukungan Hardware<br><br>Masalah dukungan hardware masih menjadi kendala ketika menggunakan Linux, terutama untuk hardware yang lebih baru.<br><br>Beberapa perangkat mungkin tidak terdeteksi secara otomatis karena kurangnya dukungan driver resmi dari vendor. Meskipun Anda bisa menginstal driver secara manual untuk beberapa perangkat, prosesnya mungkin cukup merepotkan dan tidak selalu berhasil.<br><br>Namun, seiring berkembangnya komunitas open-source, banyak hardware yang kini mendapatkan dukungan yang lebih baik di Linux.<br>3. Kurang Mendukung Gaming<br><br>Linux mungkin bukan pilihan utama bagi Anda yang suka bermain game. Sebab, jumlah game yang tersedia masih terbatas dibandingkan dengan Windows.<br><br>Selain itu, dukungan driver untuk kartu grafis juga terkadang masih perlu diatur secara manual, terutama untuk perangkat keluaran tahun lama.<br><br>Untungnya, seiring dengan terus dikembangkannya aplikasi game seperti Steam dan Proton, semakin banyak game yang bisa Anda mainkan di Linux.<br><br>Bahkan, beberapa game populer kini memiliki dukungan langsung untuk sistem operasi ini, meskipun pilihan game yang tersedia masih lebih sedikit dibandingkan dengan Windows.</p>','Linux merupakan salah satu sistem operasi open-source dan gratis yang paling populer saat ini. Hal ini dikarenakan Linux memiliki berbagai keunggulan yang tidak dimiliki oleh sistem lain, misalnya Windows.','uploads/images/default/artikel/linux_1793863289.png',1,1,'2026-11-05 07:21:43','2026-11-05 07:35:19',1,0);
 /*!40000 ALTER TABLE `sws_posts` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `sws_product_tier_prices`
+--
+
+DROP TABLE IF EXISTS `sws_product_tier_prices`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sws_product_tier_prices` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `product_id` bigint(20) unsigned NOT NULL,
+  `unit_id` bigint(20) unsigned DEFAULT NULL,
+  `customer_type` varchar(30) NOT NULL DEFAULT 'all',
+  `min_quantity` decimal(10,2) NOT NULL DEFAULT 1.00,
+  `max_quantity` decimal(10,2) DEFAULT NULL,
+  `price` decimal(15,2) NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `sws_product_tier_prices_product_id_index` (`product_id`),
+  KEY `sws_product_tier_prices_unit_id_index` (`unit_id`),
+  KEY `sws_product_tier_prices_customer_type_index` (`customer_type`)
+) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `sws_product_tier_prices`
+--
+
+LOCK TABLES `sws_product_tier_prices` WRITE;
+/*!40000 ALTER TABLE `sws_product_tier_prices` DISABLE KEYS */;
+INSERT INTO `sws_product_tier_prices` VALUES
+(1,1,1,'all',50.00,249.00,2800.00,NULL,'2026-11-27 02:30:49'),
+(2,1,1,'all',250.00,999.00,2600.00,NULL,'2026-11-27 02:30:49'),
+(3,1,1,'all',1000.00,NULL,2500.00,NULL,'2026-11-27 02:30:51'),
+(4,10,5,'all',12.00,71.00,8000.00,NULL,'2026-11-27 02:30:56'),
+(5,10,5,'all',72.00,NULL,7200.00,NULL,'2026-11-27 02:30:56'),
+(6,14,1,'all',100.00,499.00,2300.00,'2026-11-27 02:43:31','2026-11-27 02:43:31'),
+(7,14,1,'all',500.00,NULL,2100.00,'2026-11-27 02:43:32','2026-11-27 02:43:32'),
+(8,15,1,'all',100.00,499.00,2300.00,'2026-11-27 02:43:43','2026-11-27 02:43:43'),
+(9,15,1,'all',500.00,NULL,2100.00,'2026-11-27 02:43:43','2026-11-27 02:43:43'),
+(10,16,1,'all',100.00,499.00,2300.00,'2026-11-27 02:45:50','2026-11-27 02:45:50'),
+(11,16,1,'all',500.00,NULL,2100.00,'2026-11-27 02:45:50','2026-11-27 02:45:50'),
+(12,17,1,'all',100.00,499.00,2300.00,'2026-11-27 02:46:44','2026-11-27 02:46:44'),
+(13,17,1,'all',500.00,NULL,2100.00,'2026-11-27 02:46:44','2026-11-27 02:46:44'),
+(14,18,1,'all',100.00,499.00,2300.00,'2026-11-27 02:46:54','2026-11-27 02:46:54'),
+(15,18,1,'all',500.00,NULL,2100.00,'2026-11-27 02:46:54','2026-11-27 02:46:54'),
+(16,19,1,'all',100.00,499.00,2300.00,'2026-11-27 02:51:40','2026-11-27 02:51:40'),
+(17,19,1,'all',500.00,NULL,2100.00,'2026-11-27 02:51:40','2026-11-27 02:51:40'),
+(18,20,1,'all',100.00,499.00,2300.00,'2026-11-27 02:53:10','2026-11-27 02:53:10'),
+(19,20,1,'all',500.00,NULL,2100.00,'2026-11-27 02:53:10','2026-11-27 02:53:10');
+/*!40000 ALTER TABLE `sws_product_tier_prices` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `sws_product_units`
+--
+
+DROP TABLE IF EXISTS `sws_product_units`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sws_product_units` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `product_id` bigint(20) unsigned NOT NULL,
+  `unit_id` bigint(20) unsigned NOT NULL,
+  `multiplier` decimal(12,2) NOT NULL DEFAULT 1.00,
+  `barcode` varchar(50) DEFAULT NULL,
+  `cost_price` decimal(15,2) DEFAULT NULL,
+  `retail_price` decimal(15,2) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `sws_product_units_product_id_index` (`product_id`),
+  KEY `sws_product_units_unit_id_index` (`unit_id`),
+  KEY `sws_product_units_barcode_index` (`barcode`)
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `sws_product_units`
+--
+
+LOCK TABLES `sws_product_units` WRITE;
+/*!40000 ALTER TABLE `sws_product_units` DISABLE KEYS */;
+INSERT INTO `sws_product_units` VALUES
+(1,1,8,1000.00,'KLG-LUZ-BC1000',1350000.00,2500000.00,NULL,'2026-11-27 02:30:49'),
+(2,10,6,12.00,'LSN-SP-SQR50',50000.00,96000.00,NULL,'2026-11-27 02:30:56'),
+(3,10,7,144.00,'KTN-SP-SQR50',580000.00,1036800.00,NULL,'2026-11-27 02:30:56'),
+(4,14,8,1000.00,'KLG-TEST-01',1100000.00,2200000.00,'2026-11-27 02:43:31','2026-11-27 02:43:31'),
+(5,15,8,1000.00,'KLG-TEST-01',1100000.00,2200000.00,'2026-11-27 02:43:43','2026-11-27 02:43:43'),
+(6,16,8,1000.00,'KLG-TEST-01',1100000.00,2200000.00,'2026-11-27 02:45:50','2026-11-27 02:45:50'),
+(7,17,8,1000.00,'KLG-TEST-01',1100000.00,2200000.00,'2026-11-27 02:46:44','2026-11-27 02:46:44'),
+(8,18,8,1000.00,'KLG-TEST-01',1100000.00,2200000.00,'2026-11-27 02:46:54','2026-11-27 02:46:54'),
+(9,19,8,1000.00,'KLG-TEST-01',1100000.00,2200000.00,'2026-11-27 02:51:40','2026-11-27 02:51:40'),
+(10,20,8,1000.00,'KLG-TEST-01',1100000.00,2200000.00,'2026-11-27 02:53:10','2026-11-27 02:53:10');
+/*!40000 ALTER TABLE `sws_product_units` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `sws_products`
+--
+
+DROP TABLE IF EXISTS `sws_products`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sws_products` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `product_code` varchar(50) NOT NULL,
+  `name` varchar(200) NOT NULL,
+  `slug` varchar(220) NOT NULL,
+  `type` varchar(30) NOT NULL DEFAULT 'fragrance_oil',
+  `brand_id` bigint(20) unsigned DEFAULT NULL,
+  `inspiration_brand_id` bigint(20) unsigned DEFAULT NULL,
+  `fragrance_profile_id` bigint(20) unsigned DEFAULT NULL,
+  `gender` varchar(20) NOT NULL DEFAULT 'unisex',
+  `top_notes` varchar(255) DEFAULT NULL,
+  `middle_notes` varchar(255) DEFAULT NULL,
+  `base_notes` varchar(255) DEFAULT NULL,
+  `base_unit_id` bigint(20) unsigned DEFAULT NULL,
+  `cost_price` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `retail_price` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `stock_quantity` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `min_stock_alert` decimal(12,2) NOT NULL DEFAULT 10.00,
+  `image` varchar(255) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `sws_products_product_code_unique` (`product_code`),
+  UNIQUE KEY `sws_products_slug_unique` (`slug`),
+  KEY `sws_products_type_index` (`type`),
+  KEY `sws_products_brand_id_index` (`brand_id`),
+  KEY `sws_products_inspiration_brand_id_index` (`inspiration_brand_id`),
+  KEY `sws_products_fragrance_profile_id_index` (`fragrance_profile_id`),
+  KEY `sws_products_gender_index` (`gender`),
+  KEY `sws_products_is_active_index` (`is_active`)
+) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `sws_products`
+--
+
+LOCK TABLES `sws_products` WRITE;
+/*!40000 ALTER TABLE `sws_products` DISABLE KEYS */;
+INSERT INTO `sws_products` VALUES
+(1,'BBT-LUZ-BC540','Baccarat Rouge 540 (Luzi)','baccarat-rouge-540-luzi','fragrance_oil',1,7,4,'unisex','Saffron, Jasmine Grandiflorum','Amberwood, Ambergris Accord','Fir Resin, Cedarwood',1,1500.00,3000.00,2500.00,200.00,NULL,'Bibit murni Luzi Swiss karakter manis amberwood mewah, projection tahan lama hingga 24 jam.',1,'2026-11-27 02:24:07','2026-11-27 02:30:48'),
+(2,'BBT-MAN-SVG','Sauvage Men (Mane)','sauvage-men-mane','fragrance_oil',2,8,8,'male','Calabrian Bergamot, Black Pepper','Sichuan Pepper, Lavender, Pink Pepper','Ambroxan, Cedar, Labdanum',1,1400.00,2800.00,3000.00,200.00,NULL,'Bibit parfum pria paling ikonik dan dicari. Segar pedas berkarakter maskulin elegan.',1,'2026-11-27 02:24:07','2026-11-27 02:30:53'),
+(3,'BBT-IBE-BLKOPM','Black Opium (Iberchem)','black-opium-iberchem','fragrance_oil',3,9,5,'female','Pear, Pink Pepper, Orange Blossom','Coffee, Jasmine, Bitter Almond, Licorice','Vanilla, Patchouli, Cashmere Wood, Cedar',1,1300.00,2600.00,2000.00,150.00,NULL,'Aroma gourmand kopi vanilla sensual yang sangat memikat untuk malam hari dan acara formal.',1,'2026-11-27 02:24:08','2026-11-27 02:30:54'),
+(4,'BBT-CPL-AVNT','Aventus King (CPL Aromas)','aventus-king-cpl-aromas','fragrance_oil',4,10,7,'male','Pineapple, Bergamot, Blackcurrant, Apple','Birch, Patchouli, Moroccan Jasmine, Rose','Musk, Oakmoss, Ambergris, Vanille',1,1600.00,3200.00,2200.00,150.00,NULL,'Aroma nanas asap maskulin simbol kesuksesan dan kemewahan. Best-seller di seluruh outlet.',1,'2026-11-27 02:24:08','2026-11-27 02:30:54'),
+(5,'BBT-LUZ-ENGP','English Pear & Freesia (Luzi)','english-pear-freesia-luzi','fragrance_oil',1,11,2,'female','King William Pear, Melon','Freesia, Rose','Musk, Patchouli, Rhuburb, Amber',1,1450.00,2900.00,1800.00,150.00,NULL,'Keharuman buah pir matang berpadu bunga freesia putih lembut khas putri bangsawan Inggris.',1,'2026-11-27 02:24:08','2026-11-27 02:30:54'),
+(6,'PLR-ABS-PRIMA','Absolute Prima 99.9%','absolute-prima-99-9','solvent',NULL,NULL,NULL,'not_applicable',NULL,NULL,NULL,2,45.00,80.00,15000.00,1000.00,NULL,'Pelarut bibit wangi kualitas tertinggi, tidak berbau tajam, mengunci bibit parfum lebih merata.',1,'2026-11-27 02:24:08','2026-11-27 02:30:54'),
+(7,'PLR-ETN-96','Etanol / Alkohol Murni 96%','etanol-alkohol-murni-96','solvent',NULL,NULL,NULL,'not_applicable',NULL,NULL,NULL,2,25.00,50.00,25000.00,2000.00,NULL,'Bahan campuran standar parfum semprot (EDT/EDP), cepat kering dan menyebarkan partikel wangi.',1,'2026-11-27 02:24:08','2026-11-27 02:30:55'),
+(8,'PLR-FIX-LONG','Fixative Booster Long Lasting','fixative-booster-long-lasting','solvent',NULL,NULL,NULL,'not_applicable',NULL,NULL,NULL,2,120.00,220.00,2500.00,200.00,NULL,'Zat aditif pengikat molekul aroma agar tidak cepat menguap pada serat pakaian dan kulit.',1,'2026-11-27 02:24:08','2026-11-27 02:30:56'),
+(9,'BTL-SP-SQR30','Botol Spray Square Kaca 30ml Clear','botol-spray-square-kaca-30ml-clear','bottle',NULL,NULL,NULL,'not_applicable',NULL,NULL,NULL,5,3500.00,7000.00,350.00,30.00,NULL,'Botol kaca tebal kotak transparan 30ml dengan kepala semprotan aluminium silver halus.',1,'2026-11-27 02:24:08','2026-11-27 02:30:56'),
+(10,'BTL-SP-SQR50','Botol Spray Square Kaca 50ml Clear','botol-spray-square-kaca-50ml-clear','bottle',NULL,NULL,NULL,'not_applicable',NULL,NULL,NULL,5,4500.00,9000.00,300.00,30.00,NULL,'Ukuran paling favorit untuk racikan 50ml. Kaca bening kristal dengan tutup eksklusif gold/silver.',1,'2026-11-27 02:24:08','2026-11-27 02:30:56'),
+(11,'BTL-SP-BLK100','Botol Spray Silinder Kaca 100ml Black Matte','botol-spray-silinder-kaca-100ml-black-matte','bottle',NULL,NULL,NULL,'not_applicable',NULL,NULL,NULL,5,7000.00,14000.00,180.00,20.00,NULL,'Kemasan 100ml warna hitam doff premium pelindung aroma dari paparan sinar UV matahari.',1,'2026-11-27 02:24:08','2026-11-27 02:30:56'),
+(12,'BTL-ROL-HEX6','Botol Roll-On 6ml Hexagonal Kaca','botol-roll-on-6ml-hexagonal-kaca','bottle',NULL,NULL,NULL,'not_applicable',NULL,NULL,NULL,5,1800.00,4000.00,600.00,50.00,NULL,'Botol roll-on segi enam 6ml khusus minyak wangi murni non-alkohol / parfum saku.',1,'2026-11-27 02:24:08','2026-11-27 02:30:56'),
+(13,'AKS-SPT-10ML','Spuit Injektor Ukur 10ml','spuit-injektor-ukur-10ml','accessory',NULL,NULL,NULL,'not_applicable',NULL,NULL,NULL,5,2000.00,5000.00,150.00,15.00,NULL,'Alat suntik takaran presisi untuk meracik bibit parfum ke dalam botol.',1,'2026-11-27 02:24:08','2026-11-27 02:30:56');
+/*!40000 ALTER TABLE `sws_products` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -2857,7 +3458,7 @@ CREATE TABLE `sws_sections` (
   `sort_order` int(3) DEFAULT 0,
   `user_id` int(11) DEFAULT NULL,
   KEY `section_id` (`section_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=585 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=625 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2873,9 +3474,50 @@ INSERT INTO `sws_sections` VALUES
 (106,'Hubungi Sekarang','cta','{\"subtitle\":\"Mulai transformasi digital bisnis Anda bersama solusi terbaik kami.\",\"button_text\":\"Mulai Sekarang\",\"button_url\":\"#\",\"bg_color\":\"primary\"}','2026-11-03 04:49:37',7,1),
 (113,'Artikel Terbaru','latest_posts','{\"subtitle\":\"Temukan kabar terbaru, wawasan, dan panduan praktis dari kami\",\"post_count\":3}','2026-11-03 04:54:18',8,1),
 (317,'Klien & Mitra','clients','{\"subtitle\":\"Dipercaya oleh berbagai perusahaan dan institusi terkemuka\",\"items\":[{\"name\":\"PT Telekomunikasi Indonesia\",\"image\":\"uploads\\/images\\/sections\\/1793851447_abtbhimUjz.jpg\",\"url\":\"#\"},{\"name\":\"Bank Mandiri\",\"image\":\"uploads\\/images\\/sections\\/1793851456_UaRPy29khW.jpg\",\"url\":\"#\"},{\"name\":\"Astra International\",\"image\":\"uploads\\/images\\/sections\\/1793851467_Xg5TBFesLs.png\",\"url\":\"#\"},{\"name\":\"Pertamina\",\"image\":\"uploads\\/images\\/sections\\/1793851471_jLTd0ufqix.png\",\"url\":\"#\"},{\"name\":\"PT. Maju Mundur\",\"image\":\"uploads\\/images\\/sections\\/1793851537_tZHXPzfKHc.jpg\",\"url\":\"#\"},{\"name\":\"PT. Ketar Ketir\",\"image\":\"uploads\\/images\\/sections\\/1793851549_aWZCCK6GCe.jpg\",\"url\":\"#\"}]}','2026-11-05 04:04:34',4,1),
-(580,'Pertanyaan yang Sering Diajukan','faq','{\"subtitle\":\"Jawaban cepat seputar layanan kami\",\"items\":[{\"question\":\"Apakah ada garansi layanan?\",\"answer\":\"Ya, kami memberikan garansi pemeliharaan 3 bulan.\"},{\"question\":\"Bagaimana skema pembayaran?\",\"answer\":\"Pembayaran bertahap sesuai milestone proyek.\"}]}','2026-11-06 07:03:28',6,1),
-(584,'Portofolio','portfolio','{\"subtitle\":\"Berikut sebagian hasil kerja dan proyek yang pernah kami kerjakan\",\"items\":[{\"title\":\"Sistem Informasi Manajemen Sekolah\",\"category\":\"Sistem Informasi\",\"description\":\"Aplikasi web terintegrasi untuk akademik, keuangan, dan administrasi sekolah.\",\"image\":\"uploads\\/images\\/sections\\/1793948838_36wDTpFkw8.png\",\"url\":\"\"},{\"title\":\"Aplikasi POS Resto\",\"category\":\"Desktop Windows\",\"description\":\"Desain company profile modern dengan animasi interaktif dan SEO friendly.\",\"image\":\"uploads\\/images\\/sections\\/1793948857_VcbJjerlMU.png\",\"url\":\"\"},{\"title\":\"Aplikasi Inventory\",\"category\":\"Website\",\"description\":\"\",\"image\":\"uploads\\/images\\/sections\\/1793948909_ntjtkvNqEy.png\",\"url\":\"\"},{\"title\":\"Aplikasi POS Retail\",\"category\":\"Desktop Windows\",\"description\":\"\",\"image\":\"uploads\\/images\\/sections\\/1793948941_ADGuwe1yfZ.png\",\"url\":\"\"}]}','2026-11-06 07:09:20',3,1);
+(584,'Portofolio','portfolio','{\"subtitle\":\"Berikut sebagian hasil kerja dan proyek yang pernah kami kerjakan\",\"items\":[{\"title\":\"Sistem Informasi Manajemen Sekolah\",\"category\":\"Sistem Informasi\",\"description\":\"Aplikasi web terintegrasi untuk akademik, keuangan, dan administrasi sekolah.\",\"image\":\"uploads\\/images\\/sections\\/1793948838_36wDTpFkw8.png\",\"url\":\"\"},{\"title\":\"Aplikasi POS Resto\",\"category\":\"Desktop Windows\",\"description\":\"Desain company profile modern dengan animasi interaktif dan SEO friendly.\",\"image\":\"uploads\\/images\\/sections\\/1793948857_VcbJjerlMU.png\",\"url\":\"\"},{\"title\":\"Aplikasi Inventory\",\"category\":\"Website\",\"description\":\"\",\"image\":\"uploads\\/images\\/sections\\/1793948909_ntjtkvNqEy.png\",\"url\":\"\"},{\"title\":\"Aplikasi POS Retail\",\"category\":\"Desktop Windows\",\"description\":\"\",\"image\":\"uploads\\/images\\/sections\\/1793948941_ADGuwe1yfZ.png\",\"url\":\"\"}]}','2026-11-06 07:09:20',3,1),
+(621,'Pertanyaan yang Sering Diajukan','faq','{\"subtitle\":\"Jawaban cepat seputar layanan kami\",\"items\":[{\"question\":\"Apakah ada garansi layanan?\",\"answer\":\"Ya, kami memberikan garansi pemeliharaan 3 bulan.\"},{\"question\":\"Bagaimana skema pembayaran?\",\"answer\":\"Pembayaran bertahap sesuai milestone proyek.\"}]}','2026-11-27 09:53:21',0,1);
 /*!40000 ALTER TABLE `sws_sections` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `sws_units`
+--
+
+DROP TABLE IF EXISTS `sws_units`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sws_units` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(50) NOT NULL,
+  `symbol` varchar(20) NOT NULL,
+  `type` varchar(20) NOT NULL DEFAULT 'volume',
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `sws_units_symbol_unique` (`symbol`),
+  KEY `sws_units_type_index` (`type`),
+  KEY `sws_units_is_active_index` (`is_active`)
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `sws_units`
+--
+
+LOCK TABLES `sws_units` WRITE;
+/*!40000 ALTER TABLE `sws_units` DISABLE KEYS */;
+INSERT INTO `sws_units` VALUES
+(1,'Gram','gr','weight',1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(2,'Mililiter','ml','volume',1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(3,'Kilogram','kg','weight',1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(4,'Liter','ltr','volume',1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(5,'Pieces','pcs','piece',1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(6,'Lusin','lsn','package',1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(7,'Karton','ktn','package',1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(8,'Kaleng Segel','klg','package',1,'2026-11-27 02:24:07','2026-11-27 02:24:07'),
+(9,'Jerigen','jrg','package',1,'2026-11-27 02:24:07','2026-11-27 02:24:07');
+/*!40000 ALTER TABLE `sws_units` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -2892,7 +3534,7 @@ CREATE TABLE `sws_user_groups` (
   `updated_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`user_group_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=28 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=33 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2902,7 +3544,7 @@ CREATE TABLE `sws_user_groups` (
 LOCK TABLES `sws_user_groups` WRITE;
 /*!40000 ALTER TABLE `sws_user_groups` DISABLE KEYS */;
 INSERT INTO `sws_user_groups` VALUES
-(1,'Administrator','[\"menu-dashboard\",\"menu-info\",\"menu-page\",\"menu-post\",\"menu-general\",\"menu-catalog\",\"menu-product\",\"menu-unit\",\"menu-customer\",\"menu-management\",\"menu-user\",\"menu-usergroup\",\"menu-setting\",\"menu-config\",\"menu-design\",\"menu-update\",\"menu-promotion\",\"menu-email\",\"menu-mailtemplate\",\"menu-mailbroadcast\",\"menu-contact\",\"menu-activity-log\",\"menu-login-history\",\"menu-logs\",\"menu-category\"]','2026-02-16 02:46:44',NULL),
+(1,'Administrator','[\"menu-dashboard\",\"menu-info\",\"menu-page\",\"menu-post\",\"menu-general\",\"menu-catalog\",\"menu-product\",\"menu-unit\",\"menu-customer\",\"menu-management\",\"menu-user\",\"menu-usergroup\",\"menu-setting\",\"menu-config\",\"menu-design\",\"menu-update\",\"menu-promotion\",\"menu-email\",\"menu-mailtemplate\",\"menu-mailbroadcast\",\"menu-contact\",\"menu-activity-log\",\"menu-login-history\",\"menu-logs\",\"menu-category\",\"menu-brand\",\"menu-fragrance-profile\"]','2026-11-27 02:30:56',NULL),
 (5,'Supervisor','[\"menu-dashboard\",\"menu-general\",\"menu-catalog\",\"menu-product\",\"menu-unit\",\"menu-customer\",\"menu-setting\",\"menu-promotion\",\"menu-email\",\"menu-mailtemplate\"]','2026-02-16 01:16:28','2025-10-31 00:20:49'),
 (6,'Author','[\"menu-dashboard\",\"menu-info\",\"menu-page\",\"menu-post\",\"menu-category\"]','2025-10-31 02:20:02','2025-10-31 02:20:02');
 /*!40000 ALTER TABLE `sws_user_groups` ENABLE KEYS */;
@@ -2932,7 +3574,7 @@ CREATE TABLE `sws_users` (
   PRIMARY KEY (`user_id`),
   UNIQUE KEY `sws_users_email_unique` (`email`),
   UNIQUE KEY `sws_users_phone_unique` (`phone`)
-) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=36 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2942,14 +3584,14 @@ CREATE TABLE `sws_users` (
 LOCK TABLES `sws_users` WRITE;
 /*!40000 ALTER TABLE `sws_users` DISABLE KEYS */;
 INSERT INTO `sws_users` VALUES
-(1,'salimware99','Salimware Solution','salimwaresolution@gmail.com','08984599966','$2y$10$48qiwOwyIOVzPMC4g8WuteckEXcW7FijFtO1aRxkdmBvqMrwzGTSW',1,'admin','uploads/images/default/general/owner.jpg',1,'ojIerKZxGZ6JcyUIo07EURZRkjn0xDdmo6Dq1uByAXPrRHeKEsEtdn2qouH8','2025-01-19 02:40:23','2026-11-05 23:48:14'),
+(1,'salimware99','Salimware Solution','salimwaresolution@gmail.com','08984599966','$2y$10$48qiwOwyIOVzPMC4g8WuteckEXcW7FijFtO1aRxkdmBvqMrwzGTSW',1,'admin','uploads/images/default/general/owner.jpg',1,'ojIerKZxGZ6JcyUIo07EURZRkjn0xDdmo6Dq1uByAXPrRHeKEsEtdn2qouH8','2025-01-19 02:40:23','2026-11-27 02:53:37'),
 (7,'super99','Supervisor Kita','supervisor@mail.com',NULL,'$2y$10$F.sqAgMhMlBcigY6K8gsFugIWBIxAhByW8vNoxr4U61ZO8MxELI.2',5,'admin','uploads/images/default/general/wa.png',1,'JkChwxL9lv7JNJMOAZT8UL0TSsTt4HsHCwa4ZqYdXp8XpXGCDAs3GN51salV','2025-10-31 00:44:47','2025-10-31 01:24:42'),
 (8,'fitrah01','fa','fa@mail.com',NULL,'$2y$10$iGvsdEkJ4.CDjJLs/xyyOeyhGCXAwjWp8KRTlcxBehPVHmEUOEv7u',5,'admin','uploads/images/default/general/hot-tea.jpg',1,NULL,'2025-10-31 02:17:08','2026-02-16 01:20:57');
 /*!40000 ALTER TABLE `sws_users` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
--- Dumping routines for database 'salimapps'
+-- Dumping routines for database 'salimapps_perfume'
 --
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
@@ -2961,4 +3603,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;
 
--- Dump completed on 2026-11-06 14:26:23
+-- Dump completed on 2026-11-27 16:54:51
