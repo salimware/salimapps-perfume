@@ -1,0 +1,413 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\Customer;
+use App\Models\DeliveryOrder;
+use App\Models\DeliveryOrderItem;
+use App\Models\PosPayment;
+use App\Models\Product;
+use App\Models\ProductTierPrice;
+use App\Models\ReceivablePayment;
+use App\Models\SalesOrder;
+use App\Models\SalesOrderItem;
+use App\Models\StockLedger;
+use App\Models\Unit;
+use App\Models\User;
+use App\Services\InventoryService;
+use App\Services\ReceivableService;
+use App\Services\WholesaleService;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Tests\TestCase;
+
+class WholesaleSprint4Test extends TestCase
+{
+    /** @var list<int> */
+    private array $createdProductIds = [];
+
+    /** @var list<int> */
+    private array $createdCustomerIds = [];
+
+    /** @var list<int> */
+    private array $createdOrderIds = [];
+
+    protected function tearDown(): void
+    {
+        if ($this->createdOrderIds !== []) {
+            $doIds = DeliveryOrder::query()->whereIn('sales_order_id', $this->createdOrderIds)->pluck('id')->all();
+            if ($doIds !== []) {
+                DeliveryOrderItem::query()->whereIn('delivery_order_id', $doIds)->delete();
+                DeliveryOrder::query()->whereIn('id', $doIds)->delete();
+            }
+
+            ReceivablePayment::query()->whereIn('sales_order_id', $this->createdOrderIds)->delete();
+            PosPayment::query()->whereIn('sales_order_id', $this->createdOrderIds)->delete();
+            SalesOrderItem::query()->whereIn('sales_order_id', $this->createdOrderIds)->delete();
+            SalesOrder::query()->whereIn('id', $this->createdOrderIds)->delete();
+            $this->createdOrderIds = [];
+        }
+
+        if ($this->createdProductIds !== []) {
+            StockLedger::query()->whereIn('product_id', $this->createdProductIds)->delete();
+            ProductTierPrice::query()->whereIn('product_id', $this->createdProductIds)->delete();
+            Product::query()->whereIn('id', $this->createdProductIds)->delete();
+            $this->createdProductIds = [];
+        }
+
+        if ($this->createdCustomerIds !== []) {
+            Customer::query()->whereIn('customer_id', $this->createdCustomerIds)->delete();
+            $this->createdCustomerIds = [];
+        }
+
+        parent::tearDown();
+    }
+
+    private function getAdminSession(): array
+    {
+        $user = User::with('userGroup')->where('role', 'admin')->first();
+
+        if (!$user) {
+            $this->markTestSkipped('No admin user found in database.');
+        }
+
+        return [
+            'user' => $user,
+            'session' => ['user' => $user->toArray()],
+        ];
+    }
+
+    private function makeCustomer(array $attributes = []): Customer
+    {
+        $customer = Customer::query()->create(array_merge([
+            'customer_name' => 'Reseller ' . Str::random(6),
+            'customer_type' => 'reseller',
+            'credit_limit' => 5000000.0,
+            'payment_terms_days' => 14,
+            'phone' => '08123456' . random_int(1000, 9999),
+            'address' => 'Jl. Niaga Grosir No. ' . random_int(1, 99),
+            'status' => 1,
+        ], $attributes));
+
+        $this->createdCustomerIds[] = (int) $customer->customer_id;
+
+        return $customer;
+    }
+
+    private function makeProduct(array $attributes = []): Product
+    {
+        $code = 'TEST-WHL-' . strtoupper(Str::random(8));
+
+        $product = Product::query()->create(array_merge([
+            'product_code' => $code,
+            'name' => 'Product ' . $code,
+            'slug' => Str::slug($code),
+            'type' => 'finished_perfume',
+            'gender' => 'unisex',
+            'base_unit_id' => Unit::query()->where('symbol', 'pcs')->value('id') ?? 1,
+            'cost_price' => 50000.00,
+            'retail_price' => 100000.00,
+            'stock_quantity' => 100.00,
+            'min_stock_alert' => 10.00,
+            'is_active' => true,
+        ], $attributes));
+
+        $this->createdProductIds[] = (int) $product->id;
+
+        return $product;
+    }
+
+    /**
+     * Test pembuatan Sales Order Grosir B2B memotong stok dengan kartu stok wholesale_invoice.
+     */
+    public function test_create_wholesale_order_deducts_stock_and_creates_so(): void
+    {
+        $wholesaleService = app(WholesaleService::class);
+        $user = User::query()->first();
+        $this->assertNotNull($user);
+
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct(['stock_quantity' => 50.0]);
+
+        $order = $wholesaleService->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'order_date' => now()->toDateString(),
+            'due_date' => now()->addDays(14)->toDateString(),
+            'reference_no' => 'PO-TEST-001',
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'quantity' => 10.0,
+                    'unit_price' => 70000.0,
+                ],
+            ],
+            'shipping_cost' => 25000.0,
+            'paid_amount' => 200000.0, // DP
+            'payment_method' => 'transfer',
+        ], (int) $user->user_id);
+
+        $this->createdOrderIds[] = (int) $order->id;
+
+        $this->assertNotNull($order);
+        $this->assertStringStartsWith('SO-', $order->order_no);
+        $this->assertEquals(SalesOrder::TYPE_WHOLESALE, $order->order_type);
+        $this->assertEquals(SalesOrder::STATUS_CONFIRMED, $order->status);
+        $this->assertEquals(SalesOrder::PAYMENT_PARTIAL, $order->payment_status);
+
+        // Subtotal: 10 * 70.000 = 700.000 + Ongkir 25.000 = 725.000
+        $this->assertEqualsWithDelta(725000.0, (float) $order->grand_total, 0.01);
+        $this->assertEqualsWithDelta(200000.0, (float) $order->paid_amount, 0.01);
+        $this->assertEqualsWithDelta(525000.0, (float) $order->remaining_balance, 0.01);
+
+        // Cek pengurangan stok produk: 50 - 10 = 40
+        $product->refresh();
+        $this->assertEqualsWithDelta(40.0, (float) $product->stock_quantity, 0.01);
+
+        // Cek kartu stok tercatat dengan referensi wholesale_invoice
+        $ledger = StockLedger::query()
+            ->where('product_id', $product->id)
+            ->where('reference_id', $order->id)
+            ->first();
+
+        $this->assertNotNull($ledger);
+        $this->assertEquals(InventoryService::REF_WHOLESALE_INVOICE, $ledger->reference_type);
+        $this->assertEqualsWithDelta(10.0, (float) $ledger->qty_out, 0.01);
+        $this->assertEqualsWithDelta(40.0, (float) $ledger->balance_after, 0.01);
+    }
+
+    /**
+     * Test validasi limit plafon kredit pelanggan grosir.
+     */
+    public function test_wholesale_order_credit_limit_validation(): void
+    {
+        $wholesaleService = app(WholesaleService::class);
+        $user = User::query()->first();
+        $this->assertNotNull($user);
+
+        // Pelanggan dengan limit kredit ketat Rp 1.000.000
+        $customer = $this->makeCustomer(['credit_limit' => 1000000.0]);
+        $product = $this->makeProduct(['stock_quantity' => 100.0]);
+
+        // Order senilai Rp 1.500.000 tanpa DP -> utang 1.500.000 melebihi limit 1.000.000
+        $this->expectException(RuntimeException::class);
+        $wholesaleService->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'quantity' => 20.0,
+                    'unit_price' => 75000.0,
+                ],
+            ],
+            'paid_amount' => 0.0,
+            'allow_overlimit' => false,
+        ], (int) $user->user_id);
+    }
+
+    /**
+     * Test penerbitan Surat Jalan (Delivery Order) dari pesanan grosir.
+     */
+    public function test_create_delivery_order_and_items(): void
+    {
+        $wholesaleService = app(WholesaleService::class);
+        $user = User::query()->first();
+        $this->assertNotNull($user);
+
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct();
+
+        $order = $wholesaleService->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 5.0, 'unit_price' => 50000.0],
+            ],
+        ], (int) $user->user_id);
+        $this->createdOrderIds[] = (int) $order->id;
+
+        // Terbitkan Surat Jalan (DO)
+        $do = $wholesaleService->createDeliveryOrder((int) $order->id, [
+            'delivery_date' => now()->toDateString(),
+            'driver_name' => 'Sopir Budi',
+            'vehicle_plate' => 'B 1234 CD',
+            'expedition' => 'Kurir Internal',
+        ], (int) $user->user_id);
+
+        $this->assertNotNull($do);
+        $this->assertStringStartsWith('DO-', $do->do_no);
+        $this->assertEquals(DeliveryOrder::STATUS_SHIPPED, $do->status);
+        $this->assertEquals('Sopir Budi', $do->driver_name);
+
+        // Verifikasi item surat jalan terbentuk
+        $this->assertCount(1, $do->items);
+        $doItem = $do->items->first();
+        $this->assertEqualsWithDelta(5.0, (float) $doItem->quantity, 0.01);
+
+        // Status pesanan terupdate ke shipped
+        $order->refresh();
+        $this->assertEquals(SalesOrder::STATUS_SHIPPED, $order->status);
+    }
+
+    /**
+     * Test pencatatan pembayaran cicilan bertahap piutang (unpaid -> partial -> paid).
+     */
+    public function test_record_receivable_payment_instalments(): void
+    {
+        $wholesaleService = app(WholesaleService::class);
+        $receivableService = app(ReceivableService::class);
+        $user = User::query()->first();
+        $this->assertNotNull($user);
+
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct();
+
+        // Buat order Rp 1.000.000 tanpa DP
+        $order = $wholesaleService->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 10.0, 'unit_price' => 100000.0],
+            ],
+            'paid_amount' => 0.0,
+        ], (int) $user->user_id);
+        $this->createdOrderIds[] = (int) $order->id;
+
+        $this->assertEquals(SalesOrder::PAYMENT_UNPAID, $order->payment_status);
+        $this->assertEqualsWithDelta(1000000.0, (float) $order->remaining_balance, 0.01);
+
+        // Pembayaran Cicilan Tahap 1: Rp 400.000 -> status partial
+        $pay1 = $receivableService->recordPayment([
+            'sales_order_id' => $order->id,
+            'amount' => 400000.0,
+            'payment_method' => 'transfer',
+            'reference_no' => 'TRF-001',
+        ], (int) $user->user_id);
+
+        $this->assertNotNull($pay1);
+        $order->refresh();
+        $this->assertEquals(SalesOrder::PAYMENT_PARTIAL, $order->payment_status);
+        $this->assertEqualsWithDelta(400000.0, (float) $order->paid_amount, 0.01);
+        $this->assertEqualsWithDelta(600000.0, (float) $order->remaining_balance, 0.01);
+
+        // Pembayaran Cicilan Tahap 2: Rp 600.000 (Pelunasan) -> status paid
+        $pay2 = $receivableService->recordPayment([
+            'sales_order_id' => $order->id,
+            'amount' => 600000.0,
+            'payment_method' => 'cash',
+        ], (int) $user->user_id);
+
+        $this->assertNotNull($pay2);
+        $order->refresh();
+        $this->assertEquals(SalesOrder::PAYMENT_PAID, $order->payment_status);
+        $this->assertEqualsWithDelta(1000000.0, (float) $order->paid_amount, 0.01);
+        $this->assertEqualsWithDelta(0.0, (float) $order->remaining_balance, 0.01);
+    }
+
+    /**
+     * Test pembatalan faktur grosir membalikkan stok melalui kartu stok reversal.
+     */
+    public function test_cancel_wholesale_order_reverses_stock(): void
+    {
+        $wholesaleService = app(WholesaleService::class);
+        $user = User::query()->first();
+        $this->assertNotNull($user);
+
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct(['stock_quantity' => 30.0]);
+
+        $order = $wholesaleService->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 10.0, 'unit_price' => 50000.0],
+            ],
+        ], (int) $user->user_id);
+        $this->createdOrderIds[] = (int) $order->id;
+
+        $product->refresh();
+        $this->assertEqualsWithDelta(20.0, (float) $product->stock_quantity, 0.01);
+
+        // Batalkan order
+        $cancelled = $wholesaleService->cancelWholesaleOrder((int) $order->id, 'Customer membatalkan pembelian partai', (int) $user->user_id);
+
+        $this->assertEquals(SalesOrder::STATUS_VOID, $cancelled->status);
+        $this->assertNotNull($cancelled->voided_at);
+
+        // Stok fisik harus kembali utuh ke 30.0
+        $product->refresh();
+        $this->assertEqualsWithDelta(30.0, (float) $product->stock_quantity, 0.01);
+
+        // Ledger reversal harus tercatat
+        $revLedger = StockLedger::query()
+            ->where('product_id', $product->id)
+            ->where('reference_type', InventoryService::REF_REVERSAL)
+            ->first();
+
+        $this->assertNotNull($revLedger);
+        $this->assertEqualsWithDelta(10.0, (float) $revLedger->qty_in, 0.01);
+        $this->assertEqualsWithDelta(30.0, (float) $revLedger->balance_after, 0.01);
+    }
+
+    /**
+     * Test laporan umur piutang (Aging Report) dan ringkasan piutang pelanggan.
+     */
+    public function test_aging_report_and_customer_summary(): void
+    {
+        $wholesaleService = app(WholesaleService::class);
+        $receivableService = app(ReceivableService::class);
+        $user = User::query()->first();
+        $this->assertNotNull($user);
+
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct();
+
+        // Buat tagihan yang jatuh tempo hari ini
+        $order = $wholesaleService->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'order_date' => now()->toDateString(),
+            'due_date' => now()->addDays(7)->toDateString(),
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 2.0, 'unit_price' => 50000.0],
+            ],
+            'paid_amount' => 0.0,
+        ], (int) $user->user_id);
+        $this->createdOrderIds[] = (int) $order->id;
+
+        // Ambil summary per customer
+        $summary = $receivableService->getCustomerReceivableSummary((int) $customer->customer_id);
+        $this->assertEqualsWithDelta(100000.0, (float) $summary['current_debt'], 0.01);
+        $this->assertCount(1, $summary['open_invoices']);
+
+        // Ambil aging report
+        $aging = $receivableService->getAgingReport();
+        $this->assertGreaterThanOrEqual(100000.0, $aging['summary']['total_receivable']);
+        $this->assertNotEmpty($aging['customers']);
+    }
+
+    /**
+     * Test akses route antarmuka Grosir B2B, DO, dan Piutang.
+     */
+    public function test_wholesale_views_and_routes_access(): void
+    {
+        $auth = $this->getAdminSession();
+
+        $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->get('/admin/wholesale/orders')
+            ->assertStatus(200);
+
+        $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->get('/admin/wholesale/orders/add')
+            ->assertStatus(200);
+
+        $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->get('/admin/wholesale/delivery-orders')
+            ->assertStatus(200);
+
+        $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->get('/admin/wholesale/receivables')
+            ->assertStatus(200);
+    }
+}

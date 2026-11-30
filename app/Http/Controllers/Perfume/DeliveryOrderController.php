@@ -1,0 +1,179 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Perfume;
+
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\Config;
+use App\Models\DeliveryOrder;
+use App\Models\SalesOrder;
+use App\Services\WholesaleService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+class DeliveryOrderController extends Controller
+{
+    public function __construct(
+        private readonly WholesaleService $wholesaleService,
+    ) {
+    }
+
+    public function index()
+    {
+        return view('backend.perfume.wholesale.delivery.index', [
+            'title' => __('perfume.text_delivery_orders_title'),
+            'breadcrumbs' => [
+                ['name' => __('sidebar.text_dashboard'), 'url' => route('dashboard.index')],
+                ['name' => __('sidebar.text_wholesale'), 'url' => '#'],
+                ['name' => __('sidebar.text_delivery_orders'), 'url' => route('wholesale.delivery-orders')],
+            ],
+        ]);
+    }
+
+    public function getDeliveryOrders(Request $request): JsonResponse
+    {
+        $start = max(0, (int) $request->input('start', 0));
+        $length = max(1, min(100, (int) $request->input('length', 10)));
+        $search = trim((string) $request->input('search.value', ''));
+
+        $orderColumnIndex = (int) $request->input('order.0.column', 0);
+        $orderDir = strtolower((string) $request->input('order.0.dir', 'desc')) === 'asc' ? 'asc' : 'desc';
+
+        $columns = [
+            0 => 'delivery_orders.id',
+            1 => 'delivery_orders.do_no',
+            2 => 'sales_orders.order_no',
+            3 => 'delivery_orders.delivery_date',
+            4 => 'delivery_orders.recipient_name',
+            5 => 'delivery_orders.expedition',
+            6 => 'delivery_orders.status',
+        ];
+
+        $sortColumn = $columns[$orderColumnIndex] ?? 'delivery_orders.id';
+
+        $base = DB::table('delivery_orders')
+            ->leftJoin('sales_orders', 'sales_orders.id', '=', 'delivery_orders.sales_order_id')
+            ->leftJoin('customers', 'customers.customer_id', '=', 'sales_orders.customer_id');
+
+        $totalRecords = (clone $base)->count();
+
+        if ($search !== '') {
+            $base->where(function ($q) use ($search): void {
+                $q->where('delivery_orders.do_no', 'like', "%{$search}%")
+                    ->orWhere('sales_orders.order_no', 'like', "%{$search}%")
+                    ->orWhere('delivery_orders.recipient_name', 'like', "%{$search}%")
+                    ->orWhere('delivery_orders.driver_name', 'like', "%{$search}%")
+                    ->orWhere('delivery_orders.expedition', 'like', "%{$search}%")
+                    ->orWhere('delivery_orders.tracking_no', 'like', "%{$search}%");
+            });
+        }
+
+        $filteredCount = (clone $base)->count();
+
+        $rows = $base->select([
+            'delivery_orders.id',
+            'delivery_orders.do_no',
+            'delivery_orders.delivery_date',
+            'delivery_orders.recipient_name',
+            'delivery_orders.driver_name',
+            'delivery_orders.vehicle_plate',
+            'delivery_orders.expedition',
+            'delivery_orders.tracking_no',
+            'delivery_orders.status',
+            'sales_orders.order_no',
+        ])
+            ->orderBy($sortColumn, $orderDir)
+            ->offset($start)
+            ->limit($length)
+            ->get();
+
+        $data = $rows->map(function ($row): array {
+            return [
+                'id' => $row->id,
+                'encrypted_id' => Crypt::encrypt($row->id),
+                'do_no' => e($row->do_no),
+                'order_no' => e($row->order_no),
+                'delivery_date' => $row->delivery_date ? date('d/m/Y', strtotime((string) $row->delivery_date)) : '-',
+                'recipient_name' => e((string) ($row->recipient_name ?? '-')),
+                'expedition' => e((string) ($row->expedition ?: ($row->driver_name ? "Kurir: {$row->driver_name} ({$row->vehicle_plate})" : '-'))),
+                'tracking_no' => e((string) ($row->tracking_no ?? '-')),
+                'status' => $row->status,
+                'print_url' => route('wholesale.delivery.print', ['id' => $row->id]),
+            ];
+        });
+
+        return response()->json([
+            'draw' => (int) $request->input('draw', 1),
+            'recordsTotal' => $totalRecords,
+            'recordsFiltered' => $filteredCount,
+            'data' => $data,
+        ]);
+    }
+
+    public function create(int $salesOrderId)
+    {
+        $order = SalesOrder::query()
+            ->with(['items.product.baseUnit', 'customer'])
+            ->findOrFail($salesOrderId);
+
+        return view('backend.perfume.wholesale.delivery.form', [
+            'title' => "Terbitkan Surat Jalan (DO) - {$order->order_no}",
+            'breadcrumbs' => [
+                ['name' => __('sidebar.text_dashboard'), 'url' => route('dashboard.index')],
+                ['name' => __('sidebar.text_wholesale'), 'url' => '#'],
+                ['name' => __('sidebar.text_wholesale_orders'), 'url' => route('wholesale.orders')],
+                ['name' => "Surat Jalan {$order->order_no}", 'url' => '#'],
+            ],
+            'order' => $order,
+        ]);
+    }
+
+    public function save(Request $request): JsonResponse
+    {
+        $salesOrderId = (int) $request->input('sales_order_id', 0);
+        $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
+
+        try {
+            $do = $this->wholesaleService->createDeliveryOrder($salesOrderId, $request->all(), $userId);
+
+            ActivityLog::record(
+                'create_delivery_order',
+                'delivery_order',
+                "Penerbitan Surat Jalan #{$do->do_no} untuk pesanan #{$do->salesOrder?->order_no}",
+                null,
+                $do->toArray()
+            );
+
+            return response()->json([
+                'success' => __('perfume.success_delivery_order_created'),
+                'do_id' => $do->id,
+                'do_no' => $do->do_no,
+                'print_url' => route('wholesale.delivery.print', ['id' => $do->id]),
+                'redirect_url' => route('wholesale.delivery-orders'),
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+    }
+
+    public function print(int $id)
+    {
+        $do = DeliveryOrder::query()
+            ->with(['salesOrder.customer', 'items.product.baseUnit', 'creator'])
+            ->findOrFail($id);
+
+        return view('backend.perfume.wholesale.delivery.print', [
+            'do' => $do,
+            'order' => $do->salesOrder,
+            'company' => Config::getConfig('config_company') ?: 'SalimApps Perfume',
+            'address' => Config::getConfig('config_address') ?: 'Kawasan Niaga Parfum Grosir, Jawa Timur',
+            'phone' => Config::getConfig('config_phone') ?: '0812-3456-7890',
+        ]);
+    }
+}

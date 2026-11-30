@@ -33,6 +33,9 @@ use App\Http\Controllers\Perfume\StockAdjustmentController;
 use App\Http\Controllers\Perfume\FormulationController;
 use App\Http\Controllers\Perfume\PosController;
 use App\Http\Controllers\Perfume\PosShiftController;
+use App\Http\Controllers\Perfume\WholesaleOrderController;
+use App\Http\Controllers\Perfume\DeliveryOrderController;
+use App\Http\Controllers\Perfume\ReceivableController;
 
 /*
 |--------------------------------------------------------------------------
@@ -196,6 +199,32 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/pos/shift/open', [PosShiftController::class, 'open'])->name('pos.shift.open');
 		Route::post('/admin/pos/shift/close', [PosShiftController::class, 'close'])->name('pos.shift.close');
 		Route::get('/admin/pos/shift/summary', [PosShiftController::class, 'summary'])->name('pos.shift.summary');
+	});
+
+	// Perfume Wholesale B2B, Delivery Orders (Surat Jalan), & Piutang Tempo
+	Route::middleware('permission:menu-wholesale|menu-inventory')->group(function () {
+		// Sales Orders Grosir B2B
+		Route::get('/admin/wholesale/orders', [WholesaleOrderController::class, 'index'])->name('wholesale.orders');
+		Route::get('/admin/wholesale/orders/datatables', [WholesaleOrderController::class, 'getOrders'])->name('wholesale.orders.datatables');
+		Route::get('/admin/wholesale/orders/metrics', [WholesaleOrderController::class, 'getMetrics'])->name('wholesale.orders.metrics');
+		Route::get('/admin/wholesale/orders/add', [WholesaleOrderController::class, 'showForm'])->name('wholesale.order.add');
+		Route::post('/admin/wholesale/orders/save', [WholesaleOrderController::class, 'save'])->name('wholesale.order.save');
+		Route::get('/admin/wholesale/orders/show/{id}', [WholesaleOrderController::class, 'show'])->name('wholesale.order.show');
+		Route::get('/admin/wholesale/orders/invoice/{id}', [WholesaleOrderController::class, 'invoice'])->name('wholesale.order.invoice');
+		Route::post('/admin/wholesale/orders/cancel', [WholesaleOrderController::class, 'cancel'])->name('wholesale.order.cancel');
+
+		// Surat Jalan (Delivery Order)
+		Route::get('/admin/wholesale/delivery-orders', [DeliveryOrderController::class, 'index'])->name('wholesale.delivery-orders');
+		Route::get('/admin/wholesale/delivery-orders/datatables', [DeliveryOrderController::class, 'getDeliveryOrders'])->name('wholesale.delivery.datatables');
+		Route::get('/admin/wholesale/delivery-orders/create/{salesOrderId}', [DeliveryOrderController::class, 'create'])->name('wholesale.delivery.create');
+		Route::post('/admin/wholesale/delivery-orders/save', [DeliveryOrderController::class, 'save'])->name('wholesale.delivery.save');
+		Route::get('/admin/wholesale/delivery-orders/print/{id}', [DeliveryOrderController::class, 'print'])->name('wholesale.delivery.print');
+
+		// Piutang Usaha & Kartu Piutang Reseller
+		Route::get('/admin/wholesale/receivables', [ReceivableController::class, 'index'])->name('wholesale.receivables');
+		Route::get('/admin/wholesale/receivables/customer/{customerId}', [ReceivableController::class, 'customerLedger'])->name('wholesale.receivable.customer');
+		Route::post('/admin/wholesale/receivables/pay', [ReceivableController::class, 'pay'])->name('wholesale.receivable.pay');
+		Route::get('/admin/wholesale/receivables/reminder/{id}', [ReceivableController::class, 'reminder'])->name('wholesale.receivable.reminder');
 	});
 
 	Route::middleware('permission:menu-user')->group(function () {

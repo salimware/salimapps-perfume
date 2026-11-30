@@ -131,6 +131,40 @@ class Menu {
 	        'children'  => []
 	    ];
 
+		$wholesale = [];
+
+		$wholesale[] = [
+	        'id'        => 'menu-wholesale-orders',
+	        'name'      => __('sidebar.text_wholesale_orders'),
+	        'permission'=> 'access_wholesale',
+	        'href'      => route('wholesale.orders'),
+	        'children'  => []
+	    ];
+
+		$wholesale[] = [
+	        'id'        => 'menu-wholesale-delivery',
+	        'name'      => __('sidebar.text_delivery_orders'),
+	        'permission'=> 'access_wholesale',
+	        'href'      => route('wholesale.delivery-orders'),
+	        'children'  => []
+	    ];
+
+		$wholesale[] = [
+	        'id'        => 'menu-wholesale-receivables',
+	        'name'      => __('sidebar.text_receivables'),
+	        'permission'=> 'access_wholesale',
+	        'href'      => route('wholesale.receivables'),
+	        'children'  => []
+	    ];
+
+		$general[] = [
+	        'id'        => 'menu-wholesale',
+	        'name'      => __('sidebar.text_wholesale'),
+	        'permission'=> 'access_wholesale',
+	        'href'      => '#',
+	        'children'  => $wholesale
+	    ];
+
 		$general[] = [
 	        'id'        => 'menu-catalog',
 	        'name'      => __('sidebar.text_catalog'),

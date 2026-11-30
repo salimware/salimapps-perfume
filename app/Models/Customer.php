@@ -15,6 +15,9 @@ class Customer extends Model
 
     protected $fillable = [
         'customer_name',
+        'customer_type',
+        'credit_limit',
+        'payment_terms_days',
         'address',
         'phone',
         'email',
@@ -23,9 +26,80 @@ class Customer extends Model
         'user_id'
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'credit_limit' => 'float',
+            'payment_terms_days' => 'integer',
+            'status' => 'integer',
+        ];
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id', 'user_id');
+    }
+
+    public function salesOrders()
+    {
+        return $this->hasMany(SalesOrder::class, 'customer_id', 'customer_id');
+    }
+
+    public function receivablePayments()
+    {
+        return $this->hasMany(ReceivablePayment::class, 'customer_id', 'customer_id');
+    }
+
+    /**
+     * Hitung total saldo piutang berjalan yang belum lunas.
+     */
+    public function getTotalReceivable(): float
+    {
+        return (float) $this->salesOrders()
+            ->where('status', '!=', SalesOrder::STATUS_VOID)
+            ->where('payment_status', '!=', SalesOrder::PAYMENT_PAID)
+            ->selectRaw('COALESCE(SUM(grand_total - paid_amount), 0) as total_debt')
+            ->value('total_debt');
+    }
+
+    /**
+     * Sisa plafon kredit yang masih dapat digunakan.
+     */
+    public function getRemainingCredit(): float
+    {
+        $limit = (float) $this->credit_limit;
+        if ($limit <= 0) {
+            return 0.0;
+        }
+
+        return max(0.0, round($limit - $this->getTotalReceivable(), 2));
+    }
+
+    /**
+     * Cek apakah pelanggan memiliki tagihan yang sudah melewati jatuh tempo.
+     */
+    public function hasOverdueBills(): bool
+    {
+        return $this->salesOrders()
+            ->where('status', '!=', SalesOrder::STATUS_VOID)
+            ->where('payment_status', '!=', SalesOrder::PAYMENT_PAID)
+            ->whereNotNull('due_date')
+            ->where('due_date', '<', now()->toDateString())
+            ->exists();
+    }
+
+    /**
+     * Hitung total nominal tagihan yang telah melewati jatuh tempo.
+     */
+    public function getOverdueAmount(): float
+    {
+        return (float) $this->salesOrders()
+            ->where('status', '!=', SalesOrder::STATUS_VOID)
+            ->where('payment_status', '!=', SalesOrder::PAYMENT_PAID)
+            ->whereNotNull('due_date')
+            ->where('due_date', '<', now()->toDateString())
+            ->selectRaw('COALESCE(SUM(grand_total - paid_amount), 0) as overdue')
+            ->value('overdue');
     }
 
     public static function getDataTable($params): array

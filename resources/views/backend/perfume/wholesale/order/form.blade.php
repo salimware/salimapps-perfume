@@ -1,0 +1,426 @@
+@extends('backend.common.main')
+
+@section('title', $title)
+
+@section('content')
+<div class="page-inner">
+    <div class="page-header mb-3">
+        <h4 class="page-title mb-0">{{ $title }}</h4>
+        <ul class="breadcrumbs">
+            @foreach($breadcrumbs as $b)
+                <li class="nav-item">
+                    <a href="{{ $b['url'] }}">{{ $b['name'] }}</a>
+                </li>
+                @if(!$loop->last)
+                    <li class="separator"><i class="flaticon-right-arrow"></i></li>
+                @endif
+            @endforeach
+        </ul>
+    </div>
+
+    <form id="form-wholesale-order">
+        @csrf
+        <div class="row">
+            <!-- Kolom Kiri: Informasi Pelanggan & Pengiriman -->
+            <div class="col-lg-4">
+                <!-- Card Pelanggan -->
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header py-2 bg-light">
+                        <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-user-tie me-1"></i> 1. Informasi Pelanggan Reseller</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group mb-2">
+                            <label class="font-weight-bold font-12">Pilih Pelanggan Grosir <span class="text-danger">*</span></label>
+                            <select id="select-customer" name="customer_id" class="form-control form-control-sm select2" required>
+                                <option value="">-- Pilih Pelanggan --</option>
+                                @foreach($customers as $c)
+                                    <option value="{{ $c->customer_id }}"
+                                        data-type="{{ $c->customer_type }}"
+                                        data-limit="{{ (float) $c->credit_limit }}"
+                                        data-terms="{{ (int) $c->payment_terms_days }}"
+                                        data-address="{{ $c->address }}"
+                                        data-phone="{{ $c->phone }}">
+                                        {{ $c->customer_name }} [{{ strtoupper($c->customer_type) }}] - {{ $c->phone }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <!-- Info Plafon Kredit Box -->
+                        <div id="box-customer-credit" class="p-2 rounded bg-light border mb-2 font-11 d-none">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Klasifikasi:</span>
+                                <strong id="cust-type-label" class="text-uppercase">-</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Plafon Kredit:</span>
+                                <strong id="cust-limit-label" class="text-primary">Rp 0</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Termin Tempo Default:</span>
+                                <strong id="cust-terms-label">0 Hari (COD)</strong>
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-2">
+                            <label class="font-weight-bold font-12">Tanggal Order <span class="text-danger">*</span></label>
+                            <input type="date" name="order_date" id="input-order-date" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
+                        </div>
+
+                        <div class="form-group mb-2">
+                            <label class="font-weight-bold font-12">Tanggal Jatuh Tempo (Tempo / Kredit)</label>
+                            <input type="date" name="due_date" id="input-due-date" class="form-control form-control-sm">
+                            <small class="text-muted font-11">Kosongkan jika transaksi tunai langsung.</small>
+                        </div>
+
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold font-12">No. Referensi / PO Pembeli</label>
+                            <input type="text" name="reference_no" class="form-control form-control-sm" placeholder="Contoh: PO-RESELLER-001">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Pengiriman -->
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header py-2 bg-light">
+                        <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-truck me-1"></i> 2. Pengiriman & Ekspedisi</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group mb-2">
+                            <label class="font-weight-bold font-12">Alamat Pengiriman</label>
+                            <textarea name="shipping_address" id="input-shipping-address" class="form-control form-control-sm" rows="2" placeholder="Alamat lengkap penerima..."></textarea>
+                        </div>
+                        <div class="form-group mb-2">
+                            <label class="font-weight-bold font-12">Ekspedisi / Kurir Pengantar</label>
+                            <input type="text" name="expedition" class="form-control form-control-sm" placeholder="Contoh: Indah Cargo / Dakota / J&T Cargo / Kurir Toko">
+                        </div>
+                        <div class="form-group mb-2">
+                            <label class="font-weight-bold font-12">No. Resi Pengiriman (Opsional)</label>
+                            <input type="text" name="tracking_no" class="form-control form-control-sm" placeholder="Contoh: RESI-123456789">
+                        </div>
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold font-12">Ongkos Kirim (Rp)</label>
+                            <input type="number" name="shipping_cost" id="input-shipping-cost" class="form-control form-control-sm text-right" value="0" min="0">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kolom Kanan: Rincian Item Barang & Kalkulasi Total -->
+            <div class="col-lg-8">
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header py-2 d-flex justify-content-between align-items-center bg-light">
+                        <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-boxes me-1"></i> 3. Rincian Barang Pesanan Grosir</h6>
+                        <button type="button" class="btn btn-primary btn-sm font-weight-bold" id="btn-add-line">
+                            <i class="fas fa-plus me-1"></i> Tambah Baris Produk
+                        </button>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered mb-0 font-12" id="table-order-items">
+                                <thead class="bg-light text-center">
+                                    <tr>
+                                        <th width="35%">Produk / Bahan</th>
+                                        <th width="12%">Stok</th>
+                                        <th width="14%">Qty</th>
+                                        <th width="18%">Harga Satuan (Rp)</th>
+                                        <th width="18%">Subtotal (Rp)</th>
+                                        <th width="3%"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-order-items">
+                                    <!-- Baris item akan ditambahkan lewat JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-light p-3">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-2">
+                                    <label class="font-weight-bold font-12">Catatan Pesanan:</label>
+                                    <textarea name="notes" class="form-control form-control-sm" rows="3" placeholder="Contoh: Mohon packing kayu untuk botol kaca..."></textarea>
+                                </div>
+
+                                <!-- Box Peringatan Limit Plafon Kredit -->
+                                <div id="alert-credit-warning" class="alert alert-warning py-2 px-3 font-12 mb-0 d-none">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>
+                                    <strong>Peringatan Plafon Kredit:</strong>
+                                    <p class="mb-1" id="credit-warning-message">Total piutang pesanan ini melebihi limit kredit pelanggan.</p>
+                                    <div class="form-check p-0">
+                                        <label class="form-check-label font-weight-bold text-danger">
+                                            <input type="checkbox" name="allow_overlimit" value="1" class="form-check-input">
+                                            Izinkan Melebihi Plafon (Override Manajerial)
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <table class="table table-sm table-borderless font-12 mb-2">
+                                    <tr>
+                                        <td class="text-muted">Subtotal Barang:</td>
+                                        <td class="text-right font-weight-bold" id="display-subtotal">Rp 0</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Diskon Faktur (Rp):</td>
+                                        <td class="text-right" style="width: 140px;">
+                                            <input type="number" name="discount_amount" id="input-discount-total" class="form-control form-control-sm text-right py-0" value="0" min="0">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Pajak / PPN (Rp):</td>
+                                        <td class="text-right" style="width: 140px;">
+                                            <input type="number" name="tax_amount" id="input-tax-total" class="form-control form-control-sm text-right py-0" value="0" min="0">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Ongkos Kirim:</td>
+                                        <td class="text-right font-weight-bold" id="display-shipping">Rp 0</td>
+                                    </tr>
+                                    <tr class="border-top">
+                                        <td class="font-weight-bold font-14">GRAND TOTAL:</td>
+                                        <td class="text-right font-weight-bold font-16 text-primary" id="display-grand-total">Rp 0</td>
+                                    </tr>
+                                </table>
+
+                                <!-- Pembayaran Uang Muka / DP -->
+                                <div class="bg-white p-2 rounded border mb-3">
+                                    <div class="form-group mb-2">
+                                        <label class="font-weight-bold font-12">Uang Muka / DP Dibayar (Rp):</label>
+                                        <input type="number" name="paid_amount" id="input-paid-amount" class="form-control form-control-sm text-right font-weight-bold" value="0" min="0">
+                                    </div>
+                                    <div class="row g-2">
+                                        <div class="col-6">
+                                            <label class="font-11">Metode Pembayaran DP:</label>
+                                            <select name="payment_method" class="form-control form-control-sm font-11">
+                                                <option value="transfer">Transfer Bank</option>
+                                                <option value="cash">Tunai / Cash</option>
+                                                <option value="giro">Cek / Giro</option>
+                                                <option value="qris">QRIS</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="font-11">Bukti / No. Ref DP:</label>
+                                            <input type="text" name="payment_reference" class="form-control form-control-sm font-11" placeholder="Slip Transfer / Ref">
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-between mt-2 pt-1 border-top font-12">
+                                        <span class="text-muted">Sisa Tagihan (Tempo):</span>
+                                        <strong class="text-danger" id="display-unpaid-amount">Rp 0</strong>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex gap-2 justify-content-end">
+                                    <a href="{{ route('wholesale.orders') }}" class="btn btn-secondary btn-sm">Batal</a>
+                                    <button type="submit" class="btn btn-success btn-sm font-weight-bold px-4" id="btn-submit-order">
+                                        <i class="fas fa-check-circle me-1"></i> Terbitkan Faktur Grosir (SO)
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+$(document).ready(function() {
+    let productsCatalog = @json($products);
+    let lineIndex = 0;
+
+    function formatRupiah(num) {
+        return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function addLine(productId = null, qty = 1) {
+        let optionsHtml = '<option value="">-- Pilih Produk --</option>';
+        $.each(productsCatalog, function(_, p) {
+            let sel = (productId && p.id == productId) ? 'selected' : '';
+            let price = p.wholesale_price || p.retail_price;
+            optionsHtml += `<option value="${p.id}" data-price="${price}" data-stock="${p.stock_quantity}" data-unit="${p.base_unit ? p.base_unit.symbol : 'pcs'}" ${sel}>${p.name} (${p.product_code})</option>`;
+        });
+
+        let rowHtml = `
+            <tr class="item-row" data-index="${lineIndex}">
+                <td>
+                    <select name="items[${lineIndex}][product_id]" class="form-control form-control-sm select-product" required>
+                        ${optionsHtml}
+                    </select>
+                </td>
+                <td class="text-center align-middle font-11 text-muted stock-display">-</td>
+                <td>
+                    <div class="input-group input-group-sm">
+                        <input type="number" name="items[${lineIndex}][quantity]" class="form-control text-center input-qty" value="${qty}" min="0.1" step="any" required>
+                        <span class="input-group-text unit-symbol bg-light py-0">pcs</span>
+                    </div>
+                </td>
+                <td>
+                    <input type="number" name="items[${lineIndex}][unit_price]" class="form-control form-control-sm text-right input-price" value="0" min="0" step="any" required>
+                </td>
+                <td class="text-right align-middle font-weight-bold line-subtotal">Rp 0</td>
+                <td class="text-center align-middle">
+                    <button type="button" class="btn btn-link text-danger p-0 btn-remove-line" title="Hapus Baris">&times;</button>
+                </td>
+            </tr>
+        `;
+
+        $('#tbody-order-items').append(rowHtml);
+        lineIndex++;
+    }
+
+    // Add initial line
+    addLine();
+
+    $('#btn-add-line').on('click', function() {
+        addLine();
+    });
+
+    $(document).on('click', '.btn-remove-line', function() {
+        if ($('#tbody-order-items tr').length > 1) {
+            $(this).closest('tr').remove();
+            calculateTotals();
+        } else {
+            swal('Perhatian', 'Minimal harus ada 1 baris produk.', 'warning');
+        }
+    });
+
+    $(document).on('change', '.select-product', function() {
+        let $row = $(this).closest('tr');
+        let $opt = $(this).find('option:selected');
+        let price = parseFloat($opt.data('price')) || 0;
+        let stock = parseFloat($opt.data('stock')) || 0;
+        let unit = $opt.data('unit') || 'pcs';
+
+        $row.find('.stock-display').text(`${stock} ${unit}`);
+        $row.find('.unit-symbol').text(unit);
+        $row.find('.input-price').val(price);
+
+        calculateRow($row);
+        calculateTotals();
+    });
+
+    $(document).on('input', '.input-qty, .input-price', function() {
+        let $row = $(this).closest('tr');
+        calculateRow($row);
+        calculateTotals();
+    });
+
+    function calculateRow($row) {
+        let qty = parseFloat($row.find('.input-qty').val()) || 0;
+        let price = parseFloat($row.find('.input-price').val()) || 0;
+        let subtotal = Math.max(0, qty * price);
+        $row.find('.line-subtotal').text(formatRupiah(subtotal));
+    }
+
+    function calculateTotals() {
+        let subtotal = 0;
+        $('#tbody-order-items tr').each(function() {
+            let qty = parseFloat($(this).find('.input-qty').val()) || 0;
+            let price = parseFloat($(this).find('.input-price').val()) || 0;
+            subtotal += (qty * price);
+        });
+
+        let discount = parseFloat($('#input-discount-total').val()) || 0;
+        let tax = parseFloat($('#input-tax-total').val()) || 0;
+        let shipping = parseFloat($('#input-shipping-cost').val()) || 0;
+
+        let grandTotal = Math.max(0, subtotal - discount + tax + shipping);
+        let paid = parseFloat($('#input-paid-amount').val()) || 0;
+        let unpaid = Math.max(0, grandTotal - paid);
+
+        $('#display-subtotal').text(formatRupiah(subtotal));
+        $('#display-shipping').text(formatRupiah(shipping));
+        $('#display-grand-total').text(formatRupiah(grandTotal));
+        $('#display-unpaid-amount').text(formatRupiah(unpaid));
+
+        // Cek limit kredit pelanggan
+        let $custOpt = $('#select-customer option:selected');
+        let creditLimit = parseFloat($custOpt.data('limit')) || 0;
+
+        if (creditLimit > 0 && unpaid > creditLimit) {
+            let over = unpaid - creditLimit;
+            $('#credit-warning-message').text(`Tagihan belum lunas (${formatRupiah(unpaid)}) melebihi plafon kredit pelanggan (${formatRupiah(creditLimit)}). Selisih lebih: ${formatRupiah(over)}.`);
+            $('#alert-credit-warning').removeClass('d-none');
+        } else {
+            $('#alert-credit-warning').addClass('d-none');
+        }
+    }
+
+    $('#input-discount-total, #input-tax-total, #input-shipping-cost, #input-paid-amount').on('input', function() {
+        calculateTotals();
+    });
+
+    // Customer change event
+    $('#select-customer').on('change', function() {
+        let $opt = $(this).find('option:selected');
+        let type = $opt.data('type') || '-';
+        let limit = parseFloat($opt.data('limit')) || 0;
+        let terms = parseInt($opt.data('terms')) || 0;
+        let address = $opt.data('address') || '';
+
+        if ($(this).val()) {
+            $('#box-customer-credit').removeClass('d-none');
+            $('#cust-type-label').text(type);
+            $('#cust-limit-label').text(formatRupiah(limit));
+            $('#cust-terms-label').text(terms > 0 ? `${terms} Hari` : '0 Hari (COD / Tunai)');
+            $('#input-shipping-address').val(address);
+
+            // Set default due date
+            if (terms > 0) {
+                let orderDate = $('#input-order-date').val() ? new Date($('#input-order-date').val()) : new Date();
+                orderDate.setDate(orderDate.getDate() + terms);
+                let yyyy = orderDate.getFullYear();
+                let mm = String(orderDate.getMonth() + 1).padStart(2, '0');
+                let dd = String(orderDate.getDate()).padStart(2, '0');
+                $('#input-due-date').val(`${yyyy}-${mm}-${dd}`);
+            }
+        } else {
+            $('#box-customer-credit').addClass('d-none');
+            $('#input-shipping-address').val('');
+            $('#input-due-date').val('');
+        }
+
+        calculateTotals();
+    });
+
+    // Submit Form Wholesale Order
+    $('#form-wholesale-order').on('submit', function(e) {
+        e.preventDefault();
+
+        let $btn = $('#btn-submit-order');
+        $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan Faktur...');
+
+        $.ajax({
+            url: '{{ route("wholesale.order.save") }}',
+            type: 'POST',
+            data: $(this).serialize(),
+            success: function(res) {
+                swal({
+                    title: 'Pesanan Berhasil Diterbitkan!',
+                    text: `No. Faktur: ${res.order_no}`,
+                    icon: 'success',
+                    buttons: {
+                        list: { text: 'Ke Daftar Order', value: 'list' },
+                        invoice: { text: 'Cetak Faktur A4', value: 'invoice' }
+                    }
+                }).then(function(val) {
+                    if (val === 'invoice') {
+                        window.open(res.invoice_url, '_blank');
+                    }
+                    window.location.href = res.redirect_url;
+                });
+            },
+            error: function(xhr) {
+                $btn.prop('disabled', false).html('<i class="fas fa-check-circle me-1"></i> Terbitkan Faktur Grosir (SO)');
+                let msg = xhr.responseJSON?.error || 'Gagal menyimpan pesanan grosir.';
+                swal('Gagal Menerbitkan Order', msg, 'error');
+            }
+        });
+    });
+});
+</script>
+@endpush
