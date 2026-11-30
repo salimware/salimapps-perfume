@@ -9,7 +9,7 @@
 | Atribut Dokumen | Rincian |
 | :--- | :--- |
 | **Nama Proyek** | SalimApps Perfume (Toko & Grosir Parfum ERP/POS) |
-| **Versi Dokumen** | 1.0.0 (Initial Architectural Draft) |
+| **Versi Dokumen** | 1.1.0 (Initial Architectural Draft + Sprint 2 Inventory & BOM) |
 | **Penyusun** | Senior Software Architect / Tech Lead (15+ YOE) & SalimApps Engineering |
 | **Status Dokumen** | Under Review by Product Owner / Stakeholder |
 | **Target Runtime** | PHP `8.5.x` (64-bit NTS) via Laragon (`D:\laragon\bin\php\php-8.5.12-nts-Win32-vs17-x64`) |
@@ -344,6 +344,8 @@ erDiagram
     sws_products ||--o{ sws_product_units : has_multi_units
     sws_products ||--o{ sws_product_tier_prices : has_tiered_prices
     sws_products ||--o{ sws_stock_ledgers : tracks
+    sws_stock_adjustments ||--o{ sws_stock_adjustment_items : contains
+    sws_products ||--o{ sws_stock_adjustment_items : adjusted
     
     sws_sales_orders ||--o{ sws_sales_order_items : contains
     sws_sales_order_items ||--o{ sws_sales_item_components : details_bom
@@ -368,16 +370,24 @@ erDiagram
    - `sws_product_units`: `id`, `product_id`, `unit_id`, `conversion_rate` (contoh: 1 kaleng = 1000 gr/ml), `price`.
 5. **`sws_product_tier_prices` (Harga Bertingkat Grosir):**
    - `id`, `product_id`, `customer_type_id`, `min_qty`, `max_qty`, `unit_price`.
-6. **`sws_stock_ledgers` (Kartu Riwayat Stok Detail):**
-   - `id`, `product_id`, `reference_type` (`pos_sale`, `wholesale_invoice`, `purchase_receive`, `adjustment`, `loss`), `reference_id`, `qty_in`, `qty_out`, `current_balance`, `notes`, `created_by`, `created_at`.
-7. **`sws_pos_shifts` (Sesi Kasir & Cash Drawer):**
+6. **`sws_stock_ledgers` (Kartu Riwayat Stok Detail / Buku Besar Abadi):**
+   - `id`, `product_id`, `reference_type` (`pos_sale`, `wholesale_invoice`, `purchase_receive`, `adjustment`, `loss`, `opname`), `reference_id` (nullable, ID dokumen sumber), `qty_in` (decimal 14,4), `qty_out` (decimal 14,4), `balance_after` (decimal 14,4 = saldo berjalan setelah mutasi), `unit_cost` (decimal 15,4, snapshot HPP saat mutasi), `notes` (nullable), `created_by`, `created_at`, `updated_at`.
+   - **Bersifat append-only:** tidak boleh ada update/delete baris ledger. Koreksi stok selalu berupa baris mutasi baru (`reference_type = adjustment`).
+   - Index: `(product_id, created_at)`, `(reference_type, reference_id)`, `(created_at)`.
+7. **`sws_stock_adjustments` & `sws_stock_adjustment_items` (Satu Modul Penyesuaian Stok):**
+   - `sws_stock_adjustments` (header): `id`, `adjustment_no` (unik, format `ADJ-YYYYMMDDHHMMSS-RRR`), `type` (`opname`, `evaporation`, `spillage`, `tester`, `damage`, `correction`, `adjustment`), `adjustment_date`, `notes`, `status` (`draft`, `posted`), `created_by`, `timestamps`.
+   - `type` sengaja **digabung dalam satu modul**, bukan modul terpisah per kasus: opname (stock count), susut/menguap (`evaporation`), tumpah (`spillage`), sampel/tester (`tester`), rusak (`damage`), perbaikan data (`correction`), dan koreksi umum (`adjustment`).
+   - `sws_stock_adjustment_items` (detail): `id`, `adjustment_id`, `product_id`, `system_qty` (stok sistem saat posting), `physical_qty` (hasil hitung fisik), `diff_qty` (`physical_qty - system_qty`), `unit_cost` (snapshot HPP), `timestamps`.
+   - Index: header `type`, `adjustment_date`, `status`; detail `adjustment_id`, `product_id`.
+   - Setiap posting penyesuaian **wajib** menghasilkan baris `sws_stock_ledgers` (positif ⇒ `qty_in`, negatif ⇒ `qty_out`) sehingga kartu stok tetap menjadi satu-satunya sumber audit.
+8. **`sws_pos_shifts` (Sesi Kasir & Cash Drawer):**
    - `id`, `user_id`, `opened_at`, `closed_at`, `opening_cash`, `closing_cash_actual`, `closing_cash_system`, `cash_difference`, `status` (`open`, `closed`).
-8. **`sws_sales_orders` (Header Transaksi POS & Grosir):**
+9. **`sws_sales_orders` (Header Transaksi POS & Grosir):**
    - `id`, `order_no`, `order_type` (`retail_pos`, `wholesale_b2b`), `customer_id`, `shift_id`, `order_date`, `subtotal`, `discount_amount`, `tax_amount`, `grand_total`, `payment_method` (`cash`, `qris`, `transfer`, `split`, `credit`), `payment_status` (`paid`, `partial`, `unpaid`), `paid_amount`, `change_amount`, `due_date` (tempo), `notes`, `created_by`.
-9. **`sws_sales_order_items` & `sws_sales_item_components` (Detail Item & Resep BOM):**
+10. **`sws_sales_order_items` & `sws_sales_item_components` (Detail Item & Resep BOM):**
    - `sws_sales_order_items`: `id`, `sales_order_id`, `product_id`, `item_type` (`direct_product`, `custom_blend`), `quantity`, `unit_id`, `unit_price`, `subtotal`.
    - `sws_sales_item_components`: `id`, `sales_order_item_id`, `component_product_id` (bibit_id / solvent_id / bottle_id), `qty_used`, `cost_price_at_sale`.
-10. **`sws_suppliers`, `sws_purchase_orders`, `sws_purchase_order_items`:**
+11. **`sws_suppliers`, `sws_purchase_orders`, `sws_purchase_order_items`:**
     - Manajemen rantai pasok kulakan bibit parfum dari distributor.
 
 ---
@@ -451,7 +461,7 @@ gantt
 | Tahapan (Sprint) | Ruang Lingkup Pengerjaan | Luaran Utama (Deliverables) |
 | :--- | :--- | :--- |
 | **Sprint 1: Master Data & Multi-Unit** | Migrasi tabel database master: Brands, Olfactory Profiles, Satuan, Produk, dan Tiered Price. CRUD di panel admin. | Admin dapat mengelola master bibit, produsen, botol, dan tabel konversi satuan. |
-| **Sprint 2: Mesin Inventaris & BOM** | Pembuatan `InventoryService` & `FormulationService`. Pencatatan kartu stok, stok opname, dan rumus racikan. | Pengurangan multi-stok (bibit + pelarut + botol) terverifikasi berjalan otomatis dan akurat. |
+| **Sprint 2: Mesin Inventaris & BOM** | `sws_stock_ledgers` (kartu stok append-only), satu modul penyesuaian stok (`sws_stock_adjustments` + items, `type`: opname/susut/tumpah/tester/rusak/koreksi), `InventoryService` (mutasi atomik + `lockForUpdate`, konversi satuan dasar, low-stock alert), `FormulationService` (preset rasio bibit:pelarut Murni 1:0, Super 2:1, Standar 1:1, Ekonomis 1:2, kustom; kalkulasi HPP & harga jual; konsumsi multi-komponen). UI admin: Kartu Stok, Penyesuaian Stok, Kalkulator Racikan. | Pengurangan multi-stok (bibit + pelarut + botol) terverifikasi berjalan atomik dan akurat; stok tidak pernah minus; semua mutasi teraudit di kartu stok. |
 | **Sprint 3: Kasir POS Retail** | Antarmuka kasir toko cepat, pencarian wangi instan, kalkulator racikan, split payment, dan integrasi cetak struk thermal ESC/POS. | Kasir dapat melayani penjualan eceran & racikan parfum dengan waktu transaksi < 30 detik. |
 | **Sprint 4: Grosir B2B & Piutang** | Modul Sales Order grosir, surat jalan (DO), faktur komersial A4/A5, termin tempo piutang, dan kartu piutang reseller. | Penjualan partai besar/kalengan berjalan dengan kontrol plafon kredit piutang. |
 | **Sprint 5: Purchasing & Supplier** | Modul Purchase Order, Penerimaan Barang (GRN), pencatatan hutang dagang, dan update HPP otomatis. | Stok kaleng dan botol dapat di-restock dari supplier dengan perhitungan HPP akurat. |
@@ -472,4 +482,45 @@ gantt
    - Seluruh modul baru mematuhi konvensi Laravel 13 Slim Skeleton (`bootstrap/app.php`), PHP 8.5 typed code, dan layout Atlantis Admin jQuery tanpa merusak fitur bawaan (Users, CMS, Logs, File Manager).
 
 ---
-*Dokumen ini siap ditinjau dan disetujui untuk memulai pengerjaan Sprint 1.*
+
+### 9. Changelog Teknis per Sprint (Log Penambahan & Perubahan Sistem)
+
+Setiap penambahan, perubahan, atau refactor pada sistem **wajib** dicatat di bagian ini pada akhir sprint terkait, agar riwayat arsitektur dapat diaudit kapan saja.
+
+### Sprint 1 — Master Data & Multi-Unit
+**Tanggal:** 2026-11-28 · **Commit:** `da07913`, `61f1380`
+
+| Kategori | Perubahan |
+| :--- | :--- |
+| Migrasi | `perfume_brands`, `fragrance_profiles`, `units`, `products`, `product_units`, `product_tier_prices` (split modular, prefix `sws_`). |
+| Model | `PerfumeBrand`, `FragranceProfile`, `Unit`, `Product`, `ProductUnit`, `ProductTierPrice` — `declare(strict_types=1)`, `casts()`, dan `getDataTable()` dengan whitelist kolom. |
+| Seeder | `PerfumeConfigSeeder`, `PerfumeMasterSeeder` (satuan, 8 profil aroma, 13 brand, 12 produk contoh, konversi kaleng/lusin/karton, tier price, permission menu admin). |
+| Controller | `Perfume\BrandController`, `FragranceProfileController`, `UnitController`, `ProductController` (+ `quickSearch`, metrics). |
+| View | `backend/perfume/{brand,profile,unit,product}` (Atlantis, DataTables server-side, filemanager picker untuk logo/gambar). |
+| Lang | `perfume.php` & `sidebar.php` (id/en); entri katalog menu di `Menu.php`. |
+| Route | Grup admin produk/brand/fragrance-profile/unit dengan middleware `permission:menu-*`; PK terenkripsi `Crypt`, proteksi CSRF. |
+| Test | `tests/Feature/PerfumeCatalogSprint1Test.php` — 9 kasus. Total suite 65 lulus / 1154 assertions. |
+
+### Sprint 2 — Mesin Inventaris & BOM
+**Tanggal:** 2026-11-30 · **Commit:** `5597d36`
+
+| Kategori | Perubahan |
+| :--- | :--- |
+| Migrasi | **Baru** `stock_ledgers` — kartu stok append-only (`qty_in`, `qty_out`, `balance_after`, `unit_cost`, `reference_type`, `reference_id`), index `(product_id, created_at)` & `(reference_type, reference_id)`. **Baru** `stock_adjustments` (`adjustment_no` unik `ADJ-YYYYMMDDHHMMSS-RRR`, `type`, `adjustment_date`, `notes`, `status`, `created_by`) + `stock_adjustment_items` (`adjustment_id`, `product_id`, `system_qty`, `physical_qty`, `diff_qty`, `unit_cost`). |
+| Keputusan Desain | Hanya **satu** modul penyesuaian (tidak ada modul opname terpisah). Penyebab selisih dibedakan lewat kolom `type`: `opname`, `evaporation` (susut/menguap), `spillage` (tumpah), `tester` (sampel), `damage` (rusak), `correction` (perbaikan data), `adjustment` (koreksi umum). Ledger tidak pernah di-update/di-delete. |
+| Keputusan Desain | **Rasio selalu ditulis `bibit : pelarut`.** Preset: `pure` = Murni 1:0 (100% bibit), `super` = Super 2:1, `standard` = Standar 1:1, `economy` = Ekonomis 1:2, plus `custom`. |
+| Service | **Baru** `App\Services\InventoryService`: `stockIn()`, `stockOut()`, `applyMutation()`, `bulkMutate()` (atomik satu `DB::transaction`), `convertToBaseUnit()` (via `product_units.multiplier`), `stockInByUnit()`, `stockOutByUnit()`, `adjustStock()`, `checkAvailability()`, `hasStock()`, `getLowStockProducts()`, `getLowStockCount()`, `getLedger()`. Semua mutasi memakai `Product::lockForUpdate()` dan **menolak stok minus**. |
+| Service | **Baru** `App\Services\FormulationService`: `presetRatios()`, `calculateComposition()`, `calculateBlendPrice()` (HPP bibit + pelarut + botol, markup, margin), `consumeComponents()` (potong multi-komponen atomik via `bulkMutate()`), `simulateBlend()` (read-only + cek ketersediaan), `resolveRatio()`. Konstanta `RATIO_*`. |
+| Model | **Baru** `StockLedger`, `StockAdjustment`, `StockAdjustmentItem` (strict types, `casts()`, relasi, `StockAdjustment::getDataTable()` dengan whitelist kolom + filter `type`). |
+| Controller | **Baru** `Perfume\StockLedgerController` (index, `getLedgers`, `getLowStock`, `getMetrics`), `StockAdjustmentController` (index, `getAdjustments`, `showForm`, `save` — validasi server-side + posting dalam `DB::transaction`), `FormulationController` (index, `simulate`, `consume`). |
+| View | **Baru** `backend/perfume/inventory/stock-ledger/index`, `inventory/adjustment/index`, `inventory/adjustment/form` (multi-item dinamis, selisih real-time), `inventory/formulation/index` (kalkulator racikan + tombol proses potong stok). |
+| Route | `/admin/inventory/stock-ledger[/datatables|/metrics|/low-stock]`, `/admin/inventory/adjustments[/add|/datatables|/metrics|/save]`, `/admin/inventory/formulation[/simulate|/consume]` — middleware `permission:menu-inventory|menu-product`. |
+| Menu & Hak Akses | `menu-inventory` (grup **Katalog Produk**) dengan submenu Kartu Stok, Penyesuaian Stok, Kalkulator Racikan; permission `access_inventory`; didaftarkan ke grup admin (Super Admin `user_group_id = 1` bypass). |
+| Lang | `perfume.php` (id/en): label tipe penyesuaian, referensi ledger, kolom, pesan sukses/error. `sidebar.php` (id/en): label menu inventaris. |
+| Test | **Baru** `tests/Feature/InventoryEngineTest.php` — 9 kasus: acceptance PRD racikan 30ml (bibit −15, pelarut −15, botol −1), skala Super 2:1, Murni tanpa pelarut, HPP/margin, rollback saat stok kurang, akses view admin, endpoint DataTables, posting opname, low-stock query. Total suite **74 lulus / 1202 assertions**. |
+| Kontrak untuk Sprint Berikut | POS (Sprint 3) dan Grosir (Sprint 4) wajib memanggil `InventoryService::stockOut()` / `FormulationService::consumeComponents()` untuk setiap penjualan dengan `reference_type = pos_sale` / `wholesale_invoice`; **dilarang** menulis `products.stock_quantity` secara langsung. Purchasing (Sprint 5) memakai `stockIn()` dengan `reference_type = purchase_receive`. |
+| Catatan Teknis | Middleware table-prefix starterkit hanya menulis ulang identifier ber-backtick, sehingga subquery agregat dengan alias mentah tidak konsisten di `getDataTable()`. Konvensi: **hindari subquery agregat ber-alias mentah di DataTables**; hitung agregat lewat query kedua atau `pluck` terpisah. |
+
+---
+
+*Dokumen versi 1.1.0 — Sprint 1 & Sprint 2 telah selesai dan tercatat pada Bagian 9. Sprint 3 (Kasir POS Retail) siap dimulai.*
