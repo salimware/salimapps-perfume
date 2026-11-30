@@ -93,6 +93,36 @@ class Menu {
 	        'children'  => []
 	    ];
 
+	    $catalog[] = [
+	        'id'        => 'menu-inventory',
+	        'name'      => __('sidebar.text_inventory'),
+	        'permission'=> 'access_inventory',
+	        'href'      => route('inventory.stock-ledger'),
+	        'children'  => [
+	            [
+	                'id'        => 'menu-stock-ledger',
+	                'name'      => __('sidebar.text_stock_ledger'),
+	                'permission'=> 'access_inventory',
+	                'href'      => route('inventory.stock-ledger'),
+	                'children'  => []
+	            ],
+	            [
+	                'id'        => 'menu-stock-adjustment',
+	                'name'      => __('sidebar.text_stock_adjustment'),
+	                'permission'=> 'access_inventory',
+	                'href'      => route('inventory.adjustments'),
+	                'children'  => []
+	            ],
+	            [
+	                'id'        => 'menu-formulation',
+	                'name'      => __('sidebar.text_formulation'),
+	                'permission'=> 'access_inventory',
+	                'href'      => route('inventory.formulation'),
+	                'children'  => []
+	            ],
+	        ]
+	    ];
+
 		$general[] = [
 	        'id'        => 'menu-catalog',
 	        'name'      => __('sidebar.text_catalog'),

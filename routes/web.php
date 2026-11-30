@@ -28,6 +28,9 @@ use App\Http\Controllers\Perfume\ProductController;
 use App\Http\Controllers\Perfume\BrandController;
 use App\Http\Controllers\Perfume\FragranceProfileController;
 use App\Http\Controllers\Perfume\UnitController;
+use App\Http\Controllers\Perfume\StockLedgerController;
+use App\Http\Controllers\Perfume\StockAdjustmentController;
+use App\Http\Controllers\Perfume\FormulationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -150,6 +153,30 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/units/save', [UnitController::class, 'save'])->name('units.save');
 		Route::post('/admin/units/delete', [UnitController::class, 'delete'])->name('units.delete');
 		Route::post('/admin/units/toggle-status', [UnitController::class, 'toggleStatus'])->name('units.toggle.status');
+	});
+
+	// Perfume Inventory: Stock Ledger (Kartu Stok), Low-Stock Alert
+	Route::middleware('permission:menu-inventory|menu-product')->group(function () {
+		Route::get('/admin/inventory/stock-ledger', [StockLedgerController::class, 'index'])->name('inventory.stock-ledger');
+		Route::get('/admin/inventory/stock-ledger/datatables', [StockLedgerController::class, 'getLedgers'])->name('inventory.stock-ledger.datatables');
+		Route::get('/admin/inventory/stock-ledger/metrics', [StockLedgerController::class, 'getMetrics'])->name('inventory.stock-ledger.metrics');
+		Route::get('/admin/inventory/low-stock', [StockLedgerController::class, 'getLowStock'])->name('inventory.low-stock');
+	});
+
+	// Perfume Inventory: Single Stock Adjustment module (opname / susut / tumpah / tester)
+	Route::middleware('permission:menu-inventory|menu-product')->group(function () {
+		Route::get('/admin/inventory/adjustments', [StockAdjustmentController::class, 'index'])->name('inventory.adjustments');
+		Route::get('/admin/inventory/adjustments/add', [StockAdjustmentController::class, 'showForm'])->name('inventory.adjustments.add');
+		Route::get('/admin/inventory/adjustments/datatables', [StockAdjustmentController::class, 'getAdjustments'])->name('inventory.adjustments.datatables');
+		Route::get('/admin/inventory/adjustments/metrics', [StockAdjustmentController::class, 'getMetrics'])->name('inventory.adjustments.metrics');
+		Route::post('/admin/inventory/adjustments/save', [StockAdjustmentController::class, 'save'])->name('inventory.adjustments.save');
+	});
+
+	// Perfume Inventory: Formulation Calculator (Kalkulator Racikan)
+	Route::middleware('permission:menu-inventory|menu-product')->group(function () {
+		Route::get('/admin/inventory/formulation', [FormulationController::class, 'index'])->name('inventory.formulation');
+		Route::post('/admin/inventory/formulation/simulate', [FormulationController::class, 'simulate'])->name('inventory.formulation.simulate');
+		Route::post('/admin/inventory/formulation/consume', [FormulationController::class, 'consume'])->name('inventory.formulation.consume');
 	});
 
 	Route::middleware('permission:menu-user')->group(function () {
