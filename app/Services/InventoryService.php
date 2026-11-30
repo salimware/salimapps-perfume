@@ -20,6 +20,7 @@ class InventoryService
     public const REF_ADJUSTMENT = 'adjustment';
     public const REF_LOSS = 'loss';
     public const REF_OPNAME = 'opname';
+    public const REF_REVERSAL = 'reversal';
 
     public const DIRECTION_IN = 'in';
     public const DIRECTION_OUT = 'out';
@@ -157,7 +158,7 @@ class InventoryService
     /**
      * Mutasi beberapa produk dalam satu transaksi atomik.
      *
-     * @param  list<array{product_id:int, qty:float, direction?:string, reference_type:string scrub, reference_id?:int|null, note?:string|null, unit_cost?:float|null}>  $mutations
+     * @param  list<array{product_id:int, qty:float, direction?:string, reference_type:string, reference_id?:int|null, note?:string|null, unit_cost?:float|null}>  $mutations
      * @return list<StockLedger>
      */
     public function bulkMutate(array $mutations, ?int $createdBy = null): array
@@ -378,5 +379,42 @@ class InventoryService
             unitCost: $unitCost,
             createdBy: $createdBy,
         );
+    }
+
+    /**
+     * Batalkan semua mutasi stok dari satu dokumen sumber (mis. void nota POS).
+     *
+     * Tidak menghapus baris ledger. Sebagai gantinya membuat baris balik (reversal)
+     * untuk setiap mutasi asli, sehingga kartu stok tetap append-only dan jejak audit utuh.
+     * Harus dipanggil di dalam DB::transaction() oleh pemanggil.
+     *
+     * @return list<StockLedger> Baris reversal yang terbentuk.
+     */
+    public function reverseReference(string $referenceType, int $referenceId, ?string $note = null): array
+    {
+        $originals = StockLedger::query()
+            ->where('reference_type', $referenceType)
+            ->where('reference_id', $referenceId)
+            ->orderBy('id')
+            ->get();
+
+        $reversals = [];
+
+        // Urutkan terbalik: komponen terakhir dikembalikan lebih dulu.
+        foreach ($originals->reverse() as $ledger) {
+            $isIn = (float) $ledger->qty_in > 0;
+
+            $reversals[] = $this->applyMutation(
+                productId: (int) $ledger->product_id,
+                qty: (float) ($isIn ? $ledger->qty_in : $ledger->qty_out),
+                direction: $isIn ? self::DIRECTION_OUT : self::DIRECTION_IN,
+                referenceType: self::REF_REVERSAL,
+                referenceId: $referenceId,
+                note: $note ?? "Pembatalan {$referenceType} #{$referenceId}",
+                unitCost: (float) $ledger->unit_cost,
+            );
+        }
+
+        return $reversals;
     }
 }

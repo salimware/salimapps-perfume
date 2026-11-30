@@ -124,6 +124,14 @@ class Menu {
 	    ];
 
 		$general[] = [
+	        'id'        => 'menu-pos',
+	        'name'      => __('sidebar.text_pos'),
+	        'permission'=> 'access_pos',
+	        'href'      => route('pos.index'),
+	        'children'  => []
+	    ];
+
+		$general[] = [
 	        'id'        => 'menu-catalog',
 	        'name'      => __('sidebar.text_catalog'),
 	        'permission'=> 'access_catalog',

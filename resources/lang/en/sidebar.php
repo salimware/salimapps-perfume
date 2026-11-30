@@ -23,6 +23,7 @@ return [
     'text_general'       => 'General',
     'text_tools'         => 'Tools',
     'text_email'         => 'Email',
+    'text_pos'           => 'POS Retail Cashier',
     'text_catalog'       => 'Product Catalog',
     'text_product'       => 'Master Products & Materials',
     'text_brand'         => 'Brands & Fragrance Houses',

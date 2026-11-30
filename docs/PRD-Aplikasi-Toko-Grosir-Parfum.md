@@ -9,7 +9,7 @@
 | Atribut Dokumen | Rincian |
 | :--- | :--- |
 | **Nama Proyek** | SalimApps Perfume (Toko & Grosir Parfum ERP/POS) |
-| **Versi Dokumen** | 1.1.0 (Initial Architectural Draft + Sprint 2 Inventory & BOM) |
+| **Versi Dokumen** | 1.2.0 (Sprint 3 POS Retail Cashier Complete) |
 | **Penyusun** | Senior Software Architect / Tech Lead (15+ YOE) & SalimApps Engineering |
 | **Status Dokumen** | Under Review by Product Owner / Stakeholder |
 | **Target Runtime** | PHP `8.5.x` (64-bit NTS) via Laragon (`D:\laragon\bin\php\php-8.5.12-nts-Win32-vs17-x64`) |
@@ -521,6 +521,28 @@ Setiap penambahan, perubahan, atau refactor pada sistem **wajib** dicatat di bag
 | Kontrak untuk Sprint Berikut | POS (Sprint 3) dan Grosir (Sprint 4) wajib memanggil `InventoryService::stockOut()` / `FormulationService::consumeComponents()` untuk setiap penjualan dengan `reference_type = pos_sale` / `wholesale_invoice`; **dilarang** menulis `products.stock_quantity` secara langsung. Purchasing (Sprint 5) memakai `stockIn()` dengan `reference_type = purchase_receive`. |
 | Catatan Teknis | Middleware table-prefix starterkit hanya menulis ulang identifier ber-backtick, sehingga subquery agregat dengan alias mentah tidak konsisten di `getDataTable()`. Konvensi: **hindari subquery agregat ber-alias mentah di DataTables**; hitung agregat lewat query kedua atau `pluck` terpisah. |
 
+### Sprint 3 — Kasir POS Retail & Struk Thermal
+**Tanggal:** 2026-11-30 · **Commit:** `f2eef4a` · **Status:** Selesai (Tested & Verified)
+
+| Kategori | Perubahan |
+| :--- | :--- |
+| Migrasi Database | **Baru** `2026_11_30_000003_create_sales_and_pos_tables.php` membuat 5 tabel penjualan: `pos_shifts` (sesi kasir & laci kas), `sales_orders` (header transaksi retail & grosir), `sales_order_items` (baris transaksi produk/racikan), `sales_item_components` (detail BOM racikan & snapshot HPP), `pos_payments` (multi-metode pembayaran tunai/qris/transfer/split). |
+| Keputusan Desain | **Skema Tunggal POS & Grosir B2B:** `sales_orders` dan `sales_order_items` dirancang untuk melayani penjualan POS retail (`order_type = retail_pos`) maupun grosir B2B (`order_type = wholesale_b2b` pada Sprint 4), sehingga satu sumber kebenaran untuk laporan finansial Sprint 6. |
+| Keputusan Desain | **Pencatatan Resep BOM di Penjualan:** Setiap racikan parfum otomatis memecah kebutuhan bahan ke tabel `sales_item_components` (snapshot HPP & qty_used), mencatat kartu stok append-only per komponen, dan mengunci stok dengan `lockForUpdate()`. |
+| Keputusan Desain | **Void Transaksi (Pembatalan Nota):** Pembatalan nota tidak menghapus data melainkan menandai status `void` dan membalik mutasi stok secara atomik menggunakan `InventoryService::reverseReference()` dengan tipe `reversal`, menjaga kartu stok tetap append-only. |
+| Service | **Baru** `App\Services\SalesService`: `createSale()` (transaksi multi-item, direct & blend, split payment, kalkulasi kembalian otomatis), `voidSale()` (pembatalan nota & reversal stok), `applyLine()` (`applyDirectLine()` & `applyBlendLine()`), `resolveUnitPrice()` (evaluasi harga tier grosir otomatis), `generateOrderNo()` (format `POS-YYYYMMDDHHMMSS-RRRR`). |
+| Service | **Baru** `App\Services\PosShiftService`: `openShift()` (validasi 1 kasir 1 shift aktif, modal awal), `getActiveShift()`, `closeShift()` (rekonsiliasi kas: modal awal + penjualan tunai - kembalian vs kas fisik kasir, hitung selisih kas), `getShiftSummary()`. |
+| Service | **Pembaruan** `App\Services\InventoryService`: Ditambahkan method `reverseReference()` dan konstanta `REF_REVERSAL = 'reversal'` untuk mendukung pengembalian stok saat nota dibatalkan tanpa melanggar prinsip append-only. |
+| Model | **Baru** `PosShift`, `SalesOrder`, `SalesOrderItem`, `SalesItemComponent`, `PosPayment` — `declare(strict_types=1)`, native `casts()`, dan relasi Eloquent lengkap. |
+| Controller | **Baru** `Perfume\PosController`: `index()` (terminal kasir), `searchProducts()` (pencarian wangi instan), `simulateBlend()` (kalkulator racik live), `checkout()` (eksekusi penjualan), `orders()` & `getOrder()` (riwayat & detail nota), `voidOrder()` (void kasir), `receipt()` (cetak struk). |
+| Controller | **Baru** `Perfume\PosShiftController`: `current()`, `open()`, `close()`, `summary()`. |
+| View | **Baru** `resources/views/backend/perfume/pos/index.blade.php`: Antarmuka kasir cepat dengan shortcut keyboard (`F2` Cari, `F4` Racik, `F8` Tahan, `F9` Recall, `F10` Bayar), modal racik custom parfum, modal pembayaran split, modal buka/tutup shift kasir, dan riwayat nota. |
+| View | **Baru** `resources/views/backend/perfume/pos/receipt.blade.php`: Layout struk nota thermal 58mm / 80mm ESC/POS compatible dengan auto-print `window.print()`. |
+| Route | 12 endpoint POS terdaftar di `/admin/pos/*` dan `/admin/pos/shift/*` di bawah middleware `permission:menu-pos|menu-inventory`. |
+| Menu & Hak Akses | Menu `menu-pos` ("Kasir POS Retail") didaftarkan di sidebar level general (`Menu.php`), seeder, dan permission live database. |
+| Lang | Ditambahkan 28+ string bahasa kasir POS di `perfume.php` dan `sidebar.php` (id & en). |
+| Test | **Baru** `tests/Feature/PosTerminalSprint3Test.php` — 6 test case lengkap (siklus shift kasir, rekonsiliasi kas fisik, checkout produk langsung, checkout racikan BOM multi-komponen, void nota & pemulihan kartu stok reversal, akses view & search). **Total full test suite: 80 passed (1243 assertions).** |
+
 ---
 
-*Dokumen versi 1.1.0 — Sprint 1 & Sprint 2 telah selesai dan tercatat pada Bagian 9. Sprint 3 (Kasir POS Retail) siap dimulai.*
+*Dokumen versi 1.2.0 — Sprint 1, Sprint 2, dan Sprint 3 telah selesai dan tercatat pada Bagian 9. Sprint 4 (Engine Penjualan Grosir B2B & Tempo) siap dimulai.*

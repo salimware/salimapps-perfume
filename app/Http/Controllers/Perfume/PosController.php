@@ -1,0 +1,392 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Perfume;
+
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\Config;
+use App\Models\Customer;
+use App\Models\Product;
+use App\Models\SalesOrder;
+use App\Services\FormulationService;
+use App\Services\InventoryService;
+use App\Services\PosShiftService;
+use App\Services\SalesService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
+
+class PosController extends Controller
+{
+    public function __construct(
+        private readonly SalesService $salesService,
+        private readonly PosShiftService $shiftService,
+        private readonly FormulationService $formulationService,
+        private readonly InventoryService $inventoryService,
+    ) {
+    }
+
+    /**
+     * Tampilan utama Terminal Kasir POS Retail.
+     */
+    public function index()
+    {
+        $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
+        $activeShift = $this->shiftService->getActiveShift($userId);
+
+        $customers = Customer::query()
+            ->where('status', 1)
+            ->orderBy('customer_name')
+            ->get(['customer_id', 'customer_name', 'phone']);
+
+        $bottles = Product::query()
+            ->where('is_active', true)
+            ->where('type', 'bottle')
+            ->orderBy('name')
+            ->get(['id', 'product_code', 'name', 'cost_price', 'retail_price', 'stock_quantity']);
+
+        $bibits = Product::query()
+            ->where('is_active', true)
+            ->where('type', 'fragrance_oil')
+            ->orderBy('name')
+            ->get(['id', 'product_code', 'name', 'cost_price', 'stock_quantity']);
+
+        $solvents = Product::query()
+            ->where('is_active', true)
+            ->where('type', 'solvent')
+            ->orderBy('name')
+            ->get(['id', 'product_code', 'name', 'cost_price', 'stock_quantity']);
+
+        $popularProducts = Product::query()
+            ->leftJoin('units', 'units.id', '=', 'products.base_unit_id')
+            ->where('products.is_active', true)
+            ->whereIn('products.type', ['fragrance_oil', 'bottle', 'finished_perfume', 'solvent', 'accessory'])
+            ->select(
+                'products.id',
+                'products.product_code',
+                'products.name',
+                'products.type',
+                'products.retail_price',
+                'products.stock_quantity',
+                'products.image',
+                'units.symbol as unit_symbol'
+            )
+            ->orderBy('products.type')
+            ->orderBy('products.name')
+            ->limit(36)
+            ->get();
+
+        return view('backend.perfume.pos.index', [
+            'title' => __('perfume.text_pos_title'),
+            'activeShift' => $activeShift,
+            'customers' => $customers,
+            'bottles' => $bottles,
+            'bibits' => $bibits,
+            'solvents' => $solvents,
+            'ratios' => FormulationService::presetRatios(),
+            'popularProducts' => $popularProducts,
+            'storeName' => Config::getConfig('config_company') ?: 'SalimApps Perfume',
+            'storeAddress' => Config::getConfig('config_address') ?: '',
+            'storePhone' => Config::getConfig('config_phone') ?: '',
+        ]);
+    }
+
+    /**
+     * Pencarian cepat produk kasir (search wangi, kode wangi, nama, barcode, atau brand).
+     */
+    public function searchProducts(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->input('q', ''));
+        $type = trim((string) $request->input('type', ''));
+
+        $query = DB::table('products')
+            ->leftJoin('units', 'units.id', '=', 'products.base_unit_id')
+            ->leftJoin('perfume_brands as b', 'b.id', '=', 'products.brand_id')
+            ->leftJoin('perfume_brands as ib', 'ib.id', '=', 'products.inspiration_brand_id')
+            ->leftJoin('fragrance_profiles as fp', 'fp.id', '=', 'products.fragrance_profile_id')
+            ->where('products.is_active', true)
+            ->select(
+                'products.id',
+                'products.product_code',
+                'products.name',
+                'products.type',
+                'products.retail_price',
+                'products.cost_price',
+                'products.stock_quantity',
+                'products.image',
+                'units.symbol as unit_symbol',
+                'b.name as brand_name',
+                'ib.name as inspiration_name',
+                'fp.name as profile_name',
+                'fp.color_badge as profile_color'
+            );
+
+        if ($type !== '' && $type !== 'all') {
+            $query->where('products.type', $type);
+        }
+
+        if ($q !== '') {
+            $query->where(function ($w) use ($q): void {
+                $w->where('products.name', 'like', "%{$q}%")
+                    ->orWhere('products.product_code', 'like', "%{$q}%")
+                    ->orWhere('b.name', 'like', "%{$q}%")
+                    ->orWhere('ib.name', 'like', "%{$q}%")
+                    ->orWhere('fp.name', 'like', "%{$q}%")
+                    ->orWhere('products.top_notes', 'like', "%{$q}%")
+                    ->orWhere('products.middle_notes', 'like', "%{$q}%");
+            });
+        }
+
+        $items = $query->orderBy('products.name')->limit(30)->get();
+
+        $placeholder = Storage::url('uploads/images/no-image.png');
+        $formatted = $items->map(function ($p) use ($placeholder): array {
+            $img = !empty($p->image) && Storage::disk('public')->exists($p->image)
+                ? Storage::url($p->image)
+                : $placeholder;
+
+            return [
+                'id' => $p->id,
+                'product_code' => e($p->product_code),
+                'name' => e($p->name),
+                'type' => $p->type,
+                'retail_price' => (float) $p->retail_price,
+                'retail_price_formatted' => 'Rp ' . number_format((float) $p->retail_price, 0, ',', '.'),
+                'stock_quantity' => (float) $p->stock_quantity,
+                'unit_symbol' => e((string) ($p->unit_symbol ?? 'pcs')),
+                'brand_name' => e((string) ($p->brand_name ?? '')),
+                'inspiration_name' => e((string) ($p->inspiration_name ?? '')),
+                'profile_name' => e((string) ($p->profile_name ?? '')),
+                'profile_color' => e((string) ($p->profile_color ?? '#6366f1')),
+                'image' => $img,
+            ];
+        });
+
+        return response()->json([
+            'results' => $formatted,
+        ]);
+    }
+
+    /**
+     * Hitung preview racikan parfum sebelum dimasukkan ke keranjang kasir.
+     */
+    public function simulateBlend(Request $request): JsonResponse
+    {
+        $bibitId = (int) $request->input('bibit_id', 0);
+        $bottleId = (int) $request->input('bottle_id', 0);
+        $solventId = (int) $request->input('solvent_id', 0);
+        $capacity = (float) $request->input('bottle_capacity', 30);
+        $ratio = (string) $request->input('ratio', FormulationService::RATIO_STANDARD);
+        $qty = (float) $request->input('quantity', 1);
+        $markup = (float) $request->input('markup', 2.0);
+
+        try {
+            $bibit = Product::query()->findOrFail($bibitId);
+            $bottle = Product::query()->findOrFail($bottleId);
+            $solvent = $solventId > 0 ? Product::query()->find($solventId) : null;
+
+            $result = $this->formulationService->simulateBlend(
+                bibit: $bibit,
+                solvent: $solvent,
+                bottle: $bottle,
+                bottleCapacityMl: $capacity,
+                ratio: $ratio,
+                qtyBottles: $qty,
+                markupMultiplier: $markup,
+                bibitRatio: $request->filled('bibit_ratio') ? (float) $request->input('bibit_ratio') : null,
+                solventRatio: $request->filled('solvent_ratio') ? (float) $request->input('solvent_ratio') : null,
+            );
+
+            return response()->json([
+                'success' => true,
+                'data' => $result,
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Checkout transaksi penjualan kasir (POS Retail).
+     */
+    public function checkout(Request $request): JsonResponse
+    {
+        $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
+        $activeShift = $this->shiftService->getActiveShift($userId);
+
+        if (!$activeShift) {
+            return response()->json([
+                'error' => 'Shift kasir belum dibuka. Silakan buka shift terlebih dahulu sebelum bertransaksi.',
+                'require_shift' => true,
+            ], 422);
+        }
+
+        $items = $request->input('items', []);
+        if (!is_array($items) || count($items) === 0) {
+            return response()->json(['error' => 'Keranjang transaksi tidak boleh kosong.'], 422);
+        }
+
+        $payments = $request->input('payments', []);
+        if (!is_array($payments) || count($payments) === 0) {
+            return response()->json(['error' => 'Metode pembayaran wajib dipilih.'], 422);
+        }
+
+        $payload = [
+            'order_type' => SalesOrder::TYPE_RETAIL_POS,
+            'customer_id' => $request->filled('customer_id') ? (int) $request->input('customer_id') : null,
+            'customer_name' => $request->input('customer_name'),
+            'shift_id' => (int) $activeShift->id,
+            'discount_amount' => (float) $request->input('discount_amount', 0),
+            'tax_amount' => (float) $request->input('tax_amount', 0),
+            'notes' => $request->input('notes'),
+            'items' => $items,
+            'payments' => $payments,
+        ];
+
+        try {
+            $order = $this->salesService->createSale($payload, $userId);
+
+            ActivityLog::record(
+                'create_pos_sale',
+                'pos_sale',
+                "Transaksi kasir berhasil #{$order->order_no} total Rp " . number_format((float) $order->grand_total, 0, ',', '.'),
+                null,
+                $order->toArray()
+            );
+
+            return response()->json([
+                'success' => __('perfume.success_pos_sale'),
+                'order_id' => $order->id,
+                'order_no' => $order->order_no,
+                'grand_total' => (float) $order->grand_total,
+                'paid_amount' => (float) $order->paid_amount,
+                'change_amount' => (float) $order->change_amount,
+                'receipt_url' => route('pos.receipt', ['id' => $order->id]),
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Riwayat transaksi penjualan kasir hari ini.
+     */
+    public function orders(Request $request): JsonResponse
+    {
+        $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
+        $activeShift = $this->shiftService->getActiveShift($userId);
+        $shiftId = $activeShift ? (int) $activeShift->id : null;
+
+        $query = SalesOrder::query()
+            ->with(['items', 'payments', 'customer', 'user'])
+            ->where('order_type', SalesOrder::TYPE_RETAIL_POS);
+
+        if ($shiftId) {
+            $query->where('shift_id', $shiftId);
+        } else {
+            $query->whereDate('order_date', now()->toDateString());
+        }
+
+        $orders = $query->orderByDesc('id')->limit(50)->get();
+
+        $formatted = $orders->map(function (SalesOrder $o): array {
+            return [
+                'id' => $o->id,
+                'order_no' => $o->order_no,
+                'customer_name' => e((string) ($o->customer_name ?: ($o->customer?->customer_name ?? 'Pelanggan Umum'))),
+                'grand_total' => (float) $o->grand_total,
+                'grand_total_formatted' => 'Rp ' . number_format((float) $o->grand_total, 0, ',', '.'),
+                'paid_amount' => (float) $o->paid_amount,
+                'change_amount' => (float) $o->change_amount,
+                'payment_status' => $o->payment_status,
+                'status' => $o->status,
+                'items_count' => $o->items->count(),
+                'created_at' => $o->created_at ? date('H:i:s', strtotime((string) $o->created_at)) : '-',
+                'receipt_url' => route('pos.receipt', ['id' => $o->id]),
+            ];
+        });
+
+        return response()->json([
+            'orders' => $formatted,
+        ]);
+    }
+
+    /**
+     * Ambil rincian nota untuk modal review atau reprint.
+     */
+    public function getOrder(int $id): JsonResponse
+    {
+        $order = SalesOrder::query()
+            ->with(['items.components.product', 'payments', 'customer', 'user'])
+            ->find($id);
+
+        if (!$order) {
+            return response()->json(['error' => 'Nota penjualan tidak ditemukan.'], 404);
+        }
+
+        return response()->json([
+            'order' => $order,
+        ]);
+    }
+
+    /**
+     * Batalkan nota kasir (void) dan kembalikan stok.
+     */
+    public function voidOrder(Request $request): JsonResponse
+    {
+        $orderId = (int) $request->input('order_id', 0);
+        $reason = trim((string) $request->input('reason', 'Pembatalan transaksi oleh kasir'));
+        $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
+
+        if ($orderId <= 0) {
+            return response()->json(['error' => 'ID nota tidak valid.'], 422);
+        }
+
+        if ($reason === '') {
+            return response()->json(['error' => 'Alasan pembatalan wajib diisi.'], 422);
+        }
+
+        try {
+            $order = $this->salesService->voidSale($orderId, $reason, $userId);
+
+            ActivityLog::record(
+                'void_pos_sale',
+                'pos_sale',
+                "Membatalkan nota kasir #{$order->order_no}. Alasan: {$reason}",
+                null,
+                $order->toArray()
+            );
+
+            return response()->json([
+                'success' => __('perfume.success_order_voided'),
+                'order' => $order,
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Halaman cetak struk nota kasir thermal (58mm / 80mm).
+     */
+    public function receipt(int $id)
+    {
+        $order = SalesOrder::query()
+            ->with(['items.components.product', 'payments', 'customer', 'user', 'shift'])
+            ->findOrFail($id);
+
+        return view('backend.perfume.pos.receipt', [
+            'order' => $order,
+            'company' => Config::getConfig('config_company') ?: 'SalimApps Perfume',
+            'address' => Config::getConfig('config_address') ?: '',
+            'phone' => Config::getConfig('config_phone') ?: '',
+            'footerNote' => 'Terima kasih atas kunjungan Anda! Wangi tahan lama bersama SalimApps Perfume.',
+        ]);
+    }
+}

@@ -23,6 +23,7 @@ return [
     'text_general'       => 'Umum',
     'text_tools'         => 'Alat',
     'text_email'         => 'Surel (Email)',
+    'text_pos'           => 'Kasir POS Retail',
     'text_catalog'       => 'Katalog Produk',
     'text_product'       => 'Master Produk & Bahan',
     'text_brand'         => 'Brand & Produsen Bibit',

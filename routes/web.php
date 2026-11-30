@@ -31,6 +31,8 @@ use App\Http\Controllers\Perfume\UnitController;
 use App\Http\Controllers\Perfume\StockLedgerController;
 use App\Http\Controllers\Perfume\StockAdjustmentController;
 use App\Http\Controllers\Perfume\FormulationController;
+use App\Http\Controllers\Perfume\PosController;
+use App\Http\Controllers\Perfume\PosShiftController;
 
 /*
 |--------------------------------------------------------------------------
@@ -177,6 +179,23 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::get('/admin/inventory/formulation', [FormulationController::class, 'index'])->name('inventory.formulation');
 		Route::post('/admin/inventory/formulation/simulate', [FormulationController::class, 'simulate'])->name('inventory.formulation.simulate');
 		Route::post('/admin/inventory/formulation/consume', [FormulationController::class, 'consume'])->name('inventory.formulation.consume');
+	});
+
+	// Perfume Point of Sale (POS Kasir Retail)
+	Route::middleware('permission:menu-pos|menu-inventory')->group(function () {
+		Route::get('/admin/pos', [PosController::class, 'index'])->name('pos.index');
+		Route::get('/admin/pos/search', [PosController::class, 'searchProducts'])->name('pos.search');
+		Route::post('/admin/pos/simulate-blend', [PosController::class, 'simulateBlend'])->name('pos.simulate-blend');
+		Route::post('/admin/pos/checkout', [PosController::class, 'checkout'])->name('pos.checkout');
+		Route::get('/admin/pos/orders', [PosController::class, 'orders'])->name('pos.orders');
+		Route::get('/admin/pos/order/{id}', [PosController::class, 'getOrder'])->name('pos.order.detail');
+		Route::post('/admin/pos/void', [PosController::class, 'voidOrder'])->name('pos.void');
+		Route::get('/admin/pos/receipt/{id}', [PosController::class, 'receipt'])->name('pos.receipt');
+
+		Route::get('/admin/pos/shift/current', [PosShiftController::class, 'current'])->name('pos.shift.current');
+		Route::post('/admin/pos/shift/open', [PosShiftController::class, 'open'])->name('pos.shift.open');
+		Route::post('/admin/pos/shift/close', [PosShiftController::class, 'close'])->name('pos.shift.close');
+		Route::get('/admin/pos/shift/summary', [PosShiftController::class, 'summary'])->name('pos.shift.summary');
 	});
 
 	Route::middleware('permission:menu-user')->group(function () {
