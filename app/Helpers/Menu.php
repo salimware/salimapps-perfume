@@ -207,6 +207,48 @@ class Menu {
 	        'children'  => $purchasing
 	    ];
 
+		$reports = [];
+
+		$reports[] = [
+	        'id'        => 'menu-report-profit-loss',
+	        'name'      => __('sidebar.text_report_profit_loss'),
+	        'permission'=> 'access_reports',
+	        'href'      => route('perfume.reports.profit_loss'),
+	        'children'  => []
+	    ];
+
+		$reports[] = [
+	        'id'        => 'menu-report-best-sellers',
+	        'name'      => __('sidebar.text_report_best_sellers'),
+	        'permission'=> 'access_reports',
+	        'href'      => route('perfume.reports.best_sellers'),
+	        'children'  => []
+	    ];
+
+		$reports[] = [
+	        'id'        => 'menu-report-cash-flow',
+	        'name'      => __('sidebar.text_report_cash_flow'),
+	        'permission'=> 'access_reports',
+	        'href'      => route('perfume.reports.cash_flow'),
+	        'children'  => []
+	    ];
+
+		$reports[] = [
+	        'id'        => 'menu-report-stock-audit',
+	        'name'      => __('sidebar.text_report_stock_audit'),
+	        'permission'=> 'access_reports',
+	        'href'      => route('perfume.reports.stock_audit'),
+	        'children'  => []
+	    ];
+
+		$general[] = [
+	        'id'        => 'menu-reports',
+	        'name'      => __('sidebar.text_reports'),
+	        'permission'=> 'access_reports',
+	        'href'      => '#',
+	        'children'  => $reports
+	    ];
+
 		$general[] = [
 	        'id'        => 'menu-catalog',
 	        'name'      => __('sidebar.text_catalog'),

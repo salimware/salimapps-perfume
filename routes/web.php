@@ -40,6 +40,8 @@ use App\Http\Controllers\Perfume\SupplierController;
 use App\Http\Controllers\Perfume\PurchaseOrderController;
 use App\Http\Controllers\Perfume\GoodsReceiptController;
 use App\Http\Controllers\Perfume\PayableController;
+use App\Http\Controllers\Perfume\ReportController;
+use App\Http\Controllers\Frontend\PerfumeCatalogController;
 
 /*
 |--------------------------------------------------------------------------
@@ -269,6 +271,15 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/purchasing/payables/pay', [PayableController::class, 'pay'])->name('purchasing.payable.pay');
 	});
 
+	// Perfume Reports: Laba Rugi, Best Sellers, Arus Kas & Audit Stok
+	Route::middleware('permission:menu-reports|menu-pos|menu-wholesale')->group(function () {
+		Route::get('/admin/reports/profit-loss', [ReportController::class, 'profitLoss'])->name('perfume.reports.profit_loss');
+		Route::get('/admin/reports/best-sellers', [ReportController::class, 'bestSellers'])->name('perfume.reports.best_sellers');
+		Route::get('/admin/reports/cash-flow', [ReportController::class, 'cashFlow'])->name('perfume.reports.cash_flow');
+		Route::get('/admin/reports/stock-audit', [ReportController::class, 'stockAudit'])->name('perfume.reports.stock_audit');
+		Route::get('/admin/reports/export/{type}', [ReportController::class, 'export'])->name('perfume.reports.export');
+	});
+
 	Route::middleware('permission:menu-user')->group(function () {
 		Route::get('/admin/users', [UserController::class, 'index'])->name('users');
 		Route::get('/admin/users/add', [UserController::class, 'showForm'])->name('users.add');
@@ -427,5 +438,9 @@ Route::get('/check-session', function () {
 		'user' => session('user')
 	]);
 })->middleware('auth');
+
+Route::get('/katalog', [PerfumeCatalogController::class, 'index'])->name('catalog.perfume.index');
+Route::get('/katalog/api/search', [PerfumeCatalogController::class, 'apiSearch'])->name('catalog.perfume.search');
+Route::get('/katalog/{slug}', [PerfumeCatalogController::class, 'show'])->name('catalog.perfume.show');
 
 Route::get('/', [IndexController::class, 'index'])->name('index');

@@ -277,4 +277,19 @@ return [
     'success_grn_created' => 'Goods receipt recorded, stock added, and HPP updated successfully.',
     'success_grn_cancelled' => 'Goods receipt cancelled and stock restored successfully.',
     'success_payable_payment_recorded' => 'Payable payment recorded successfully.',
+
+    // Sprint 6: Reports & Analytics, Public Catalog
+    'text_report_profit_loss_title' => 'Profit & Loss Statement (P&L)',
+    'text_report_profit_loss_subtitle' => 'Analysis of gross revenue, real formulation COGS, discounts, and gross margin',
+    'text_report_best_sellers_title' => 'Best-Selling Fragrances Report',
+    'text_report_best_sellers_subtitle' => 'Fast-moving fragrance rankings and customer olfactory family preference analysis',
+    'text_report_cash_flow_title' => 'Operating Cash Flow Statement',
+    'text_report_cash_flow_subtitle' => 'Cash inflows (POS & credit instalments) vs outflows (supplier debt payments)',
+    'text_report_stock_audit_title' => 'Stock Movement Audit Trail',
+    'text_report_stock_audit_subtitle' => 'Audit log of stock inflows, retail deductions, formulation, and adjustments',
+    'text_gross_sales' => 'Gross Sales',
+    'text_net_sales' => 'Net Sales',
+    'text_total_cogs' => 'Total COGS (Raw Materials)',
+    'text_gross_profit' => 'Gross Profit',
+    'text_gross_margin' => 'Gross Margin',
 ];

@@ -14,6 +14,7 @@ class SalesOrder extends Model
     use HasFactory;
 
     public const TYPE_RETAIL_POS = 'retail_pos';
+    public const TYPE_RETAIL = 'retail_pos';
     public const TYPE_WHOLESALE = 'wholesale_b2b';
 
     public const STATUS_CONFIRMED = 'confirmed';

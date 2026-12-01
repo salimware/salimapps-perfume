@@ -277,4 +277,19 @@ return [
     'success_grn_created' => 'Penerimaan barang berhasil disimpan, stok bertambah, dan HPP diperbarui.',
     'success_grn_cancelled' => 'Penerimaan barang berhasil dibatalkan dan stok dikembalikan.',
     'success_payable_payment_recorded' => 'Pembayaran hutang supplier berhasil dicatat.',
+
+    // Sprint 6: Reports & Analytics, Public Catalog
+    'text_report_profit_loss_title' => 'Laporan Laba Rugi Penjualan (P&L)',
+    'text_report_profit_loss_subtitle' => 'Analisis pendapatan kotor, HPP racikan riil, diskon, dan margin keuntungan bersih',
+    'text_report_best_sellers_title' => 'Laporan Aroma & Parfum Terlaris',
+    'text_report_best_sellers_subtitle' => 'Peringkat bibit parfum terlaris dan analisis preferensi keluarga aroma pelanggan',
+    'text_report_cash_flow_title' => 'Laporan Arus Kas Operasional',
+    'text_report_cash_flow_subtitle' => 'Rekap arus kas masuk (POS retail & pelunasan piutang) vs kas keluar (pembayaran supplier)',
+    'text_report_stock_audit_title' => 'Laporan Audit Mutasi Kartu Stok',
+    'text_report_stock_audit_subtitle' => 'Audit riwayat penambahan, penjualan, racikan, dan penyesuaian stok barang',
+    'text_gross_sales' => 'Penjualan Bruto',
+    'text_net_sales' => 'Penjualan Bersih',
+    'text_total_cogs' => 'Total HPP (Bahan & Botol)',
+    'text_gross_profit' => 'Laba Kotor',
+    'text_gross_margin' => 'Margin Keuntungan',
 ];
