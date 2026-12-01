@@ -2,6 +2,179 @@
 
 @section('title', $title)
 
+@push('styles')
+<style>
+  .filter-toolbar {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .filter-toolbar-title {
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: .02em;
+    color: #334155;
+    text-transform: uppercase;
+  }
+  .filter-toolbar .bootstrap-select > .dropdown-toggle {
+    background-color: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    min-height: 38px;
+    padding: 7px 12px;
+    font-size: 13.5px;
+    color: #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .filter-toolbar .bootstrap-select > .dropdown-toggle:focus,
+  .filter-toolbar .bootstrap-select.show > .dropdown-toggle {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2);
+    outline: none !important;
+  }
+  .filter-toolbar .bootstrap-select .filter-option-inner-inner {
+    color: #1e293b;
+  }
+  .filter-toolbar .bootstrap-select .dropdown-menu {
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, .12);
+    font-size: 13.5px;
+  }
+  .brand-search-box .input-group-text {
+    background-color: #fff;
+    border-color: #cbd5e1;
+    border-right: 0;
+    border-radius: 6px 0 0 6px;
+    color: #64748b;
+  }
+  .brand-search-box .form-control {
+    min-height: 38px;
+    border-color: #cbd5e1;
+    border-left: 0;
+    font-size: 13.5px;
+  }
+  .brand-search-box .form-control:focus {
+    box-shadow: none;
+    border-color: #cbd5e1;
+  }
+  .brand-search-box .input-group:focus-within {
+    border-radius: 6px;
+    box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2);
+  }
+  .brand-search-box .input-group:focus-within .input-group-text,
+  .brand-search-box .input-group:focus-within .form-control,
+  .brand-search-box .input-group:focus-within .btn {
+    border-color: #6366f1;
+  }
+  .brand-search-box #button-clear-search {
+    border-color: #cbd5e1;
+    border-radius: 0 6px 6px 0;
+    background-color: #fff;
+    color: #64748b;
+  }
+  .brand-search-box #button-clear-search:hover {
+    background-color: #f1f5f9;
+    color: #0f172a;
+  }
+  /* Sembunyikan kotak pencarian bawaan DataTables agar tidak duplikat */
+  #table-brands_filter {
+    display: none !important;
+  }
+  #table-brands_length label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #475569;
+    margin-bottom: 10px;
+  }
+  #table-brands_length select {
+    min-width: 72px;
+    height: 34px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background-color: #fff;
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  #table-brands_length select:focus {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2);
+    outline: none;
+  }
+  /* Perapian tabel & badge */
+  #table-brands thead th {
+    background-color: #f8fafc;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  #table-brands tbody td {
+    vertical-align: middle;
+    font-size: 13.5px;
+  }
+  #table-brands .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 9px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  /* Tombol aksi pada header kartu */
+  .ibox-head .brand-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .brand-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 9px 16px;
+    border-radius: 8px;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .12);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .brand-actions .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(15, 23, 42, .18);
+  }
+  @media (max-width: 575.98px) {
+    .ibox-head .brand-actions {
+      width: 100%;
+      justify-content: flex-start;
+      margin-top: 8px;
+    }
+    .brand-actions .btn {
+      flex: 1 1 auto;
+    }
+  }
+</style>
+@endpush
+
 @section('content')
 <div class="content-wrapper">
   <div class="page-heading">
@@ -76,41 +249,72 @@
         <div class="ibox">
           <div class="ibox-head">
             <div class="ibox-title">{{ $subtitle }}</div>
-            <div class="ml-auto d-flex align-items-center flex-wrap" style="gap: 8px;">
-              <select id="input-type" class="form-control form-control-sm" style="width: auto; min-width: 170px;">
-                <option value="">{{ __('perfume.text_all') }} {{ __('perfume.entry_brand_type') }}</option>
-                <option value="manufacturer">{{ __('perfume.brand_type_manufacturer') }}</option>
-                <option value="inspiration">{{ __('perfume.brand_type_inspiration') }}</option>
-                <option value="both">{{ __('perfume.brand_type_both') }}</option>
-              </select>
-
-              <select id="input-status" class="form-control form-control-sm" style="width: auto; min-width: 130px;">
-                <option value="all">{{ __('perfume.text_all') }} Status</option>
-                <option value="1">{{ __('perfume.text_active') }}</option>
-                <option value="0">{{ __('perfume.text_inactive') }}</option>
-              </select>
-
-              <a href="{{ route('brands.add') }}" class="btn btn-primary px-3 py-2" title="{{ __('perfume.text_add') }}" style="font-size: 14px; font-weight: 600;">
-                <i class="fa fa-plus me-1"></i> {{ __('perfume.text_add') }}
-              </a>
-
-              <button type="button" id="button-delete" class="btn btn-danger px-3 py-2" title="Hapus Data Terpilih" style="font-size: 14px; font-weight: 600;">
-                <i class="fa fa-trash me-1"></i> Hapus
-              </button>
+            <div class="ibox-tools">
+              <div class="brand-actions">
+                <a href="{{ route('brands.add') }}" class="btn btn-primary" title="{{ __('perfume.text_add') }}">
+                  <i class="fa fa-plus"></i> {{ __('perfume.text_brand_add') }}
+                </a>
+                <button type="button" id="button-delete" class="btn btn-danger" title="Hapus Data Terpilih">
+                  <i class="fa fa-trash"></i> Hapus
+                </button>
+              </div>
             </div>
           </div>
 
           <div class="ibox-body">
-            <div class="table-responsive">
-              <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
-                <div class="col-sm-4 col-12 text-end px-0">
-                  <div class="input-group-icon">
-                    <div class="input-icon"><i class="fa fa-search"></i></div>
-                    <input type="text" id="input-search" placeholder="{{ __('perfume.text_search') }}" class="form-control form-control-sm"/>
-                  </div>
+            <!-- Filter & Search Toolbar -->
+            <div class="filter-toolbar mb-3">
+              <div class="d-flex justify-content-between align-items-center flex-wrap mb-2" style="gap: 8px;">
+                <div class="filter-toolbar-title">
+                  <i class="fa fa-sliders text-primary me-1"></i>
+                  Filter &amp; Pencarian Brand
+                </div>
+                <div class="d-flex align-items-center" style="gap: 10px;">
+                  <span id="search-result-info" class="small text-muted">
+                    <i class="fa fa-database me-1"></i> <span id="search-result-count">0</span> brand ditemukan
+                  </span>
+                  <button type="button" id="button-reset-filter" class="btn btn-outline-secondary btn-sm">
+                    <i class="fa fa-rotate-left me-1"></i> Reset Filter
+                  </button>
                 </div>
               </div>
 
+              <div class="row align-items-end">
+                <div class="col-lg-4 col-md-4 col-sm-6 mb-2 mb-md-0">
+                  <label for="input-type" class="small font-weight-bold text-muted mb-1">{{ __('perfume.entry_brand_type') }}</label>
+                  <select id="input-type" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all') }} {{ __('perfume.entry_brand_type') }}">
+                    <option value="">{{ __('perfume.text_all') }} {{ __('perfume.entry_brand_type') }}</option>
+                    <option value="manufacturer">{{ __('perfume.brand_type_manufacturer') }}</option>
+                    <option value="inspiration">{{ __('perfume.brand_type_inspiration') }}</option>
+                    <option value="both">{{ __('perfume.brand_type_both') }}</option>
+                  </select>
+                </div>
+
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-md-0">
+                  <label for="input-status" class="small font-weight-bold text-muted mb-1">Status Aktif</label>
+                  <select id="input-status" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all') }} Status">
+                    <option value="all">{{ __('perfume.text_all') }} Status</option>
+                    <option value="1">{{ __('perfume.text_active') }}</option>
+                    <option value="0">{{ __('perfume.text_inactive') }}</option>
+                  </select>
+                </div>
+
+                <div class="col-lg-5 col-md-4 col-sm-12 mb-0">
+                  <label for="input-search" class="small font-weight-bold text-muted mb-1">Pencarian</label>
+                  <div class="brand-search-box">
+                    <div class="input-group">
+                      <span class="input-group-text"><i class="fa fa-search"></i></span>
+                      <input type="text" id="input-search" placeholder="Cari nama brand atau negara asal..." class="form-control" autocomplete="off" />
+                      <button type="button" id="button-clear-search" class="btn btn-outline-secondary" title="Bersihkan pencarian">
+                        <i class="fa fa-times"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive">
               <table id="table-brands" class="table table-striped table-bordered table-hover w-100">
                 <thead>
                   <tr>
@@ -223,25 +427,59 @@ $(document).ready(function() {
       emptyTable: "Belum ada data brand / produsen.",
       info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ data",
       infoEmpty: "Menampilkan 0 data",
+      zeroRecords: "Tidak ada brand yang cocok dengan filter/pencarian Anda.",
+      lengthMenu: "Tampilkan _MENU_ data",
       paginate: {
         first: "Awal",
         previous: "&laquo;",
         next: "&raquo;",
         last: "Akhir"
       }
+    },
+    drawCallback: function (settings) {
+      const total = settings._iRecordsTotal || 0;
+      const filtered = settings._iRecordsDisplay || 0;
+      const isFiltered = filtered !== total;
+      $('#search-result-count').text(
+        isFiltered
+          ? filtered.toLocaleString('id-ID') + ' dari ' + total.toLocaleString('id-ID')
+          : total.toLocaleString('id-ID')
+      );
+      $('#check-all').prop('checked', false);
     }
   });
 
-  $('#input-type, #input-status').on('change', function() {
+  // Inisialisasi select filter dengan bootstrap-select (selectpicker)
+  $('.filter-toolbar .selectpicker').selectpicker();
+
+  $('#input-type, #input-status').on('changed.bs.select', function() {
     table.ajax.reload();
   });
 
   let searchTimeout;
-  $('#input-search').on('keyup', function() {
+  $('#input-search').on('keyup input', function() {
     clearTimeout(searchTimeout);
     searchTimeout = setTimeout(function() {
       table.ajax.reload();
     }, 350);
+  });
+
+  $('#button-clear-search').on('click', function() {
+    if ($('#input-search').val() === '') {
+      return;
+    }
+    $('#input-search').val('').trigger('focus');
+    table.ajax.reload();
+  });
+
+  $('#button-reset-filter').on('click', function() {
+    $('#input-search').val('');
+    $('.filter-toolbar .selectpicker').each(function() {
+      const $el = $(this);
+      $el.val($el.find('option').first().val() || '');
+      $el.selectpicker('refresh');
+    });
+    table.ajax.reload();
   });
 
   $('#check-all').on('change', function() {
