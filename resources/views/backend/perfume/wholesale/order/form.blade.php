@@ -2,9 +2,211 @@
 
 @section('title', $title)
 
+@push('styles')
+<style>
+    .wholesale-entry-page {
+        padding-top: 14px;
+        padding-bottom: 24px;
+    }
+    .entry-page-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+    .entry-page-header .page-title {
+        margin: 0 0 5px;
+        color: #0f172a;
+        font-size: 24px;
+        font-weight: 700;
+    }
+    .entry-page-header .breadcrumbs {
+        margin-bottom: 0;
+    }
+    .entry-card {
+        overflow: hidden;
+        height: calc(100% - 12px);
+        margin-bottom: 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 11px;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, .06);
+    }
+    .entry-card .card-header {
+        min-height: 48px;
+        padding: 13px 16px;
+        border-bottom: 1px solid #e2e8f0;
+        background: #f8fafc !important;
+    }
+    .entry-card .card-header h6 {
+        color: #1e293b !important;
+        font-size: 13px;
+        letter-spacing: .01em;
+    }
+    .entry-card .card-header h6 i {
+        width: 19px;
+        color: #4f46e5;
+        text-align: center;
+    }
+    .entry-card .card-body {
+        padding: 16px;
+    }
+    .entry-card label {
+        margin-bottom: 5px;
+        color: #475569;
+        font-size: 12px;
+    }
+    .entry-card .form-control {
+        min-height: 36px;
+        border-color: #cbd5e1;
+        border-radius: 6px;
+        font-size: 13px;
+    }
+    .entry-card .form-control:focus {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .16);
+    }
+    .entry-card textarea.form-control {
+        min-height: auto;
+    }
+    #box-customer-credit {
+        border-color: #c7d2fe !important;
+        background: #eef2ff !important;
+        color: #475569;
+    }
+    #box-customer-credit strong {
+        color: #1e293b;
+    }
+    .items-card {
+        height: auto;
+    }
+    .items-card .card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    #btn-add-line {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 12px;
+        border-radius: 7px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    #table-order-items {
+        min-width: 760px;
+        margin-bottom: 0;
+    }
+    #table-order-items thead th {
+        padding: 10px 8px;
+        border-color: #e2e8f0;
+        background: #f8fafc;
+        color: #475569;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+    #table-order-items tbody td {
+        padding: 8px;
+        border-color: #e2e8f0;
+        vertical-align: middle;
+    }
+    #table-order-items tbody tr:hover {
+        background: #f8fafc;
+    }
+    #table-order-items .form-control,
+    #table-order-items .input-group-text {
+        min-height: 34px;
+        border-color: #cbd5e1;
+        font-size: 12px;
+    }
+    #table-order-items .line-subtotal {
+        color: #1e293b;
+        white-space: nowrap;
+    }
+    #table-order-items .stock-display {
+        white-space: nowrap;
+    }
+    .items-card .card-footer {
+        padding: 16px;
+        border-top: 1px solid #e2e8f0;
+        background: #f8fafc !important;
+    }
+    .order-summary {
+        padding: 12px 14px;
+        border: 1px solid #e2e8f0;
+        border-radius: 9px;
+        background: #fff;
+    }
+    .order-summary table {
+        margin-bottom: 0 !important;
+    }
+    .order-summary td {
+        padding: 5px 0;
+        color: #64748b;
+    }
+    .order-summary td:last-child {
+        color: #1e293b;
+    }
+    #display-grand-total {
+        color: #4338ca !important;
+        font-size: 19px;
+    }
+    .payment-box {
+        padding: 13px 14px !important;
+        border-color: #c7d2fe !important;
+        border-radius: 9px !important;
+        background: #eef2ff !important;
+    }
+    .payment-box .form-control {
+        background: #fff;
+    }
+    .entry-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .entry-actions .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 38px;
+        border-radius: 7px;
+        font-weight: 600;
+    }
+    @media (max-width: 767.98px) {
+        .entry-page-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+        .entry-page-header .page-title {
+            font-size: 21px;
+        }
+        .entry-card {
+            height: auto;
+        }
+        .items-card .card-footer {
+            padding: 12px;
+        }
+        .entry-actions .btn {
+            flex: 1 1 auto;
+            justify-content: center;
+        }
+    }
+</style>
+@endpush
+
 @section('content')
-<div class="page-inner">
-    <div class="page-header mb-3">
+<div class="content-wrapper">
+  <div class="page-content wholesale-entry-page fade-in-up">
+    <div class="entry-page-header">
         <h4 class="page-title mb-0">{{ $title }}</h4>
         <ul class="breadcrumbs">
             @foreach($breadcrumbs as $b)
@@ -24,7 +226,7 @@
             <!-- Kolom Kiri: Informasi Pelanggan & Pengiriman -->
             <div class="col-lg-4">
                 <!-- Card Pelanggan -->
-                <div class="card shadow-sm mb-3">
+                <div class="card entry-card">
                     <div class="card-header py-2 bg-light">
                         <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-user-tie me-1"></i> 1. Informasi Pelanggan Reseller</h6>
                     </div>
@@ -81,7 +283,7 @@
                 </div>
 
                 <!-- Card Pengiriman -->
-                <div class="card shadow-sm mb-3">
+                <div class="card entry-card">
                     <div class="card-header py-2 bg-light">
                         <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-truck me-1"></i> 2. Pengiriman & Ekspedisi</h6>
                     </div>
@@ -108,7 +310,7 @@
 
             <!-- Kolom Kanan: Rincian Item Barang & Kalkulasi Total -->
             <div class="col-lg-8">
-                <div class="card shadow-sm mb-3">
+                <div class="card entry-card items-card">
                     <div class="card-header py-2 d-flex justify-content-between align-items-center bg-light">
                         <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-boxes me-1"></i> 3. Rincian Barang Pesanan Grosir</h6>
                         <button type="button" class="btn btn-primary btn-sm font-weight-bold" id="btn-add-line">
@@ -156,7 +358,8 @@
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <table class="table table-sm table-borderless font-12 mb-2">
+                                <div class="order-summary mb-3">
+                                <table class="table table-sm table-borderless font-12 mb-0">
                                     <tr>
                                         <td class="text-muted">Subtotal Barang:</td>
                                         <td class="text-right font-weight-bold" id="display-subtotal">Rp 0</td>
@@ -182,9 +385,10 @@
                                         <td class="text-right font-weight-bold font-16 text-primary" id="display-grand-total">Rp 0</td>
                                     </tr>
                                 </table>
+                                </div>
 
                                 <!-- Pembayaran Uang Muka / DP -->
-                                <div class="bg-white p-2 rounded border mb-3">
+                                <div class="payment-box mb-3">
                                     <div class="form-group mb-2">
                                         <label class="font-weight-bold font-12">Uang Muka / DP Dibayar (Rp):</label>
                                         <input type="number" name="paid_amount" id="input-paid-amount" class="form-control form-control-sm text-right font-weight-bold" value="0" min="0">
@@ -210,7 +414,7 @@
                                     </div>
                                 </div>
 
-                                <div class="d-flex gap-2 justify-content-end">
+                                <div class="entry-actions">
                                     <a href="{{ route('wholesale.orders') }}" class="btn btn-secondary btn-sm">Batal</a>
                                     <button type="submit" class="btn btn-success btn-sm font-weight-bold px-4" id="btn-submit-order">
                                         <i class="fas fa-check-circle me-1"></i> Terbitkan Faktur Grosir (SO)
@@ -223,6 +427,7 @@
             </div>
         </div>
     </form>
+  </div>
 </div>
 @endsection
 
