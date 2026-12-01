@@ -19,6 +19,15 @@
     box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .18);
     outline: 0;
   }
+  #btn-generate-sku {
+    border-color: #ced4da;
+    background-color: #f8fafc;
+    color: #475569;
+  }
+  #btn-generate-sku:hover {
+    background-color: #e2e8f0;
+    color: #1e293b;
+  }
   #form-product .bootstrap-select > .dropdown-toggle.is-invalid {
     border-color: #dc3545;
   }
@@ -143,7 +152,7 @@
                     <!-- Left Column -->
                     <div class="col-lg-8 col-md-12">
                       <div class="row">
-                        <div class="col-md-5 mb-3">
+                        <div class="col-md-6 mb-3">
                           <div class="form-group">
                             <label for="input-product-code" class="font-weight-bold">{{ __('perfume.entry_product_code') }} <span class="text-danger">*</span></label>
                             <div class="input-group">
@@ -156,7 +165,7 @@
                           </div>
                         </div>
 
-                        <div class="col-md-7 mb-3">
+                        <div class="col-md-6 mb-3">
                           <div class="form-group">
                             <label for="input-name" class="font-weight-bold">{{ __('perfume.entry_product_name') }} <span class="text-danger">*</span></label>
                             <input type="text" id="input-name" name="name" class="form-control" value="{{ $data['name'] }}" placeholder="Baccarat Rouge 540 (Luzi)" required>
