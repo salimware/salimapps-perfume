@@ -8,66 +8,6 @@
         padding-top: 14px;
         padding-bottom: 24px;
     }
-    .entry-page-header {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 18px;
-    }
-    .entry-page-header .page-title {
-        margin: 0 0 5px;
-        color: #0f172a;
-        font-size: 24px;
-        font-weight: 700;
-    }
-    .entry-page-header .breadcrumbs {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 0;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        color: #64748b;
-        font-size: 12.5px;
-    }
-    .entry-page-header .breadcrumbs .nav-item {
-        display: inline-flex;
-        align-items: center;
-        margin: 0;
-    }
-    .entry-page-header .breadcrumbs a,
-    .entry-page-header .breadcrumbs .breadcrumb-current {
-        display: inline-flex;
-        align-items: center;
-        min-height: 28px;
-        padding: 4px 9px;
-        border-radius: 6px;
-        color: #64748b;
-        line-height: 1.2;
-        text-decoration: none;
-        transition: color .15s ease, background-color .15s ease;
-    }
-    .entry-page-header .breadcrumbs a:hover {
-        background: #eef2ff;
-        color: #4f46e5;
-    }
-    .entry-page-header .breadcrumbs .breadcrumb-current {
-        background: #eef2ff;
-        color: #4338ca;
-        font-weight: 700;
-    }
-    .entry-page-header .breadcrumbs .separator {
-        display: inline-flex;
-        align-items: center;
-        padding: 0 2px;
-        color: #cbd5e1;
-        font-size: 10px;
-    }
-    .entry-page-header .breadcrumbs .separator i {
-        font-size: 9px;
-    }
     .entry-card {
         overflow: hidden;
         height: calc(100% - 12px);
@@ -226,13 +166,6 @@
         font-weight: 600;
     }
     @media (max-width: 767.98px) {
-        .entry-page-header {
-            align-items: flex-start;
-            flex-direction: column;
-        }
-        .entry-page-header .page-title {
-            font-size: 21px;
-        }
         .entry-card {
             height: auto;
         }
@@ -249,27 +182,31 @@
 
 @section('content')
 <div class="content-wrapper">
-  <div class="page-content wholesale-entry-page fade-in-up">
-    <div class="entry-page-header">
-        <h4 class="page-title mb-0">{{ $title }}</h4>
-        <ul class="breadcrumbs" aria-label="Breadcrumb">
+  <div class="page-heading">
+    <h1 class="page-title">{{ $title }}</h1>
+    <div class="card">
+      <div class="card-body">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
             @foreach($breadcrumbs as $b)
-                <li class="nav-item">
-                    @if($loop->last)
-                        <span class="breadcrumb-current" aria-current="page">
-                            <i class="fas fa-file-invoice me-1"></i>{{ $b['name'] }}
-                        </span>
-                    @else
-                        <a href="{{ $b['url'] }}">{{ $b['name'] }}</a>
-                    @endif
+              @if (!empty($b['url']) && $b['url'] !== '#')
+                <li class="breadcrumb-item">
+                  <a href="{{ $b['url'] }}">
+                    <i class="fa {{ $loop->first ? 'fa-home' : ($loop->last ? 'fa-file-invoice' : 'fa-folder') }}"></i>
+                    {{ $b['name'] }}
+                  </a>
                 </li>
-                @if(!$loop->last)
-                    <li class="separator"><i class="flaticon-right-arrow"></i></li>
-                @endif
+              @else
+                <li class="breadcrumb-item active">{{ $b['name'] }}</li>
+              @endif
             @endforeach
-        </ul>
+          </ol>
+        </nav>
+      </div>
     </div>
+  </div>
 
+  <div class="page-content wholesale-entry-page fade-in-up">
     <form id="form-wholesale-order">
         @csrf
         <div class="row">
