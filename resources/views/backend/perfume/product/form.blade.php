@@ -28,6 +28,66 @@
     background-color: #e2e8f0;
     color: #1e293b;
   }
+  /* Modern toggle switch untuk Status Aktif */
+  .status-toggle-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background-color: #f8fafc;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color .2s ease, background-color .2s ease;
+    margin-bottom: 0;
+  }
+  .status-toggle-box.is-active {
+    border-color: #bbf7d0;
+    background-color: #f0fdf4;
+  }
+  .status-toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 48px;
+    height: 26px;
+    flex-shrink: 0;
+  }
+  .status-toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+  }
+  .status-toggle-slider {
+    position: absolute;
+    inset: 0;
+    background-color: #cbd5e1;
+    border-radius: 999px;
+    transition: background-color .2s ease;
+  }
+  .status-toggle-slider::before {
+    content: "";
+    position: absolute;
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    top: 3px;
+    background-color: #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .25);
+    transition: transform .2s ease;
+  }
+  .status-toggle-switch input:checked + .status-toggle-slider {
+    background-color: #16a34a;
+  }
+  .status-toggle-switch input:checked + .status-toggle-slider::before {
+    transform: translateX(22px);
+  }
+  .status-toggle-switch input:focus-visible + .status-toggle-slider {
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, .25);
+  }
   #form-product .bootstrap-select > .dropdown-toggle.is-invalid {
     border-color: #dc3545;
   }
@@ -333,18 +393,31 @@
                       </div>
 
                       <div class="card border mb-3">
-                        <div class="card-header bg-white font-weight-bold">
-                          <i class="fa fa-toggle-on me-1"></i> {{ __('perfume.entry_status') }}
+                        <div class="card-header bg-white font-weight-bold d-flex align-items-center justify-content-between">
+                          <span>
+                            <i class="fa {{ (int) $data['is_active'] === 1 ? 'fa-toggle-on text-success' : 'fa-toggle-off text-muted' }} me-1" id="icon-status-header"></i>
+                            {{ __('perfume.entry_status') }}
+                          </span>
+                          <span class="badge {{ (int) $data['is_active'] === 1 ? 'badge-success' : 'badge-secondary' }}" id="badge-status-text">
+                            {{ (int) $data['is_active'] === 1 ? __('perfume.text_active') : __('perfume.text_inactive') }}
+                          </span>
                         </div>
                         <div class="card-body">
-                          <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" name="is_active" id="status-1" value="1" {{ $data['is_active'] == 1 ? 'checked' : '' }}>
-                            <label class="form-check-label" for="status-1">{{ __('perfume.text_active') }}</label>
-                          </div>
-                          <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" name="is_active" id="status-0" value="0" {{ $data['is_active'] == 0 ? 'checked' : '' }}>
-                            <label class="form-check-label" for="status-0">{{ __('perfume.text_inactive') }}</label>
-                          </div>
+                          <input type="hidden" name="is_active" value="0">
+                          <label for="input-is-active" class="status-toggle-box {{ (int) $data['is_active'] === 1 ? 'is-active' : '' }}" id="status-toggle-wrapper">
+                            <div>
+                              <div class="font-weight-bold text-dark" id="status-toggle-title">
+                                {{ (int) $data['is_active'] === 1 ? 'Produk Aktif' : 'Produk Nonaktif' }}
+                              </div>
+                              <small class="text-muted d-block" id="status-toggle-desc">
+                                {{ (int) $data['is_active'] === 1 ? 'Tampil di katalog & siap ditransaksikan di POS / Grosir.' : 'Disembunyikan dari POS & transaksi baru.' }}
+                              </small>
+                            </div>
+                            <span class="status-toggle-switch">
+                              <input type="checkbox" id="input-is-active" name="is_active" value="1" {{ (int) $data['is_active'] === 1 ? 'checked' : '' }}>
+                              <span class="status-toggle-slider"></span>
+                            </span>
+                          </label>
                         </div>
                       </div>
 
@@ -834,6 +907,25 @@ $(document).ready(function() {
   // Auto-sync klasifikasi item dari jenis produk (untuk produk baru sebelum diubah manual)
   $('#input-item-class').on('changed.bs.select', function () {
     itemClassManuallyChanged = true;
+  });
+
+  // Sinkronisasi tampilan visual toggle Status Aktif
+  $('#input-is-active').on('change', function () {
+    const isActive = $(this).is(':checked');
+    $('#status-toggle-wrapper').toggleClass('is-active', isActive);
+    $('#badge-status-text')
+      .toggleClass('badge-success', isActive)
+      .toggleClass('badge-secondary', !isActive)
+      .text(isActive ? @json(__('perfume.text_active')) : @json(__('perfume.text_inactive')));
+    $('#icon-status-header')
+      .toggleClass('fa-toggle-on text-success', isActive)
+      .toggleClass('fa-toggle-off text-muted', !isActive);
+    $('#status-toggle-title').text(isActive ? 'Produk Aktif' : 'Produk Nonaktif');
+    $('#status-toggle-desc').text(
+      isActive
+        ? 'Tampil di katalog & siap ditransaksikan di POS / Grosir.'
+        : 'Disembunyikan dari POS & transaksi baru.'
+    );
   });
 
   $('#input-type').on('changed.bs.select', function () {
