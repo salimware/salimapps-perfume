@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductUnit;
 use App\Models\ProductTierPrice;
+use App\Models\ProductCostComponent;
+use App\Models\CostComponent;
 use App\Models\PerfumeBrand;
 use App\Models\FragranceProfile;
 use App\Models\Unit;
@@ -45,6 +47,7 @@ class ProductController extends Controller
 
         $brands = PerfumeBrand::where('is_active', true)->orderBy('name')->get();
         $profiles = FragranceProfile::where('is_active', true)->orderBy('sort_order')->get();
+        $costComponents = CostComponent::where('is_active', true)->orderBy('name')->get();
         $metrics = $this->calculateMetrics();
 
         return view('backend.perfume.product.index', [
@@ -53,6 +56,7 @@ class ProductController extends Controller
             'breadcrumbs' => $breadcrumbs,
             'brands' => $brands,
             'profiles' => $profiles,
+            'cost_components' => $costComponents,
             'metrics' => $metrics,
         ]);
     }
@@ -62,6 +66,7 @@ class ProductController extends Controller
         $params = [
             'search' => $request->input('search.value'),
             'type' => $request->input('type', ''),
+            'item_class' => $request->input('item_class', ''),
             'brand_id' => $request->input('brand_id', ''),
             'profile_id' => $request->input('profile_id', ''),
             'gender' => $request->input('gender', ''),
@@ -88,6 +93,13 @@ class ProductController extends Controller
                 'bottle' => '<span class="badge badge-success"><i class="fa fa-wine-bottle me-1"></i> ' . __('perfume.type_bottle') . '</span>',
                 'accessory' => '<span class="badge badge-warning"><i class="fa fa-vial me-1"></i> ' . __('perfume.type_accessory') . '</span>',
                 default => '<span class="badge badge-secondary">' . __('perfume.type_finished_perfume') . '</span>',
+            };
+
+            $itemClass = (string) ($product->item_class ?? Product::itemClassForType((string) $product->type));
+            $itemClassBadge = match ($itemClass) {
+                Product::ITEM_CLASS_FINISHED_GOOD => '<span class="badge badge-success"><i class="fa fa-cube me-1"></i> ' . __('perfume.item_class_finished_good') . '</span>',
+                Product::ITEM_CLASS_SERVICE => '<span class="badge badge-info"><i class="fa fa-hand-holding-heart me-1"></i> ' . __('perfume.item_class_service') . '</span>',
+                default => '<span class="badge badge-secondary"><i class="fa fa-cubes me-1"></i> ' . __('perfume.item_class_raw_material') . '</span>',
             };
 
             $profileBadge = '';
@@ -117,6 +129,8 @@ class ProductController extends Controller
                 'name' => e($product->name),
                 'slug' => e($product->slug),
                 'type' => $product->type,
+                'item_class' => $itemClass,
+                'item_class_badge' => $itemClassBadge,
                 'type_badge' => $typeBadge,
                 'brand_name' => e($product->brand_name ?? '-'),
                 'inspiration_brand_name' => e($product->inspiration_brand_name ?? '-'),
@@ -124,6 +138,9 @@ class ProductController extends Controller
                 'gender' => $product->gender,
                 'cost_price' => (float) $product->cost_price,
                 'cost_price_formatted' => 'Rp ' . number_format((float) $product->cost_price, 0, ',', '.'),
+                'component_cost' => (float) $product->component_cost_total,
+                'full_cost' => (float) $product->cost_price + (float) $product->component_cost_total,
+                'full_cost_formatted' => 'Rp ' . number_format((float) $product->cost_price + (float) $product->component_cost_total, 0, ',', '.'),
                 'retail_price' => (float) $product->retail_price,
                 'retail_price_formatted' => 'Rp ' . number_format((float) $product->retail_price, 0, ',', '.'),
                 'unit_symbol' => e($product->unit_symbol ?? ''),
@@ -152,7 +169,7 @@ class ProductController extends Controller
         if (!empty($primaryKey)) {
             try {
                 $id = (int) Crypt::decryptString($primaryKey);
-                $product = Product::with(['productUnits', 'tierPrices'])->find($id);
+                $product = Product::with(['productUnits', 'tierPrices', 'costComponentLines.costComponent'])->find($id);
             } catch (\Throwable) {
                 $product = null;
             }
@@ -184,6 +201,7 @@ class ProductController extends Controller
         $brands = PerfumeBrand::where('is_active', true)->orderBy('name')->get();
         $profiles = FragranceProfile::where('is_active', true)->orderBy('sort_order')->get();
         $units = Unit::where('is_active', true)->orderBy('name')->get();
+        $costComponents = CostComponent::where('is_active', true)->orderBy('name')->get();
 
         $data = [
             'primary_key' => $primaryKey ?? '',
@@ -191,6 +209,7 @@ class ProductController extends Controller
             'name' => $product->name ?? '',
             'slug' => $product->slug ?? '',
             'type' => $product->type ?? 'fragrance_oil',
+            'item_class' => $product->item_class ?? Product::ITEM_CLASS_RAW_MATERIAL,
             'brand_id' => $product->brand_id ?? '',
             'inspiration_brand_id' => $product->inspiration_brand_id ?? '',
             'fragrance_profile_id' => $product->fragrance_profile_id ?? '',
@@ -210,6 +229,9 @@ class ProductController extends Controller
             'is_active' => $product ? (int) $product->is_active : 1,
             'product_units' => $product ? $product->productUnits : collect(),
             'tier_prices' => $product ? $product->tierPrices : collect(),
+            'cost_component_lines' => $product ? $product->costComponentLines : collect(),
+            'full_cost' => $product ? $product->full_cost : 0,
+            'component_cost' => $product ? $product->component_cost : 0,
         ];
 
         return view('backend.perfume.product.form', [
@@ -220,6 +242,7 @@ class ProductController extends Controller
             'brands' => $brands,
             'profiles' => $profiles,
             'units' => $units,
+            'cost_components' => $costComponents,
         ]);
     }
 
@@ -284,11 +307,18 @@ class ProductController extends Controller
         if (empty($json['error'])) {
             DB::beginTransaction();
             try {
+                $type = (string) $request->input('type', 'fragrance_oil');
+                $itemClass = (string) $request->input('item_class', '');
+                if (!in_array($itemClass, Product::ITEM_CLASSES, true)) {
+                    $itemClass = Product::itemClassForType($type);
+                }
+
                 $productData = [
                     'product_code' => $productCode,
                     'name' => $name,
                     'slug' => $slug,
-                    'type' => $request->input('type', 'fragrance_oil'),
+                    'type' => $type,
+                    'item_class' => $itemClass,
                     'brand_id' => $request->input('brand_id') ? (int) $request->input('brand_id') : null,
                     'inspiration_brand_id' => $request->input('inspiration_brand_id') ? (int) $request->input('inspiration_brand_id') : null,
                     'fragrance_profile_id' => $request->input('fragrance_profile_id') ? (int) $request->input('fragrance_profile_id') : null,
@@ -366,6 +396,48 @@ class ProductController extends Controller
                     }
                 }
 
+                // Sync Komponen HPP Tambahan (Cost Components)
+                ProductCostComponent::where('product_id', $product->id)->delete();
+                $componentsData = $request->input('cost_components', []);
+                if (is_array($componentsData)) {
+                    $componentIds = collect($componentsData)
+                        ->pluck('cost_component_id')
+                        ->filter()
+                        ->map(fn ($value): int => (int) $value)
+                        ->unique()
+                        ->values();
+
+                    $defaultCosts = CostComponent::whereIn('id', $componentIds)->pluck('default_cost', 'id');
+                    $seen = [];
+
+                    foreach ($componentsData as $c) {
+                        $componentId = (int) ($c['cost_component_id'] ?? 0);
+                        if ($componentId <= 0 || isset($seen[$componentId])) {
+                            continue;
+                        }
+
+                        $quantity = (float) ($c['quantity'] ?? 1);
+                        if ($quantity <= 0) {
+                            continue;
+                        }
+
+                        $unitCost = isset($c['unit_cost']) && $c['unit_cost'] !== ''
+                            ? (float) $c['unit_cost']
+                            : (float) ($defaultCosts[$componentId] ?? 0);
+
+                        ProductCostComponent::create([
+                            'product_id' => $product->id,
+                            'cost_component_id' => $componentId,
+                            'quantity' => $quantity,
+                            'unit_cost' => $unitCost,
+                            'subtotal' => round($quantity * $unitCost, 2),
+                            'notes' => !empty($c['notes']) ? trim((string) $c['notes']) : null,
+                        ]);
+
+                        $seen[$componentId] = true;
+                    }
+                }
+
                 DB::commit();
 
                 $json['success'] = __('perfume.success_save');
@@ -393,6 +465,9 @@ class ProductController extends Controller
                 $product = Product::find($id);
                 if ($product) {
                     $productName = $product->name;
+                    ProductUnit::where('product_id', $product->id)->delete();
+                    ProductTierPrice::where('product_id', $product->id)->delete();
+                    ProductCostComponent::where('product_id', $product->id)->delete();
                     $product->delete();
                     $deletedCount++;
 
@@ -442,6 +517,7 @@ class ProductController extends Controller
     {
         $q = trim((string) $request->input('q', ''));
         $type = trim((string) $request->input('type', ''));
+        $itemClass = trim((string) $request->input('item_class', ''));
 
         $query = DB::table('products')
             ->leftJoin('units', 'units.id', '=', 'products.base_unit_id')
@@ -452,6 +528,7 @@ class ProductController extends Controller
                 'products.product_code',
                 'products.name',
                 'products.type',
+                'products.item_class',
                 'products.cost_price',
                 'products.retail_price',
                 'products.stock_quantity',
@@ -459,8 +536,12 @@ class ProductController extends Controller
                 'perfume_brands.name as brand_name'
             );
 
-        if (!empty($type)) {
+        if (!empty($type) && $type !== 'all') {
             $query->where('products.type', $type);
+        }
+
+        if (!empty($itemClass) && $itemClass !== 'all') {
+            $query->where('products.item_class', $itemClass);
         }
 
         if (!empty($q)) {

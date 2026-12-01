@@ -104,6 +104,7 @@ class PosController extends Controller
     {
         $q = trim((string) $request->input('q', ''));
         $type = trim((string) $request->input('type', ''));
+        $itemClass = trim((string) $request->input('item_class', ''));
 
         $query = DB::table('products')
             ->leftJoin('units', 'units.id', '=', 'products.base_unit_id')
@@ -116,6 +117,7 @@ class PosController extends Controller
                 'products.product_code',
                 'products.name',
                 'products.type',
+                'products.item_class',
                 'products.retail_price',
                 'products.cost_price',
                 'products.stock_quantity',
@@ -129,6 +131,10 @@ class PosController extends Controller
 
         if ($type !== '' && $type !== 'all') {
             $query->where('products.type', $type);
+        }
+
+        if ($itemClass !== '' && $itemClass !== 'all') {
+            $query->where('products.item_class', $itemClass);
         }
 
         if ($q !== '') {
@@ -156,6 +162,7 @@ class PosController extends Controller
                 'product_code' => e($p->product_code),
                 'name' => e($p->name),
                 'type' => $p->type,
+                'item_class' => $p->item_class ?? Product::itemClassForType((string) $p->type),
                 'retail_price' => (float) $p->retail_price,
                 'retail_price_formatted' => 'Rp ' . number_format((float) $p->retail_price, 0, ',', '.'),
                 'stock_quantity' => (float) $p->stock_quantity,

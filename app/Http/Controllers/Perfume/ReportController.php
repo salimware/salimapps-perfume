@@ -142,7 +142,7 @@ class ReportController extends Controller
                                 $orderCogs += (float) $c->subtotal_cost;
                             }
                         } else {
-                            $orderCogs += ((float) $it->quantity * (float) ($it->product?->cost_price ?? 0));
+                            $orderCogs += ((float) $it->quantity * (float) ($it->product?->full_cost ?? 0));
                         }
                     }
                     $profit = (float) $ord->grand_total - $orderCogs;

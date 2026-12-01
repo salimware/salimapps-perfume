@@ -48,7 +48,7 @@ class ReportService
         $end = $endDate ? Carbon::parse($endDate)->endOfDay() : Carbon::now()->endOfDay();
 
         $query = SalesOrder::query()
-            ->with(['items.components.product', 'items.product', 'payments'])
+            ->with(['items.components.product', 'items.product.costComponentLines', 'payments'])
             ->where('status', '!=', SalesOrder::STATUS_VOID)
             ->whereBetween('order_date', [$start->toDateString(), $end->toDateString()]);
 
@@ -97,8 +97,8 @@ class ReportService
                         $orderCogs += (float) $comp->subtotal_cost;
                     }
                 } else {
-                    // Direct product eceran atau grosir
-                    $unitHpp = (float) ($item->product?->cost_price ?? 0);
+                    // Direct product eceran atau grosir (HPP pembelian + komponen biaya)
+                    $unitHpp = (float) ($item->product?->full_cost ?? 0);
                     $orderCogs += ((float) $item->quantity * $unitHpp);
                 }
             }

@@ -25,6 +25,7 @@ use App\Http\Controllers\Frontend\FrontPostController;
 use App\Http\Controllers\Frontend\FrontContactController;
 use App\Http\Controllers\Frontend\SitemapController;
 use App\Http\Controllers\Perfume\ProductController;
+use App\Http\Controllers\Perfume\CostComponentController;
 use App\Http\Controllers\Perfume\BrandController;
 use App\Http\Controllers\Perfume\FragranceProfileController;
 use App\Http\Controllers\Perfume\UnitController;
@@ -128,6 +129,7 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/products/save', [ProductController::class, 'save'])->name('products.save');
 		Route::post('/admin/products/delete', [ProductController::class, 'delete'])->name('products.delete');
 		Route::post('/admin/products/toggle-status', [ProductController::class, 'toggleStatus'])->name('products.toggle.status');
+		Route::post('/admin/cost-components/quick-store', [CostComponentController::class, 'quickStore'])->name('cost-components.quick-store');
 	});
 
 	// Perfume Master Data: Brands & Manufacturers

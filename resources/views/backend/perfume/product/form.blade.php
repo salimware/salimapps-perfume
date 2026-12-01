@@ -48,14 +48,16 @@
     color: #4338ca;
     font-weight: 600;
   }
-  /* Selectpicker di dalam tabel multi-unit & tier price */
+  /* Selectpicker di dalam tabel multi-unit, tier price & komponen HPP */
   #table-product-units .bootstrap-select,
-  #table-tier-prices .bootstrap-select {
+  #table-tier-prices .bootstrap-select,
+  #table-cost-components .bootstrap-select {
     width: 100% !important;
     min-width: 0;
   }
   #table-product-units .bootstrap-select > .dropdown-toggle,
-  #table-tier-prices .bootstrap-select > .dropdown-toggle {
+  #table-tier-prices .bootstrap-select > .dropdown-toggle,
+  #table-cost-components .bootstrap-select > .dropdown-toggle {
     font-size: 12px;
     padding: .25rem .5rem;
     background-color: #fff;
@@ -126,6 +128,12 @@
                     <i class="fa fa-tags me-1 text-success"></i> {{ __('perfume.tab_tier_prices') }}
                   </a>
                 </li>
+                <li class="nav-item">
+                  <a class="nav-link font-weight-bold" id="cost-components-tab" data-toggle="tab" href="#tab-cost-components" role="tab">
+                    <i class="fa fa-calculator me-1 text-danger"></i> {{ __('perfume.tab_cost_components') }}
+                    <span class="badge badge-danger ms-1" id="badge-cost-component-count">{{ $data['cost_component_lines']->count() }}</span>
+                  </a>
+                </li>
               </ul>
 
               <div class="tab-content" id="productTabsContent">
@@ -158,7 +166,7 @@
                       </div>
 
                       <div class="row">
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-6 mb-3">
                           <div class="form-group">
                             <label for="input-type" class="font-weight-bold">{{ __('perfume.entry_product_type') }} <span class="text-danger">*</span></label>
                             <select id="input-type" name="type" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_select') }}">
@@ -172,7 +180,22 @@
                           </div>
                         </div>
 
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-6 mb-3">
+                          <div class="form-group">
+                            <label for="input-item-class" class="font-weight-bold">{{ __('perfume.entry_item_class') }} <span class="text-danger">*</span></label>
+                            <select id="input-item-class" name="item_class" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_select') }}">
+                              <option value="raw_material" {{ $data['item_class'] === 'raw_material' ? 'selected' : '' }}>{{ __('perfume.item_class_raw_material') }}</option>
+                              <option value="finished_good" {{ $data['item_class'] === 'finished_good' ? 'selected' : '' }}>{{ __('perfume.item_class_finished_good') }}</option>
+                              <option value="service" {{ $data['item_class'] === 'service' ? 'selected' : '' }}>{{ __('perfume.item_class_service') }}</option>
+                            </select>
+                            <small class="text-muted">Membedakan bahan baku produksi, produk jadi siap jual, dan jasa.</small>
+                            <div class="invalid-feedback" id="error-item_class"></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="row">
+                        <div class="col-md-6 mb-3">
                           <div class="form-group">
                             <label for="input-brand-id" class="font-weight-bold">{{ __('perfume.entry_brand') }}</label>
                             <select id="input-brand-id" name="brand_id" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari brand produsen..." title="{{ __('perfume.text_none') }}">
@@ -187,7 +210,7 @@
                           </div>
                         </div>
 
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-6 mb-3">
                           <div class="form-group">
                             <label for="input-inspiration-brand-id" class="font-weight-bold">{{ __('perfume.entry_inspiration_brand') }}</label>
                             <select id="input-inspiration-brand-id" name="inspiration_brand_id" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari brand inspirasi..." title="{{ __('perfume.text_none') }}">
@@ -245,6 +268,9 @@
                           <div class="form-group mb-0">
                             <label class="font-weight-bold text-muted">Estimasi Margin</label>
                             <div id="badge-margin" class="font-14 font-weight-bold mt-2 text-primary">0%</div>
+                            <div id="badge-full-cost-info" class="small text-muted mt-1" style="{{ $data['component_cost'] > 0 ? '' : 'display:none;' }}">
+                              HPP Penuh: <strong id="label-inline-full-cost">Rp {{ number_format($data['full_cost'], 0, ',', '.') }}</strong>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -549,6 +575,98 @@
                     </table>
                   </div>
                 </div>
+
+                <!-- TAB 5: KOMPONEN HPP TAMBAHAN (COST COMPONENTS) -->
+                <div class="tab-pane fade" id="tab-cost-components" role="tabpanel">
+                  <div class="alert alert-warning py-2 px-3 mb-3">
+                    <i class="fa fa-calculator me-1"></i>
+                    Tambahkan komponen biaya penyusun HPP (misalnya stiker label, box kemasan, segel, jasa racik, atau overhead).
+                    <strong>Total HPP Penuh = HPP Pembelian Dasar + Total Komponen HPP</strong>, dan otomatis digunakan dalam perhitungan margin &amp; Laporan Laba Rugi.
+                  </div>
+
+                  <div class="row mb-3">
+                    <div class="col-md-4 mb-2">
+                      <div class="p-3 bg-light rounded border">
+                        <div class="small text-muted">HPP Pembelian Dasar</div>
+                        <div class="font-weight-bold font-16" id="summary-base-cost">Rp {{ number_format($data['cost_price'], 0, ',', '.') }}</div>
+                      </div>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                      <div class="p-3 bg-light rounded border">
+                        <div class="small text-muted">{{ __('perfume.text_component_cost') }}</div>
+                        <div class="font-weight-bold font-16 text-info" id="summary-component-cost">Rp {{ number_format($data['component_cost'], 0, ',', '.') }}</div>
+                      </div>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                      <div class="p-3 rounded border" style="background: #eef2ff; border-color: #c7d2fe !important;">
+                        <div class="small text-primary font-weight-bold">{{ __('perfume.text_full_cost') }}</div>
+                        <div class="font-weight-bold font-16 text-primary" id="summary-full-cost">Rp {{ number_format($data['full_cost'], 0, ',', '.') }}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="table-responsive">
+                    <table class="table table-bordered table-striped" id="table-cost-components">
+                      <thead class="bg-light">
+                        <tr>
+                          <th style="min-width: 220px;">{{ __('perfume.col_cost_component') }}</th>
+                          <th style="min-width: 110px;">{{ __('perfume.col_component_qty') }}</th>
+                          <th style="min-width: 150px;">{{ __('perfume.col_component_unit_cost') }}</th>
+                          <th style="min-width: 150px;">{{ __('perfume.col_component_subtotal') }}</th>
+                          <th style="min-width: 180px;">{{ __('perfume.col_component_notes') }}</th>
+                          <th width="60" class="text-center">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody id="cost-components-rows">
+                        @php $costRow = 0; @endphp
+                        @if ($data['cost_component_lines']->isNotEmpty())
+                          @foreach ($data['cost_component_lines'] as $cc)
+                            <tr id="cost-row-{{ $costRow }}" class="cost-component-row">
+                              <td>
+                                <select name="cost_components[{{ $costRow }}][cost_component_id]" class="selectpicker form-control form-control-sm select-cost-component" data-container="body" data-width="100%" data-live-search="true" data-size="6" data-live-search-placeholder="Cari komponen HPP..." title="{{ __('perfume.text_select') }}" required>
+                                  <option value="">{{ __('perfume.text_select') }}</option>
+                                  @foreach ($cost_components as $comp)
+                                    <option value="{{ $comp->id }}" data-default-cost="{{ $comp->default_cost }}" {{ (int) $cc->cost_component_id === (int) $comp->id ? 'selected' : '' }}>
+                                      {{ $comp->name }} ({{ $comp->code }})
+                                    </option>
+                                  @endforeach
+                                </select>
+                              </td>
+                              <td>
+                                <input type="number" step="any" min="0.0001" name="cost_components[{{ $costRow }}][quantity]" class="form-control form-control-sm input-cc-qty" value="{{ $cc->quantity }}" required>
+                              </td>
+                              <td>
+                                <input type="number" step="any" min="0" name="cost_components[{{ $costRow }}][unit_cost]" class="form-control form-control-sm input-cc-unit-cost" value="{{ $cc->unit_cost }}" required>
+                              </td>
+                              <td class="align-middle text-end font-weight-bold text-primary cc-subtotal-display">
+                                Rp {{ number_format((float) $cc->subtotal, 0, ',', '.') }}
+                              </td>
+                              <td>
+                                <input type="text" name="cost_components[{{ $costRow }}][notes]" class="form-control form-control-sm" value="{{ $cc->notes }}" placeholder="Keterangan opsional">
+                              </td>
+                              <td class="text-center">
+                                <button type="button" class="btn btn-outline-danger btn-sm btn-remove-row" data-target="#cost-row-{{ $costRow }}"><i class="fa fa-trash"></i></button>
+                              </td>
+                            </tr>
+                            @php $costRow++; @endphp
+                          @endforeach
+                        @endif
+                      </tbody>
+                      <tfoot>
+                        <tr>
+                          <td colspan="6" class="text-end">
+                            <button type="button" id="btn-open-quick-component" class="btn btn-outline-primary px-3 py-2 me-2" style="font-size: 14px; font-weight: 600;">
+                              <i class="fa fa-plus-circle me-1"></i> {{ __('perfume.text_quick_add_cost_component') }}
+                            </button>
+                            <button type="button" id="btn-add-cost-component" class="btn btn-success px-3 py-2" style="font-size: 14px; font-weight: 600;">
+                              <i class="fa fa-plus me-1"></i> {{ __('perfume.text_add_cost_component') }}
+                            </button>
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
               </div>
 
               <!-- Form Submission Footer -->
@@ -564,6 +682,47 @@
     </div>
   </div>
 </div>
+
+<!-- Modal Tambah Cepat Master Komponen HPP -->
+<div class="modal fade" id="modal-quick-cost-component" tabindex="-1" role="dialog" aria-labelledby="modalQuickCostComponentLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="modalQuickCostComponentLabel"><i class="fa fa-calculator me-1"></i> {{ __('perfume.text_quick_add_cost_component') }}</h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group mb-3">
+          <label for="quick-cc-name" class="font-weight-bold">Nama Komponen Biaya <span class="text-danger">*</span></label>
+          <input type="text" id="quick-cc-name" class="form-control" placeholder="Contoh: Box Hardbox Exclusive 50ml">
+          <div class="invalid-feedback" id="error-quick-cc-name"></div>
+        </div>
+        <div class="form-group mb-3">
+          <label for="quick-cc-type" class="font-weight-bold">Kategori Biaya</label>
+          <select id="quick-cc-type" class="form-control">
+            <option value="packaging">{{ __('perfume.cost_type_packaging') }}</option>
+            <option value="material">{{ __('perfume.cost_type_material') }}</option>
+            <option value="labor">{{ __('perfume.cost_type_labor') }}</option>
+            <option value="overhead">{{ __('perfume.cost_type_overhead') }}</option>
+          </select>
+        </div>
+        <div class="form-group mb-0">
+          <label for="quick-cc-default-cost" class="font-weight-bold">Biaya Default per Unit (Rp)</label>
+          <input type="number" step="any" min="0" id="quick-cc-default-cost" class="form-control" value="0">
+          <div class="invalid-feedback" id="error-quick-cc-default-cost"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+        <button type="button" class="btn btn-primary" id="btn-save-quick-component">
+          <i class="fa fa-save me-1"></i> Simpan Komponen
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -571,6 +730,8 @@
 $(document).ready(function() {
   let unitRow = {{ $unitRow }};
   let tierRow = {{ $tierRow }};
+  let costRow = {{ $costRow }};
+  let itemClassManuallyChanged = {{ !empty($data['primary_key']) ? 'true' : 'false' }};
 
   // Units list options cache for dynamic rows
   const unitListOptions = `
@@ -581,6 +742,17 @@ $(document).ready(function() {
   const unitOptions = `<option value="">{{ __('perfume.text_select') }}</option>` + unitListOptions;
   const tierUnitOptions = `<option value="">Satuan Dasar</option>` + unitListOptions;
 
+  let costComponentOptions = `<option value="">{{ __('perfume.text_select') }}</option>` + `
+    @foreach ($cost_components as $comp)
+      <option value="{{ $comp->id }}" data-default-cost="{{ $comp->default_cost }}">{{ e($comp->name) }} ({{ e($comp->code) }})</option>
+    @endforeach
+  `;
+
+  function formatRupiah(value) {
+    const num = Number(value) || 0;
+    return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+  }
+
   // Inisialisasi seluruh select dengan bootstrap-select (selectpicker)
   $('#form-product .selectpicker').selectpicker();
 
@@ -589,13 +761,63 @@ $(document).ready(function() {
     $('#form-product .selectpicker').selectpicker('refresh');
   });
 
-  // Calculate live margin
-  function calculateMargin() {
-    const cost = parseFloat($('#input-cost-price').val()) || 0;
+  // Auto-sync klasifikasi item dari jenis produk (untuk produk baru sebelum diubah manual)
+  $('#input-item-class').on('changed.bs.select', function () {
+    itemClassManuallyChanged = true;
+  });
+
+  $('#input-type').on('changed.bs.select', function () {
+    if (itemClassManuallyChanged) {
+      return;
+    }
+    const nextClass = $(this).val() === 'finished_perfume' ? 'finished_good' : 'raw_material';
+    $('#input-item-class').selectpicker('val', nextClass);
+  });
+
+  // Hitung total komponen HPP & sinkronkan ringkasan + estimasi margin
+  function recalculateCostSummary() {
+    let componentTotal = 0;
+    let activeRows = 0;
+
+    $('#cost-components-rows .cost-component-row').each(function () {
+      const $row = $(this);
+      const qty = parseFloat($row.find('.input-cc-qty').val()) || 0;
+      const unitCost = parseFloat($row.find('.input-cc-unit-cost').val()) || 0;
+      const subtotal = Math.max(0, qty * unitCost);
+      $row.find('.cc-subtotal-display').text(formatRupiah(subtotal));
+
+      if ($row.find('.select-cost-component').val()) {
+        activeRows++;
+        componentTotal += subtotal;
+      }
+    });
+
+    const baseCost = parseFloat($('#input-cost-price').val()) || 0;
+    const fullCost = baseCost + componentTotal;
+
+    $('#badge-cost-component-count').text(activeRows);
+    $('#summary-base-cost').text(formatRupiah(baseCost));
+    $('#summary-component-cost').text(formatRupiah(componentTotal));
+    $('#summary-full-cost').text(formatRupiah(fullCost));
+    $('#label-inline-full-cost').text(formatRupiah(fullCost));
+
+    if (componentTotal > 0) {
+      $('#badge-full-cost-info').show();
+    } else {
+      $('#badge-full-cost-info').hide();
+    }
+
+    calculateMargin(fullCost);
+  }
+
+  // Calculate live margin (menggunakan HPP Penuh = HPP Beli + Komponen HPP)
+  function calculateMargin(overrideFullCost) {
+    const baseCost = parseFloat($('#input-cost-price').val()) || 0;
+    const cost = typeof overrideFullCost === 'number' ? overrideFullCost : baseCost;
     const retail = parseFloat($('#input-retail-price').val()) || 0;
     if (cost > 0 && retail > cost) {
       const margin = ((retail - cost) / retail) * 100;
-      $('#badge-margin').text(margin.toFixed(1) + '% (Untung: Rp ' + (retail - cost).toLocaleString('id-ID') + ')').removeClass('text-danger').addClass('text-success');
+      $('#badge-margin').text(margin.toFixed(1) + '% (Untung: Rp ' + Math.round(retail - cost).toLocaleString('id-ID') + ')').removeClass('text-danger').addClass('text-success');
     } else if (cost > 0 && retail < cost) {
       $('#badge-margin').text('Rugi! HPP lebih tinggi').removeClass('text-success').addClass('text-danger');
     } else {
@@ -603,8 +825,8 @@ $(document).ready(function() {
     }
   }
 
-  $('#input-cost-price, #input-retail-price').on('input change', calculateMargin);
-  calculateMargin();
+  $('#input-cost-price, #input-retail-price').on('input change', recalculateCostSummary);
+  recalculateCostSummary();
 
   // Olfactory notes live pyramid updates
   $('#input-top-notes').on('input', function() {
@@ -700,10 +922,125 @@ $(document).ready(function() {
     tierRow++;
   });
 
+  // Dynamic Cost Component Rows
+  function addCostComponentRow(preselectId, preselectDefaultCost) {
+    const currentRow = costRow;
+    const html = `
+      <tr id="cost-row-` + currentRow + `" class="cost-component-row">
+        <td>
+          <select name="cost_components[` + currentRow + `][cost_component_id]" class="selectpicker form-control form-control-sm select-cost-component" data-container="body" data-width="100%" data-live-search="true" data-size="6" data-live-search-placeholder="Cari komponen HPP..." title="{{ __('perfume.text_select') }}" required>
+            ` + costComponentOptions + `
+          </select>
+        </td>
+        <td>
+          <input type="number" step="any" min="0.0001" name="cost_components[` + currentRow + `][quantity]" class="form-control form-control-sm input-cc-qty" value="1" required>
+        </td>
+        <td>
+          <input type="number" step="any" min="0" name="cost_components[` + currentRow + `][unit_cost]" class="form-control form-control-sm input-cc-unit-cost" value="` + (preselectDefaultCost !== undefined ? preselectDefaultCost : 0) + `" required>
+        </td>
+        <td class="align-middle text-end font-weight-bold text-primary cc-subtotal-display">
+          Rp 0
+        </td>
+        <td>
+          <input type="text" name="cost_components[` + currentRow + `][notes]" class="form-control form-control-sm" placeholder="Keterangan opsional">
+        </td>
+        <td class="text-center">
+          <button type="button" class="btn btn-outline-danger btn-sm btn-remove-row" data-target="#cost-row-` + currentRow + `"><i class="fa fa-trash"></i></button>
+        </td>
+      </tr>
+    `;
+    $('#cost-components-rows').append(html);
+    const $newSelect = $('#cost-row-' + currentRow).find('.selectpicker');
+    $newSelect.selectpicker();
+    if (preselectId) {
+      $newSelect.selectpicker('val', String(preselectId));
+    }
+    costRow++;
+    recalculateCostSummary();
+  }
+
+  $('#btn-add-cost-component').on('click', function() {
+    addCostComponentRow();
+  });
+
+  // Auto-isi biaya default saat komponen dipilih
+  $(document).on('changed.bs.select', '.select-cost-component', function() {
+    const $row = $(this).closest('.cost-component-row');
+    const defaultCost = parseFloat($(this).find('option:selected').data('default-cost'));
+    if (!isNaN(defaultCost)) {
+      $row.find('.input-cc-unit-cost').val(defaultCost);
+    }
+    recalculateCostSummary();
+  });
+
+  $(document).on('input change', '.input-cc-qty, .input-cc-unit-cost', function() {
+    recalculateCostSummary();
+  });
+
+  // Quick-add Master Komponen HPP
+  $('#btn-open-quick-component').on('click', function() {
+    $('#quick-cc-name').val('').removeClass('is-invalid');
+    $('#quick-cc-default-cost').val('0').removeClass('is-invalid');
+    $('#error-quick-cc-name, #error-quick-cc-default-cost').text('');
+    $('#modal-quick-cost-component').modal('show');
+  });
+
+  $('#btn-save-quick-component').on('click', function() {
+    const $btn = $(this);
+    $('#quick-cc-name, #quick-cc-default-cost').removeClass('is-invalid');
+    $('#error-quick-cc-name, #error-quick-cc-default-cost').text('');
+
+    $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan...');
+
+    $.ajax({
+      url: "{{ route('cost-components.quick-store') }}",
+      type: "POST",
+      data: {
+        _token: "{{ csrf_token() }}",
+        name: $('#quick-cc-name').val(),
+        type: $('#quick-cc-type').val(),
+        default_cost: $('#quick-cc-default-cost').val()
+      },
+      dataType: "json",
+      success: function(res) {
+        if (res.component) {
+          const c = res.component;
+          const escName = $('<div>').text(c.name).html();
+          const escCode = $('<div>').text(c.code).html();
+          const optionHtml = `<option value="${c.id}" data-default-cost="${c.default_cost}">${escName} (${escCode})</option>`;
+          costComponentOptions += optionHtml;
+          $('#cost-components-rows .select-cost-component').each(function() {
+            $(this).append(optionHtml).selectpicker('refresh');
+          });
+          $('#modal-quick-cost-component').modal('hide');
+          addCostComponentRow(c.id, c.default_cost);
+        }
+      },
+      error: function(xhr) {
+        const errors = (xhr.responseJSON && xhr.responseJSON.error) ? xhr.responseJSON.error : {};
+        if (errors.name) {
+          $('#quick-cc-name').addClass('is-invalid');
+          $('#error-quick-cc-name').text(errors.name);
+        }
+        if (errors.default_cost) {
+          $('#quick-cc-default-cost').addClass('is-invalid');
+          $('#error-quick-cc-default-cost').text(errors.default_cost);
+        }
+        if (!errors.name && !errors.default_cost) {
+          swal('Error', 'Gagal menambahkan komponen HPP baru.', 'error');
+        }
+      },
+      complete: function() {
+        $btn.prop('disabled', false).html('<i class="fa fa-save me-1"></i> Simpan Komponen');
+      }
+    });
+  });
+
   // Remove Dynamic Rows
   $(document).on('click', '.btn-remove-row', function() {
     const target = $(this).data('target');
     $(target).remove();
+    recalculateCostSummary();
   });
 
   // Image File Manager

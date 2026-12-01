@@ -235,7 +235,7 @@ class SalesService
             referenceType: InventoryService::REF_POS_SALE,
             referenceId: (int) $order->id,
             note: 'Penjualan ' . $order->order_no,
-            unitCost: (float) $product->cost_price,
+            unitCost: $product->full_cost,
             createdBy: $order->user_id,
         );
 

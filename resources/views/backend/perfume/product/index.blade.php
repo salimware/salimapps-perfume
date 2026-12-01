@@ -197,6 +197,16 @@
 
               <div class="row">
                 <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+                  <label for="filter-item-class" class="small font-weight-bold text-muted mb-1">{{ __('perfume.entry_item_class') }}</label>
+                  <select id="filter-item-class" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all') }} Klasifikasi">
+                    <option value="">{{ __('perfume.text_all') }} Klasifikasi</option>
+                    <option value="raw_material">{{ __('perfume.item_class_raw_material') }}</option>
+                    <option value="finished_good">{{ __('perfume.item_class_finished_good') }}</option>
+                    <option value="service">{{ __('perfume.item_class_service') }}</option>
+                  </select>
+                </div>
+
+                <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
                   <label for="filter-type" class="small font-weight-bold text-muted mb-1">Tipe Produk</label>
                   <select id="filter-type" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" title="{{ __('perfume.text_all') }} Tipe">
                     <option value="">{{ __('perfume.text_all') }} Tipe</option>
@@ -319,6 +329,7 @@ $(document).ready(function() {
       url: "{{ route('products.datatables') }}",
       type: "GET",
       data: function (d) {
+        d.item_class = $('#filter-item-class').val();
         d.type = $('#filter-type').val();
         d.brand_id = $('#filter-brand').val();
         d.profile_id = $('#filter-profile').val();
@@ -371,6 +382,9 @@ $(document).ready(function() {
         className: 'align-middle',
         render: function(data, type, row) {
           let res = data;
+          if (row.item_class_badge) {
+            res += '<div class=\"mt-1\">' + row.item_class_badge + '</div>';
+          }
           if (row.profile_badge) {
             res += '<div class=\"mt-1\">' + row.profile_badge + '</div>';
           }
@@ -389,7 +403,11 @@ $(document).ready(function() {
         data: 'retail_price_formatted',
         className: 'text-end align-middle font-weight-bold',
         render: function(data, type, row) {
-          return '<span class=\"text-success\">' + data + '</span><div class=\"small text-muted font-weight-normal\">/' + escapeHtml(row.unit_symbol) + '</div>';
+          let html = '<span class=\"text-success\">' + data + '</span><div class=\"small text-muted font-weight-normal\">/' + escapeHtml(row.unit_symbol) + '</div>';
+          if (row.component_cost && Number(row.component_cost) > 0) {
+            html += '<div class=\"small text-info font-weight-normal\" title=\"HPP Beli + Komponen HPP\">HPP: ' + escapeHtml(row.full_cost_formatted) + '</div>';
+          }
+          return html;
         }
       },
       {
@@ -450,7 +468,7 @@ $(document).ready(function() {
   $('.filter-toolbar .selectpicker').selectpicker();
 
   // Reload datatable saat filter berubah
-  $('#filter-type, #filter-brand, #filter-profile, #filter-gender, #filter-stock, #filter-status').on('changed.bs.select', function () {
+  $('#filter-item-class, #filter-type, #filter-brand, #filter-profile, #filter-gender, #filter-stock, #filter-status').on('changed.bs.select', function () {
     table.ajax.reload();
   });
 

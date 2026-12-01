@@ -7,12 +7,23 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 class Product extends Model
 {
     use HasFactory;
+
+    public const ITEM_CLASS_RAW_MATERIAL = 'raw_material';
+    public const ITEM_CLASS_FINISHED_GOOD = 'finished_good';
+    public const ITEM_CLASS_SERVICE = 'service';
+
+    public const ITEM_CLASSES = [
+        self::ITEM_CLASS_RAW_MATERIAL,
+        self::ITEM_CLASS_FINISHED_GOOD,
+        self::ITEM_CLASS_SERVICE,
+    ];
 
     protected $table = 'products';
 
@@ -21,6 +32,7 @@ class Product extends Model
         'name',
         'slug',
         'type',
+        'item_class',
         'brand_id',
         'inspiration_brand_id',
         'fragrance_profile_id',
@@ -50,7 +62,24 @@ class Product extends Model
             'stock_quantity' => 'float',
             'min_stock_alert' => 'float',
             'is_active' => 'boolean',
+            'item_class' => 'string',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Product $product): void {
+            if (empty($product->item_class)) {
+                $product->item_class = self::itemClassForType((string) $product->type);
+            }
+        });
+    }
+
+    public static function itemClassForType(string $type): string
+    {
+        return $type === 'finished_perfume'
+            ? self::ITEM_CLASS_FINISHED_GOOD
+            : self::ITEM_CLASS_RAW_MATERIAL;
     }
 
     public function brand(): BelongsTo
@@ -83,10 +112,45 @@ class Product extends Model
         return $this->hasMany(ProductTierPrice::class, 'product_id');
     }
 
+    public function costComponentLines(): HasMany
+    {
+        return $this->hasMany(ProductCostComponent::class, 'product_id');
+    }
+
+    public function costComponents(): BelongsToMany
+    {
+        return $this->belongsToMany(CostComponent::class, 'product_cost_components', 'product_id', 'cost_component_id')
+            ->withPivot(['quantity', 'unit_cost', 'subtotal', 'notes'])
+            ->withTimestamps();
+    }
+
+    /**
+     * Total biaya komponen HPP tambahan (selain harga pokok pembelian).
+     */
+    public function getComponentCostAttribute(): float
+    {
+        if ($this->relationLoaded('costComponentLines')) {
+            return (float) $this->costComponentLines->sum(
+                fn (ProductCostComponent $line): float => (float) $line->subtotal
+            );
+        }
+
+        return (float) $this->costComponentLines()->sum('subtotal');
+    }
+
+    /**
+     * HPP penuh = harga pokok pembelian + seluruh komponen biaya.
+     */
+    public function getFullCostAttribute(): float
+    {
+        return round((float) $this->cost_price + $this->component_cost, 2);
+    }
+
     public static function getDataTable(array $params): array
     {
         $search = trim((string) ($params['search'] ?? ''));
         $type = trim((string) ($params['type'] ?? ''));
+        $itemClass = trim((string) ($params['item_class'] ?? ''));
         $brandId = !empty($params['brand_id']) ? (int) $params['brand_id'] : null;
         $profileId = !empty($params['profile_id']) ? (int) $params['profile_id'] : null;
         $gender = trim((string) ($params['gender'] ?? ''));
@@ -122,6 +186,7 @@ class Product extends Model
                 'products.name',
                 'products.slug',
                 'products.type',
+                'products.item_class',
                 'products.gender',
                 'products.cost_price',
                 'products.retail_price',
@@ -135,11 +200,16 @@ class Product extends Model
                 'fp.name as profile_name',
                 'fp.color_badge as profile_color',
                 'u.symbol as unit_symbol',
-                'u.name as unit_name'
+                'u.name as unit_name',
+                DB::raw('(SELECT COALESCE(SUM(pcc.subtotal), 0) FROM ' . DB::getTablePrefix() . 'product_cost_components pcc WHERE pcc.product_id = ' . DB::getTablePrefix() . 'products.id) as component_cost_total')
             );
 
         if ($type !== '' && $type !== 'all') {
             $query->where('products.type', $type);
+        }
+
+        if ($itemClass !== '' && $itemClass !== 'all') {
+            $query->where('products.item_class', $itemClass);
         }
 
         if ($brandId) {
