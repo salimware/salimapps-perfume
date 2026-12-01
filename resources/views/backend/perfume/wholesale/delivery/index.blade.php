@@ -9,7 +9,7 @@
             <h4 class="page-title mb-0">{{ $title }}</h4>
             <p class="text-muted mb-0 font-13">{{ __('perfume.text_delivery_orders_subtitle') }}</p>
         </div>
-        <a href="{{ route('wholesale.orders') }}" class="btn btn-secondary btn-sm">
+        <a href="{{ route('wholesale.orders') }}" class="btn btn-secondary font-weight-bold px-3 py-2">
             <i class="fas fa-arrow-left me-1"></i> Ke Daftar Pesanan Grosir
         </a>
     </div>

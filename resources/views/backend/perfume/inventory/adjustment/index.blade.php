@@ -71,8 +71,8 @@
           <div class="ibox-head">
             <div class="ibox-title">{{ $subtitle }}</div>
             <div class="ibox-tools">
-              <a href="{{ route('inventory.adjustments.add') }}" class="btn btn-primary btn-sm">
-                <i class="fa fa-plus me-1"></i> {{ __('perfume.text_stock_adjustment_add') }}
+              <a href="{{ route('inventory.adjustments.add') }}" class="btn btn-primary">
+                <i class="fa fa-plus"></i> {{ __('perfume.text_stock_adjustment_add') }}
               </a>
             </div>
           </div>

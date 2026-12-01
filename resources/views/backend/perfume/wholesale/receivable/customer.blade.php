@@ -18,7 +18,7 @@
                 @endforeach
             </ul>
         </div>
-        <a href="{{ route('wholesale.receivables') }}" class="btn btn-secondary btn-sm">
+        <a href="{{ route('wholesale.receivables') }}" class="btn btn-secondary font-weight-bold px-3 py-2">
             <i class="fas fa-arrow-left me-1"></i> Ke Rekapitulasi Piutang
         </a>
     </div>

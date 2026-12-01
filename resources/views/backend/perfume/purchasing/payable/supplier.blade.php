@@ -18,7 +18,7 @@
                 @endforeach
             </ul>
         </div>
-        <a href="{{ route('purchasing.payables') }}" class="btn btn-secondary btn-sm font-weight-bold">
+        <a href="{{ route('purchasing.payables') }}" class="btn btn-secondary font-weight-bold px-3 py-2">
             <i class="fas fa-arrow-left me-1"></i> Kembali ke Rekap Aging
         </a>
     </div>

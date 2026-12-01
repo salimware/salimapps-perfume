@@ -32,8 +32,8 @@
           <div class="ibox-head">
             <div class="ibox-title">{{ $subtitle }}</div>
             <div class="ibox-tools">
-              <a href="{{ route('fragrance-profiles') }}" class="btn btn-secondary btn-sm">
-                <i class="fa fa-arrow-left me-1"></i> Kembali
+              <a href="{{ route('fragrance-profiles') }}" class="btn btn-secondary">
+                <i class="fa fa-arrow-left"></i> Kembali
               </a>
             </div>
           </div>
