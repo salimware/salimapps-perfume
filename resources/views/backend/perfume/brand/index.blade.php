@@ -90,11 +90,11 @@
                 <option value="0">{{ __('perfume.text_inactive') }}</option>
               </select>
 
-              <a href="{{ route('brands.add') }}" class="btn btn-primary btn-sm" title="{{ __('perfume.text_add') }}">
+              <a href="{{ route('brands.add') }}" class="btn btn-primary px-3 py-2" title="{{ __('perfume.text_add') }}" style="font-size: 14px; font-weight: 600;">
                 <i class="fa fa-plus me-1"></i> {{ __('perfume.text_add') }}
               </a>
 
-              <button type="button" id="button-delete" class="btn btn-danger btn-sm" title="Hapus Data Terpilih">
+              <button type="button" id="button-delete" class="btn btn-danger px-3 py-2" title="Hapus Data Terpilih" style="font-size: 14px; font-weight: 600;">
                 <i class="fa fa-trash me-1"></i> Hapus
               </button>
             </div>

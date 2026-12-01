@@ -54,6 +54,45 @@
     border: 1px solid #cbd5e1;
     padding: 2px 6px;
   }
+  /* Tombol aksi pada header kartu */
+  .ibox-head .product-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .product-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 9px 16px;
+    border-radius: 8px;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .12);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .product-actions .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(15, 23, 42, .18);
+  }
+  .product-actions .btn i {
+    font-size: 13px;
+  }
+  @media (max-width: 575.98px) {
+    .ibox-head .product-actions {
+      width: 100%;
+      justify-content: flex-start;
+      margin-top: 8px;
+    }
+    .product-actions .btn {
+      flex: 1 1 auto;
+    }
+  }
 </style>
 @endpush
 
@@ -132,12 +171,14 @@
           <div class="ibox-head">
             <div class="ibox-title">{{ $subtitle }}</div>
             <div class="ibox-tools">
-              <a href="{{ route('products.add') }}" class="btn btn-primary btn-sm" title="{{ __('perfume.text_add') }}">
-                <i class="fa fa-plus me-1"></i> {{ __('perfume.text_product_add') }}
-              </a>
-              <button type="button" id="button-delete" class="btn btn-danger btn-sm" title="Hapus Produk Terpilih">
-                <i class="fa fa-trash me-1"></i> Hapus
-              </button>
+              <div class="product-actions">
+                <a href="{{ route('products.add') }}" class="btn btn-primary" title="{{ __('perfume.text_add') }}">
+                  <i class="fa fa-plus"></i> {{ __('perfume.text_product_add') }}
+                </a>
+                <button type="button" id="button-delete" class="btn btn-danger" title="Hapus Produk Terpilih">
+                  <i class="fa fa-trash"></i> Hapus
+                </button>
+              </div>
             </div>
           </div>
 

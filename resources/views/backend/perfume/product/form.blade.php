@@ -469,7 +469,7 @@
                       <tfoot>
                         <tr>
                           <td colspan="6" class="text-end">
-                            <button type="button" id="btn-add-unit" class="btn btn-success btn-sm">
+                            <button type="button" id="btn-add-unit" class="btn btn-success px-3 py-2" style="font-size: 14px; font-weight: 600;">
                               <i class="fa fa-plus me-1"></i> {{ __('perfume.text_add_unit_conversion') }}
                             </button>
                           </td>
@@ -540,7 +540,7 @@
                       <tfoot>
                         <tr>
                           <td colspan="6" class="text-end">
-                            <button type="button" id="btn-add-tier" class="btn btn-success btn-sm">
+                            <button type="button" id="btn-add-tier" class="btn btn-success px-3 py-2" style="font-size: 14px; font-weight: 600;">
                               <i class="fa fa-plus me-1"></i> {{ __('perfume.text_add_tier_price') }}
                             </button>
                           </td>
