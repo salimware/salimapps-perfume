@@ -177,31 +177,31 @@
 
               <!-- Navigation Tabs -->
               <ul class="nav nav-tabs mb-4" id="productTabs" role="tablist">
-                <li class="nav-item">
-                  <a class="nav-link active font-weight-bold" id="general-tab" data-toggle="tab" href="#tab-general" role="tab">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link active font-weight-bold" id="general-tab" type="button" data-bs-toggle="tab" data-bs-target="#tab-general" role="tab" aria-controls="tab-general" aria-selected="true">
                     <i class="fa fa-info-circle me-1"></i> {{ __('perfume.tab_general') }}
-                  </a>
+                  </button>
                 </li>
-                <li class="nav-item">
-                  <a class="nav-link font-weight-bold" id="scent-tab" data-toggle="tab" href="#tab-scent" role="tab">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link font-weight-bold" id="scent-tab" type="button" data-bs-toggle="tab" data-bs-target="#tab-scent" role="tab" aria-controls="tab-scent" aria-selected="false">
                     <i class="fa fa-sparkles me-1 text-warning"></i> {{ __('perfume.tab_scent_notes') }}
-                  </a>
+                  </button>
                 </li>
-                <li class="nav-item">
-                  <a class="nav-link font-weight-bold" id="units-tab" data-toggle="tab" href="#tab-units" role="tab">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link font-weight-bold" id="units-tab" type="button" data-bs-toggle="tab" data-bs-target="#tab-units" role="tab" aria-controls="tab-units" aria-selected="false">
                     <i class="fa fa-boxes-stacked me-1 text-info"></i> {{ __('perfume.tab_multi_units') }}
-                  </a>
+                  </button>
                 </li>
-                <li class="nav-item">
-                  <a class="nav-link font-weight-bold" id="tiers-tab" data-toggle="tab" href="#tab-tiers" role="tab">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link font-weight-bold" id="tiers-tab" type="button" data-bs-toggle="tab" data-bs-target="#tab-tiers" role="tab" aria-controls="tab-tiers" aria-selected="false">
                     <i class="fa fa-tags me-1 text-success"></i> {{ __('perfume.tab_tier_prices') }}
-                  </a>
+                  </button>
                 </li>
-                <li class="nav-item">
-                  <a class="nav-link font-weight-bold" id="cost-components-tab" data-toggle="tab" href="#tab-cost-components" role="tab">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link font-weight-bold" id="cost-components-tab" type="button" data-bs-toggle="tab" data-bs-target="#tab-cost-components" role="tab" aria-controls="tab-cost-components" aria-selected="false">
                     <i class="fa fa-calculator me-1 text-danger"></i> {{ __('perfume.tab_cost_components') }}
                     <span class="badge badge-danger ms-1" id="badge-cost-component-count">{{ $data['cost_component_lines']->count() }}</span>
-                  </a>
+                  </button>
                 </li>
               </ul>
 
@@ -771,9 +771,7 @@
     <div class="modal-content">
       <div class="modal-header bg-primary text-white">
         <h5 class="modal-title" id="modalQuickCostComponentLabel"><i class="fa fa-calculator me-1"></i> {{ __('perfume.text_quick_add_cost_component') }}</h5>
-        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-          <span aria-hidden="true">&times;</span>
-        </button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <div class="form-group mb-3">
@@ -797,7 +795,7 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
         <button type="button" class="btn btn-primary" id="btn-save-quick-component">
           <i class="fa fa-save me-1"></i> Simpan Komponen
         </button>
@@ -899,10 +897,30 @@ $(document).ready(function() {
   // Inisialisasi seluruh select dengan bootstrap-select (selectpicker)
   $('#form-product .selectpicker').selectpicker();
 
-  // Pastikan lebar selectpicker benar saat tab diaktifkan
-  $('#productTabs a[data-toggle="tab"]').on('shown.bs.tab', function () {
+  // Pastikan lebar selectpicker benar saat tab diaktifkan (Bootstrap 5)
+  $('#productTabs [data-bs-toggle="tab"]').on('shown.bs.tab', function () {
     $('#form-product .selectpicker').selectpicker('refresh');
   });
+
+  function showModalById(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (window.bootstrap && window.bootstrap.Modal) {
+      window.bootstrap.Modal.getOrCreateInstance(el).show();
+    } else {
+      $(el).modal('show');
+    }
+  }
+
+  function hideModalById(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (window.bootstrap && window.bootstrap.Modal) {
+      window.bootstrap.Modal.getOrCreateInstance(el).hide();
+    } else {
+      $(el).modal('hide');
+    }
+  }
 
   // Auto-sync klasifikasi item dari jenis produk (untuk produk baru sebelum diubah manual)
   $('#input-item-class').on('changed.bs.select', function () {
@@ -1144,7 +1162,7 @@ $(document).ready(function() {
     $('#quick-cc-name').val('').removeClass('is-invalid');
     $('#quick-cc-default-cost').val('0').removeClass('is-invalid');
     $('#error-quick-cc-name, #error-quick-cc-default-cost').text('');
-    $('#modal-quick-cost-component').modal('show');
+    showModalById('modal-quick-cost-component');
   });
 
   $('#btn-save-quick-component').on('click', function() {
@@ -1174,7 +1192,7 @@ $(document).ready(function() {
           $('#cost-components-rows .select-cost-component').each(function() {
             $(this).append(optionHtml).selectpicker('refresh');
           });
-          $('#modal-quick-cost-component').modal('hide');
+          hideModalById('modal-quick-cost-component');
           addCostComponentRow(c.id, c.default_cost);
         }
       },
@@ -1212,8 +1230,8 @@ $(document).ready(function() {
       url: "{{ route('filemanager') }}?target=" + inputId + "&thumb=" + thumbId,
       dataType: 'html',
       success: function(html) {
-        $('body').append('<div id="modal-image" class="modal">' + html + '</div>');
-        $('#modal-image').modal('show');
+        $('body').append('<div id="modal-image" class="modal fade" tabindex="-1">' + html + '</div>');
+        showModalById('modal-image');
       }
     });
   }
@@ -1258,7 +1276,12 @@ $(document).ready(function() {
             swal('Peringatan', res.error.general, 'warning');
           } else {
             // Activate general tab if basic fields have errors
-            $('#general-tab').tab('show');
+            const generalTabEl = document.getElementById('general-tab');
+            if (generalTabEl && window.bootstrap && window.bootstrap.Tab) {
+              window.bootstrap.Tab.getOrCreateInstance(generalTabEl).show();
+            } else {
+              $('#general-tab').tab('show');
+            }
             swal('Periksa Kembali Data', 'Terdapat isian yang belum lengkap atau tidak valid.', 'warning');
           }
         } else if (res.success) {
