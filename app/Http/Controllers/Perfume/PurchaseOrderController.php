@@ -1,0 +1,226 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Perfume;
+
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\Config;
+use App\Models\Product;
+use App\Models\PurchaseOrder;
+use App\Models\Supplier;
+use App\Services\PurchasingService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
+use Throwable;
+
+class PurchaseOrderController extends Controller
+{
+    public function __construct(
+        private readonly PurchasingService $purchasingService
+    ) {}
+
+    public function index(): View
+    {
+        return view('backend.perfume.purchasing.po.index', [
+            'title' => __('perfume.text_po_title'),
+            'breadcrumbs' => [
+                ['name' => __('sidebar.text_dashboard'), 'url' => route('dashboard.index')],
+                ['name' => __('sidebar.text_purchasing'), 'url' => '#'],
+                ['name' => __('sidebar.text_purchase_orders'), 'url' => route('purchasing.orders')],
+            ],
+            'metrics' => $this->calculateMetrics(),
+        ]);
+    }
+
+    public function getOrders(Request $request): JsonResponse
+    {
+        $status = $request->input('status', 'all');
+        $search = trim((string) $request->input('search.value', ''));
+        $start = max(0, (int) $request->input('start', 0));
+        $length = max(1, min(100, (int) $request->input('length', 10)));
+
+        $query = PurchaseOrder::query()
+            ->join('suppliers', 'purchase_orders.supplier_id', '=', 'suppliers.id')
+            ->select([
+                'purchase_orders.*',
+                'suppliers.name as supplier_name',
+                'suppliers.phone as supplier_phone',
+            ]);
+
+        if ($status !== 'all' && $status !== '') {
+            $query->where('purchase_orders.status', $status);
+        }
+
+        $recordsTotal = (clone $query)->count();
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('purchase_orders.po_no', 'like', "%{$search}%")
+                    ->orWhere('suppliers.name', 'like', "%{$search}%")
+                    ->orWhere('purchase_orders.notes', 'like', "%{$search}%");
+            });
+        }
+
+        $recordsFiltered = (clone $query)->count();
+
+        $rows = $query->orderBy('purchase_orders.id', 'desc')
+            ->skip($start)
+            ->take($length)
+            ->get();
+
+        $data = [];
+        foreach ($rows as $row) {
+            $data[] = [
+                'id' => $row->id,
+                'po_no' => $row->po_no,
+                'po_date' => $row->po_date ? $row->po_date->format('d/m/Y') : '-',
+                'expected_delivery_date' => $row->expected_delivery_date ? $row->expected_delivery_date->format('d/m/Y') : '-',
+                'supplier_name' => $row->supplier_name,
+                'grand_total' => 'Rp ' . number_format((float) $row->grand_total, 0, ',', '.'),
+                'status' => $row->status,
+                'detail_url' => route('purchasing.order.show', ['id' => $row->id]),
+                'print_url' => route('purchasing.order.print', ['id' => $row->id]),
+                'receive_url' => route('purchasing.receipt.add', ['purchaseOrderId' => $row->id]),
+            ];
+        }
+
+        return response()->json([
+            'draw' => (int) $request->input('draw', 1),
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data' => $data,
+        ]);
+    }
+
+    public function getMetrics(): JsonResponse
+    {
+        return response()->json($this->calculateMetrics());
+    }
+
+    private function calculateMetrics(): array
+    {
+        return [
+            'total_po' => PurchaseOrder::count(),
+            'total_amount' => (float) PurchaseOrder::where('status', '!=', PurchaseOrder::STATUS_CANCELLED)->sum('grand_total'),
+            'submitted_count' => PurchaseOrder::where('status', PurchaseOrder::STATUS_SUBMITTED)->count(),
+            'received_count' => PurchaseOrder::where('status', PurchaseOrder::STATUS_RECEIVED)->count(),
+        ];
+    }
+
+    public function showForm(): View
+    {
+        $suppliers = Supplier::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'supplier_code', 'name', 'category', 'payment_terms_days', 'phone', 'address']);
+
+        $products = Product::query()
+            ->with(['baseUnit', 'productUnits.unit'])
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'product_code', 'name', 'type', 'cost_price', 'stock_quantity', 'min_stock_alert', 'base_unit_id']);
+
+        return view('backend.perfume.purchasing.po.form', [
+            'title' => __('perfume.text_add_po'),
+            'breadcrumbs' => [
+                ['name' => __('sidebar.text_dashboard'), 'url' => route('dashboard.index')],
+                ['name' => __('sidebar.text_purchasing'), 'url' => '#'],
+                ['name' => __('sidebar.text_purchase_orders'), 'url' => route('purchasing.orders')],
+                ['name' => __('perfume.text_add_po'), 'url' => '#'],
+            ],
+            'suppliers' => $suppliers,
+            'products' => $products,
+        ]);
+    }
+
+    public function save(Request $request): JsonResponse
+    {
+        $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
+
+        try {
+            $po = $this->purchasingService->createPurchaseOrder($request->all(), $userId);
+
+            ActivityLog::record(
+                'create',
+                'purchase_order',
+                "Menerbitkan PO Baru #{$po->po_no} kepada supplier {$po->supplier->name} senilai Rp " . number_format((float) $po->grand_total, 0, ',', '.')
+            );
+
+            return response()->json([
+                'success' => __('perfume.success_po_created'),
+                'po_id' => $po->id,
+                'po_no' => $po->po_no,
+                'print_url' => route('purchasing.order.print', ['id' => $po->id]),
+                'redirect_url' => route('purchasing.orders'),
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+    }
+
+    public function show(int $id): View
+    {
+        $po = PurchaseOrder::with(['supplier', 'items.product', 'items.unit', 'goodsReceipts.items', 'creator'])->findOrFail($id);
+
+        return view('backend.perfume.purchasing.po.show', [
+            'title' => "Rincian Purchase Order #{$po->po_no}",
+            'breadcrumbs' => [
+                ['name' => __('sidebar.text_dashboard'), 'url' => route('dashboard.index')],
+                ['name' => __('sidebar.text_purchasing'), 'url' => '#'],
+                ['name' => __('sidebar.text_purchase_orders'), 'url' => route('purchasing.orders')],
+                ['name' => $po->po_no, 'url' => '#'],
+            ],
+            'po' => $po,
+        ]);
+    }
+
+    public function print(int $id): View
+    {
+        $po = PurchaseOrder::with(['supplier', 'items.product', 'items.unit', 'creator'])->findOrFail($id);
+        $company = Config::getConfig('web_name') ?: 'Salim Perfume Official';
+        $address = Config::getConfig('address') ?: 'Pusat Grosir & Retail Parfum';
+        $phone = Config::getConfig('phone') ?: '0812-3456-7890';
+        $email = Config::getConfig('email') ?: 'purchasing@salimapps.test';
+
+        return view('backend.perfume.purchasing.po.print', [
+            'po' => $po,
+            'company' => $company,
+            'address' => $address,
+            'phone' => $phone,
+            'email' => $email,
+        ]);
+    }
+
+    public function cancel(Request $request): JsonResponse
+    {
+        $poId = (int) $request->input('po_id');
+        $reason = trim((string) $request->input('reason', 'Pembatalan pesanan'));
+        $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
+
+        try {
+            $po = $this->purchasingService->cancelPurchaseOrder($poId, $reason, $userId);
+
+            ActivityLog::record(
+                'cancel',
+                'purchase_order',
+                "Membatalkan PO #{$po->po_no} - Alasan: {$reason}"
+            );
+
+            return response()->json([
+                'success' => __('perfume.success_po_cancelled'),
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+    }
+
+    public function getLowStockSuggestions(): JsonResponse
+    {
+        $products = $this->purchasingService->getLowStockSuggestions();
+        return response()->json(['products' => $products]);
+    }
+}

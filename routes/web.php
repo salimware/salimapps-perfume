@@ -36,6 +36,10 @@ use App\Http\Controllers\Perfume\PosShiftController;
 use App\Http\Controllers\Perfume\WholesaleOrderController;
 use App\Http\Controllers\Perfume\DeliveryOrderController;
 use App\Http\Controllers\Perfume\ReceivableController;
+use App\Http\Controllers\Perfume\SupplierController;
+use App\Http\Controllers\Perfume\PurchaseOrderController;
+use App\Http\Controllers\Perfume\GoodsReceiptController;
+use App\Http\Controllers\Perfume\PayableController;
 
 /*
 |--------------------------------------------------------------------------
@@ -225,6 +229,44 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::get('/admin/wholesale/receivables/customer/{customerId}', [ReceivableController::class, 'customerLedger'])->name('wholesale.receivable.customer');
 		Route::post('/admin/wholesale/receivables/pay', [ReceivableController::class, 'pay'])->name('wholesale.receivable.pay');
 		Route::get('/admin/wholesale/receivables/reminder/{id}', [ReceivableController::class, 'reminder'])->name('wholesale.receivable.reminder');
+	});
+
+	// Perfume Purchasing, Supplier, GRN, HPP Moving Average, & Hutang Dagang
+	Route::middleware('permission:menu-purchasing|menu-inventory')->group(function () {
+		// Supplier Management
+		Route::get('/admin/purchasing/suppliers', [SupplierController::class, 'index'])->name('purchasing.suppliers');
+		Route::get('/admin/purchasing/suppliers/datatables', [SupplierController::class, 'getSuppliers'])->name('purchasing.suppliers.datatables');
+		Route::get('/admin/purchasing/suppliers/add', [SupplierController::class, 'showForm'])->name('purchasing.supplier.add');
+		Route::get('/admin/purchasing/suppliers/edit/{id}', [SupplierController::class, 'showForm'])->name('purchasing.supplier.edit');
+		Route::post('/admin/purchasing/suppliers/save', [SupplierController::class, 'save'])->name('purchasing.supplier.save');
+		Route::post('/admin/purchasing/suppliers/toggle/{id}', [SupplierController::class, 'toggle'])->name('purchasing.supplier.toggle');
+		Route::delete('/admin/purchasing/suppliers/delete/{id}', [SupplierController::class, 'delete'])->name('purchasing.supplier.delete');
+
+		// Purchase Orders (PO)
+		Route::get('/admin/purchasing/orders', [PurchaseOrderController::class, 'index'])->name('purchasing.orders');
+		Route::get('/admin/purchasing/orders/datatables', [PurchaseOrderController::class, 'getOrders'])->name('purchasing.orders.datatables');
+		Route::get('/admin/purchasing/orders/metrics', [PurchaseOrderController::class, 'getMetrics'])->name('purchasing.orders.metrics');
+		Route::get('/admin/purchasing/orders/add', [PurchaseOrderController::class, 'showForm'])->name('purchasing.order.add');
+		Route::post('/admin/purchasing/orders/save', [PurchaseOrderController::class, 'save'])->name('purchasing.order.save');
+		Route::get('/admin/purchasing/orders/show/{id}', [PurchaseOrderController::class, 'show'])->name('purchasing.order.show');
+		Route::get('/admin/purchasing/orders/print/{id}', [PurchaseOrderController::class, 'print'])->name('purchasing.order.print');
+		Route::post('/admin/purchasing/orders/cancel', [PurchaseOrderController::class, 'cancel'])->name('purchasing.order.cancel');
+		Route::get('/admin/purchasing/orders/low-stock', [PurchaseOrderController::class, 'getLowStockSuggestions'])->name('purchasing.order.low_stock');
+
+		// Penerimaan Barang (Goods Receipt Notes / GRN)
+		Route::get('/admin/purchasing/receipts', [GoodsReceiptController::class, 'index'])->name('purchasing.receipts');
+		Route::get('/admin/purchasing/receipts/datatables', [GoodsReceiptController::class, 'getReceipts'])->name('purchasing.receipts.datatables');
+		Route::get('/admin/purchasing/receipts/metrics', [GoodsReceiptController::class, 'getMetrics'])->name('purchasing.receipts.metrics');
+		Route::get('/admin/purchasing/receipts/add/{purchaseOrderId?}', [GoodsReceiptController::class, 'showForm'])->name('purchasing.receipt.add');
+		Route::post('/admin/purchasing/receipts/save', [GoodsReceiptController::class, 'save'])->name('purchasing.receipt.save');
+		Route::get('/admin/purchasing/receipts/show/{id}', [GoodsReceiptController::class, 'show'])->name('purchasing.receipt.show');
+		Route::get('/admin/purchasing/receipts/print/{id}', [GoodsReceiptController::class, 'print'])->name('purchasing.receipt.print');
+		Route::post('/admin/purchasing/receipts/cancel', [GoodsReceiptController::class, 'cancel'])->name('purchasing.receipt.cancel');
+
+		// Hutang Usaha (Accounts Payable) & Aging
+		Route::get('/admin/purchasing/payables', [PayableController::class, 'index'])->name('purchasing.payables');
+		Route::get('/admin/purchasing/payables/supplier/{supplierId}', [PayableController::class, 'supplier'])->name('purchasing.payable.supplier');
+		Route::post('/admin/purchasing/payables/pay', [PayableController::class, 'pay'])->name('purchasing.payable.pay');
 	});
 
 	Route::middleware('permission:menu-user')->group(function () {

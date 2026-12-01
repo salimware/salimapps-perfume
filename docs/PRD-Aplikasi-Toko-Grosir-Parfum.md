@@ -9,7 +9,7 @@
 | Atribut Dokumen | Rincian |
 | :--- | :--- |
 | **Nama Proyek** | SalimApps Perfume (Toko & Grosir Parfum ERP/POS) |
-| **Versi Dokumen** | 1.2.0 (Sprint 3 POS Retail Cashier Complete) |
+| **Versi Dokumen** | 1.4.0 (Sprint 5 Purchasing, Supplier & HPP Auto Complete) |
 | **Penyusun** | Senior Software Architect / Tech Lead (15+ YOE) & SalimApps Engineering |
 | **Status Dokumen** | Under Review by Product Owner / Stakeholder |
 | **Target Runtime** | PHP `8.5.x` (64-bit NTS) via Laragon (`D:\laragon\bin\php\php-8.5.12-nts-Win32-vs17-x64`) |
@@ -571,6 +571,20 @@ Setiap penambahan, perubahan, atau refactor pada sistem **wajib** dicatat di bag
 | Lang | Ditambahkan 20+ string bahasa Grosir B2B, Delivery Order, Plafon Kredit, dan Aging Bracket di `resources/lang/{id,en}/perfume.php` dan `resources/lang/{id,en}/sidebar.php`. |
 | Test | **Baru** `tests/Feature/WholesaleSprint4Test.php` — 7 kasus pengujian fitur grosir: pemotongan stok kartu stok `wholesale_invoice`, validasi limit plafon kredit reseller, penerbitan Surat Jalan (DO), pembayaran cicilan piutang bertahap (`unpaid` -> `partial` -> `paid`), pembatalan faktur dan reversal stok kartu stok `reversal`, laporan aging piutang, dan akses seluruh view/route. **Total full test suite: 87 passed (1296 assertions).** |
 
+#### Update Sprint 5 (Purchasing, Supplier Management, Goods Receipt Notes, Accounts Payable & Moving Average Cost HPP) — 1 Desember 2026 (v1.4.0)
+
+| Komponen | Rincian Perubahan / Penambahan |
+| :--- | :--- |
+| **Database Migration** | `database/migrations/2026_12_01_000001_create_purchasing_and_payable_tables.php` membuat 6 tabel terintegrasi: `sws_suppliers` (profil importir bibit/distributor/pabrik botol, termin pembayaran, rekening bank, saldo hutang berjalan), `sws_purchase_orders` (dokumen pesanan pembelian ke supplier), `sws_purchase_order_items` (rincian kuantitas pesan & terima), `sws_goods_receipts` (faktur penerimaan fisik GRN, referensi SJ & invoice supplier, status bayar), `sws_goods_receipt_items` (detail barang masuk, kondisi segel fisik, lot/batch, harga beli), dan `sws_payable_payments` (buku pengeluaran kas pembayaran hutang dagang). |
+| **Models** | Ditambahkan 6 Eloquent models dengan PHP 8.5 strict types dan typed casts: `App\Models\Supplier`, `PurchaseOrder`, `PurchaseOrderItem`, `GoodsReceipt`, `GoodsReceiptItem`, dan `PayablePayment`. Menangani relasi supplier ledger, foreign keys, helper status penerimaan, dan kalkulasi remaining debt. |
+| **Inventory Engine & HPP Auto** | Implementasi rumus Moving Average Cost (HPP) otomatis pada `PurchasingService::createGoodsReceipt()`: `New HPP = ((Stok Berjalan * HPP Saat Ini) + (Qty Masuk * Harga Satuan Masuk)) / (Stok Berjalan + Qty Masuk)`. Mutasi stok barang masuk otomatis dicatat append-only di kartu stok (`StockLedger`) dengan `reference_type = purchase_receive`. Fitur pembatalan GRN (`cancelGoodsReceipt`) mengembalikan stok melalui mutasi reversal kartu stok dan mengurangi saldo hutang supplier. |
+| **Service Layer** | **Baru** `App\Services\PurchasingService` (penerbitan PO, pembatalan PO, verifikasi penerimaan GRN, kalkulasi HPP, asisten restock cerdas barang di bawah minimum alert) dan `App\Services\PayableService` (pencatatan pembayaran hutang faktur, laporan umur hutang / aging payables 4 bracket akuntansi standar: Lancar, 1-30 hari, 31-60 hari, >60 hari, serta buku pembantu hutang supplier / statement of account). |
+| **Controllers & Routes** | Ditambahkan 4 Controller di `App\Http\Controllers\Perfume`: `SupplierController`, `PurchaseOrderController`, `GoodsReceiptController`, dan `PayableController`. Mendaftarkan 27 rute baru di bawah `/admin/purchasing/*` dilindungi middleware permission `menu-purchasing\|menu-inventory`. |
+| **Antarmuka (Views)** | Ditambahkan 10 template Blade responsif di `resources/views/backend/perfume/purchasing/`: `supplier/index.blade.php` (rekap pemasok & widget hutang), `supplier/form.blade.php`, `po/index.blade.php`, `po/form.blade.php` (termasuk tombol asisten restock low-stock otomatis), `po/show.blade.php`, `po/print.blade.php` (format cetak PO A4 resmi), `grn/index.blade.php`, `grn/form.blade.php` (penerimaan fisik mandiri atau dari PO, pemilihan termin/DP), `grn/show.blade.php` (rincian & modal bayar hutang), `grn/print.blade.php` (surat tanda terima gudang), `payable/index.blade.php` (dashboard aging report 4 bucket), dan `payable/supplier.blade.php` (buku pembantu hutang per supplier). |
+| **Menu & Hak Akses** | Menu `menu-purchasing` ("Pengadaan & Pembelian") dengan submenu Pemasok / Supplier, Pesanan Pembelian (PO), Penerimaan Barang (GRN), dan Hutang Dagang & Aging didaftarkan di sidebar level general (`Menu.php`), seeder `PerfumeMasterSeeder.php`, dan grup admin `user_group_id = 1`. |
+| **Lang** | Ditambahkan string translasi pengadaan, supplier, PO, GRN, dan hutang dagang di `resources/lang/{id,en}/perfume.php` dan `resources/lang/{id,en}/sidebar.php`. |
+| **Test** | **Baru** `tests/Feature/PurchasingSprint5Test.php` — 6 kasus pengujian menyeluruh: CRUD supplier & toggle status, siklus hidup PO & pembatalan, penerimaan fisik GRN dengan pembuktian matematis kalkulasi Moving Average Cost HPP & kartu stok masuk, pembatalan GRN dengan reversal stok & pengurangan hutang, pencatatan pembayaran hutang cicilan & aging report, serta akses seluruh 13 view & print routes. **Total full test suite: 93 passed (1372 assertions).** |
+
 ---
 
-*Dokumen versi 1.3.0 — Sprint 1, Sprint 2, Sprint 3, dan Sprint 4 telah selesai dan tercatat pada Bagian 9. Sprint 5 (Purchasing, Supplier & HPP Auto) siap dimulai.*
+*Dokumen versi 1.4.0 — Sprint 1, Sprint 2, Sprint 3, Sprint 4, dan Sprint 5 telah selesai dan tercatat pada Bagian 9. Sprint 6 (Laporan Penjualan, Laba Rugi Racikan, Audit Mutasi Stok, & Ekspor Excel/PDF) siap dimulai.*

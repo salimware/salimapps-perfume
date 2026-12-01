@@ -1,0 +1,250 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Perfume;
+
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\Config;
+use App\Models\GoodsReceipt;
+use App\Models\Product;
+use App\Models\PurchaseOrder;
+use App\Models\Supplier;
+use App\Services\PurchasingService;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
+use Throwable;
+
+class GoodsReceiptController extends Controller
+{
+    public function __construct(
+        private readonly PurchasingService $purchasingService
+    ) {}
+
+    public function index(): View
+    {
+        return view('backend.perfume.purchasing.grn.index', [
+            'title' => __('perfume.text_grn_title'),
+            'breadcrumbs' => [
+                ['name' => __('sidebar.text_dashboard'), 'url' => route('dashboard.index')],
+                ['name' => __('sidebar.text_purchasing'), 'url' => '#'],
+                ['name' => __('sidebar.text_goods_receipts'), 'url' => route('purchasing.receipts')],
+            ],
+            'metrics' => $this->calculateMetrics(),
+        ]);
+    }
+
+    public function getReceipts(Request $request): JsonResponse
+    {
+        $status = $request->input('status', 'all');
+        $paymentStatus = $request->input('payment_status', 'all');
+        $search = trim((string) $request->input('search.value', ''));
+        $start = max(0, (int) $request->input('start', 0));
+        $length = max(1, min(100, (int) $request->input('length', 10)));
+
+        $query = GoodsReceipt::query()
+            ->join('suppliers', 'goods_receipts.supplier_id', '=', 'suppliers.id')
+            ->leftJoin('purchase_orders', 'goods_receipts.purchase_order_id', '=', 'purchase_orders.id')
+            ->select([
+                'goods_receipts.*',
+                'suppliers.name as supplier_name',
+                'purchase_orders.po_no',
+            ]);
+
+        if ($status !== 'all' && $status !== '') {
+            $query->where('goods_receipts.status', $status);
+        }
+
+        if ($paymentStatus !== 'all' && $paymentStatus !== '') {
+            $query->where('goods_receipts.payment_status', $paymentStatus);
+        }
+
+        $recordsTotal = (clone $query)->count();
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('goods_receipts.grn_no', 'like', "%{$search}%")
+                    ->orWhere('suppliers.name', 'like', "%{$search}%")
+                    ->orWhere('purchase_orders.po_no', 'like', "%{$search}%")
+                    ->orWhere('goods_receipts.supplier_delivery_note', 'like', "%{$search}%")
+                    ->orWhere('goods_receipts.supplier_invoice_no', 'like', "%{$search}%");
+            });
+        }
+
+        $recordsFiltered = (clone $query)->count();
+
+        $rows = $query->orderBy('goods_receipts.id', 'desc')
+            ->skip($start)
+            ->take($length)
+            ->get();
+
+        $data = [];
+        foreach ($rows as $row) {
+            $rem = max(0.0, (float) $row->invoice_amount - (float) $row->paid_amount);
+            $data[] = [
+                'id' => $row->id,
+                'grn_no' => $row->grn_no,
+                'po_no' => $row->po_no ?: '-',
+                'receipt_date' => $row->receipt_date ? $row->receipt_date->format('d/m/Y') : '-',
+                'supplier_name' => $row->supplier_name,
+                'supplier_delivery_note' => $row->supplier_delivery_note ?: '-',
+                'due_date' => $row->due_date ? $row->due_date->format('d/m/Y') : '-',
+                'invoice_amount' => 'Rp ' . number_format((float) $row->invoice_amount, 0, ',', '.'),
+                'remaining' => 'Rp ' . number_format($rem, 0, ',', '.'),
+                'payment_status' => $row->payment_status,
+                'status' => $row->status,
+                'detail_url' => route('purchasing.receipt.show', ['id' => $row->id]),
+                'print_url' => route('purchasing.receipt.print', ['id' => $row->id]),
+            ];
+        }
+
+        return response()->json([
+            'draw' => (int) $request->input('draw', 1),
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data' => $data,
+        ]);
+    }
+
+    public function getMetrics(): JsonResponse
+    {
+        return response()->json($this->calculateMetrics());
+    }
+
+    private function calculateMetrics(): array
+    {
+        $today = Carbon::today();
+        $totalDebt = (float) GoodsReceipt::where('status', '!=', GoodsReceipt::STATUS_CANCELLED)
+            ->whereIn('payment_status', [GoodsReceipt::PAYMENT_UNPAID, GoodsReceipt::PAYMENT_PARTIAL])
+            ->selectRaw('SUM(invoice_amount - paid_amount) as total')
+            ->value('total') ?? 0.0;
+
+        $overdueQuery = GoodsReceipt::where('status', '!=', GoodsReceipt::STATUS_CANCELLED)
+            ->whereIn('payment_status', [GoodsReceipt::PAYMENT_UNPAID, GoodsReceipt::PAYMENT_PARTIAL])
+            ->whereNotNull('due_date')
+            ->where('due_date', '<', $today);
+
+        return [
+            'total_receipts' => GoodsReceipt::count(),
+            'total_invoice_amount' => (float) GoodsReceipt::where('status', '!=', GoodsReceipt::STATUS_CANCELLED)->sum('invoice_amount'),
+            'total_payables' => $totalDebt,
+            'overdue_count' => (clone $overdueQuery)->count(),
+            'overdue_amount' => (float) (clone $overdueQuery)->selectRaw('SUM(invoice_amount - paid_amount) as total')->value('total') ?? 0.0,
+        ];
+    }
+
+    public function showForm(?int $purchaseOrderId = null): View
+    {
+        $suppliers = Supplier::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'supplier_code', 'name', 'payment_terms_days', 'phone', 'address']);
+
+        $products = Product::query()
+            ->with(['baseUnit', 'productUnits.unit'])
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'product_code', 'name', 'cost_price', 'stock_quantity', 'base_unit_id']);
+
+        $sourcePo = null;
+        if ($purchaseOrderId) {
+            $sourcePo = PurchaseOrder::with(['supplier', 'items.product', 'items.unit'])->find($purchaseOrderId);
+        }
+
+        return view('backend.perfume.purchasing.grn.form', [
+            'title' => __('perfume.text_add_grn'),
+            'breadcrumbs' => [
+                ['name' => __('sidebar.text_dashboard'), 'url' => route('dashboard.index')],
+                ['name' => __('sidebar.text_purchasing'), 'url' => '#'],
+                ['name' => __('sidebar.text_goods_receipts'), 'url' => route('purchasing.receipts')],
+                ['name' => __('perfume.text_add_grn'), 'url' => '#'],
+            ],
+            'suppliers' => $suppliers,
+            'products' => $products,
+            'sourcePo' => $sourcePo,
+        ]);
+    }
+
+    public function save(Request $request): JsonResponse
+    {
+        $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
+
+        try {
+            $grn = $this->purchasingService->createGoodsReceipt($request->all(), $userId);
+
+            ActivityLog::record(
+                'create',
+                'goods_receipt',
+                "Menerima barang supplier GRN #{$grn->grn_no} dari {$grn->supplier->name} senilai Rp " . number_format((float) $grn->invoice_amount, 0, ',', '.')
+            );
+
+            return response()->json([
+                'success' => __('perfume.success_grn_created'),
+                'grn_id' => $grn->id,
+                'grn_no' => $grn->grn_no,
+                'print_url' => route('purchasing.receipt.print', ['id' => $grn->id]),
+                'redirect_url' => route('purchasing.receipts'),
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+    }
+
+    public function show(int $id): View
+    {
+        $grn = GoodsReceipt::with(['supplier', 'purchaseOrder', 'items.product', 'items.unit', 'payablePayments.creator', 'receiver'])->findOrFail($id);
+
+        return view('backend.perfume.purchasing.grn.show', [
+            'title' => "Rincian Bukti Penerimaan Barang #{$grn->grn_no}",
+            'breadcrumbs' => [
+                ['name' => __('sidebar.text_dashboard'), 'url' => route('dashboard.index')],
+                ['name' => __('sidebar.text_purchasing'), 'url' => '#'],
+                ['name' => __('sidebar.text_goods_receipts'), 'url' => route('purchasing.receipts')],
+                ['name' => $grn->grn_no, 'url' => '#'],
+            ],
+            'grn' => $grn,
+        ]);
+    }
+
+    public function print(int $id): View
+    {
+        $grn = GoodsReceipt::with(['supplier', 'purchaseOrder', 'items.product', 'items.unit', 'receiver'])->findOrFail($id);
+        $company = Config::getConfig('web_name') ?: 'Salim Perfume Official';
+        $address = Config::getConfig('address') ?: 'Pusat Grosir & Retail Parfum';
+        $phone = Config::getConfig('phone') ?: '0812-3456-7890';
+
+        return view('backend.perfume.purchasing.grn.print', [
+            'grn' => $grn,
+            'company' => $company,
+            'address' => $address,
+            'phone' => $phone,
+        ]);
+    }
+
+    public function cancel(Request $request): JsonResponse
+    {
+        $grnId = (int) $request->input('grn_id');
+        $reason = trim((string) $request->input('reason', 'Pembatalan barang masuk'));
+        $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
+
+        try {
+            $grn = $this->purchasingService->cancelGoodsReceipt($grnId, $reason, $userId);
+
+            ActivityLog::record(
+                'cancel',
+                'goods_receipt',
+                "Membatalkan GRN #{$grn->grn_no} - Stok dikembalikan: {$reason}"
+            );
+
+            return response()->json([
+                'success' => __('perfume.success_grn_cancelled'),
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+    }
+}

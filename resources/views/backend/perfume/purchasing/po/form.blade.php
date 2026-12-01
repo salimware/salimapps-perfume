@@ -1,0 +1,371 @@
+@extends('backend.common.main')
+
+@section('title', $title)
+
+@section('content')
+<div class="page-inner">
+    <div class="page-header mb-3">
+        <h4 class="page-title mb-0">{{ $title }}</h4>
+        <ul class="breadcrumbs">
+            @foreach($breadcrumbs as $b)
+                <li class="nav-item">
+                    <a href="{{ $b['url'] }}">{{ $b['name'] }}</a>
+                </li>
+                @if(!$loop->last)
+                    <li class="separator"><i class="flaticon-right-arrow"></i></li>
+                @endif
+            @endforeach
+        </ul>
+    </div>
+
+    <form id="form-purchase-order">
+        @csrf
+        <div class="row">
+            <!-- Kolom Kiri: Informasi Pemasok & Pengiriman -->
+            <div class="col-lg-4">
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header py-2 bg-light">
+                        <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-truck-loading me-1"></i> 1. Informasi Pemasok / Supplier</h6>
+                    </div>
+                    <div class="card-body font-12">
+                        <div class="form-group mb-2">
+                            <label class="font-weight-bold">Pilih Pemasok <span class="text-danger">*</span></label>
+                            <select id="select-supplier" name="supplier_id" class="form-control form-control-sm select2" required>
+                                <option value="">-- Pilih Supplier --</option>
+                                @foreach($suppliers as $s)
+                                    <option value="{{ $s->id }}" 
+                                        data-terms="{{ (int) $s->payment_terms_days }}"
+                                        data-category="{{ $s->category }}"
+                                        data-phone="{{ $s->phone }}"
+                                        data-address="{{ $s->address }}">
+                                        {{ $s->name }} [{{ strtoupper($s->category) }}]
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div id="box-supplier-info" class="p-2 rounded bg-light border mb-2 font-11 d-none">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Termin Tempo:</span>
+                                <strong id="sup-terms-label">COD / Tunai</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Telepon/WA:</span>
+                                <strong id="sup-phone-label">-</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Alamat:</span>
+                                <span id="sup-address-label" class="text-truncate" style="max-width: 180px;">-</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-2">
+                            <label class="font-weight-bold">Tanggal PO <span class="text-danger">*</span></label>
+                            <input type="date" name="po_date" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
+                        </div>
+
+                        <div class="form-group mb-2">
+                            <label class="font-weight-bold">Estimasi Barang Tiba (Est. Delivery)</label>
+                            <input type="date" name="expected_delivery_date" class="form-control form-control-sm">
+                        </div>
+
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold">Catatan PO / Instruksi Pengiriman</label>
+                            <textarea name="notes" class="form-control form-control-sm" rows="3" placeholder="Contoh: Mohon bibit kaleng segel utuh, botol dipacking kardus tebal..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fast Restock Box Button -->
+                <div class="card shadow-sm mb-3 border-warning">
+                    <div class="card-body p-3 font-12 bg-light">
+                        <h6 class="font-weight-bold text-dark mb-1"><i class="fas fa-magic text-warning me-1"></i> Asisten Restock Cerdas</h6>
+                        <p class="text-muted font-11 mb-2">Otomatis muat daftar barang yang stoknya sudah mencapai batas minimum (low stock alert).</p>
+                        <button type="button" class="btn btn-outline-warning btn-sm btn-block w-100 font-weight-bold" id="btn-load-low-stock">
+                            <i class="fas fa-exclamation-triangle me-1"></i> Muat Barang Stok Menipis
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kolom Kanan: Rincian Barang PO & Perhitungan Total -->
+            <div class="col-lg-8">
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header py-2 d-flex justify-content-between align-items-center bg-light">
+                        <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-boxes me-1"></i> 2. Rincian Barang Yang Dipesan</h6>
+                        <button type="button" class="btn btn-primary btn-sm font-weight-bold" id="btn-add-line">
+                            <i class="fas fa-plus me-1"></i> Tambah Baris
+                        </button>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered mb-0 font-12" id="table-po-items">
+                                <thead class="bg-light text-center">
+                                    <tr>
+                                        <th width="35%">Produk / Bahan</th>
+                                        <th width="12%">Stok Saat Ini</th>
+                                        <th width="15%">Qty Beli</th>
+                                        <th width="18%">Harga Beli (Rp)</th>
+                                        <th width="17%">Subtotal (Rp)</th>
+                                        <th width="3%"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-po-items">
+                                    <!-- Baris item akan ditambahkan via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-light p-3">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="alert alert-info py-2 px-3 font-11 mb-0">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    <strong>Ketentuan HPP:</strong>
+                                    Harga beli yang dimasukkan di PO ini akan menjadi acuan saat penerimaan barang fisik (GRN) untuk mengkalkulasi Moving Average Cost (HPP) produk secara otomatis.
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <table class="table table-sm table-borderless font-12 mb-3">
+                                    <tr>
+                                        <td class="text-muted">Subtotal Barang:</td>
+                                        <td class="text-right font-weight-bold" id="display-subtotal">Rp 0</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Diskon PO (Rp):</td>
+                                        <td class="text-right" style="width: 140px;">
+                                            <input type="number" name="discount_amount" id="input-discount" class="form-control form-control-sm text-right py-0" value="0" min="0">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Pajak / PPN (Rp):</td>
+                                        <td class="text-right" style="width: 140px;">
+                                            <input type="number" name="tax_amount" id="input-tax" class="form-control form-control-sm text-right py-0" value="0" min="0">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Ongkos Kirim:</td>
+                                        <td class="text-right" style="width: 140px;">
+                                            <input type="number" name="shipping_cost" id="input-shipping" class="form-control form-control-sm text-right py-0" value="0" min="0">
+                                        </td>
+                                    </tr>
+                                    <tr class="border-top">
+                                        <td class="font-weight-bold font-14">GRAND TOTAL:</td>
+                                        <td class="text-right font-weight-bold font-16 text-primary" id="display-grand-total">Rp 0</td>
+                                    </tr>
+                                </table>
+
+                                <div class="d-flex gap-2 justify-content-end">
+                                    <a href="{{ route('purchasing.orders') }}" class="btn btn-secondary btn-sm">Batal</a>
+                                    <button type="submit" class="btn btn-success btn-sm font-weight-bold px-4" id="btn-submit-po">
+                                        <i class="fas fa-paper-plane me-1"></i> Terbitkan Purchase Order
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+$(document).ready(function() {
+    let productsCatalog = @json($products);
+    let lineIndex = 0;
+
+    function formatRupiah(num) {
+        return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function addLine(productId = null, qty = 1, cost = null) {
+        let optionsHtml = '<option value="">-- Pilih Produk --</option>';
+        $.each(productsCatalog, function(_, p) {
+            let sel = (productId && p.id == productId) ? 'selected' : '';
+            optionsHtml += `<option value="${p.id}" data-cost="${p.cost_price}" data-stock="${p.stock_quantity}" data-unit="${p.base_unit ? p.base_unit.symbol : 'pcs'}" ${sel}>${p.name} (${p.product_code})</option>`;
+        });
+
+        let rowHtml = `
+            <tr class="item-row" data-index="${lineIndex}">
+                <td>
+                    <select name="items[${lineIndex}][product_id]" class="form-control form-control-sm select-product" required>
+                        ${optionsHtml}
+                    </select>
+                </td>
+                <td class="text-center align-middle font-11 text-muted stock-display">-</td>
+                <td>
+                    <div class="input-group input-group-sm">
+                        <input type="number" name="items[${lineIndex}][quantity]" class="form-control text-center input-qty" value="${qty}" min="0.1" step="any" required>
+                        <span class="input-group-text unit-symbol bg-light py-0">pcs</span>
+                    </div>
+                </td>
+                <td>
+                    <input type="number" name="items[${lineIndex}][unit_cost]" class="form-control form-control-sm text-right input-cost" value="${cost !== null ? cost : 0}" min="0" step="any" required>
+                </td>
+                <td class="text-right align-middle font-weight-bold line-subtotal">Rp 0</td>
+                <td class="text-center align-middle">
+                    <button type="button" class="btn btn-link text-danger p-0 btn-remove-line" title="Hapus Baris">&times;</button>
+                </td>
+            </tr>
+        `;
+
+        $('#tbody-po-items').append(rowHtml);
+
+        let $newRow = $(`#tbody-po-items tr[data-index="${lineIndex}"]`);
+        if (productId) {
+            $newRow.find('.select-product').trigger('change');
+            if (cost !== null) {
+                $newRow.find('.input-cost').val(cost);
+            }
+        }
+
+        lineIndex++;
+    }
+
+    // Add initial line
+    addLine();
+
+    $('#btn-add-line').on('click', function() {
+        addLine();
+    });
+
+    $(document).on('click', '.btn-remove-line', function() {
+        if ($('#tbody-po-items tr').length > 1) {
+            $(this).closest('tr').remove();
+            calculateTotals();
+        } else {
+            swal('Perhatian', 'Minimal harus ada 1 baris produk.', 'warning');
+        }
+    });
+
+    $(document).on('change', '.select-product', function() {
+        let $row = $(this).closest('tr');
+        let $opt = $(this).find('option:selected');
+        let cost = parseFloat($opt.data('cost')) || 0;
+        let stock = parseFloat($opt.data('stock')) || 0;
+        let unit = $opt.data('unit') || 'pcs';
+
+        $row.find('.stock-display').text(`${stock} ${unit}`);
+        $row.find('.unit-symbol').text(unit);
+        $row.find('.input-cost').val(cost);
+
+        calculateRow($row);
+        calculateTotals();
+    });
+
+    $(document).on('input', '.input-qty, .input-cost', function() {
+        let $row = $(this).closest('tr');
+        calculateRow($row);
+        calculateTotals();
+    });
+
+    function calculateRow($row) {
+        let qty = parseFloat($row.find('.input-qty').val()) || 0;
+        let cost = parseFloat($row.find('.input-cost').val()) || 0;
+        let subtotal = Math.max(0, qty * cost);
+        $row.find('.line-subtotal').text(formatRupiah(subtotal));
+    }
+
+    function calculateTotals() {
+        let subtotal = 0;
+        $('#tbody-po-items tr').each(function() {
+            let qty = parseFloat($(this).find('.input-qty').val()) || 0;
+            let cost = parseFloat($(this).find('.input-cost').val()) || 0;
+            subtotal += (qty * cost);
+        });
+
+        let discount = parseFloat($('#input-discount').val()) || 0;
+        let tax = parseFloat($('#input-tax').val()) || 0;
+        let shipping = parseFloat($('#input-shipping').val()) || 0;
+
+        let grandTotal = Math.max(0, subtotal - discount + tax + shipping);
+
+        $('#display-subtotal').text(formatRupiah(subtotal));
+        $('#display-grand-total').text(formatRupiah(grandTotal));
+    }
+
+    $('#input-discount, #input-tax, #input-shipping').on('input', function() {
+        calculateTotals();
+    });
+
+    // Supplier selection
+    $('#select-supplier').on('change', function() {
+        let $opt = $(this).find('option:selected');
+        let terms = parseInt($opt.data('terms')) || 0;
+        let phone = $opt.data('phone') || '-';
+        let address = $opt.data('address') || '-';
+
+        if ($(this).val()) {
+            $('#box-supplier-info').removeClass('d-none');
+            $('#sup-terms-label').text(terms > 0 ? `${terms} Hari (Tempo)` : 'COD / Tunai Langsung');
+            $('#sup-phone-label').text(phone);
+            $('#sup-address-label').text(address);
+        } else {
+            $('#box-supplier-info').addClass('d-none');
+        }
+    });
+
+    // Smart Low Stock Loader Button
+    $('#btn-load-low-stock').on('click', function() {
+        let $btn = $(this);
+        $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Memuat data...');
+
+        $.get('{{ route("purchasing.order.low_stock") }}', function(res) {
+            $btn.prop('disabled', false).html('<i class="fas fa-exclamation-triangle me-1"></i> Muat Barang Stok Menipis');
+            if (!res.products || res.products.length === 0) {
+                swal('Stok Aman', 'Saat ini tidak ada produk yang berada di bawah batas minimum stok.', 'info');
+                return;
+            }
+
+            $('#tbody-po-items').empty();
+            $.each(res.products, function(_, p) {
+                let suggestedQty = Math.max(10, Math.ceil(p.min_stock_alert * 2 - p.stock_quantity));
+                addLine(p.id, suggestedQty, p.cost_price);
+            });
+
+            calculateTotals();
+            swal('Berhasil Dimuat!', `${res.products.length} produk stok menipis telah dimasukkan ke daftar PO.`, 'success');
+        }).fail(function() {
+            $btn.prop('disabled', false).html('<i class="fas fa-exclamation-triangle me-1"></i> Muat Barang Stok Menipis');
+            swal('Gagal', 'Tidak dapat memuat data low stock.', 'error');
+        });
+    });
+
+    // Submit PO
+    $('#form-purchase-order').on('submit', function(e) {
+        e.preventDefault();
+        let $btn = $('#btn-submit-po');
+        $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan PO...');
+
+        $.ajax({
+            url: '{{ route("purchasing.order.save") }}',
+            type: 'POST',
+            data: $(this).serialize(),
+            success: function(res) {
+                swal({
+                    title: 'Purchase Order Berhasil Diterbitkan!',
+                    text: `No. PO: ${res.po_no}`,
+                    icon: 'success',
+                    buttons: {
+                        list: { text: 'Ke Daftar PO', value: 'list' },
+                        print: { text: 'Cetak PO A4', value: 'print' }
+                    }
+                }).then(function(val) {
+                    if (val === 'print') {
+                        window.open(res.print_url, '_blank');
+                    }
+                    window.location.href = res.redirect_url;
+                });
+            },
+            error: function(xhr) {
+                $btn.prop('disabled', false).html('<i class="fas fa-paper-plane me-1"></i> Terbitkan Purchase Order');
+                swal('Gagal Menerbitkan PO', xhr.responseJSON?.error || 'Gagal menyimpan purchase order.', 'error');
+            }
+        });
+    });
+});
+</script>
+@endpush

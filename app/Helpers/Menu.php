@@ -165,6 +165,48 @@ class Menu {
 	        'children'  => $wholesale
 	    ];
 
+		$purchasing = [];
+
+		$purchasing[] = [
+	        'id'        => 'menu-suppliers',
+	        'name'      => __('sidebar.text_suppliers'),
+	        'permission'=> 'access_purchasing',
+	        'href'      => route('purchasing.suppliers'),
+	        'children'  => []
+	    ];
+
+		$purchasing[] = [
+	        'id'        => 'menu-purchase-orders',
+	        'name'      => __('sidebar.text_purchase_orders'),
+	        'permission'=> 'access_purchasing',
+	        'href'      => route('purchasing.orders'),
+	        'children'  => []
+	    ];
+
+		$purchasing[] = [
+	        'id'        => 'menu-goods-receipts',
+	        'name'      => __('sidebar.text_goods_receipts'),
+	        'permission'=> 'access_purchasing',
+	        'href'      => route('purchasing.receipts'),
+	        'children'  => []
+	    ];
+
+		$purchasing[] = [
+	        'id'        => 'menu-payables',
+	        'name'      => __('sidebar.text_payables'),
+	        'permission'=> 'access_purchasing',
+	        'href'      => route('purchasing.payables'),
+	        'children'  => []
+	    ];
+
+		$general[] = [
+	        'id'        => 'menu-purchasing',
+	        'name'      => __('sidebar.text_purchasing'),
+	        'permission'=> 'access_purchasing',
+	        'href'      => '#',
+	        'children'  => $purchasing
+	    ];
+
 		$general[] = [
 	        'id'        => 'menu-catalog',
 	        'name'      => __('sidebar.text_catalog'),
