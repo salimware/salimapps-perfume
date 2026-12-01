@@ -344,7 +344,7 @@ $(document).ready(function() {
         searchable: false,
         className: 'text-center align-middle',
         render: function(data) {
-          return '<img src=\"' + data + '\" class=\"rounded border p-1\" style=\"width: 44px; height: 44px; object-fit: contain; background: #fff;\" alt=\"Product\" onerror=\"this.onerror=null;this.src=\\'{{ Storage::url('uploads/images/no-image.png') }}\\';\">';
+          return `<img src="${data}" class="rounded border p-1" style="width: 44px; height: 44px; object-fit: contain; background: #fff;" alt="Product" onerror="this.onerror=null;this.src='{{ Storage::url('uploads/images/no-image.png') }}';">`;
         }
       },
       {
