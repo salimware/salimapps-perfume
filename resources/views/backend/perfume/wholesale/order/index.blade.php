@@ -8,6 +8,122 @@
         padding-top: 14px;
         padding-bottom: 24px;
     }
+    .orders-metrics {
+        margin-left: -6px;
+        margin-right: -6px;
+    }
+    .orders-metrics > [class*="col-"] {
+        padding-left: 6px;
+        padding-right: 6px;
+        margin-bottom: 12px;
+    }
+    .order-metric-card {
+        position: relative;
+        height: 100%;
+        min-height: 108px;
+        margin: 0;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, .06);
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .order-metric-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 7px 18px rgba(15, 23, 42, .1);
+    }
+    .order-metric-card::after {
+        position: absolute;
+        right: -24px;
+        bottom: -34px;
+        width: 105px;
+        height: 105px;
+        border-radius: 50%;
+        background: currentColor;
+        content: "";
+        opacity: .045;
+    }
+    .order-metric-card .card-body {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        min-height: 108px;
+        padding: 17px 16px;
+    }
+    .order-metric-card .metric-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 46px;
+        width: 46px;
+        height: 46px;
+        margin-right: 13px;
+        border-radius: 12px;
+        font-size: 20px;
+    }
+    .order-metric-card .metric-icon.primary {
+        background: #eef2ff;
+        color: #4f46e5;
+    }
+    .order-metric-card .metric-icon.success {
+        background: #ecfdf5;
+        color: #059669;
+    }
+    .order-metric-card .metric-icon.warning {
+        background: #fffbeb;
+        color: #d97706;
+    }
+    .order-metric-card .metric-icon.danger {
+        background: #fef2f2;
+        color: #dc2626;
+    }
+    .order-metric-card .metric-label {
+        margin-bottom: 5px;
+        color: #64748b;
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: .02em;
+        line-height: 1.25;
+        text-transform: uppercase;
+    }
+    .order-metric-card .metric-value {
+        margin: 0;
+        color: #0f172a;
+        font-size: 20px;
+        font-weight: 800;
+        line-height: 1.15;
+        white-space: nowrap;
+    }
+    .order-metric-card .metric-value.currency {
+        font-size: 17px;
+    }
+    .order-metric-card .metric-note {
+        margin-top: 4px;
+        color: #94a3b8;
+        font-size: 11px;
+        line-height: 1.2;
+    }
+    @media (max-width: 575.98px) {
+        .order-metric-card .card-body {
+            min-height: 96px;
+            padding: 14px 12px;
+        }
+        .order-metric-card .metric-icon {
+            flex-basis: 40px;
+            width: 40px;
+            height: 40px;
+            margin-right: 10px;
+            font-size: 17px;
+        }
+        .order-metric-card .metric-value {
+            font-size: 17px;
+        }
+        .order-metric-card .metric-value.currency {
+            font-size: 14px;
+        }
+    }
     .orders-toolbar {
         background: #f8fafc;
         border: 1px solid #e2e8f0;
@@ -180,79 +296,51 @@
       </div>
 
     <!-- Metric Widgets Summary -->
-    <div class="row row-card-no-pd mb-3 shadow-sm rounded bg-white">
+    <div class="row orders-metrics mb-2">
         <div class="col-sm-6 col-md-3">
-            <div class="card card-stats card-round">
+            <div class="card order-metric-card text-primary">
                 <div class="card-body">
-                    <div class="row">
-                        <div class="col-4">
-                            <div class="icon-big text-center text-primary">
-                                <i class="fas fa-file-invoice"></i>
-                            </div>
-                        </div>
-                        <div class="col-8 col-stats">
-                            <div class="numbers">
-                                <p class="card-category font-12 mb-0">Total Pesanan Grosir</p>
-                                <h4 class="card-title font-weight-bold" id="metric-total-orders">{{ $metrics['total_orders'] }}</h4>
-                            </div>
-                        </div>
+                    <div class="metric-icon primary"><i class="fas fa-file-invoice"></i></div>
+                    <div>
+                        <div class="metric-label">Total Pesanan Grosir</div>
+                        <h4 class="metric-value" id="metric-total-orders">{{ $metrics['total_orders'] }}</h4>
+                        <div class="metric-note">Seluruh faktur B2B</div>
                     </div>
                 </div>
             </div>
         </div>
         <div class="col-sm-6 col-md-3">
-            <div class="card card-stats card-round">
+            <div class="card order-metric-card text-success">
                 <div class="card-body">
-                    <div class="row">
-                        <div class="col-4">
-                            <div class="icon-big text-center text-success">
-                                <i class="fas fa-hand-holding-usd"></i>
-                            </div>
-                        </div>
-                        <div class="col-8 col-stats">
-                            <div class="numbers">
-                                <p class="card-category font-12 mb-0">Total Omset Grosir</p>
-                                <h4 class="card-title font-weight-bold" id="metric-total-sales">Rp {{ number_format($metrics['total_sales'], 0, ',', '.') }}</h4>
-                            </div>
-                        </div>
+                    <div class="metric-icon success"><i class="fas fa-hand-holding-usd"></i></div>
+                    <div>
+                        <div class="metric-label">Total Omset Grosir</div>
+                        <h4 class="metric-value currency" id="metric-total-sales">Rp {{ number_format($metrics['total_sales'], 0, ',', '.') }}</h4>
+                        <div class="metric-note">Nilai penjualan terkonfirmasi</div>
                     </div>
                 </div>
             </div>
         </div>
         <div class="col-sm-6 col-md-3">
-            <div class="card card-stats card-round">
+            <div class="card order-metric-card text-warning">
                 <div class="card-body">
-                    <div class="row">
-                        <div class="col-4">
-                            <div class="icon-big text-center text-warning">
-                                <i class="fas fa-hourglass-half"></i>
-                            </div>
-                        </div>
-                        <div class="col-8 col-stats">
-                            <div class="numbers">
-                                <p class="card-category font-12 mb-0">Piutang Berjalan</p>
-                                <h4 class="card-title font-weight-bold" id="metric-total-receivables">Rp {{ number_format($metrics['total_receivables'], 0, ',', '.') }}</h4>
-                            </div>
-                        </div>
+                    <div class="metric-icon warning"><i class="fas fa-hourglass-half"></i></div>
+                    <div>
+                        <div class="metric-label">Piutang Berjalan</div>
+                        <h4 class="metric-value currency" id="metric-total-receivables">Rp {{ number_format($metrics['total_receivables'], 0, ',', '.') }}</h4>
+                        <div class="metric-note">Tagihan belum lunas</div>
                     </div>
                 </div>
             </div>
         </div>
         <div class="col-sm-6 col-md-3">
-            <div class="card card-stats card-round">
+            <div class="card order-metric-card text-danger">
                 <div class="card-body">
-                    <div class="row">
-                        <div class="col-4">
-                            <div class="icon-big text-center text-danger">
-                                <i class="fas fa-exclamation-triangle"></i>
-                            </div>
-                        </div>
-                        <div class="col-8 col-stats">
-                            <div class="numbers">
-                                <p class="card-category font-12 mb-0">Tagihan Jatuh Tempo</p>
-                                <h4 class="card-title font-weight-bold" id="metric-overdue">{{ $metrics['overdue_count'] }} <span class="font-12 text-danger">(Rp {{ number_format($metrics['overdue_amount'], 0, ',', '.') }})</span></h4>
-                            </div>
-                        </div>
+                    <div class="metric-icon danger"><i class="fas fa-exclamation-triangle"></i></div>
+                    <div>
+                        <div class="metric-label">Tagihan Jatuh Tempo</div>
+                        <h4 class="metric-value" id="metric-overdue">{{ $metrics['overdue_count'] }}</h4>
+                        <div class="metric-note text-danger" id="metric-overdue-amount">(Rp {{ number_format($metrics['overdue_amount'], 0, ',', '.') }})</div>
                     </div>
                 </div>
             </div>
@@ -513,7 +601,8 @@ $(document).ready(function() {
             $('#metric-total-orders').text(data.total_orders);
             $('#metric-total-sales').text('Rp ' + Number(data.total_sales).toLocaleString('id-ID'));
             $('#metric-total-receivables').text('Rp ' + Number(data.total_receivables).toLocaleString('id-ID'));
-            $('#metric-overdue').html(`${data.overdue_count} <span class="font-12 text-danger">(Rp ${Number(data.overdue_amount).toLocaleString('id-ID')})</span>`);
+            $('#metric-overdue').text(data.overdue_count);
+            $('#metric-overdue-amount').text('(Rp ' + Number(data.overdue_amount).toLocaleString('id-ID') + ')');
         });
     }
 });
