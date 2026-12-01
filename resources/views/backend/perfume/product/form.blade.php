@@ -256,7 +256,7 @@
                             <label for="input-cost-price" class="font-weight-bold">{{ __('perfume.entry_cost_price') }}</label>
                             <div class="input-group">
                               <span class="input-group-text bg-white">Rp</span>
-                              <input type="number" step="any" id="input-cost-price" name="cost_price" class="form-control" value="{{ $data['cost_price'] }}" placeholder="0">
+                              <input type="text" inputmode="decimal" autocomplete="off" id="input-cost-price" name="cost_price" class="form-control numeric-only" value="{{ $data['cost_price'] }}" placeholder="0">
                             </div>
                             <div class="invalid-feedback" id="error-cost_price"></div>
                           </div>
@@ -267,7 +267,7 @@
                             <label for="input-retail-price" class="font-weight-bold">{{ __('perfume.entry_retail_price') }}</label>
                             <div class="input-group">
                               <span class="input-group-text bg-white">Rp</span>
-                              <input type="number" step="any" id="input-retail-price" name="retail_price" class="form-control text-success font-weight-bold" value="{{ $data['retail_price'] }}" placeholder="0">
+                              <input type="text" inputmode="decimal" autocomplete="off" id="input-retail-price" name="retail_price" class="form-control text-success font-weight-bold numeric-only" value="{{ $data['retail_price'] }}" placeholder="0">
                             </div>
                             <div class="invalid-feedback" id="error-retail_price"></div>
                           </div>
@@ -288,7 +288,7 @@
                         <div class="col-md-6 mb-3">
                           <div class="form-group">
                             <label for="input-stock-quantity" class="font-weight-bold">{{ __('perfume.entry_stock') }}</label>
-                            <input type="number" step="any" id="input-stock-quantity" name="stock_quantity" class="form-control" value="{{ $data['stock_quantity'] }}">
+                            <input type="text" inputmode="decimal" autocomplete="off" id="input-stock-quantity" name="stock_quantity" class="form-control numeric-only" value="{{ $data['stock_quantity'] }}">
                             <small class="text-muted">Jumlah fisik stok dalam satuan dasar.</small>
                             <div class="invalid-feedback" id="error-stock_quantity"></div>
                           </div>
@@ -297,7 +297,7 @@
                         <div class="col-md-6 mb-3">
                           <div class="form-group">
                             <label for="input-min-stock-alert" class="font-weight-bold">{{ __('perfume.entry_min_stock') }}</label>
-                            <input type="number" step="any" id="input-min-stock-alert" name="min_stock_alert" class="form-control" value="{{ $data['min_stock_alert'] }}">
+                            <input type="text" inputmode="decimal" autocomplete="off" id="input-min-stock-alert" name="min_stock_alert" class="form-control numeric-only" value="{{ $data['min_stock_alert'] }}">
                             <small class="text-muted">Peringatan otomatis saat stok di bawah batas ini.</small>
                             <div class="invalid-feedback" id="error-min_stock_alert"></div>
                           </div>
@@ -482,16 +482,16 @@
                                 </select>
                               </td>
                               <td>
-                                <input type="number" step="any" name="product_units[{{ $unitRow }}][multiplier]" class="form-control form-control-sm" value="{{ $pu->multiplier }}" placeholder="1000" required>
+                                <input type="text" inputmode="decimal" autocomplete="off" name="product_units[{{ $unitRow }}][multiplier]" class="form-control form-control-sm numeric-only" value="{{ $pu->multiplier }}" placeholder="1000" required>
                               </td>
                               <td>
                                 <input type="text" name="product_units[{{ $unitRow }}][barcode]" class="form-control form-control-sm" value="{{ $pu->barcode }}" placeholder="KLG-1000">
                               </td>
                               <td>
-                                <input type="number" step="any" name="product_units[{{ $unitRow }}][cost_price]" class="form-control form-control-sm" value="{{ $pu->cost_price }}" placeholder="1350000">
+                                <input type="text" inputmode="decimal" autocomplete="off" name="product_units[{{ $unitRow }}][cost_price]" class="form-control form-control-sm numeric-only" value="{{ $pu->cost_price }}" placeholder="1350000">
                               </td>
                               <td>
-                                <input type="number" step="any" name="product_units[{{ $unitRow }}][retail_price]" class="form-control form-control-sm text-success font-weight-bold" value="{{ $pu->retail_price }}" placeholder="2500000">
+                                <input type="text" inputmode="decimal" autocomplete="off" name="product_units[{{ $unitRow }}][retail_price]" class="form-control form-control-sm text-success font-weight-bold numeric-only" value="{{ $pu->retail_price }}" placeholder="2500000">
                               </td>
                               <td class="text-center">
                                 <button type="button" class="btn btn-outline-danger btn-sm btn-remove-row" data-target="#unit-row-{{ $unitRow }}"><i class="fa fa-trash"></i></button>
@@ -556,13 +556,13 @@
                                 </select>
                               </td>
                               <td>
-                                <input type="number" step="any" name="tier_prices[{{ $tierRow }}][min_quantity]" class="form-control form-control-sm" value="{{ $tp->min_quantity }}" placeholder="50" required>
+                                <input type="text" inputmode="decimal" autocomplete="off" name="tier_prices[{{ $tierRow }}][min_quantity]" class="form-control form-control-sm numeric-only" value="{{ $tp->min_quantity }}" placeholder="50" required>
                               </td>
                               <td>
-                                <input type="number" step="any" name="tier_prices[{{ $tierRow }}][max_quantity]" class="form-control form-control-sm" value="{{ $tp->max_quantity }}" placeholder="Kosongkan jika tak terbatas">
+                                <input type="text" inputmode="decimal" autocomplete="off" name="tier_prices[{{ $tierRow }}][max_quantity]" class="form-control form-control-sm numeric-only" value="{{ $tp->max_quantity }}" placeholder="Kosongkan jika tak terbatas">
                               </td>
                               <td>
-                                <input type="number" step="any" name="tier_prices[{{ $tierRow }}][price]" class="form-control form-control-sm text-success font-weight-bold" value="{{ $tp->price }}" placeholder="2800" required>
+                                <input type="text" inputmode="decimal" autocomplete="off" name="tier_prices[{{ $tierRow }}][price]" class="form-control form-control-sm text-success font-weight-bold numeric-only" value="{{ $tp->price }}" placeholder="2800" required>
                               </td>
                               <td class="text-center">
                                 <button type="button" class="btn btn-outline-danger btn-sm btn-remove-row" data-target="#tier-row-{{ $tierRow }}"><i class="fa fa-trash"></i></button>
@@ -642,10 +642,10 @@
                                 </select>
                               </td>
                               <td>
-                                <input type="number" step="any" min="0.0001" name="cost_components[{{ $costRow }}][quantity]" class="form-control form-control-sm input-cc-qty" value="{{ $cc->quantity }}" required>
+                                <input type="text" inputmode="decimal" autocomplete="off" name="cost_components[{{ $costRow }}][quantity]" class="form-control form-control-sm input-cc-qty numeric-only" value="{{ $cc->quantity }}" required>
                               </td>
                               <td>
-                                <input type="number" step="any" min="0" name="cost_components[{{ $costRow }}][unit_cost]" class="form-control form-control-sm input-cc-unit-cost" value="{{ $cc->unit_cost }}" required>
+                                <input type="text" inputmode="decimal" autocomplete="off" name="cost_components[{{ $costRow }}][unit_cost]" class="form-control form-control-sm input-cc-unit-cost numeric-only" value="{{ $cc->unit_cost }}" required>
                               </td>
                               <td class="align-middle text-end font-weight-bold text-primary cc-subtotal-display">
                                 Rp {{ number_format((float) $cc->subtotal, 0, ',', '.') }}
@@ -719,7 +719,7 @@
         </div>
         <div class="form-group mb-0">
           <label for="quick-cc-default-cost" class="font-weight-bold">Biaya Default per Unit (Rp)</label>
-          <input type="number" step="any" min="0" id="quick-cc-default-cost" class="form-control" value="0">
+          <input type="text" inputmode="decimal" autocomplete="off" id="quick-cc-default-cost" class="form-control numeric-only" value="0">
           <div class="invalid-feedback" id="error-quick-cc-default-cost"></div>
         </div>
       </div>
@@ -761,6 +761,67 @@ $(document).ready(function() {
     const num = Number(value) || 0;
     return 'Rp ' + Math.round(num).toLocaleString('id-ID');
   }
+
+  // Kunci input harga & qty agar hanya menerima angka (dan satu titik desimal)
+  function sanitizeNumericValue(raw) {
+    let cleaned = String(raw || '').replace(/,/g, '.').replace(/[^0-9.]/g, '');
+    const firstDot = cleaned.indexOf('.');
+    if (firstDot !== -1) {
+      cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+    }
+    return cleaned;
+  }
+
+  $(document).on('keydown', '.numeric-only', function (e) {
+    // Izinkan tombol navigasi & shortcut Ctrl/Cmd (A, C, V, X, Z, Y)
+    if (
+      e.ctrlKey || e.metaKey ||
+      ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+    ) {
+      return;
+    }
+
+    // Izinkan satu pemisah desimal (titik atau koma -> dinormalisasi ke titik saat input)
+    if (e.key === '.' || e.key === ',') {
+      const current = String($(this).val() || '');
+      if (current.includes('.')) {
+        e.preventDefault();
+      }
+      return;
+    }
+
+    // Tolak semua selain digit 0-9
+    if (!/^[0-9]$/.test(e.key)) {
+      e.preventDefault();
+    }
+  });
+
+  $(document).on('input', '.numeric-only', function () {
+    const raw = String($(this).val() || '');
+    const sanitized = sanitizeNumericValue(raw);
+    if (raw !== sanitized) {
+      $(this).val(sanitized);
+    }
+  });
+
+  $(document).on('paste', '.numeric-only', function (e) {
+    const clipboard = (e.originalEvent || e).clipboardData;
+    if (!clipboard) {
+      return;
+    }
+    e.preventDefault();
+    const pasted = clipboard.getData('text');
+    const el = this;
+    const start = el.selectionStart || 0;
+    const end = el.selectionEnd || 0;
+    const current = String(el.value || '');
+    const merged = current.slice(0, start) + pasted + current.slice(end);
+    $(el).val(sanitizeNumericValue(merged)).trigger('input');
+  });
+
+  $(document).on('drop', '.numeric-only', function (e) {
+    e.preventDefault();
+  });
 
   // Inisialisasi seluruh select dengan bootstrap-select (selectpicker)
   $('#form-product .selectpicker').selectpicker();
@@ -873,16 +934,16 @@ $(document).ready(function() {
           </select>
         </td>
         <td>
-          <input type="number" step="any" name="product_units[` + currentRow + `][multiplier]" class="form-control form-control-sm" placeholder="1000" required>
+          <input type="text" inputmode="decimal" autocomplete="off" name="product_units[` + currentRow + `][multiplier]" class="form-control form-control-sm numeric-only" placeholder="1000" required>
         </td>
         <td>
           <input type="text" name="product_units[` + currentRow + `][barcode]" class="form-control form-control-sm" placeholder="Barcode / Kode">
         </td>
         <td>
-          <input type="number" step="any" name="product_units[` + currentRow + `][cost_price]" class="form-control form-control-sm" placeholder="HPP Unit">
+          <input type="text" inputmode="decimal" autocomplete="off" name="product_units[` + currentRow + `][cost_price]" class="form-control form-control-sm numeric-only" placeholder="HPP Unit">
         </td>
         <td>
-          <input type="number" step="any" name="product_units[` + currentRow + `][retail_price]" class="form-control form-control-sm text-success font-weight-bold" placeholder="Harga Jual">
+          <input type="text" inputmode="decimal" autocomplete="off" name="product_units[` + currentRow + `][retail_price]" class="form-control form-control-sm text-success font-weight-bold numeric-only" placeholder="Harga Jual">
         </td>
         <td class="text-center">
           <button type="button" class="btn btn-outline-danger btn-sm btn-remove-row" data-target="#unit-row-` + currentRow + `"><i class="fa fa-trash"></i></button>
@@ -913,13 +974,13 @@ $(document).ready(function() {
           </select>
         </td>
         <td>
-          <input type="number" step="any" name="tier_prices[` + currentRow + `][min_quantity]" class="form-control form-control-sm" placeholder="50" required>
+          <input type="text" inputmode="decimal" autocomplete="off" name="tier_prices[` + currentRow + `][min_quantity]" class="form-control form-control-sm numeric-only" placeholder="50" required>
         </td>
         <td>
-          <input type="number" step="any" name="tier_prices[` + currentRow + `][max_quantity]" class="form-control form-control-sm" placeholder="Maks. Qty">
+          <input type="text" inputmode="decimal" autocomplete="off" name="tier_prices[` + currentRow + `][max_quantity]" class="form-control form-control-sm numeric-only" placeholder="Maks. Qty">
         </td>
         <td>
-          <input type="number" step="any" name="tier_prices[` + currentRow + `][price]" class="form-control form-control-sm text-success font-weight-bold" placeholder="Harga Grosir" required>
+          <input type="text" inputmode="decimal" autocomplete="off" name="tier_prices[` + currentRow + `][price]" class="form-control form-control-sm text-success font-weight-bold numeric-only" placeholder="Harga Grosir" required>
         </td>
         <td class="text-center">
           <button type="button" class="btn btn-outline-danger btn-sm btn-remove-row" data-target="#tier-row-` + currentRow + `"><i class="fa fa-trash"></i></button>
@@ -942,10 +1003,10 @@ $(document).ready(function() {
           </select>
         </td>
         <td>
-          <input type="number" step="any" min="0.0001" name="cost_components[` + currentRow + `][quantity]" class="form-control form-control-sm input-cc-qty" value="1" required>
+          <input type="text" inputmode="decimal" autocomplete="off" name="cost_components[` + currentRow + `][quantity]" class="form-control form-control-sm input-cc-qty numeric-only" value="1" required>
         </td>
         <td>
-          <input type="number" step="any" min="0" name="cost_components[` + currentRow + `][unit_cost]" class="form-control form-control-sm input-cc-unit-cost" value="` + (preselectDefaultCost !== undefined ? preselectDefaultCost : 0) + `" required>
+          <input type="text" inputmode="decimal" autocomplete="off" name="cost_components[` + currentRow + `][unit_cost]" class="form-control form-control-sm input-cc-unit-cost numeric-only" value="` + (preselectDefaultCost !== undefined ? preselectDefaultCost : 0) + `" required>
         </td>
         <td class="align-middle text-end font-weight-bold text-primary cc-subtotal-display">
           Rp 0
