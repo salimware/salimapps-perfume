@@ -73,7 +73,7 @@ class WholesaleService
                 }
 
                 /** @var Product|null $product */
-                $product = Product::query()->with('baseUnit')->lockForUpdate()->find($productId);
+                $product = Product::query()->with(['baseUnit', 'costComponentLines'])->lockForUpdate()->find($productId);
                 if (!$product) {
                     throw new RuntimeException("Produk ID #{$productId} tidak ditemukan.");
                 }
@@ -180,6 +180,8 @@ class WholesaleService
             foreach ($lines as $line) {
                 /** @var Product $product */
                 $product = $line['product'];
+                $unitCost = $product->full_cost;
+                $lineQty = (float) $line['quantity'];
 
                 SalesOrderItem::create([
                     'sales_order_id' => $order->id,
@@ -188,20 +190,23 @@ class WholesaleService
                     'product_code' => $product->product_code,
                     'product_name' => $product->name,
                     'unit_symbol' => $product->baseUnit?->symbol ?? 'pcs',
-                    'quantity' => $line['quantity'],
+                    'quantity' => $lineQty,
                     'unit_price' => $line['unit_price'],
+                    'unit_cost' => round($unitCost, 2),
                     'discount_amount' => $line['discount_amount'],
                     'subtotal' => $line['subtotal'],
+                    'subtotal_cost' => round($lineQty * $unitCost, 2),
                     'bottle_label' => $line['bottle_label'],
                 ]);
 
                 // Pengurangan stok inventaris append-only
                 $this->inventory->stockOut(
                     productId: (int) $product->id,
-                    qty: (float) $line['quantity'],
+                    qty: $lineQty,
                     referenceType: InventoryService::REF_WHOLESALE_INVOICE,
                     referenceId: (int) $order->id,
                     note: "Faktur Penjualan Grosir #{$order->order_no} - {$customer->customer_name}",
+                    unitCost: $unitCost,
                     createdBy: $userId
                 );
             }

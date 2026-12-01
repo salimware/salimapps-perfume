@@ -622,6 +622,15 @@ Setiap penambahan, perubahan, atau refactor pada sistem **wajib** dicatat di bag
 | **Lang** | Ditambahkan label klasifikasi item dan komponen HPP pada `resources/lang/{id,en}/perfume.php`. |
 | **Test** | **Baru** `tests/Feature/ProductClassAndCostComponentsTest.php` — 4 kasus uji menyeluruh (auto-derivation `item_class`, validasi & quick-store `CostComponent`, sync `item_class` & `cost_components` + filter DataTables/quickSearch/POS + cleanup hapus, serta refleksi `full_cost` pada kartu stok `SalesService` dan `ReportService::getProfitAndLossReport()`). **Total full test suite: 102 passed (1481 assertions).** |
 
+#### Snapshot HPP Historis pada `sales_order_items` — 1 Desember 2026 (v1.6.1)
+
+| Komponen | Rincian Perubahan / Penambahan |
+| :--- | :--- |
+| **Database Migration** | `2026_12_01_000004_add_cost_snapshot_to_sales_order_items_table.php`: Menambahkan kolom nullable `unit_cost` (`decimal(15,2)`) dan `subtotal_cost` (`decimal(15,2)`) pada `sws_sales_order_items`, disertai *backfill* otomatis data transaksi historis dari `sales_item_components` (racikan), `stock_ledgers` (produk langsung), atau fallback `cost_price + product_cost_components`. |
+| **Model** | `App\Models\SalesOrderItem`: Menambahkan `unit_cost` & `subtotal_cost` ke `$fillable` dan `casts()`, serta helper `getEffectiveCogs()` (prioritas: BOM `components` -> snapshot `subtotal_cost` -> `quantity * unit_cost` -> fallback legacy `quantity * product->full_cost`). |
+| **Services & Reports** | `SalesService::applyDirectLine()` & `applyBlendLine()` serta `WholesaleService::createWholesaleOrder()` kini mengunci snapshot `unit_cost` & `subtotal_cost` (termasuk `full_cost` produk pada `stock_ledgers` grosir) saat transaksi dibuat. `ReportService::getProfitAndLossReport()` dan `ReportController::export('profit-loss')` kini menghitung COGS menggunakan `$item->getEffectiveCogs()` sehingga laporan Laba Rugi historis tidak bergeser ketika HPP berubah akibat GRN (*Moving Average*) atau edit komponen HPP. |
+| **Test** | **Baru** `tests/Feature/SalesOrderCostSnapshotTest.php` — 3 kasus uji (POS retail direct + CSV export, Grosir B2B + kartu stok, serta racikan custom blend + fallback legacy `null`) yang memverifikasi COGS & Laba Kotor tetap terkunci meski HPP produk diubah pasca-transaksi. **Total full test suite: 105 passed (1501 assertions).** |
+
 ---
 
-*Dokumen versi 1.6.0 — Seluruh Sprint pengembangan (Sprint 1–6) ditambah peningkatan Master Produk (`item_class` & Komponen HPP Reusable) telah terverifikasi secara menyeluruh dengan pengujian otomatis (102 passed / 1481 assertions).*
+*Dokumen versi 1.6.1 — Seluruh Sprint pengembangan (Sprint 1–6), peningkatan Master Produk (`item_class` & Komponen HPP Reusable), serta Snapshot HPP Historis `sales_order_items` telah terverifikasi secara menyeluruh dengan pengujian otomatis (105 passed / 1501 assertions).*

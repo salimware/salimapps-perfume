@@ -88,19 +88,10 @@ class ReportService
             $totalShipping += $orderShipping;
             $netSales += $orderNetSales;
 
-            // Hitung HPP (COGS) riil bahan order ini
+            // Hitung HPP (COGS) riil bahan order ini dari snapshot HPP historis
             $orderCogs = 0.0;
             foreach ($order->items as $item) {
-                if ($item->components->isNotEmpty()) {
-                    // Custom blend racikan kasir
-                    foreach ($item->components as $comp) {
-                        $orderCogs += (float) $comp->subtotal_cost;
-                    }
-                } else {
-                    // Direct product eceran atau grosir (HPP pembelian + komponen biaya)
-                    $unitHpp = (float) ($item->product?->full_cost ?? 0);
-                    $orderCogs += ((float) $item->quantity * $unitHpp);
-                }
+                $orderCogs += $item->getEffectiveCogs();
             }
 
             $totalCogs += $orderCogs;

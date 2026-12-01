@@ -137,13 +137,7 @@ class ReportController extends Controller
                 foreach ($report['orders'] as $ord) {
                     $orderCogs = 0.0;
                     foreach ($ord->items as $it) {
-                        if ($it->components->isNotEmpty()) {
-                            foreach ($it->components as $c) {
-                                $orderCogs += (float) $c->subtotal_cost;
-                            }
-                        } else {
-                            $orderCogs += ((float) $it->quantity * (float) ($it->product?->full_cost ?? 0));
-                        }
+                        $orderCogs += $it->getEffectiveCogs();
                     }
                     $profit = (float) $ord->grand_total - $orderCogs;
                     fputcsv($handle, [

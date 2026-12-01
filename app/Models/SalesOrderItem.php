@@ -27,8 +27,10 @@ class SalesOrderItem extends Model
         'unit_symbol',
         'quantity',
         'unit_price',
+        'unit_cost',
         'discount_amount',
         'subtotal',
+        'subtotal_cost',
         'bottle_label',
     ];
 
@@ -39,9 +41,36 @@ class SalesOrderItem extends Model
             'product_id' => 'integer',
             'quantity' => 'float',
             'unit_price' => 'float',
+            'unit_cost' => 'float',
             'discount_amount' => 'float',
             'subtotal' => 'float',
+            'subtotal_cost' => 'float',
         ];
+    }
+
+    /**
+     * Hitung HPP (COGS) efektif baris transaksi ini secara konsisten:
+     * 1. Racikan BOM -> jumlah subtotal_cost komponen.
+     * 2. Snapshot subtotal_cost / unit_cost saat transaksi terjadi.
+     * 3. Fallback legacy ke HPP penuh produk saat ini jika data lama belum memiliki snapshot.
+     */
+    public function getEffectiveCogs(): float
+    {
+        if ($this->relationLoaded('components') ? $this->components->isNotEmpty() : $this->components()->exists()) {
+            return round((float) $this->components->sum(
+                fn (SalesItemComponent $comp): float => (float) $comp->subtotal_cost
+            ), 2);
+        }
+
+        if ($this->subtotal_cost !== null) {
+            return round((float) $this->subtotal_cost, 2);
+        }
+
+        if ($this->unit_cost !== null) {
+            return round((float) $this->quantity * (float) $this->unit_cost, 2);
+        }
+
+        return round((float) $this->quantity * (float) ($this->product?->full_cost ?? 0), 2);
     }
 
     public function order(): BelongsTo

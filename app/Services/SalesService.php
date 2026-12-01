@@ -209,7 +209,7 @@ class SalesService
             throw new RuntimeException('Kuantitas pada baris nota wajib lebih besar dari nol.');
         }
 
-        $product = Product::query()->with('baseUnit')->lockForUpdate()->find($productId);
+        $product = Product::query()->with(['baseUnit', 'costComponentLines'])->lockForUpdate()->find($productId);
 
         if (!$product) {
             throw new RuntimeException("Produk ID {$productId} tidak ditemukan.");
@@ -229,13 +229,15 @@ class SalesService
             throw new RuntimeException('Diskon pada baris nota melebihi harga jual.');
         }
 
+        $unitCost = $product->full_cost;
+
         $this->inventory->stockOut(
             productId: $productId,
             qty: $qty,
             referenceType: InventoryService::REF_POS_SALE,
             referenceId: (int) $order->id,
             note: 'Penjualan ' . $order->order_no,
-            unitCost: $product->full_cost,
+            unitCost: $unitCost,
             createdBy: $order->user_id,
         );
 
@@ -248,8 +250,10 @@ class SalesService
             'unit_symbol' => $product->baseUnit?->symbol,
             'quantity' => $qty,
             'unit_price' => $unitPrice,
+            'unit_cost' => round($unitCost, 2),
             'discount_amount' => $discount,
             'subtotal' => $subtotal,
+            'subtotal_cost' => round($qty * $unitCost, 2),
         ]);
 
         return $subtotal;
@@ -357,10 +361,14 @@ class SalesService
             ],
         );
 
+        $totalBlendCost = 0.0;
+
         foreach ($ledgers as $ledger) {
             $isBottle = (int) $ledger->product_id === $bottleId;
             $isSolvent = $solvent instanceof Product && (int) $ledger->product_id === (int) $solvent->id;
             $qtyUsed = (float) $ledger->qty_out;
+            $componentSubtotal = round($qtyUsed * (float) $ledger->unit_cost, 2);
+            $totalBlendCost += $componentSubtotal;
 
             SalesItemComponent::create([
                 'sales_order_item_id' => (int) $item->id,
@@ -368,9 +376,14 @@ class SalesService
                 'component_type' => $isBottle ? 'bottle' : ($isSolvent ? 'solvent' : 'fragrance_oil'),
                 'qty_used' => $qtyUsed,
                 'unit_cost' => round((float) $ledger->unit_cost, 2),
-                'subtotal_cost' => round($qtyUsed * (float) $ledger->unit_cost, 2),
+                'subtotal_cost' => $componentSubtotal,
             ]);
         }
+
+        $item->update([
+            'unit_cost' => $qtyBottles > 0 ? round($totalBlendCost / $qtyBottles, 2) : 0.0,
+            'subtotal_cost' => round($totalBlendCost, 2),
+        ]);
 
         return $subtotal;
     }
