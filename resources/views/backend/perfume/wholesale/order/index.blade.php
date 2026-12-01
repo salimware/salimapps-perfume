@@ -2,17 +2,182 @@
 
 @section('title', $title)
 
+@push('styles')
+<style>
+    .wholesale-orders-page {
+        padding-top: 14px;
+        padding-bottom: 24px;
+    }
+    .orders-toolbar {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 14px 16px;
+    }
+    .orders-toolbar-title {
+        color: #334155;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+    }
+    .orders-toolbar .bootstrap-select > .dropdown-toggle {
+        min-height: 38px;
+        padding: 7px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #fff;
+        color: #1e293b;
+        font-size: 13.5px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .orders-toolbar .bootstrap-select > .dropdown-toggle:focus,
+    .orders-toolbar .bootstrap-select.show > .dropdown-toggle {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2);
+        outline: none !important;
+    }
+    .orders-search .input-group-text {
+        background: #fff;
+        border-color: #cbd5e1;
+        border-right: 0;
+        border-radius: 6px 0 0 6px;
+        color: #64748b;
+    }
+    .orders-search .form-control {
+        min-height: 38px;
+        border-color: #cbd5e1;
+        border-left: 0;
+        font-size: 13.5px;
+    }
+    .orders-search .form-control:focus {
+        border-color: #cbd5e1;
+        box-shadow: none;
+    }
+    .orders-search .input-group:focus-within {
+        border-radius: 6px;
+        box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2);
+    }
+    .orders-search .input-group:focus-within .input-group-text,
+    .orders-search .input-group:focus-within .form-control,
+    .orders-search .input-group:focus-within .btn {
+        border-color: #6366f1;
+    }
+    .orders-search #button-clear-search {
+        border-color: #cbd5e1;
+        border-radius: 0 6px 6px 0;
+        background: #fff;
+        color: #64748b;
+    }
+    #table-wholesale-orders_filter {
+        display: none !important;
+    }
+    #table-wholesale-orders_length label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+        color: #475569;
+        font-size: 13px;
+    }
+    #table-wholesale-orders_length select {
+        min-width: 72px;
+        height: 34px;
+        padding: 4px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #fff;
+        color: #1e293b;
+        font-size: 13px;
+    }
+    #table-wholesale-orders thead th {
+        padding: 11px 10px;
+        background: #f8fafc;
+        color: #334155;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+    #table-wholesale-orders tbody td {
+        padding: 10px;
+        font-size: 13.5px;
+        vertical-align: middle;
+    }
+    #table-wholesale-orders .badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 72px;
+        padding: 5px 8px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.25;
+        white-space: nowrap;
+    }
+    #table-wholesale-orders .order-number {
+        color: #2563eb;
+        font-weight: 700;
+    }
+    #table-wholesale-orders .order-number:hover {
+        color: #1d4ed8;
+        text-decoration: underline;
+    }
+    #table-wholesale-orders .btn-group .btn {
+        min-width: 30px;
+        height: 30px;
+        padding: 4px 7px;
+    }
+    .order-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .order-actions .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 9px 16px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, .12);
+    }
+    .order-actions .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(15, 23, 42, .18);
+    }
+    @media (max-width: 575.98px) {
+        .order-actions {
+            width: 100%;
+            justify-content: flex-start;
+            margin-top: 8px;
+        }
+        .order-actions .btn {
+            flex: 1 1 auto;
+        }
+    }
+</style>
+@endpush
+
 @section('content')
-<div class="page-inner">
-    <div class="page-header d-flex justify-content-between align-items-center mb-3">
+<div class="content-wrapper">
+    <div class="page-content wholesale-orders-page fade-in-up">
+      <div class="page-header d-flex justify-content-between align-items-center mb-3">
         <div>
             <h4 class="page-title mb-0">{{ $title }}</h4>
             <p class="text-muted mb-0 font-13">{{ __('perfume.text_wholesale_orders_subtitle') }}</p>
         </div>
-        <a href="{{ route('wholesale.order.add') }}" class="btn btn-primary btn-sm font-weight-bold shadow-sm">
-            <i class="fas fa-plus-circle me-1"></i> {{ __('perfume.text_add_wholesale_order') }}
-        </a>
-    </div>
+      </div>
 
     <!-- Metric Widgets Summary -->
     <div class="row row-card-no-pd mb-3 shadow-sm rounded bg-white">
@@ -96,25 +261,59 @@
 
     <!-- Main Table Card -->
     <div class="card shadow-sm">
-        <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center">
             <h5 class="card-title font-weight-bold mb-0">Daftar Faktur Penjualan Grosir B2B</h5>
-            <div class="d-flex align-items-center gap-2">
-                <select id="filter-status" class="form-control form-control-sm" style="width: 140px;">
+            <div class="order-actions">
+                <a href="{{ route('wholesale.order.add') }}" class="btn btn-primary">
+                    <i class="fas fa-plus-circle"></i> {{ __('perfume.text_add_wholesale_order') }}
+                </a>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="orders-toolbar mb-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap mb-2" style="gap: 8px;">
+                    <div class="orders-toolbar-title">
+                        <i class="fas fa-sliders text-primary me-1"></i> Filter &amp; Pencarian Pesanan
+                    </div>
+                    <div class="d-flex align-items-center" style="gap: 10px;">
+                        <span class="small text-muted"><i class="fas fa-database me-1"></i><span id="search-result-count">0</span> faktur ditemukan</span>
+                        <button type="button" id="button-reset-filter" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-rotate-left me-1"></i> Reset Filter
+                        </button>
+                    </div>
+                </div>
+                <div class="row align-items-end">
+                    <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-md-0">
+                        <label for="filter-status" class="small font-weight-bold text-muted mb-1">Status Pesanan</label>
+                        <select id="filter-status" class="selectpicker form-control" data-width="100%" title="Semua Status">
                     <option value="all">Semua Status</option>
                     <option value="confirmed">Dikonfirmasi</option>
                     <option value="shipped">Dikirim</option>
                     <option value="completed">Selesai</option>
                     <option value="void">Dibatalkan</option>
-                </select>
-                <select id="filter-payment" class="form-control form-control-sm" style="width: 140px;">
+                        </select>
+                    </div>
+                    <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-md-0">
+                        <label for="filter-payment" class="small font-weight-bold text-muted mb-1">Status Pembayaran</label>
+                        <select id="filter-payment" class="selectpicker form-control" data-width="100%" title="Semua Pembayaran">
                     <option value="all">Semua Pembayaran</option>
                     <option value="unpaid">Belum Lunas</option>
                     <option value="partial">Cicilan (Sebagian)</option>
                     <option value="paid">Lunas</option>
-                </select>
+                        </select>
+                    </div>
+                    <div class="col-lg-6 col-md-4 col-sm-12">
+                        <label for="input-search" class="small font-weight-bold text-muted mb-1">Pencarian</label>
+                        <div class="orders-search">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                <input type="text" id="input-search" class="form-control" autocomplete="off" placeholder="Cari no. faktur, reseller, referensi, atau resi...">
+                                <button type="button" id="button-clear-search" class="btn btn-outline-secondary" title="Bersihkan pencarian"><i class="fas fa-times"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-        </div>
-        <div class="card-body">
             <div class="table-responsive">
                 <table class="table table-hover table-striped w-100" id="table-wholesale-orders">
                     <thead>
@@ -136,6 +335,7 @@
             </div>
         </div>
     </div>
+  </div>
 </div>
 @endsection
 
@@ -145,11 +345,13 @@ $(document).ready(function() {
     let table = $('#table-wholesale-orders').DataTable({
         processing: true,
         serverSide: true,
+        dom: '<"d-flex justify-content-between align-items-center flex-wrap mb-2"l>rt<"row align-items-center mt-3"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7 d-flex justify-content-end"p>>',
         ajax: {
             url: '{{ route("wholesale.orders.datatables") }}',
             data: function(d) {
                 d.status = $('#filter-status').val();
                 d.payment_status = $('#filter-payment').val();
+                d.search.value = $('#input-search').val();
             }
         },
         columns: [
@@ -159,7 +361,7 @@ $(document).ready(function() {
                 name: 'sales_orders.order_no',
                 render: function(data, type, row) {
                     let ref = row.reference_no && row.reference_no !== '-' ? `<div class="font-11 text-muted">Ref: ${row.reference_no}</div>` : '';
-                    return `<strong><a href="${row.detail_url}">${data}</a></strong>${ref}`;
+                    return `<a href="${row.detail_url}" class="order-number">${data}</a>${ref}`;
                 }
             },
             { data: 'order_date', name: 'sales_orders.order_date' },
@@ -219,17 +421,49 @@ $(document).ready(function() {
         order: [[0, 'desc']],
         pageLength: 10,
         language: {
-            search: "_INPUT_",
-            searchPlaceholder: "Cari No. Faktur / Reseller / Resi...",
             processing: "<i class='fa fa-spinner fa-spin'></i> Memuat data...",
-            lengthMenu: "Tampil _MENU_ baris",
+            lengthMenu: "Tampilkan _MENU_ faktur",
             info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ faktur",
+            infoEmpty: "Menampilkan 0 faktur",
             emptyTable: "Belum ada pesanan penjualan grosir.",
+            zeroRecords: "Tidak ada faktur yang cocok dengan filter/pencarian Anda.",
             paginate: { first: "«", previous: "‹", next: "›", last: "»" }
+        },
+        drawCallback: function(settings) {
+            const total = settings._iRecordsTotal || 0;
+            const filtered = settings._iRecordsDisplay || 0;
+            $('#search-result-count').text(
+                filtered !== total
+                    ? filtered.toLocaleString('id-ID') + ' dari ' + total.toLocaleString('id-ID')
+                    : total.toLocaleString('id-ID')
+            );
         }
     });
 
-    $('#filter-status, #filter-payment').on('change', function() {
+    $('.selectpicker').selectpicker();
+
+    $('#filter-status, #filter-payment').on('changed.bs.select', function() {
+        table.ajax.reload();
+    });
+
+    let searchTimer;
+    $('#input-search').on('keyup input', function() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function() {
+            table.ajax.reload();
+        }, 350);
+    });
+
+    $('#button-clear-search').on('click', function() {
+        if ($('#input-search').val() === '') return;
+        $('#input-search').val('').trigger('focus');
+        table.ajax.reload();
+    });
+
+    $('#button-reset-filter').on('click', function() {
+        $('#input-search').val('');
+        $('#filter-status').val('all').selectpicker('refresh');
+        $('#filter-payment').val('all').selectpicker('refresh');
         table.ajax.reload();
     });
 
