@@ -2,6 +2,61 @@
 
 @section('title', $title)
 
+@push('styles')
+<style>
+  .filter-toolbar {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .filter-toolbar-title {
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: .02em;
+    color: #334155;
+    text-transform: uppercase;
+  }
+  .filter-toolbar .bootstrap-select > .dropdown-toggle {
+    background-color: #fff;
+    border-color: #cbd5e1;
+    font-size: 13px;
+    color: #1e293b;
+  }
+  .filter-toolbar .bootstrap-select > .dropdown-toggle:focus,
+  .filter-toolbar .bootstrap-select.show > .dropdown-toggle {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2);
+  }
+  .filter-toolbar .bootstrap-select .filter-option-inner-inner {
+    color: #1e293b;
+  }
+  .product-search-box {
+    width: 340px;
+    max-width: 100%;
+  }
+  .product-search-box .input-group-text {
+    border-right: 0;
+  }
+  .product-search-box .form-control:focus {
+    box-shadow: none;
+    border-color: #cbd5e1;
+  }
+  .bootstrap-select .dropdown-menu .bs-searchbox .form-control {
+    font-size: 13px;
+  }
+  /* Sembunyikan search bawaan DataTables (sudah digantikan kotak pencarian kustom) */
+  #table-products_filter {
+    display: none !important;
+  }
+  #table-products_length select {
+    border-radius: .25rem;
+    border: 1px solid #cbd5e1;
+    padding: 2px 6px;
+  }
+</style>
+@endpush
+
 @section('content')
 <div class="content-wrapper">
   <div class="page-heading">
@@ -88,76 +143,94 @@
 
           <div class="ibox-body">
             <!-- Filter Bar -->
-            <div class="row mb-3 bg-light p-3 rounded mx-0 border align-items-center" style="gap: 10px 0;">
-              <div class="col-lg-2 col-md-4 col-sm-6">
-                <label class="form-label small font-weight-bold mb-1">Tipe Produk</label>
-                <select id="filter-type" class="form-control form-control-sm">
-                  <option value="">{{ __('perfume.text_all') }} Tipe</option>
-                  <option value="fragrance_oil">{{ __('perfume.type_fragrance_oil') }}</option>
-                  <option value="solvent">{{ __('perfume.type_solvent') }}</option>
-                  <option value="bottle">{{ __('perfume.type_bottle') }}</option>
-                  <option value="accessory">{{ __('perfume.type_accessory') }}</option>
-                  <option value="finished_perfume">{{ __('perfume.type_finished_perfume') }}</option>
-                </select>
+            <div class="filter-toolbar mb-3">
+              <div class="d-flex justify-content-between align-items-center flex-wrap mb-2">
+                <div class="filter-toolbar-title">
+                  <i class="fa fa-sliders text-primary me-1"></i>
+                  Filter &amp; Pencarian Katalog
+                </div>
+                <button type="button" id="button-reset-filter" class="btn btn-outline-secondary btn-sm">
+                  <i class="fa fa-rotate-left me-1"></i> Reset Filter
+                </button>
               </div>
 
-              <div class="col-lg-2 col-md-4 col-sm-6">
-                <label class="form-label small font-weight-bold mb-1">Produsen / Brand</label>
-                <select id="filter-brand" class="form-control form-control-sm">
-                  <option value="">{{ __('perfume.text_all') }} Brand</option>
-                  @foreach ($brands as $b)
-                    <option value="{{ $b->id }}">{{ $b->name }}</option>
-                  @endforeach
-                </select>
-              </div>
+              <div class="row">
+                <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+                  <label for="filter-type" class="small font-weight-bold text-muted mb-1">Tipe Produk</label>
+                  <select id="filter-type" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" title="{{ __('perfume.text_all') }} Tipe">
+                    <option value="">{{ __('perfume.text_all') }} Tipe</option>
+                    <option value="fragrance_oil">{{ __('perfume.type_fragrance_oil') }}</option>
+                    <option value="solvent">{{ __('perfume.type_solvent') }}</option>
+                    <option value="bottle">{{ __('perfume.type_bottle') }}</option>
+                    <option value="accessory">{{ __('perfume.type_accessory') }}</option>
+                    <option value="finished_perfume">{{ __('perfume.type_finished_perfume') }}</option>
+                  </select>
+                </div>
 
-              <div class="col-lg-2 col-md-4 col-sm-6">
-                <label class="form-label small font-weight-bold mb-1">Karakter Aroma</label>
-                <select id="filter-profile" class="form-control form-control-sm">
-                  <option value="">{{ __('perfume.text_all') }} Profil</option>
-                  @foreach ($profiles as $p)
-                    <option value="{{ $p->id }}">{{ $p->name }}</option>
-                  @endforeach
-                </select>
-              </div>
+                <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+                  <label for="filter-brand" class="small font-weight-bold text-muted mb-1">Produsen / Brand</label>
+                  <select id="filter-brand" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari brand..." title="{{ __('perfume.text_all') }} Brand">
+                    <option value="">{{ __('perfume.text_all') }} Brand</option>
+                    @foreach ($brands as $b)
+                      <option value="{{ $b->id }}">{{ $b->name }}</option>
+                    @endforeach
+                  </select>
+                </div>
 
-              <div class="col-lg-2 col-md-4 col-sm-6">
-                <label class="form-label small font-weight-bold mb-1">Target Gender</label>
-                <select id="filter-gender" class="form-control form-control-sm">
-                  <option value="">{{ __('perfume.text_all') }} Gender</option>
-                  <option value="unisex">Unisex</option>
-                  <option value="male">Pria</option>
-                  <option value="female">Wanita</option>
-                </select>
-              </div>
+                <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+                  <label for="filter-profile" class="small font-weight-bold text-muted mb-1">Karakter Aroma</label>
+                  <select id="filter-profile" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari karakter aroma..." title="{{ __('perfume.text_all') }} Profil">
+                    <option value="">{{ __('perfume.text_all') }} Profil</option>
+                    @foreach ($profiles as $p)
+                      <option value="{{ $p->id }}">{{ $p->name }}</option>
+                    @endforeach
+                  </select>
+                </div>
 
-              <div class="col-lg-2 col-md-4 col-sm-6">
-                <label class="form-label small font-weight-bold mb-1">Status Stok</label>
-                <select id="filter-stock" class="form-control form-control-sm">
-                  <option value="">{{ __('perfume.text_all') }} Stok</option>
-                  <option value="available">Tersedia Aman</option>
-                  <option value="low">Menipis (Alert)</option>
-                  <option value="out">Habis (0)</option>
-                </select>
-              </div>
+                <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+                  <label for="filter-gender" class="small font-weight-bold text-muted mb-1">Target Gender</label>
+                  <select id="filter-gender" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all') }} Gender">
+                    <option value="">{{ __('perfume.text_all') }} Gender</option>
+                    <option value="unisex">Unisex</option>
+                    <option value="male">Pria</option>
+                    <option value="female">Wanita</option>
+                  </select>
+                </div>
 
-              <div class="col-lg-2 col-md-4 col-sm-6">
-                <label class="form-label small font-weight-bold mb-1">Status Aktif</label>
-                <select id="filter-status" class="form-control form-control-sm">
-                  <option value="all">{{ __('perfume.text_all') }} Status</option>
-                  <option value="1">{{ __('perfume.text_active') }}</option>
-                  <option value="0">{{ __('perfume.text_inactive') }}</option>
-                </select>
+                <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+                  <label for="filter-stock" class="small font-weight-bold text-muted mb-1">Status Stok</label>
+                  <select id="filter-stock" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all') }} Stok">
+                    <option value="">{{ __('perfume.text_all') }} Stok</option>
+                    <option value="available">Tersedia Aman</option>
+                    <option value="low">Menipis (Alert)</option>
+                    <option value="out">Habis (0)</option>
+                  </select>
+                </div>
+
+                <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+                  <label for="filter-status" class="small font-weight-bold text-muted mb-1">Status Aktif</label>
+                  <select id="filter-status" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all') }} Status">
+                    <option value="all">{{ __('perfume.text_all') }} Status</option>
+                    <option value="1">{{ __('perfume.text_active') }}</option>
+                    <option value="0">{{ __('perfume.text_inactive') }}</option>
+                  </select>
+                </div>
               </div>
             </div>
 
             <!-- Table -->
             <div class="table-responsive">
-              <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
-                <div class="col-lg-4 col-md-6 col-12 text-end px-0">
-                  <div class="input-group-icon">
-                    <div class="input-icon"><i class="fa fa-search"></i></div>
-                    <input type="text" id="input-search" placeholder="Cari nama parfum, kode SKU, notes aroma..." class="form-control form-control-sm"/>
+              <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
+                <div id="search-result-info" class="small text-muted">
+                  <i class="fa fa-database me-1"></i> <span id="search-result-count">0</span> produk ditemukan
+                </div>
+                <div class="product-search-box">
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white"><i class="fa fa-search text-muted"></i></span>
+                    <input type="text" id="input-search" placeholder="Cari nama parfum, kode SKU, notes aroma..." class="form-control" autocomplete="off" />
+                    <button type="button" id="button-clear-search" class="btn btn-outline-secondary" title="Bersihkan pencarian">
+                      <i class="fa fa-times"></i>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -312,25 +385,61 @@ $(document).ready(function() {
       emptyTable: "Belum ada produk atau bahan parfum yang terdaftar.",
       info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ produk",
       infoEmpty: "Menampilkan 0 produk",
+      zeroRecords: "Tidak ada produk yang cocok dengan filter/pencarian Anda.",
       paginate: {
         first: "Awal",
         previous: "&laquo;",
         next: "&raquo;",
         last: "Akhir"
       }
+    },
+    drawCallback: function (settings) {
+      const total = settings._iRecordsTotal || 0;
+      const filtered = settings._iRecordsDisplay || 0;
+      const isFiltered = filtered !== total;
+      $('#search-result-count').text(
+        isFiltered
+          ? filtered.toLocaleString('id-ID') + ' dari ' + total.toLocaleString('id-ID')
+          : total.toLocaleString('id-ID')
+      );
     }
   });
 
-  $('#filter-type, #filter-brand, #filter-profile, #filter-gender, #filter-stock, #filter-status').on('change', function() {
+  // Inisialisasi seluruh select filter dengan bootstrap-select (selectpicker)
+  $('.filter-toolbar .selectpicker').selectpicker();
+
+  // Reload datatable saat filter berubah
+  $('#filter-type, #filter-brand, #filter-profile, #filter-gender, #filter-stock, #filter-status').on('changed.bs.select', function () {
     table.ajax.reload();
   });
 
+  // Fitur pencarian kata kunci (debounce)
   let searchTimeout;
-  $('#input-search').on('keyup', function() {
+  $('#input-search').on('keyup input', function () {
     clearTimeout(searchTimeout);
-    searchTimeout = setTimeout(function() {
+    searchTimeout = setTimeout(function () {
       table.ajax.reload();
     }, 350);
+  });
+
+  // Bersihkan pencarian
+  $('#button-clear-search').on('click', function () {
+    if ($('#input-search').val() === '') {
+      return;
+    }
+    $('#input-search').val('').trigger('focus');
+    table.ajax.reload();
+  });
+
+  // Reset seluruh filter & pencarian
+  $('#button-reset-filter').on('click', function () {
+    $('#input-search').val('');
+    $('.filter-toolbar .selectpicker').each(function () {
+      const $el = $(this);
+      $el.val($el.find('option').first().val() || '');
+      $el.selectpicker('refresh');
+    });
+    table.ajax.reload();
   });
 
   $('#check-all').on('change', function() {

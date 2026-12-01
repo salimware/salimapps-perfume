@@ -2,6 +2,67 @@
 
 @section('title', $subtitle)
 
+@push('styles')
+<style>
+  /* Penyesuaian tampilan bootstrap-select (selectpicker) */
+  #form-product .bootstrap-select > .dropdown-toggle {
+    background-color: #fff;
+    border: 1px solid #ced4da;
+    border-radius: .25rem;
+    font-size: 14px;
+    color: #495057;
+    padding: .375rem .75rem;
+  }
+  #form-product .bootstrap-select > .dropdown-toggle:focus,
+  #form-product .bootstrap-select.show > .dropdown-toggle {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .18);
+    outline: 0;
+  }
+  #form-product .bootstrap-select > .dropdown-toggle.is-invalid {
+    border-color: #dc3545;
+  }
+  #form-product .bootstrap-select .filter-option-inner-inner {
+    color: #212529;
+    font-weight: 500;
+  }
+  #form-product .bootstrap-select.btn-group .dropdown-menu {
+    border-radius: .375rem;
+    box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .12);
+    border: 1px solid #e2e8f0;
+    padding: .25rem 0;
+  }
+  #form-product .bootstrap-select .dropdown-menu .bs-searchbox {
+    padding: .35rem .5rem;
+  }
+  #form-product .bootstrap-select .dropdown-menu .bs-searchbox .form-control {
+    font-size: 13px;
+    border-radius: .25rem;
+  }
+  #form-product .bootstrap-select .dropdown-menu li a {
+    font-size: 13px;
+    padding: .35rem .75rem;
+  }
+  #form-product .bootstrap-select .dropdown-menu li.selected a {
+    background-color: #eef2ff;
+    color: #4338ca;
+    font-weight: 600;
+  }
+  /* Selectpicker di dalam tabel multi-unit & tier price */
+  #table-product-units .bootstrap-select,
+  #table-tier-prices .bootstrap-select {
+    width: 100% !important;
+    min-width: 0;
+  }
+  #table-product-units .bootstrap-select > .dropdown-toggle,
+  #table-tier-prices .bootstrap-select > .dropdown-toggle {
+    font-size: 12px;
+    padding: .25rem .5rem;
+    background-color: #fff;
+  }
+</style>
+@endpush
+
 @section('content')
 <div class="content-wrapper">
   <div class="page-heading">
@@ -100,7 +161,7 @@
                         <div class="col-md-4 mb-3">
                           <div class="form-group">
                             <label for="input-type" class="font-weight-bold">{{ __('perfume.entry_product_type') }} <span class="text-danger">*</span></label>
-                            <select id="input-type" name="type" class="form-control">
+                            <select id="input-type" name="type" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_select') }}">
                               <option value="fragrance_oil" {{ $data['type'] === 'fragrance_oil' ? 'selected' : '' }}>{{ __('perfume.type_fragrance_oil') }}</option>
                               <option value="solvent" {{ $data['type'] === 'solvent' ? 'selected' : '' }}>{{ __('perfume.type_solvent') }}</option>
                               <option value="bottle" {{ $data['type'] === 'bottle' ? 'selected' : '' }}>{{ __('perfume.type_bottle') }}</option>
@@ -114,7 +175,7 @@
                         <div class="col-md-4 mb-3">
                           <div class="form-group">
                             <label for="input-brand-id" class="font-weight-bold">{{ __('perfume.entry_brand') }}</label>
-                            <select id="input-brand-id" name="brand_id" class="form-control">
+                            <select id="input-brand-id" name="brand_id" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari brand produsen..." title="{{ __('perfume.text_none') }}">
                               <option value="">{{ __('perfume.text_none') }}</option>
                               @foreach ($brands as $b)
                                 <option value="{{ $b->id }}" {{ (string) $data['brand_id'] === (string) $b->id ? 'selected' : '' }}>
@@ -129,7 +190,7 @@
                         <div class="col-md-4 mb-3">
                           <div class="form-group">
                             <label for="input-inspiration-brand-id" class="font-weight-bold">{{ __('perfume.entry_inspiration_brand') }}</label>
-                            <select id="input-inspiration-brand-id" name="inspiration_brand_id" class="form-control">
+                            <select id="input-inspiration-brand-id" name="inspiration_brand_id" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari brand inspirasi..." title="{{ __('perfume.text_none') }}">
                               <option value="">{{ __('perfume.text_none') }}</option>
                               @foreach ($brands as $b)
                                 <option value="{{ $b->id }}" {{ (string) $data['inspiration_brand_id'] === (string) $b->id ? 'selected' : '' }}>
@@ -146,7 +207,7 @@
                         <div class="col-md-3 mb-2">
                           <div class="form-group mb-0">
                             <label for="input-base-unit-id" class="font-weight-bold">{{ __('perfume.entry_base_unit') }} <span class="text-danger">*</span></label>
-                            <select id="input-base-unit-id" name="base_unit_id" class="form-control" required>
+                            <select id="input-base-unit-id" name="base_unit_id" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari satuan..." title="{{ __('perfume.text_select') }}" required>
                               <option value="">{{ __('perfume.text_select') }}</option>
                               @foreach ($units as $u)
                                 <option value="{{ $u->id }}" {{ (string) $data['base_unit_id'] === (string) $u->id ? 'selected' : '' }}>
@@ -269,7 +330,7 @@
                         <div class="col-md-6 mb-3">
                           <div class="form-group">
                             <label for="input-fragrance-profile-id" class="font-weight-bold">{{ __('perfume.entry_fragrance_profile') }}</label>
-                            <select id="input-fragrance-profile-id" name="fragrance_profile_id" class="form-control">
+                            <select id="input-fragrance-profile-id" name="fragrance_profile_id" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari profil aroma..." title="{{ __('perfume.text_none') }}">
                               <option value="">{{ __('perfume.text_none') }}</option>
                               @foreach ($profiles as $p)
                                 <option value="{{ $p->id }}" {{ (string) $data['fragrance_profile_id'] === (string) $p->id ? 'selected' : '' }}>
@@ -283,7 +344,7 @@
                         <div class="col-md-6 mb-3">
                           <div class="form-group">
                             <label for="input-gender" class="font-weight-bold">{{ __('perfume.entry_gender') }}</label>
-                            <select id="input-gender" name="gender" class="form-control">
+                            <select id="input-gender" name="gender" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_select') }}">
                               <option value="unisex" {{ $data['gender'] === 'unisex' ? 'selected' : '' }}>{{ __('perfume.gender_unisex') }}</option>
                               <option value="male" {{ $data['gender'] === 'male' ? 'selected' : '' }}>{{ __('perfume.gender_male') }}</option>
                               <option value="female" {{ $data['gender'] === 'female' ? 'selected' : '' }}>{{ __('perfume.gender_female') }}</option>
@@ -376,7 +437,7 @@
                           @foreach ($data['product_units'] as $pu)
                             <tr id="unit-row-{{ $unitRow }}">
                               <td>
-                                <select name="product_units[{{ $unitRow }}][unit_id]" class="form-control form-control-sm" required>
+                                <select name="product_units[{{ $unitRow }}][unit_id]" class="selectpicker form-control form-control-sm" data-container="body" data-width="100%" data-live-search="true" data-size="6" data-live-search-placeholder="Cari satuan..." title="{{ __('perfume.text_select') }}" required>
                                   <option value="">{{ __('perfume.text_select') }}</option>
                                   @foreach ($units as $u)
                                     <option value="{{ $u->id }}" {{ $pu->unit_id == $u->id ? 'selected' : '' }}>
@@ -442,7 +503,7 @@
                           @foreach ($data['tier_prices'] as $tp)
                             <tr id="tier-row-{{ $tierRow }}">
                               <td>
-                                <select name="tier_prices[{{ $tierRow }}][unit_id]" class="form-control form-control-sm">
+                                <select name="tier_prices[{{ $tierRow }}][unit_id]" class="selectpicker form-control form-control-sm" data-container="body" data-width="100%" data-live-search="true" data-size="6" data-live-search-placeholder="Cari satuan..." title="Satuan Dasar">
                                   <option value="">Satuan Dasar</option>
                                   @foreach ($units as $u)
                                     <option value="{{ $u->id }}" {{ $tp->unit_id == $u->id ? 'selected' : '' }}>
@@ -452,7 +513,7 @@
                                 </select>
                               </td>
                               <td>
-                                <select name="tier_prices[{{ $tierRow }}][customer_type]" class="form-control form-control-sm">
+                                <select name="tier_prices[{{ $tierRow }}][customer_type]" class="selectpicker form-control form-control-sm" data-container="body" data-width="100%" title="{{ __('perfume.col_customer_type') }}">
                                   <option value="all" {{ $tp->customer_type === 'all' ? 'selected' : '' }}>{{ __('perfume.customer_type_all') }}</option>
                                   <option value="retail" {{ $tp->customer_type === 'retail' ? 'selected' : '' }}>{{ __('perfume.customer_type_retail') }}</option>
                                   <option value="reseller" {{ $tp->customer_type === 'reseller' ? 'selected' : '' }}>{{ __('perfume.customer_type_reseller') }}</option>
@@ -512,12 +573,21 @@ $(document).ready(function() {
   let tierRow = {{ $tierRow }};
 
   // Units list options cache for dynamic rows
-  const unitOptions = `
-    <option value="">{{ __('perfume.text_select') }}</option>
+  const unitListOptions = `
     @foreach ($units as $u)
       <option value="{{ $u->id }}">{{ $u->name }} ({{ $u->symbol }})</option>
     @endforeach
   `;
+  const unitOptions = `<option value="">{{ __('perfume.text_select') }}</option>` + unitListOptions;
+  const tierUnitOptions = `<option value="">Satuan Dasar</option>` + unitListOptions;
+
+  // Inisialisasi seluruh select dengan bootstrap-select (selectpicker)
+  $('#form-product .selectpicker').selectpicker();
+
+  // Pastikan lebar selectpicker benar saat tab diaktifkan
+  $('#productTabs a[data-toggle="tab"]').on('shown.bs.tab', function () {
+    $('#form-product .selectpicker').selectpicker('refresh');
+  });
 
   // Calculate live margin
   function calculateMargin() {
@@ -563,46 +633,48 @@ $(document).ready(function() {
 
   // Dynamic Multi-unit Rows
   $('#btn-add-unit').on('click', function() {
+    const currentRow = unitRow;
     const html = `
-      <tr id="unit-row-` + unitRow + `">
+      <tr id="unit-row-` + currentRow + `">
         <td>
-          <select name="product_units[` + unitRow + `][unit_id]" class="form-control form-control-sm" required>
+          <select name="product_units[` + currentRow + `][unit_id]" class="selectpicker form-control form-control-sm" data-container="body" data-width="100%" data-live-search="true" data-size="6" data-live-search-placeholder="Cari satuan..." title="{{ __('perfume.text_select') }}" required>
             ` + unitOptions + `
           </select>
         </td>
         <td>
-          <input type="number" step="any" name="product_units[` + unitRow + `][multiplier]" class="form-control form-control-sm" placeholder="1000" required>
+          <input type="number" step="any" name="product_units[` + currentRow + `][multiplier]" class="form-control form-control-sm" placeholder="1000" required>
         </td>
         <td>
-          <input type="text" name="product_units[` + unitRow + `][barcode]" class="form-control form-control-sm" placeholder="Barcode / Kode">
+          <input type="text" name="product_units[` + currentRow + `][barcode]" class="form-control form-control-sm" placeholder="Barcode / Kode">
         </td>
         <td>
-          <input type="number" step="any" name="product_units[` + unitRow + `][cost_price]" class="form-control form-control-sm" placeholder="HPP Unit">
+          <input type="number" step="any" name="product_units[` + currentRow + `][cost_price]" class="form-control form-control-sm" placeholder="HPP Unit">
         </td>
         <td>
-          <input type="number" step="any" name="product_units[` + unitRow + `][retail_price]" class="form-control form-control-sm text-success font-weight-bold" placeholder="Harga Jual">
+          <input type="number" step="any" name="product_units[` + currentRow + `][retail_price]" class="form-control form-control-sm text-success font-weight-bold" placeholder="Harga Jual">
         </td>
         <td class="text-center">
-          <button type="button" class="btn btn-outline-danger btn-sm btn-remove-row" data-target="#unit-row-` + unitRow + `"><i class="fa fa-trash"></i></button>
+          <button type="button" class="btn btn-outline-danger btn-sm btn-remove-row" data-target="#unit-row-` + currentRow + `"><i class="fa fa-trash"></i></button>
         </td>
       </tr>
     `;
     $('#product-units-rows').append(html);
+    $('#unit-row-' + currentRow).find('.selectpicker').selectpicker();
     unitRow++;
   });
 
   // Dynamic Tier Pricing Rows
   $('#btn-add-tier').on('click', function() {
+    const currentRow = tierRow;
     const html = `
-      <tr id="tier-row-` + tierRow + `">
+      <tr id="tier-row-` + currentRow + `">
         <td>
-          <select name="tier_prices[` + tierRow + `][unit_id]" class="form-control form-control-sm">
-            <option value="">Satuan Dasar</option>
-            ` + unitOptions + `
+          <select name="tier_prices[` + currentRow + `][unit_id]" class="selectpicker form-control form-control-sm" data-container="body" data-width="100%" data-live-search="true" data-size="6" data-live-search-placeholder="Cari satuan..." title="Satuan Dasar">
+            ` + tierUnitOptions + `
           </select>
         </td>
         <td>
-          <select name="tier_prices[` + tierRow + `][customer_type]" class="form-control form-control-sm">
+          <select name="tier_prices[` + currentRow + `][customer_type]" class="selectpicker form-control form-control-sm" data-container="body" data-width="100%" title="{{ __('perfume.col_customer_type') }}">
             <option value="all">{{ __('perfume.customer_type_all') }}</option>
             <option value="retail">{{ __('perfume.customer_type_retail') }}</option>
             <option value="reseller">{{ __('perfume.customer_type_reseller') }}</option>
@@ -610,20 +682,21 @@ $(document).ready(function() {
           </select>
         </td>
         <td>
-          <input type="number" step="any" name="tier_prices[` + tierRow + `][min_quantity]" class="form-control form-control-sm" placeholder="50" required>
+          <input type="number" step="any" name="tier_prices[` + currentRow + `][min_quantity]" class="form-control form-control-sm" placeholder="50" required>
         </td>
         <td>
-          <input type="number" step="any" name="tier_prices[` + tierRow + `][max_quantity]" class="form-control form-control-sm" placeholder="Maks. Qty">
+          <input type="number" step="any" name="tier_prices[` + currentRow + `][max_quantity]" class="form-control form-control-sm" placeholder="Maks. Qty">
         </td>
         <td>
-          <input type="number" step="any" name="tier_prices[` + tierRow + `][price]" class="form-control form-control-sm text-success font-weight-bold" placeholder="Harga Grosir" required>
+          <input type="number" step="any" name="tier_prices[` + currentRow + `][price]" class="form-control form-control-sm text-success font-weight-bold" placeholder="Harga Grosir" required>
         </td>
         <td class="text-center">
-          <button type="button" class="btn btn-outline-danger btn-sm btn-remove-row" data-target="#tier-row-` + tierRow + `"><i class="fa fa-trash"></i></button>
+          <button type="button" class="btn btn-outline-danger btn-sm btn-remove-row" data-target="#tier-row-` + currentRow + `"><i class="fa fa-trash"></i></button>
         </td>
       </tr>
     `;
     $('#tier-prices-rows').append(html);
+    $('#tier-row-' + currentRow).find('.selectpicker').selectpicker();
     tierRow++;
   });
 
@@ -675,9 +748,13 @@ $(document).ready(function() {
       success: function(res) {
         if (res.error && Object.keys(res.error).length > 0) {
           $.each(res.error, function(field, msg) {
-            $('#input-' + field.replace(/_/g, '-')).addClass('is-invalid');
+            const $input = $('#input-' + field.replace(/_/g, '-'));
+            $input.addClass('is-invalid');
+            // Tampilkan status invalid pada tombol bootstrap-select
+            $input.closest('.bootstrap-select').find('.dropdown-toggle').addClass('is-invalid');
             $('#error-' + field).text(msg);
           });
+          $('#form-product .selectpicker').selectpicker('refresh');
           if (res.error.general) {
             swal('Peringatan', res.error.general, 'warning');
           } else {

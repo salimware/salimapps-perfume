@@ -598,6 +598,17 @@ Setiap penambahan, perubahan, atau refactor pada sistem **wajib** dicatat di bag
 | **Lang** | Ditambahkan string translasi menu laporan, metrik laba rugi, dan judul analitik di `resources/lang/{id,en}/perfume.php` dan `resources/lang/{id,en}/sidebar.php`. |
 | **Test** | **Baru** `tests/Feature/ReportsAndCatalogSprint6Test.php` — 5 kasus pengujian komprehensif: perhitungan laba rugi & HPP racikan riil vs direct product, agregasi aroma terlaris & persentase profil aroma, arus kas & audit mutasi stok, hak akses admin & streaming ekspor CSV, serta penelusuran katalog publik & pemesanan via WhatsApp. **Total full test suite: 98 passed (1440 assertions).** |
 
+#### Penyempurnaan UI Master Produk (Selectpicker & Pencarian) — 1 Desember 2026 (v1.5.1)
+
+| Komponen | Rincian Perubahan / Penambahan |
+| :--- | :--- |
+| **Filter Katalog (Index)** | Seluruh 6 elemen filter (`Tipe Produk`, `Produsen/Brand`, `Karakter Aroma`, `Target Gender`, `Status Stok`, `Status Aktif`) di `backend/perfume/product/index.blade.php` dikonversi menjadi **bootstrap-select (selectpicker)** dengan `data-live-search="true"` pada filter Brand & Profil Aroma, `data-size` untuk tinggi dropdown yang nyaman, serta panel filter bergaya kartu (`filter-toolbar`) yang lebih rapi dan responsif. |
+| **Fitur Pencarian Produk** | Kotak pencarian produk didesain ulang menjadi input group dengan ikon, tombol **Bersihkan Pencarian**, indikator jumlah hasil (`x dari y produk`), pesan `zeroRecords` khusus saat filter tidak menemukan hasil, serta tetap menggunakan debounce 350 ms ke endpoint DataTables server-side (mencari nama, kode SKU, brand, brand inspirasi, profil aroma, dan top/middle/base notes). |
+| **Reset Filter** | Ditambahkan tombol **Reset Filter** yang mengembalikan seluruh selectpicker dan kata kunci pencarian ke kondisi awal lalu memuat ulang tabel secara otomatis. |
+| **Form Produk** | Seluruh elemen `select` pada form Master Produk (Tipe Produk, Brand Produsen, Brand Inspirasi, Satuan Dasar, Profil Aroma, Gender, satuan pada tabel Multi-Unit, serta satuan & tipe pelanggan pada tabel Tier Price) dikonversi ke **selectpicker** dengan pencarian langsung (`data-live-search`) pada daftar panjang, styling seragam (border, focus ring, dropdown shadow, state `selected`), dan `data-container="body"` agar dropdown tidak terpotong di dalam tabel responsif. |
+| **Select Dinamis** | Baris Multi-Unit & Tier Price yang ditambahkan via JavaScript otomatis menginisialisasi selectpicker baru (`.selectpicker()`), dropdown di-*refresh* setiap kali tab diaktifkan (`shown.bs.tab`), dan state validasi error ditampilkan pada tombol selectpicker. |
+| **Test** | Seluruh **98 test (1440 assertions)** tetap lulus tanpa regresi. |
+
 ---
 
 *Dokumen versi 1.5.0 — Seluruh Sprint pengembangan dari Sprint 1 hingga Sprint 6 (Tahap Final) telah selesai 100% dan terverifikasi secara menyeluruh dengan pengujian otomatis (98 passed / 1440 assertions).*
