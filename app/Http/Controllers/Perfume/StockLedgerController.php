@@ -28,11 +28,27 @@ class StockLedgerController extends Controller
             ['text' => __('perfume.text_stock_ledger'), 'href' => route('inventory.stock-ledger'), 'icon' => ''],
         ];
 
+        $products = Product::query()
+            ->select(['id', 'product_code', 'name'])
+            ->orderBy('name')
+            ->get();
+
+        $referenceTypes = [
+            'pos_sale' => __('perfume.ref_pos_sale'),
+            'wholesale_invoice' => __('perfume.ref_wholesale_invoice'),
+            'purchase_receive' => __('perfume.ref_purchase_receive'),
+            'adjustment' => __('perfume.ref_adjustment'),
+            'loss' => __('perfume.ref_loss'),
+            'opname' => __('perfume.ref_opname'),
+        ];
+
         return view('backend.perfume.inventory.stock-ledger.index', [
             'title' => __('perfume.text_stock_ledger'),
             'subtitle' => __('perfume.text_stock_ledger_list'),
             'breadcrumbs' => $breadcrumbs,
             'metrics' => $this->calculateMetrics(),
+            'products' => $products,
+            'referenceTypes' => $referenceTypes,
         ]);
     }
 
@@ -40,6 +56,7 @@ class StockLedgerController extends Controller
     {
         $search = trim((string) $request->input('search.value', ''));
         $productId = (int) $request->input('product_id', 0);
+        $referenceType = trim((string) $request->input('reference_type', ''));
         $start = max(0, (int) $request->input('start', 0));
         $length = max(1, min(100, (int) $request->input('length', 10)));
         $orderColumnIndex = is_numeric($request->input('order.0.column')) ? (int) $request->input('order.0.column') : 0;
@@ -49,9 +66,11 @@ class StockLedgerController extends Controller
             'stock_ledgers.id',
             'stock_ledgers.created_at',
             'products.name',
+            'stock_ledgers.reference_type',
             'stock_ledgers.qty_in',
             'stock_ledgers.qty_out',
             'stock_ledgers.balance_after',
+            'stock_ledgers.notes',
         ];
         $orderColumn = $columns[$orderColumnIndex] ?? 'stock_ledgers.id';
 
@@ -78,6 +97,10 @@ class StockLedgerController extends Controller
 
         if ($productId > 0) {
             $query->where('stock_ledgers.product_id', $productId);
+        }
+
+        if ($referenceType !== '') {
+            $query->where('stock_ledgers.reference_type', $referenceType);
         }
 
         if ($search !== '') {
