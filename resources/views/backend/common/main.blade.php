@@ -16,7 +16,7 @@
   <link type="text/css" href="{{ asset('assets/vendors/sweetalert/sweetalert2.min.css') }}" rel="stylesheet" />
   <link type="text/css" href="{{ asset('assets/vendors/bootstrap-select/css/bootstrap-select.min.css') }}" rel="stylesheet" />
   <!-- THEME STYLES-->
-  <link href="{{ asset('assets/css/main.css') }}" rel="stylesheet" />
+  <link href="{{ asset('assets/css/main.css') }}?v={{ filemtime(public_path('assets/css/main.css')) }}" rel="stylesheet" />
   <!-- PAGE LEVEL STYLES-->
   <link href="{{ asset('assets/css/pages/auth-light.css') }}" rel="stylesheet" />
   

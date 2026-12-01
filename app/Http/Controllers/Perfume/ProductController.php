@@ -91,8 +91,8 @@ class ProductController extends Controller
                 'fragrance_oil' => '<span class="badge badge-primary"><i class="fa fa-spray-can me-1"></i> ' . __('perfume.type_fragrance_oil') . '</span>',
                 'solvent' => '<span class="badge badge-info"><i class="fa fa-flask me-1"></i> ' . __('perfume.type_solvent') . '</span>',
                 'bottle' => '<span class="badge badge-success"><i class="fa fa-wine-bottle me-1"></i> ' . __('perfume.type_bottle') . '</span>',
-                'accessory' => '<span class="badge badge-warning"><i class="fa fa-vial me-1"></i> ' . __('perfume.type_accessory') . '</span>',
-                default => '<span class="badge badge-secondary">' . __('perfume.type_finished_perfume') . '</span>',
+                'accessory' => '<span class="badge badge-warning text-dark"><i class="fa fa-vial me-1"></i> ' . __('perfume.type_accessory') . '</span>',
+                default => '<span class="badge badge-dark"><i class="fa fa-gem me-1"></i> ' . __('perfume.type_finished_perfume') . '</span>',
             };
 
             $itemClass = (string) ($product->item_class ?? Product::itemClassForType((string) $product->type));

@@ -54,6 +54,45 @@
     border: 1px solid #cbd5e1;
     padding: 2px 6px;
   }
+  /* Perapian tabel & badge produk */
+  #table-products thead th {
+    background-color: #f8fafc;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  #table-products tbody td {
+    vertical-align: middle;
+    font-size: 13px;
+  }
+  #table-products .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  #table-products .product-badge-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+  #table-products code {
+    background: #f1f5f9;
+    color: #be123c;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
   /* Tombol aksi pada header kartu */
   .ibox-head .product-actions {
     display: flex;
@@ -196,7 +235,7 @@
               </div>
 
               <div class="row">
-                <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+                <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                   <label for="filter-item-class" class="small font-weight-bold text-muted mb-1">{{ __('perfume.entry_item_class') }}</label>
                   <select id="filter-item-class" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all') }} Klasifikasi">
                     <option value="">{{ __('perfume.text_all') }} Klasifikasi</option>
@@ -206,7 +245,7 @@
                   </select>
                 </div>
 
-                <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+                <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                   <label for="filter-type" class="small font-weight-bold text-muted mb-1">Tipe Produk</label>
                   <select id="filter-type" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" title="{{ __('perfume.text_all') }} Tipe">
                     <option value="">{{ __('perfume.text_all') }} Tipe</option>
@@ -218,7 +257,7 @@
                   </select>
                 </div>
 
-                <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+                <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                   <label for="filter-brand" class="small font-weight-bold text-muted mb-1">Produsen / Brand</label>
                   <select id="filter-brand" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari brand..." title="{{ __('perfume.text_all') }} Brand">
                     <option value="">{{ __('perfume.text_all') }} Brand</option>
@@ -228,7 +267,7 @@
                   </select>
                 </div>
 
-                <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+                <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                   <label for="filter-profile" class="small font-weight-bold text-muted mb-1">Karakter Aroma</label>
                   <select id="filter-profile" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari karakter aroma..." title="{{ __('perfume.text_all') }} Profil">
                     <option value="">{{ __('perfume.text_all') }} Profil</option>
@@ -238,7 +277,7 @@
                   </select>
                 </div>
 
-                <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+                <div class="col-lg-4 col-md-4 col-sm-6 mb-2 mb-lg-0">
                   <label for="filter-gender" class="small font-weight-bold text-muted mb-1">Target Gender</label>
                   <select id="filter-gender" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all') }} Gender">
                     <option value="">{{ __('perfume.text_all') }} Gender</option>
@@ -248,7 +287,7 @@
                   </select>
                 </div>
 
-                <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+                <div class="col-lg-4 col-md-4 col-sm-6 mb-2 mb-lg-0">
                   <label for="filter-stock" class="small font-weight-bold text-muted mb-1">Status Stok</label>
                   <select id="filter-stock" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all') }} Stok">
                     <option value="">{{ __('perfume.text_all') }} Stok</option>
@@ -258,7 +297,7 @@
                   </select>
                 </div>
 
-                <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+                <div class="col-lg-4 col-md-4 col-sm-12 mb-0">
                   <label for="filter-status" class="small font-weight-bold text-muted mb-1">Status Aktif</label>
                   <select id="filter-status" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all') }} Status">
                     <option value="all">{{ __('perfume.text_all') }} Status</option>
@@ -381,14 +420,11 @@ $(document).ready(function() {
         orderable: false,
         className: 'align-middle',
         render: function(data, type, row) {
-          let res = data;
-          if (row.item_class_badge) {
-            res += '<div class=\"mt-1\">' + row.item_class_badge + '</div>';
-          }
-          if (row.profile_badge) {
-            res += '<div class=\"mt-1\">' + row.profile_badge + '</div>';
-          }
-          return res;
+          let badges = [];
+          if (data) badges.push(data);
+          if (row.item_class_badge) badges.push(row.item_class_badge);
+          if (row.profile_badge) badges.push(row.profile_badge);
+          return '<div class=\"product-badge-group\">' + badges.join('') + '</div>';
         }
       },
       {
