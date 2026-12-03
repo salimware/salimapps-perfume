@@ -278,6 +278,51 @@
         border-radius: 6px;
         font-size: 12.5px;
     }
+    /* Tombol close pada header dropdown bootstrap-select */
+    .bootstrap-select .dropdown-menu .inner .close,
+    .bootstrap-select .dropdown-menu button.close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        margin: 2px 0 0 0;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: #94a3b8;
+        font-size: 16px;
+        font-weight: 400;
+        line-height: 1;
+        opacity: 1;
+        text-shadow: none;
+        box-shadow: none;
+        transition: background-color .15s ease, color .15s ease;
+    }
+    .bootstrap-select .dropdown-menu .inner .close:hover,
+    .bootstrap-select .dropdown-menu button.close:hover {
+        background: #fee2e2;
+        color: #dc2626;
+        opacity: 1;
+    }
+    .bootstrap-select .dropdown-menu .inner .close:focus,
+    .bootstrap-select .dropdown-menu button.close:focus {
+        outline: none;
+        box-shadow: 0 0 0 .15rem rgba(220, 38, 38, .2);
+    }
+    .bootstrap-select .dropdown-menu .bs-actionsbox {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 4px 4px 6px;
+    }
+    .bootstrap-select .dropdown-menu .dropdown-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
     #table-order-items .line-subtotal {
         color: #1e293b;
         white-space: nowrap;
