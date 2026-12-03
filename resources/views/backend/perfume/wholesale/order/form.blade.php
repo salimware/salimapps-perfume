@@ -10,11 +10,18 @@
     }
     .entry-card {
         overflow: hidden;
-        height: calc(100% - 12px);
+        height: auto;
         margin-bottom: 12px;
         border: 1px solid #e2e8f0;
         border-radius: 11px;
         box-shadow: 0 3px 10px rgba(15, 23, 42, .06);
+    }
+    .entry-sidebar {
+        display: flex;
+        flex-direction: column;
+    }
+    .entry-sidebar .entry-card {
+        flex: 0 0 auto;
     }
     .entry-card .card-header {
         min-height: 48px;
@@ -211,7 +218,7 @@
         @csrf
         <div class="row">
             <!-- Kolom Kiri: Informasi Pelanggan & Pengiriman -->
-            <div class="col-lg-4">
+                <div class="col-lg-4 entry-sidebar">
                 <!-- Card Pelanggan -->
                 <div class="card entry-card">
                     <div class="card-header py-2 bg-light">
