@@ -472,6 +472,7 @@
                                 <option value="" data-content="<i class='fa fa-user-slash me-1'></i> -- Pilih Pelanggan --">-- Pilih Pelanggan --</option>
                                 @foreach($customers as $c)
                                     <option value="{{ $c->customer_id }}"
+                                        {{ isset($order) && (int) $order->customer_id === (int) $c->customer_id ? 'selected' : '' }}
                                         data-type="{{ $c->customer_type }}"
                                         data-limit="{{ (float) $c->credit_limit }}"
                                         data-terms="{{ (int) $c->payment_terms_days }}"
@@ -503,7 +504,7 @@
                         <div class="form-group mb-2">
                             <label class="font-weight-bold font-12">Tanggal Order <span class="text-danger">*</span></label>
                             <div class="input-group date" id="dtp-order-date" data-target-input="nearest">
-                                <input type="text" name="order_date" id="input-order-date" class="form-control form-control-sm datetimepicker-input" data-target="#dtp-order-date" value="{{ date('Y-m-d') }}" autocomplete="off" required>
+                                <input type="text" name="order_date" id="input-order-date" class="form-control form-control-sm datetimepicker-input" data-target="#dtp-order-date" value="{{ isset($order) ? ($order->order_date ? $order->order_date->format('Y-m-d') : date('Y-m-d')) : date('Y-m-d') }}" autocomplete="off" required>
                                 <div class="input-group-text cursor-pointer" data-target="#dtp-order-date" data-toggle="datetimepicker">
                                     <i class="fa fa-calendar"></i>
                                 </div>
@@ -513,7 +514,7 @@
                         <div class="form-group mb-2">
                             <label class="font-weight-bold font-12">Tanggal Jatuh Tempo (Tempo / Kredit)</label>
                             <div class="input-group date" id="dtp-due-date" data-target-input="nearest">
-                                <input type="text" name="due_date" id="input-due-date" class="form-control form-control-sm datetimepicker-input" data-target="#dtp-due-date" placeholder="YYYY-MM-DD" autocomplete="off">
+                                <input type="text" name="due_date" id="input-due-date" class="form-control form-control-sm datetimepicker-input" data-target="#dtp-due-date" placeholder="YYYY-MM-DD" value="{{ isset($order) && $order->due_date ? $order->due_date->format('Y-m-d') : '' }}" autocomplete="off">
                                 <div class="input-group-text cursor-pointer" data-target="#dtp-due-date" data-toggle="datetimepicker">
                                     <i class="fa fa-calendar"></i>
                                 </div>
@@ -523,7 +524,7 @@
 
                         <div class="form-group mb-0">
                             <label class="font-weight-bold font-12">No. Referensi / PO Pembeli</label>
-                            <input type="text" name="reference_no" class="form-control form-control-sm" placeholder="Contoh: PO-RESELLER-001">
+                            <input type="text" name="reference_no" class="form-control form-control-sm" placeholder="Contoh: PO-RESELLER-001" value="{{ $order->reference_no ?? '' }}">
                         </div>
                     </div>
                 </div>
@@ -536,19 +537,19 @@
                     <div class="card-body">
                         <div class="form-group mb-2">
                             <label class="font-weight-bold font-12">Alamat Pengiriman</label>
-                            <textarea name="shipping_address" id="input-shipping-address" class="form-control form-control-sm" rows="2" placeholder="Alamat lengkap penerima..."></textarea>
+                            <textarea name="shipping_address" id="input-shipping-address" class="form-control form-control-sm" rows="2" placeholder="Alamat lengkap penerima...">{{ $order->shipping_address ?? '' }}</textarea>
                         </div>
                         <div class="form-group mb-2">
                             <label class="font-weight-bold font-12">Ekspedisi / Kurir Pengantar</label>
-                            <input type="text" name="expedition" class="form-control form-control-sm" placeholder="Contoh: Indah Cargo / Dakota / J&T Cargo / Kurir Toko">
+                            <input type="text" name="expedition" class="form-control form-control-sm" placeholder="Contoh: Indah Cargo / Dakota / J&T Cargo / Kurir Toko" value="{{ $order->expedition ?? '' }}">
                         </div>
                         <div class="form-group mb-2">
                             <label class="font-weight-bold font-12">No. Resi Pengiriman (Opsional)</label>
-                            <input type="text" name="tracking_no" class="form-control form-control-sm" placeholder="Contoh: RESI-123456789">
+                            <input type="text" name="tracking_no" class="form-control form-control-sm" placeholder="Contoh: RESI-123456789" value="{{ $order->tracking_no ?? '' }}">
                         </div>
                         <div class="form-group mb-0">
                             <label class="font-weight-bold font-12">Ongkos Kirim (Rp)</label>
-                            <input type="number" name="shipping_cost" id="input-shipping-cost" class="form-control form-control-sm text-right numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off">
+                            <input type="number" name="shipping_cost" id="input-shipping-cost" class="form-control form-control-sm text-right numeric-only" value="{{ isset($order) ? (float) $order->shipping_cost : 0 }}" min="0" step="any" inputmode="decimal" autocomplete="off">
                         </div>
                     </div>
                 </div>
@@ -587,7 +588,7 @@
                             <div class="col-md-6">
                                 <div class="form-group mb-2">
                                     <label class="font-weight-bold font-12">Catatan Pesanan:</label>
-                                    <textarea name="notes" class="form-control form-control-sm" rows="3" placeholder="Contoh: Mohon packing kayu untuk botol kaca..."></textarea>
+                                    <textarea name="notes" class="form-control form-control-sm" rows="3" placeholder="Contoh: Mohon packing kayu untuk botol kaca...">{{ $order->notes ?? '' }}</textarea>
                                 </div>
 
                                 <!-- Box Peringatan Limit Plafon Kredit -->
@@ -613,13 +614,13 @@
                                     <tr>
                                         <td class="text-muted">Diskon Faktur (Rp):</td>
                                         <td class="text-right" style="width: 140px;">
-                                            <input type="number" name="discount_amount" id="input-discount-total" class="form-control form-control-sm text-right py-0 numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off">
+                                            <input type="number" name="discount_amount" id="input-discount-total" class="form-control form-control-sm text-right py-0 numeric-only" value="{{ isset($order) ? (float) $order->discount_amount : 0 }}" min="0" step="any" inputmode="decimal" autocomplete="off">
                                         </td>
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Pajak / PPN (Rp):</td>
                                         <td class="text-right" style="width: 140px;">
-                                            <input type="number" name="tax_amount" id="input-tax-total" class="form-control form-control-sm text-right py-0 numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off">
+                                            <input type="number" name="tax_amount" id="input-tax-total" class="form-control form-control-sm text-right py-0 numeric-only" value="{{ isset($order) ? (float) $order->tax_amount : 0 }}" min="0" step="any" inputmode="decimal" autocomplete="off">
                                         </td>
                                     </tr>
                                     <tr>
@@ -637,21 +638,24 @@
                                 <div class="payment-box mb-3">
                                     <div class="form-group mb-2">
                                         <label class="font-weight-bold font-12">Uang Muka / DP Dibayar (Rp):</label>
-                                        <input type="number" name="paid_amount" id="input-paid-amount" class="form-control form-control-sm text-right font-weight-bold numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off">
+                                        <input type="number" name="paid_amount" id="input-paid-amount" class="form-control form-control-sm text-right font-weight-bold numeric-only" value="{{ isset($order) ? (float) $order->paid_amount : 0 }}" min="0" step="any" inputmode="decimal" autocomplete="off">
                                     </div>
+                                    @php
+                                        $selectedPaymentMethod = $initialPayment->payment_method ?? 'transfer';
+                                    @endphp
                                     <div class="row g-2">
                                         <div class="col-6">
                                             <label class="font-11">Metode Pembayaran DP:</label>
                                             <select name="payment_method" class="form-control form-control-sm font-11">
-                                                <option value="transfer">Transfer Bank</option>
-                                                <option value="cash">Tunai / Cash</option>
-                                                <option value="giro">Cek / Giro</option>
-                                                <option value="qris">QRIS</option>
+                                                <option value="transfer" {{ $selectedPaymentMethod === 'transfer' ? 'selected' : '' }}>Transfer Bank</option>
+                                                <option value="cash" {{ $selectedPaymentMethod === 'cash' ? 'selected' : '' }}>Tunai / Cash</option>
+                                                <option value="giro" {{ $selectedPaymentMethod === 'giro' ? 'selected' : '' }}>Cek / Giro</option>
+                                                <option value="qris" {{ $selectedPaymentMethod === 'qris' ? 'selected' : '' }}>QRIS</option>
                                             </select>
                                         </div>
                                         <div class="col-6">
                                             <label class="font-11">Bukti / No. Ref DP:</label>
-                                            <input type="text" name="payment_reference" class="form-control form-control-sm font-11" placeholder="Slip Transfer / Ref">
+                                            <input type="text" name="payment_reference" class="form-control form-control-sm font-11" placeholder="Slip Transfer / Ref" value="{{ $initialPayment->reference_no ?? '' }}">
                                         </div>
                                     </div>
                                     <div class="d-flex justify-content-between mt-2 pt-1 border-top font-12">
@@ -661,9 +665,13 @@
                                 </div>
 
                                 <div class="entry-actions">
-                                    <a href="{{ route('wholesale.orders') }}" class="btn btn-secondary btn-sm">Batal</a>
+                                    <a href="{{ isset($order) ? route('wholesale.order.show', ['id' => $order->id]) : route('wholesale.orders') }}" class="btn btn-secondary btn-sm">Batal</a>
                                     <button type="submit" class="btn btn-success btn-sm font-weight-bold px-4" id="btn-submit-order">
-                                        <i class="fas fa-check-circle me-1"></i> Terbitkan Faktur Grosir (SO)
+                                        @if(isset($order))
+                                            <i class="fas fa-save me-1"></i> Simpan Perubahan SO
+                                        @else
+                                            <i class="fas fa-check-circle me-1"></i> Terbitkan Faktur Grosir (SO)
+                                        @endif
                                     </button>
                                 </div>
                             </div>
@@ -682,6 +690,18 @@
 $(document).ready(function() {
     let productsCatalog = @json($products);
     let lineIndex = 0;
+    const isEditMode = @json(isset($order));
+    const editOrderId = @json(isset($order) ? (int) $order->id : null);
+    @php
+        $existingItemsPayload = isset($order)
+            ? $order->items->map(fn ($it) => [
+                'product_id' => (int) $it->product_id,
+                'quantity' => (float) $it->quantity,
+                'unit_price' => (float) $it->unit_price,
+            ])->values()->all()
+            : [];
+    @endphp
+    const existingItems = {!! json_encode($existingItemsPayload) !!};
 
     $('.selectpicker').selectpicker();
 
@@ -786,6 +806,10 @@ $(document).ready(function() {
     }
 
     // Render opsi produk sekali saja, lalu dipakai ulang di setiap baris
+    $(document).on('change input', '.input-price', function() {
+        $(this).closest('tr').data('price-touched', true);
+    });
+
     let productOptionsHtml = '<option value="" data-content="<i class=\'fa fa-box-open text-muted me-1\'></i> -- Pilih Produk --">-- Pilih Produk --</option>';
     $.each(productsCatalog, function(_, p) {
         let price = p.wholesale_price || p.retail_price;
@@ -800,7 +824,7 @@ $(document).ready(function() {
         });
     }
 
-    function addLine(productId = null, qty = 1) {
+    function addLine(productId = null, qty = 1, unitPrice = null) {
         const rowIndex = lineIndex;
         let optionsHtml = productOptionsHtml.replace(
             '<option value=""',
@@ -832,7 +856,7 @@ $(document).ready(function() {
                     </div>
                 </td>
                 <td>
-                    <input type="number" name="items[${lineIndex}][unit_price]" class="form-control form-control-sm text-right input-price numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off" required>
+                    <input type="number" name="items[${lineIndex}][unit_price]" class="form-control form-control-sm text-right input-price numeric-only" value="${unitPrice !== null ? unitPrice : 0}" min="0" step="any" inputmode="decimal" autocomplete="off" required>
                 </td>
                 <td class="text-right align-middle font-weight-bold line-subtotal">Rp 0</td>
                 <td class="text-center align-middle">
@@ -847,6 +871,9 @@ $(document).ready(function() {
 
         if (productId) {
             $row.find('.select-product').val(String(productId));
+            if (unitPrice !== null) {
+                $row.data('price-touched', true);
+            }
         }
 
         $('#tbody-order-items').append($row);
@@ -861,8 +888,19 @@ $(document).ready(function() {
         lineIndex++;
     }
 
-    // Add initial line
-    addLine();
+    // Baris awal: pakai item lama saat mode edit, atau 1 baris kosong saat order baru
+    if (isEditMode && existingItems.length > 0) {
+        existingItems.forEach(function(item) {
+            addLine(item.product_id, item.quantity, item.unit_price);
+        });
+    } else {
+        addLine();
+    }
+
+    if (isEditMode) {
+        $('#select-customer').trigger('change');
+        calculateTotals();
+    }
 
     $('#btn-add-line').on('click', function() {
         addLine();
@@ -871,7 +909,9 @@ $(document).ready(function() {
     $(document).on('click', '.btn-remove-line', function() {
         if ($('#tbody-order-items tr').length > 1) {
             const $row = $(this).closest('tr');
-            $row.find('.selectpicker').selectpicker('destroy');
+            $row.find('.selectpicker').each(function() {
+                try { $(this).selectpicker('destroy'); } catch (err) { /* abaikan bila belum terinit */ }
+            });
             $row.remove();
             calculateTotals();
         } else {
@@ -892,7 +932,11 @@ $(document).ready(function() {
 
         $row.find('.stock-display').text(`${stock} ${unit}`);
         $row.find('.unit-symbol').text(unit);
-        $row.find('.input-price').val(price);
+
+        // Jangan timpa harga yang sudah diisi (mis. harga khusus saat edit faktur)
+        if (!$row.data('price-touched')) {
+            $row.find('.input-price').val(price);
+        }
 
         calculateRow($row);
         calculateTotals();
@@ -987,13 +1031,31 @@ $(document).ready(function() {
         e.preventDefault();
 
         let $btn = $('#btn-submit-order');
+        const btnDefaultHtml = $btn.html();
+        const actionUrl = isEditMode
+            ? '{{ isset($order) ? route("wholesale.order.update", ["id" => $order->id]) : "" }}'
+            : '{{ route("wholesale.order.save") }}';
+
         $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan Faktur...');
 
         $.ajax({
-            url: '{{ route("wholesale.order.save") }}',
+            url: actionUrl,
             type: 'POST',
             data: $(this).serialize(),
             success: function(res) {
+                if (isEditMode) {
+                    Swal.fire({
+                        title: 'Perubahan Tersimpan!',
+                        html: `Faktur <strong>${res.order_no}</strong> berhasil diperbarui.`,
+                        icon: 'success',
+                        confirmButtonText: '<i class="fas fa-check me-1"></i> Lihat Detail',
+                        confirmButtonColor: '#2563eb'
+                    }).then(function() {
+                        window.location.href = res.detail_url || res.redirect_url;
+                    });
+                    return;
+                }
+
                 Swal.fire({
                     title: 'Pesanan Berhasil Diterbitkan!',
                     html: `No. Faktur: <strong>${res.order_no}</strong>`,
@@ -1012,11 +1074,11 @@ $(document).ready(function() {
                 });
             },
             error: function(xhr) {
-                $btn.prop('disabled', false).html('<i class="fas fa-check-circle me-1"></i> Terbitkan Faktur Grosir (SO)');
-                let msg = xhr.responseJSON?.error || 'Gagal menyimpan pesanan grosir.';
+                $btn.prop('disabled', false).html(btnDefaultHtml);
+                let msg = xhr.responseJSON?.error || xhr.responseJSON?.message || 'Gagal menyimpan pesanan grosir.';
                 Swal.fire({
                     icon: 'error',
-                    title: 'Gagal Menerbitkan Order',
+                    title: isEditMode ? 'Gagal Menyimpan Perubahan' : 'Gagal Menerbitkan Order',
                     text: msg
                 });
             }

@@ -218,6 +218,8 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::get('/admin/wholesale/orders/add', [WholesaleOrderController::class, 'showForm'])->name('wholesale.order.add');
 		Route::post('/admin/wholesale/orders/save', [WholesaleOrderController::class, 'save'])->name('wholesale.order.save');
 		Route::get('/admin/wholesale/orders/show/{id}', [WholesaleOrderController::class, 'show'])->name('wholesale.order.show');
+		Route::get('/admin/wholesale/orders/edit/{id}', [WholesaleOrderController::class, 'edit'])->name('wholesale.order.edit');
+		Route::post('/admin/wholesale/orders/update/{id}', [WholesaleOrderController::class, 'update'])->name('wholesale.order.update');
 		Route::get('/admin/wholesale/orders/invoice/{id}', [WholesaleOrderController::class, 'invoice'])->name('wholesale.order.invoice');
 		Route::post('/admin/wholesale/orders/cancel', [WholesaleOrderController::class, 'cancel'])->name('wholesale.order.cancel');
 

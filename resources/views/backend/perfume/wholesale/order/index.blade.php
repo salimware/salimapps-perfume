@@ -515,6 +515,10 @@ $(document).ready(function() {
                             <a href="${row.invoice_url}" target="_blank" class="btn btn-outline-primary" title="Cetak Faktur A4"><i class="fas fa-print"></i></a>
                     `;
 
+                    if (row.can_edit) {
+                        actions += `<a href="${row.edit_url}" class="btn btn-outline-warning" title="Ubah Faktur"><i class="fas fa-pen"></i></a>`;
+                    }
+
                     if (row.status !== 'void') {
                         actions += `<a href="${row.delivery_url}" class="btn btn-outline-success" title="Terbitkan Surat Jalan"><i class="fas fa-truck"></i></a>`;
                         actions += `<button type="button" class="btn btn-outline-danger btn-cancel-order" data-id="${row.id}" data-no="${row.order_no}" title="Batalkan Faktur"><i class="fas fa-ban"></i></button>`;

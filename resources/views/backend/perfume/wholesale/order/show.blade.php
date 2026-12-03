@@ -22,6 +22,11 @@
             <a href="{{ route('wholesale.order.invoice', ['id' => $order->id]) }}" target="_blank" class="btn btn-primary btn-sm font-weight-bold shadow-sm">
                 <i class="fas fa-print me-1"></i> Cetak Faktur Komersial A4
             </a>
+            @if(!in_array($order->status, ['void', 'completed'], true))
+                <a href="{{ route('wholesale.order.edit', ['id' => $order->id]) }}" class="btn btn-warning btn-sm font-weight-bold shadow-sm">
+                    <i class="fas fa-pen me-1"></i> Ubah Faktur
+                </a>
+            @endif
             @if($order->status !== 'void')
                 <a href="{{ route('wholesale.delivery.create', ['salesOrderId' => $order->id]) }}" class="btn btn-success btn-sm font-weight-bold shadow-sm">
                     <i class="fas fa-truck me-1"></i> Terbitkan Surat Jalan (DO)
@@ -29,6 +34,13 @@
             @endif
         </div>
     </div>
+
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show font-12" role="alert">
+            <i class="fas fa-exclamation-circle me-1"></i> {{ session('error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+    @endif
 
     <div class="row">
         <!-- Info Ringkasan Faktur -->

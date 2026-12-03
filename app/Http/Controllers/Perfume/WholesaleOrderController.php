@@ -125,6 +125,9 @@ class WholesaleOrderController extends Controller
                 'invoice_url' => route('wholesale.order.invoice', ['id' => $row->id]),
                 'detail_url' => route('wholesale.order.show', ['id' => $row->id]),
                 'delivery_url' => route('wholesale.delivery.create', ['salesOrderId' => $row->id]),
+                'edit_url' => route('wholesale.order.edit', ['id' => $row->id]),
+                // Dapat diedit selama belum dibatalkan/selesai (surat jalan & cicilan divalidasi di server).
+                'can_edit' => !in_array($row->status, [SalesOrder::STATUS_VOID, SalesOrder::STATUS_COMPLETED], true),
             ];
         });
 
@@ -189,6 +192,87 @@ class WholesaleOrderController extends Controller
                 'order_no' => $order->order_no,
                 'invoice_url' => route('wholesale.order.invoice', ['id' => $order->id]),
                 'redirect_url' => route('wholesale.orders'),
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+    }
+
+    public function edit(int $id)
+    {
+        $order = SalesOrder::query()
+            ->with(['items.product.baseUnit', 'customer'])
+            ->where('order_type', SalesOrder::TYPE_WHOLESALE)
+            ->findOrFail($id);
+
+        try {
+            $this->wholesaleService->assertOrderEditable($order);
+        } catch (Throwable $e) {
+            return redirect()
+                ->route('wholesale.order.show', ['id' => $order->id])
+                ->with('error', $e->getMessage());
+        }
+
+        $customers = Customer::query()
+            ->where('status', 1)
+            ->orderBy('customer_name')
+            ->get(['customer_id', 'customer_name', 'customer_type', 'credit_limit', 'payment_terms_days', 'address', 'phone']);
+
+        $products = Product::query()
+            ->with(['baseUnit', 'tierPrices'])
+            ->where('is_active', true)
+            ->whereIn('type', ['fragrance_oil', 'bottle', 'solvent', 'finished_perfume', 'accessory'])
+            ->orderBy('name')
+            ->get(['id', 'product_code', 'name', 'type', 'cost_price', 'retail_price', 'stock_quantity', 'base_unit_id']);
+
+        $initialPayment = $order->receivablePayments()->orderBy('id')->first();
+
+        return view('backend.perfume.wholesale.order.form', [
+            'title' => __('perfume.text_edit_wholesale_order'),
+            'breadcrumbs' => [
+                ['name' => __('sidebar.text_dashboard'), 'url' => route('dashboard.index')],
+                ['name' => __('sidebar.text_wholesale'), 'url' => '#'],
+                ['name' => __('sidebar.text_wholesale_orders'), 'url' => route('wholesale.orders')],
+                ['name' => $order->order_no, 'url' => route('wholesale.order.show', ['id' => $order->id])],
+                ['name' => __('perfume.text_edit_wholesale_order'), 'url' => '#'],
+            ],
+            'customers' => $customers,
+            'products' => $products,
+            'order' => $order,
+            'initialPayment' => $initialPayment,
+        ]);
+    }
+
+    public function update(Request $request, int $id): JsonResponse
+    {
+        $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
+
+        $order = SalesOrder::query()
+            ->where('order_type', SalesOrder::TYPE_WHOLESALE)
+            ->find($id);
+
+        if (!$order) {
+            return response()->json(['error' => 'Faktur penjualan grosir tidak ditemukan.'], 404);
+        }
+
+        try {
+            $updated = $this->wholesaleService->updateWholesaleOrder($order, $request->all(), $userId);
+
+            ActivityLog::record(
+                'update_wholesale_order',
+                'wholesale_order',
+                "Perubahan pesanan grosir #{$updated->order_no} ({$updated->customer_name}) total Rp " . number_format((float) $updated->grand_total, 0, ',', '.'),
+                null,
+                $updated->toArray()
+            );
+
+            return response()->json([
+                'success' => __('perfume.success_wholesale_order_updated'),
+                'order_id' => $updated->id,
+                'order_no' => $updated->order_no,
+                'invoice_url' => route('wholesale.order.invoice', ['id' => $updated->id]),
+                'detail_url' => route('wholesale.order.show', ['id' => $updated->id]),
+                'redirect_url' => route('wholesale.order.show', ['id' => $updated->id]),
             ]);
         } catch (Throwable $e) {
             return response()->json(['error' => $e->getMessage()], 422);

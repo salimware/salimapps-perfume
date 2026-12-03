@@ -410,4 +410,122 @@ class WholesaleSprint4Test extends TestCase
             ->get('/admin/wholesale/receivables')
             ->assertStatus(200);
     }
+
+    /**
+     * Test edit faktur grosir: stok lama dikembalikan lalu item baru dipotong ulang (append-only).
+     */
+    public function test_update_wholesale_order_reverses_and_rededucts_stock(): void
+    {
+        $wholesaleService = app(WholesaleService::class);
+        $user = User::query()->first();
+        $this->assertNotNull($user);
+
+        $customer = $this->makeCustomer();
+        $productA = $this->makeProduct(['stock_quantity' => 40.0]);
+        $productB = $this->makeProduct(['stock_quantity' => 40.0]);
+
+        $order = $wholesaleService->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $productA->id, 'quantity' => 10.0, 'unit_price' => 70000.0],
+            ],
+            'shipping_cost' => 10000.0,
+            'paid_amount' => 100000.0,
+            'payment_method' => 'transfer',
+        ], (int) $user->user_id);
+        $this->createdOrderIds[] = (int) $order->id;
+
+        $this->assertEqualsWithDelta(30.0, (float) $productA->refresh()->stock_quantity, 0.01);
+
+        $updated = $wholesaleService->updateWholesaleOrder($order, [
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $productA->id, 'quantity' => 4.0, 'unit_price' => 70000.0],
+                ['product_id' => $productB->id, 'quantity' => 5.0, 'unit_price' => 60000.0],
+            ],
+            'shipping_cost' => 0.0,
+            'paid_amount' => 300000.0,
+            'payment_method' => 'cash',
+        ], (int) $user->user_id);
+
+        // A: 10 dikembalikan lalu 4 dipotong => 40 - 4 = 36. B: 40 - 5 = 35.
+        $this->assertEqualsWithDelta(36.0, (float) $productA->refresh()->stock_quantity, 0.01);
+        $this->assertEqualsWithDelta(35.0, (float) $productB->refresh()->stock_quantity, 0.01);
+
+        // Subtotal: 280.000 + 300.000 = 580.000
+        $this->assertEqualsWithDelta(580000.0, (float) $updated->grand_total, 0.01);
+        $this->assertEqualsWithDelta(300000.0, (float) $updated->paid_amount, 0.01);
+        $this->assertEquals(SalesOrder::PAYMENT_PARTIAL, $updated->payment_status);
+        $this->assertCount(2, $updated->items);
+
+        // Jejak reversal tetap append-only (tidak ada ledger yang dihapus).
+        $reversalCount = StockLedger::query()
+            ->where('product_id', $productA->id)
+            ->where('reference_type', InventoryService::REF_REVERSAL)
+            ->count();
+        $this->assertGreaterThanOrEqual(1, $reversalCount);
+
+        // DP disinkronkan ke nominal baru (hanya satu baris pembayaran).
+        $this->assertEqualsWithDelta(300000.0, (float) ReceivablePayment::query()->where('sales_order_id', $order->id)->sum('amount'), 0.01);
+    }
+
+    /**
+     * Test edit ditolak bila faktur sudah memiliki surat jalan aktif.
+     */
+    public function test_update_wholesale_order_blocked_when_delivery_order_exists(): void
+    {
+        $wholesaleService = app(WholesaleService::class);
+        $user = User::query()->first();
+        $this->assertNotNull($user);
+
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct(['stock_quantity' => 40.0]);
+
+        $order = $wholesaleService->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 5.0, 'unit_price' => 70000.0],
+            ],
+        ], (int) $user->user_id);
+        $this->createdOrderIds[] = (int) $order->id;
+
+        $wholesaleService->createDeliveryOrder((int) $order->id, [
+            'items' => [['sales_order_item_id' => $order->items()->first()->id, 'quantity' => 5.0]],
+        ], (int) $user->user_id);
+
+        $this->expectException(RuntimeException::class);
+
+        $wholesaleService->updateWholesaleOrder($order, [
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 1.0, 'unit_price' => 70000.0],
+            ],
+        ], (int) $user->user_id);
+    }
+
+    /**
+     * Test halaman edit faktur grosir dapat diakses.
+     */
+    public function test_edit_wholesale_order_view_access(): void
+    {
+        $auth = $this->getAdminSession();
+        $wholesaleService = app(WholesaleService::class);
+
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct(['stock_quantity' => 20.0]);
+
+        $order = $wholesaleService->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 2.0, 'unit_price' => 50000.0],
+            ],
+        ], (int) $auth['user']->user_id);
+        $this->createdOrderIds[] = (int) $order->id;
+
+        $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->get(route('wholesale.order.edit', ['id' => $order->id]))
+            ->assertStatus(200)
+            ->assertSee('Simpan Perubahan SO', false);
+    }
 }
