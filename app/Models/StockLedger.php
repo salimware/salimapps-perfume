@@ -66,4 +66,12 @@ class StockLedger extends Model
     {
         return $this->belongsTo(User::class, 'created_by', 'user_id');
     }
+
+    /**
+     * Alias relasi user untuk pemakaian laporan (eager load "creator").
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->user();
+    }
 }
