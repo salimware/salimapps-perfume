@@ -28,6 +28,8 @@
         border-radius: 11px;
     }
     .entry-sidebar .entry-card .card-header {
+        display: flex;
+        align-items: center;
         min-height: 40px;
         padding: 10px 14px;
     }
