@@ -323,6 +323,35 @@
         align-items: center;
         gap: 8px;
     }
+    /* Tombol hapus baris produk */
+    #table-order-items .btn-remove-line {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border: 1px solid #fecaca;
+        border-radius: 7px;
+        background: #fff;
+        color: #dc2626;
+        font-size: 12px;
+        line-height: 1;
+        transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+    }
+    #table-order-items .btn-remove-line:hover {
+        background: #dc2626;
+        border-color: #dc2626;
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(220, 38, 38, .3);
+    }
+    #table-order-items .btn-remove-line:focus {
+        outline: none;
+        box-shadow: 0 0 0 .15rem rgba(220, 38, 38, .2);
+    }
+    #table-order-items .btn-remove-line:active {
+        transform: translateY(1px);
+    }
     #table-order-items .line-subtotal {
         color: #1e293b;
         white-space: nowrap;
@@ -807,7 +836,9 @@ $(document).ready(function() {
                 </td>
                 <td class="text-right align-middle font-weight-bold line-subtotal">Rp 0</td>
                 <td class="text-center align-middle">
-                    <button type="button" class="btn btn-link text-danger p-0 btn-remove-line" title="Hapus Baris">&times;</button>
+                    <button type="button" class="btn btn-remove-line" title="Hapus Baris Produk" aria-label="Hapus Baris Produk">
+                        <i class="fa fa-ban"></i>
+                    </button>
                 </td>
             </tr>
         `;
