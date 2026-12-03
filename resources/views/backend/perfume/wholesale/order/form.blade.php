@@ -22,6 +22,13 @@
     }
     .entry-sidebar .entry-card {
         flex: 0 0 auto;
+        overflow: visible;
+    }
+    .entry-sidebar .entry-card:first-child {
+        border-radius: 11px;
+    }
+    .bootstrap-datetimepicker-widget {
+        z-index: 1060 !important;
     }
     .entry-card .card-header {
         min-height: 48px;
