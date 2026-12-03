@@ -287,13 +287,32 @@
 
 @section('content')
 <div class="content-wrapper">
-    <div class="page-content wholesale-orders-page fade-in-up">
-      <div class="page-header d-flex justify-content-between align-items-center mb-3">
-        <div>
-            <h4 class="page-title mb-0">{{ $title }}</h4>
-            <p class="text-muted mb-0 font-13">{{ __('perfume.text_wholesale_orders_subtitle') }}</p>
+    <div class="page-heading">
+        <h1 class="page-title">{{ $title }}</h1>
+        <div class="card">
+            <div class="card-body">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        @foreach ($breadcrumbs as $breadcrumb)
+                            @if (!empty($breadcrumb['url']) && $breadcrumb['url'] !== '#')
+                                <li class="breadcrumb-item">
+                                    <a href="{{ $breadcrumb['url'] }}">
+                                        <i class="fa {{ $loop->first ? 'fa-home' : ($loop->last ? 'fa-file-invoice' : 'fa-folder') }}"></i>
+                                        {{ $breadcrumb['name'] }}
+                                    </a>
+                                </li>
+                            @else
+                                <li class="breadcrumb-item active">{{ $breadcrumb['name'] }}</li>
+                            @endif
+                        @endforeach
+                    </ol>
+                </nav>
+            </div>
         </div>
       </div>
+
+    <div class="page-content wholesale-orders-page fade-in-up">
+      <p class="text-muted font-13 mb-3">{{ __('perfume.text_wholesale_orders_subtitle') }}</p>
 
     <!-- Metric Widgets Summary -->
     <div class="row orders-metrics mb-2">
