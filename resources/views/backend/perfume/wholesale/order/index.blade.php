@@ -521,7 +521,7 @@ $(document).ready(function() {
 
                     if (row.status !== 'void') {
                         actions += `<a href="${row.delivery_url}" class="btn btn-outline-success" title="Terbitkan Surat Jalan"><i class="fas fa-truck"></i></a>`;
-                        actions += `<button type="button" class="btn btn-outline-danger btn-cancel-order" data-id="${row.id}" data-no="${row.order_no}" title="Batalkan Faktur"><i class="fas fa-ban"></i></button>`;
+                        actions += `<button type="button" class="btn btn-outline-danger btn-cancel-order" data-id="${row.encrypted_id}" data-no="${row.order_no}" title="Batalkan Faktur"><i class="fas fa-ban"></i></button>`;
                     }
 
                     actions += `</div>`;

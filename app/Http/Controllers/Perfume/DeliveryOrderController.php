@@ -10,6 +10,7 @@ use App\Models\Config;
 use App\Models\DeliveryOrder;
 use App\Models\SalesOrder;
 use App\Services\WholesaleService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,6 +23,36 @@ class DeliveryOrderController extends Controller
     public function __construct(
         private readonly WholesaleService $wholesaleService,
     ) {
+    }
+
+    /**
+     * Ubah ID mentah menjadi token terenkripsi (hashid) untuk URL.
+     */
+    private function publicId(int $id): string
+    {
+        return Crypt::encryptString((string) $id);
+    }
+
+    /**
+     * Dekode token URL kembali menjadi ID mentah; token tidak valid dianggap 404.
+     */
+    private function resolveId(?string $token): int
+    {
+        if ($token === null || $token === '') {
+            throw (new ModelNotFoundException())->setModel(SalesOrder::class);
+        }
+
+        try {
+            $plain = Crypt::decryptString(urldecode($token));
+        } catch (Throwable) {
+            throw (new ModelNotFoundException())->setModel(SalesOrder::class);
+        }
+
+        if (!ctype_digit($plain)) {
+            throw (new ModelNotFoundException())->setModel(SalesOrder::class);
+        }
+
+        return (int) $plain;
     }
 
     public function index()
@@ -104,7 +135,7 @@ class DeliveryOrderController extends Controller
                 'expedition' => e((string) ($row->expedition ?: ($row->driver_name ? "Kurir: {$row->driver_name} ({$row->vehicle_plate})" : '-'))),
                 'tracking_no' => e((string) ($row->tracking_no ?? '-')),
                 'status' => $row->status,
-                'print_url' => route('wholesale.delivery.print', ['id' => $row->id]),
+                'print_url' => route('wholesale.delivery.print', ['id' => $this->publicId((int) $row->id)]),
             ];
         });
 
@@ -116,11 +147,13 @@ class DeliveryOrderController extends Controller
         ]);
     }
 
-    public function create(int $salesOrderId)
+    public function create(string $salesOrderId)
     {
         $order = SalesOrder::query()
             ->with(['items.product.baseUnit', 'customer'])
-            ->findOrFail($salesOrderId);
+            ->findOrFail($this->resolveId($salesOrderId));
+
+        $order->setAttribute('public_id', $this->publicId((int) $order->id));
 
         return view('backend.perfume.wholesale.delivery.form', [
             'title' => "Terbitkan Surat Jalan (DO) - {$order->order_no}",
@@ -136,10 +169,10 @@ class DeliveryOrderController extends Controller
 
     public function save(Request $request): JsonResponse
     {
-        $salesOrderId = (int) $request->input('sales_order_id', 0);
         $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
 
         try {
+            $salesOrderId = $this->resolveId((string) $request->input('sales_order_id', ''));
             $do = $this->wholesaleService->createDeliveryOrder($salesOrderId, $request->all(), $userId);
 
             ActivityLog::record(
@@ -152,9 +185,9 @@ class DeliveryOrderController extends Controller
 
             return response()->json([
                 'success' => __('perfume.success_delivery_order_created'),
-                'do_id' => $do->id,
+                'do_id' => $this->publicId((int) $do->id),
                 'do_no' => $do->do_no,
-                'print_url' => route('wholesale.delivery.print', ['id' => $do->id]),
+                'print_url' => route('wholesale.delivery.print', ['id' => $this->publicId((int) $do->id)]),
                 'redirect_url' => route('wholesale.delivery-orders'),
             ]);
         } catch (Throwable $e) {
@@ -162,11 +195,11 @@ class DeliveryOrderController extends Controller
         }
     }
 
-    public function print(int $id)
+    public function print(string $id)
     {
         $do = DeliveryOrder::query()
             ->with(['salesOrder.customer', 'items.product.baseUnit', 'creator'])
-            ->findOrFail($id);
+            ->findOrFail($this->resolveId($id));
 
         return view('backend.perfume.wholesale.delivery.print', [
             'do' => $do,

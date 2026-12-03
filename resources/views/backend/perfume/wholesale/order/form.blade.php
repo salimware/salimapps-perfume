@@ -710,7 +710,7 @@
                                 </div>
 
                                 <div class="entry-actions">
-                                    <a href="{{ isset($order) ? route('wholesale.order.show', ['id' => $order->id]) : route('wholesale.orders') }}" class="btn btn-secondary btn-sm">Batal</a>
+                                    <a href="{{ isset($order) ? route('wholesale.order.show', ['id' => $editPublicId ?? $order->id]) : route('wholesale.orders') }}" class="btn btn-secondary btn-sm">Batal</a>
                                     <button type="submit" class="btn btn-success btn-sm font-weight-bold px-4" id="btn-submit-order">
                                         @if(isset($order))
                                             <i class="fas fa-save me-1"></i> Simpan Perubahan SO
@@ -1109,7 +1109,7 @@ $(document).ready(function() {
         let $btn = $('#btn-submit-order');
         const btnDefaultHtml = $btn.html();
         const actionUrl = isEditMode
-            ? '{{ isset($order) ? route("wholesale.order.update", ["id" => $order->id]) : "" }}'
+            ? '{{ isset($order) ? route("wholesale.order.update", ["id" => $editPublicId ?? $order->id]) : "" }}'
             : '{{ route("wholesale.order.save") }}';
 
         $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan Faktur...');

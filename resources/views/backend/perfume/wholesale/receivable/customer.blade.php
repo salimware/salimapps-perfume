@@ -80,7 +80,7 @@
                         @forelse($summary['open_invoices'] as $inv)
                             <tr class="{{ $inv['is_overdue'] ? 'table-warning' : '' }}">
                                 <td>
-                                    <strong><a href="{{ route('wholesale.order.show', ['id' => $inv['id']]) }}">{{ $inv['order_no'] }}</a></strong>
+                                    <strong><a href="{{ route('wholesale.order.show', ['id' => $inv['public_id']]) }}">{{ $inv['order_no'] }}</a></strong>
                                 </td>
                                 <td>{{ $inv['order_date'] }}</td>
                                 <td>
@@ -104,7 +104,7 @@
                                 </td>
                                 <td class="text-center">
                                     <button type="button" class="btn btn-success btn-sm py-0 px-2 btn-open-pay" 
-                                        data-id="{{ $inv['id'] }}" 
+                                        data-id="{{ $inv['public_id'] }}" 
                                         data-no="{{ $inv['order_no'] }}" 
                                         data-remaining="{{ $inv['remaining'] }}" 
                                         data-total="{{ $inv['grand_total'] }}" 
@@ -112,7 +112,7 @@
                                         title="Catat Pembayaran Cicilan">
                                         <i class="fas fa-hand-holding-usd me-1"></i> Bayar
                                     </button>
-                                    <button type="button" class="btn btn-outline-success btn-sm py-0 px-2 btn-send-wa" data-id="{{ $inv['id'] }}" title="Kirim Pengingat WhatsApp">
+                                    <button type="button" class="btn btn-outline-success btn-sm py-0 px-2 btn-send-wa" data-id="{{ $inv['public_id'] }}" title="Kirim Pengingat WhatsApp">
                                         <i class="fab fa-whatsapp"></i>
                                     </button>
                                 </td>
@@ -151,7 +151,7 @@
                     <tbody>
                         @foreach($summary['all_orders'] as $ord)
                             <tr>
-                                <td><strong><a href="{{ route('wholesale.order.show', ['id' => $ord->id]) }}">{{ $ord->order_no }}</a></strong></td>
+                                <td><strong><a href="{{ route('wholesale.order.show', ['id' => $ord->public_id]) }}">{{ $ord->order_no }}</a></strong></td>
                                 <td>{{ $ord->order_date ? $ord->order_date->format('d/m/Y') : '-' }}</td>
                                 <td>{{ $ord->due_date ? $ord->due_date->format('d/m/Y') : '-' }}</td>
                                 <td class="text-right font-weight-bold">Rp {{ number_format((float) $ord->grand_total, 0, ',', '.') }}</td>
@@ -169,7 +169,7 @@
                                     <span class="badge badge-light font-10">{{ $ord->status }}</span>
                                 </td>
                                 <td class="text-center">
-                                    <a href="{{ route('wholesale.order.invoice', ['id' => $ord->id]) }}" target="_blank" class="btn btn-outline-primary btn-sm py-0 px-2" title="Cetak Faktur">
+                                    <a href="{{ route('wholesale.order.invoice', ['id' => $ord->public_id]) }}" target="_blank" class="btn btn-outline-primary btn-sm py-0 px-2" title="Cetak Faktur">
                                         <i class="fas fa-print"></i>
                                     </a>
                                 </td>

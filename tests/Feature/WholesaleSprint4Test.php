@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\InventoryService;
 use App\Services\ReceivableService;
 use App\Services\WholesaleService;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\TestCase;
@@ -589,12 +590,65 @@ class WholesaleSprint4Test extends TestCase
         ], (int) $auth['user']->user_id);
         $this->createdOrderIds[] = (int) $order->id;
 
+        $publicId = Crypt::encryptString((string) $order->id);
+
         $this->actingAs($auth['user'])
             ->withSession($auth['session'])
-            ->get(route('wholesale.order.edit', ['id' => $order->id]))
+            ->get(route('wholesale.order.edit', ['id' => $publicId]))
             ->assertStatus(200)
             ->assertSee('Simpan Perubahan SO', false)
             // Produk baris lama dikunci saat edit; hanya qty & harga yang bisa diubah.
             ->assertSee("addLine(item.product_id, item.quantity, item.unit_price, true)", false);
+    }
+
+    /**
+     * Test URL faktur grosir memakai token terenkripsi (hashid) dan menolak ID mentah.
+     */
+    public function test_wholesale_order_routes_use_hashed_ids(): void
+    {
+        $auth = $this->getAdminSession();
+        $wholesaleService = app(WholesaleService::class);
+
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct(['stock_quantity' => 20.0]);
+
+        $order = $wholesaleService->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 2.0, 'unit_price' => 50000.0],
+            ],
+        ], (int) $auth['user']->user_id);
+        $this->createdOrderIds[] = (int) $order->id;
+
+        $publicId = Crypt::encryptString((string) $order->id);
+
+        // Token valid mengakses semua halaman terkait faktur.
+        foreach (['wholesale.order.show', 'wholesale.order.edit', 'wholesale.order.invoice'] as $routeName) {
+            $this->actingAs($auth['user'])
+                ->withSession($auth['session'])
+                ->get(route($routeName, ['id' => $publicId]))
+                ->assertStatus(200);
+        }
+
+        $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->get(route('wholesale.delivery.create', ['salesOrderId' => $publicId]))
+            ->assertStatus(200);
+
+        // ID mentah (atau token rusak) harus ditolak 404.
+        $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->get(route('wholesale.order.show', ['id' => $order->id]))
+            ->assertStatus(404);
+
+        $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->get(route('wholesale.order.show', ['id' => 'token-palsu']))
+            ->assertStatus(404);
+
+        $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->get(route('wholesale.order.edit', ['id' => $order->id]))
+            ->assertStatus(404);
     }
 }

@@ -19,16 +19,16 @@
             </ul>
         </div>
         <div class="d-flex gap-2">
-            <a href="{{ route('wholesale.order.invoice', ['id' => $order->id]) }}" target="_blank" class="btn btn-primary btn-sm font-weight-bold shadow-sm">
+            <a href="{{ route('wholesale.order.invoice', ['id' => $order->public_id]) }}" target="_blank" class="btn btn-primary btn-sm font-weight-bold shadow-sm">
                 <i class="fas fa-print me-1"></i> Cetak Faktur Komersial A4
             </a>
             @if(!in_array($order->status, ['void', 'completed'], true))
-                <a href="{{ route('wholesale.order.edit', ['id' => $order->id]) }}" class="btn btn-warning btn-sm font-weight-bold shadow-sm">
+                <a href="{{ route('wholesale.order.edit', ['id' => $order->public_id]) }}" class="btn btn-warning btn-sm font-weight-bold shadow-sm">
                     <i class="fas fa-pen me-1"></i> Ubah Faktur
                 </a>
             @endif
             @if($order->status !== 'void')
-                <a href="{{ route('wholesale.delivery.create', ['salesOrderId' => $order->id]) }}" class="btn btn-success btn-sm font-weight-bold shadow-sm">
+                <a href="{{ route('wholesale.delivery.create', ['salesOrderId' => $order->public_id]) }}" class="btn btn-success btn-sm font-weight-bold shadow-sm">
                     <i class="fas fa-truck me-1"></i> Terbitkan Surat Jalan (DO)
                 </a>
             @endif
@@ -211,7 +211,7 @@
                 <div class="card-header py-2 bg-light d-flex justify-content-between align-items-center">
                     <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-truck me-1"></i> Surat Jalan Pengiriman (Delivery Order)</h6>
                     @if($order->status !== 'void')
-                        <a href="{{ route('wholesale.delivery.create', ['salesOrderId' => $order->id]) }}" class="btn btn-outline-primary btn-sm py-0">
+                        <a href="{{ route('wholesale.delivery.create', ['salesOrderId' => $order->public_id]) }}" class="btn btn-outline-primary btn-sm py-0">
                             + Terbitkan DO
                         </a>
                     @endif
@@ -309,7 +309,7 @@
             </div>
             <form id="form-pay-installment">
                 @csrf
-                <input type="hidden" name="sales_order_id" value="{{ $order->id }}">
+                <input type="hidden" name="sales_order_id" value="{{ $order->public_id }}">
                 <div class="modal-body font-12">
                     <div class="bg-light p-2 rounded mb-3">
                         <div class="d-flex justify-content-between mb-1">

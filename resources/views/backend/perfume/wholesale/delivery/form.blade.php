@@ -20,7 +20,7 @@
 
     <form id="form-create-do">
         @csrf
-        <input type="hidden" name="sales_order_id" value="{{ $order->id }}">
+        <input type="hidden" name="sales_order_id" value="{{ $order->public_id }}">
         <div class="row">
             <!-- Informasi Pengiriman -->
             <div class="col-lg-4">

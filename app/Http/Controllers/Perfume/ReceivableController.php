@@ -11,9 +11,10 @@ use App\Models\Customer;
 use App\Models\ReceivablePayment;
 use App\Models\SalesOrder;
 use App\Services\ReceivableService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Throwable;
 
 class ReceivableController extends Controller
@@ -21,6 +22,36 @@ class ReceivableController extends Controller
     public function __construct(
         private readonly ReceivableService $receivableService,
     ) {
+    }
+
+    /**
+     * Token terenkripsi (hashid) untuk ID faktur pada URL / data-attribute.
+     */
+    private function publicOrderId(int $id): string
+    {
+        return Crypt::encryptString((string) $id);
+    }
+
+    /**
+     * Dekode token ID faktur; token tidak valid dianggap 404.
+     */
+    private function resolveOrderId(?string $token): int
+    {
+        if ($token === null || $token === '') {
+            throw (new ModelNotFoundException())->setModel(SalesOrder::class);
+        }
+
+        try {
+            $plain = Crypt::decryptString(urldecode($token));
+        } catch (Throwable) {
+            throw (new ModelNotFoundException())->setModel(SalesOrder::class);
+        }
+
+        if (!ctype_digit($plain)) {
+            throw (new ModelNotFoundException())->setModel(SalesOrder::class);
+        }
+
+        return (int) $plain;
     }
 
     public function index()
@@ -44,6 +75,18 @@ class ReceivableController extends Controller
     {
         $summary = $this->receivableService->getCustomerReceivableSummary($customerId);
 
+        // Sembunyikan ID mentah: lampirkan token publik untuk URL & data pembayaran.
+        $summary['open_invoices'] = array_map(function (array $inv): array {
+            $inv['public_id'] = $this->publicOrderId((int) $inv['id']);
+
+            return $inv;
+        }, $summary['open_invoices']);
+        $summary['all_orders'] = $summary['all_orders']->map(function ($order) {
+            $order->setAttribute('public_id', $this->publicOrderId((int) $order->id));
+
+            return $order;
+        });
+
         return view('backend.perfume.wholesale.receivable.customer', [
             'title' => "Buku Pembantu Piutang: {$summary['customer']->customer_name}",
             'breadcrumbs' => [
@@ -63,7 +106,10 @@ class ReceivableController extends Controller
         $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
 
         try {
-            $payment = $this->receivableService->recordPayment($request->all(), $userId);
+            $orderId = $this->resolveOrderId((string) $request->input('sales_order_id', ''));
+            $payload = $request->all();
+            $payload['sales_order_id'] = $orderId;
+            $payment = $this->receivableService->recordPayment($payload, $userId);
 
             return response()->json([
                 'success' => __('perfume.success_receivable_payment_recorded'),
@@ -76,9 +122,9 @@ class ReceivableController extends Controller
         }
     }
 
-    public function reminder(int $id): JsonResponse
+    public function reminder(string $id): JsonResponse
     {
-        $order = SalesOrder::query()->with('customer')->findOrFail($id);
+        $order = SalesOrder::query()->with('customer')->findOrFail($this->resolveOrderId($id));
 
         $storeName = Config::getConfig('config_company') ?: 'SalimApps Perfume';
         $bankInfo = Config::getConfig('config_bank_info') ?: 'BCA 1234567890 a.n Toko Salim Perfume';

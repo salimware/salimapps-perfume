@@ -11,6 +11,7 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\SalesOrder;
 use App\Services\WholesaleService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,6 +24,37 @@ class WholesaleOrderController extends Controller
     public function __construct(
         private readonly WholesaleService $wholesaleService,
     ) {
+    }
+
+    /**
+     * Ubah ID mentah menjadi token terenkripsi (hashid) untuk dipakai pada URL.
+     */
+    private function publicId(int $id): string
+    {
+        return Crypt::encryptString((string) $id);
+    }
+
+    /**
+     * Dekode token URL kembali menjadi ID mentah.
+     * Melempar ModelNotFoundException bila token tidak valid.
+     */
+    private function resolveId(?string $token): int
+    {
+        if ($token === null || $token === '') {
+            throw (new ModelNotFoundException())->setModel(SalesOrder::class);
+        }
+
+        try {
+            $plain = Crypt::decryptString(urldecode($token));
+        } catch (Throwable) {
+            throw (new ModelNotFoundException())->setModel(SalesOrder::class);
+        }
+
+        if (!ctype_digit($plain)) {
+            throw (new ModelNotFoundException())->setModel(SalesOrder::class);
+        }
+
+        return (int) $plain;
     }
 
     public function index()
@@ -107,11 +139,11 @@ class WholesaleOrderController extends Controller
 
         $data = $rows->map(function ($row): array {
             $remaining = max(0.0, (float) $row->grand_total - (float) $row->paid_amount);
-            $encryptedId = Crypt::encrypt($row->id);
+            $publicId = $this->publicId((int) $row->id);
 
             return [
                 'id' => $row->id,
-                'encrypted_id' => $encryptedId,
+                'encrypted_id' => $publicId,
                 'order_no' => e($row->order_no),
                 'reference_no' => e((string) ($row->reference_no ?? '-')),
                 'order_date' => $row->order_date ? date('d/m/Y', strtotime((string) $row->order_date)) : '-',
@@ -122,10 +154,10 @@ class WholesaleOrderController extends Controller
                 'remaining' => 'Rp ' . number_format($remaining, 0, ',', '.'),
                 'payment_status' => $row->payment_status,
                 'status' => $row->status,
-                'invoice_url' => route('wholesale.order.invoice', ['id' => $row->id]),
-                'detail_url' => route('wholesale.order.show', ['id' => $row->id]),
-                'delivery_url' => route('wholesale.delivery.create', ['salesOrderId' => $row->id]),
-                'edit_url' => route('wholesale.order.edit', ['id' => $row->id]),
+                'invoice_url' => route('wholesale.order.invoice', ['id' => $publicId]),
+                'detail_url' => route('wholesale.order.show', ['id' => $publicId]),
+                'delivery_url' => route('wholesale.delivery.create', ['salesOrderId' => $publicId]),
+                'edit_url' => route('wholesale.order.edit', ['id' => $publicId]),
                 // Dapat diedit selama belum dibatalkan/selesai (surat jalan & cicilan divalidasi di server).
                 'can_edit' => !in_array($row->status, [SalesOrder::STATUS_VOID, SalesOrder::STATUS_COMPLETED], true),
             ];
@@ -186,11 +218,14 @@ class WholesaleOrderController extends Controller
                 $order->toArray()
             );
 
+            $publicId = $this->publicId((int) $order->id);
+
             return response()->json([
                 'success' => __('perfume.success_wholesale_order_created'),
-                'order_id' => $order->id,
+                'order_id' => $publicId,
                 'order_no' => $order->order_no,
-                'invoice_url' => route('wholesale.order.invoice', ['id' => $order->id]),
+                'invoice_url' => route('wholesale.order.invoice', ['id' => $publicId]),
+                'detail_url' => route('wholesale.order.show', ['id' => $publicId]),
                 'redirect_url' => route('wholesale.orders'),
             ]);
         } catch (Throwable $e) {
@@ -198,18 +233,18 @@ class WholesaleOrderController extends Controller
         }
     }
 
-    public function edit(int $id)
+    public function edit(string $id)
     {
         $order = SalesOrder::query()
             ->with(['items.product.baseUnit', 'customer'])
             ->where('order_type', SalesOrder::TYPE_WHOLESALE)
-            ->findOrFail($id);
+            ->findOrFail($this->resolveId($id));
 
         try {
             $this->wholesaleService->assertOrderEditable($order);
         } catch (Throwable $e) {
             return redirect()
-                ->route('wholesale.order.show', ['id' => $order->id])
+                ->route('wholesale.order.show', ['id' => $this->publicId((int) $order->id)])
                 ->with('error', $e->getMessage());
         }
 
@@ -233,23 +268,30 @@ class WholesaleOrderController extends Controller
                 ['name' => __('sidebar.text_dashboard'), 'url' => route('dashboard.index')],
                 ['name' => __('sidebar.text_wholesale'), 'url' => '#'],
                 ['name' => __('sidebar.text_wholesale_orders'), 'url' => route('wholesale.orders')],
-                ['name' => $order->order_no, 'url' => route('wholesale.order.show', ['id' => $order->id])],
+                ['name' => $order->order_no, 'url' => route('wholesale.order.show', ['id' => $this->publicId((int) $order->id)])],
                 ['name' => __('perfume.text_edit_wholesale_order'), 'url' => '#'],
             ],
             'customers' => $customers,
             'products' => $products,
             'order' => $order,
             'initialPayment' => $initialPayment,
+            'editPublicId' => $this->publicId((int) $order->id),
         ]);
     }
 
-    public function update(Request $request, int $id): JsonResponse
+    public function update(Request $request, string $id): JsonResponse
     {
         $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
 
+        try {
+            $orderId = $this->resolveId($id);
+        } catch (ModelNotFoundException) {
+            return response()->json(['error' => 'Faktur penjualan grosir tidak ditemukan.'], 404);
+        }
+
         $order = SalesOrder::query()
             ->where('order_type', SalesOrder::TYPE_WHOLESALE)
-            ->find($id);
+            ->find($orderId);
 
         if (!$order) {
             return response()->json(['error' => 'Faktur penjualan grosir tidak ditemukan.'], 404);
@@ -266,24 +308,28 @@ class WholesaleOrderController extends Controller
                 $updated->toArray()
             );
 
+            $publicId = $this->publicId((int) $updated->id);
+
             return response()->json([
                 'success' => __('perfume.success_wholesale_order_updated'),
-                'order_id' => $updated->id,
+                'order_id' => $publicId,
                 'order_no' => $updated->order_no,
-                'invoice_url' => route('wholesale.order.invoice', ['id' => $updated->id]),
-                'detail_url' => route('wholesale.order.show', ['id' => $updated->id]),
-                'redirect_url' => route('wholesale.order.show', ['id' => $updated->id]),
+                'invoice_url' => route('wholesale.order.invoice', ['id' => $publicId]),
+                'detail_url' => route('wholesale.order.show', ['id' => $publicId]),
+                'redirect_url' => route('wholesale.order.show', ['id' => $publicId]),
             ]);
         } catch (Throwable $e) {
             return response()->json(['error' => $e->getMessage()], 422);
         }
     }
 
-    public function show(int $id)
+    public function show(string $id)
     {
         $order = SalesOrder::query()
             ->with(['items.product.baseUnit', 'customer', 'user', 'deliveryOrders.items', 'receivablePayments.creator'])
-            ->findOrFail($id);
+            ->findOrFail($this->resolveId($id));
+
+        $order->setAttribute('public_id', $this->publicId((int) $order->id));
 
         return view('backend.perfume.wholesale.order.show', [
             'title' => "Faktur Penjualan Grosir #{$order->order_no}",
@@ -297,11 +343,11 @@ class WholesaleOrderController extends Controller
         ]);
     }
 
-    public function invoice(int $id)
+    public function invoice(string $id)
     {
         $order = SalesOrder::query()
             ->with(['items.product.baseUnit', 'customer', 'user', 'receivablePayments'])
-            ->findOrFail($id);
+            ->findOrFail($this->resolveId($id));
 
         return view('backend.perfume.wholesale.order.invoice', [
             'order' => $order,
@@ -315,11 +361,12 @@ class WholesaleOrderController extends Controller
 
     public function cancel(Request $request): JsonResponse
     {
-        $orderId = (int) $request->input('order_id', 0);
         $reason = trim((string) $request->input('reason', 'Pembatalan pesanan grosir'));
         $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
 
-        if ($orderId <= 0) {
+        try {
+            $orderId = $this->resolveId((string) $request->input('order_id', ''));
+        } catch (ModelNotFoundException) {
             return response()->json(['error' => 'ID pesanan tidak valid.'], 422);
         }
 
