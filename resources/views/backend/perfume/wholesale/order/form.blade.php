@@ -45,6 +45,50 @@
     .bootstrap-datetimepicker-widget {
         z-index: 1060 !important;
     }
+    .entry-card .bootstrap-select > .dropdown-toggle {
+        min-height: 36px;
+        padding: 6px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #fff;
+        color: #1e293b;
+        font-size: 13px;
+    }
+    .entry-card .bootstrap-select > .dropdown-toggle:focus,
+    .entry-card .bootstrap-select.show > .dropdown-toggle {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .16);
+        outline: none !important;
+    }
+    .entry-card .bootstrap-select .dropdown-menu {
+        z-index: 1060;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, .12);
+        font-size: 13px;
+    }
+    .entry-card .bootstrap-select .dropdown-menu li a.dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 7px 12px;
+    }
+    .entry-card .bootstrap-select .dropdown-menu li.selected a {
+        background: #eef2ff;
+        color: #4338ca;
+    }
+    .entry-card .bootstrap-select .dropdown-menu .filter-option-inner-inner {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .entry-card .bootstrap-select .dropdown-menu .bs-searchbox .form-control {
+        min-height: 32px;
+        border-radius: 6px;
+        font-size: 12.5px;
+    }
     .entry-card .card-header {
         min-height: 48px;
         padding: 13px 16px;
@@ -249,15 +293,22 @@
                     <div class="card-body">
                         <div class="form-group mb-2">
                             <label class="font-weight-bold font-12">Pilih Pelanggan Grosir <span class="text-danger">*</span></label>
-                            <select id="select-customer" name="customer_id" class="form-control form-control-sm select2" required>
-                                <option value="">-- Pilih Pelanggan --</option>
+                            <select id="select-customer" name="customer_id"
+                                    class="selectpicker form-control"
+                                    data-width="100%"
+                                    data-live-search="true"
+                                    data-size="7"
+                                    data-live-search-placeholder="Cari nama / telepon pelanggan..."
+                                    required>
+                                <option value="" data-content="<i class='fa fa-user-slash me-1'></i> -- Pilih Pelanggan --">-- Pilih Pelanggan --</option>
                                 @foreach($customers as $c)
                                     <option value="{{ $c->customer_id }}"
                                         data-type="{{ $c->customer_type }}"
                                         data-limit="{{ (float) $c->credit_limit }}"
                                         data-terms="{{ (int) $c->payment_terms_days }}"
                                         data-address="{{ $c->address }}"
-                                        data-phone="{{ $c->phone }}">
+                                        data-phone="{{ $c->phone }}"
+                                        data-content="<i class='fa fa-user-circle text-primary me-1'></i> {{ e($c->customer_name) }} <small class='text-muted'>[{{ strtoupper($c->customer_type) }}]</small>">
                                         {{ $c->customer_name }} [{{ strtoupper($c->customer_type) }}] - {{ $c->phone }}
                                     </option>
                                 @endforeach
@@ -463,6 +514,8 @@ $(document).ready(function() {
     let productsCatalog = @json($products);
     let lineIndex = 0;
 
+    $('.selectpicker').selectpicker();
+
     const datePickerIcons = {
         time: 'fa fa-clock',
         date: 'fa fa-calendar',
@@ -621,7 +674,7 @@ $(document).ready(function() {
     });
 
     // Customer change event
-    $('#select-customer').on('change', function() {
+    $('#select-customer').on('change changed.bs.select', function() {
         let $opt = $(this).find('option:selected');
         let type = $opt.data('type') || '-';
         let limit = parseFloat($opt.data('limit')) || 0;
