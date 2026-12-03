@@ -260,12 +260,22 @@
 
                         <div class="form-group mb-2">
                             <label class="font-weight-bold font-12">Tanggal Order <span class="text-danger">*</span></label>
-                            <input type="date" name="order_date" id="input-order-date" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
+                            <div class="input-group date" id="dtp-order-date" data-target-input="nearest">
+                                <input type="text" name="order_date" id="input-order-date" class="form-control form-control-sm datetimepicker-input" data-target="#dtp-order-date" value="{{ date('Y-m-d') }}" autocomplete="off" required>
+                                <div class="input-group-text cursor-pointer" data-target="#dtp-order-date" data-toggle="datetimepicker">
+                                    <i class="fa fa-calendar"></i>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="form-group mb-2">
                             <label class="font-weight-bold font-12">Tanggal Jatuh Tempo (Tempo / Kredit)</label>
-                            <input type="date" name="due_date" id="input-due-date" class="form-control form-control-sm">
+                            <div class="input-group date" id="dtp-due-date" data-target-input="nearest">
+                                <input type="text" name="due_date" id="input-due-date" class="form-control form-control-sm datetimepicker-input" data-target="#dtp-due-date" placeholder="YYYY-MM-DD" autocomplete="off">
+                                <div class="input-group-text cursor-pointer" data-target="#dtp-due-date" data-toggle="datetimepicker">
+                                    <i class="fa fa-calendar"></i>
+                                </div>
+                            </div>
                             <small class="text-muted font-11">Kosongkan jika transaksi tunai langsung.</small>
                         </div>
 
@@ -431,6 +441,41 @@ $(document).ready(function() {
     let productsCatalog = @json($products);
     let lineIndex = 0;
 
+    const datePickerIcons = {
+        time: 'fa fa-clock',
+        date: 'fa fa-calendar',
+        up: 'fa fa-chevron-up',
+        down: 'fa fa-chevron-down',
+        previous: 'fa fa-chevron-left',
+        next: 'fa fa-chevron-right',
+        today: 'fa fa-calendar-check',
+        clear: 'fa fa-trash',
+        close: 'fa fa-times'
+    };
+
+    $('#dtp-order-date').datetimepicker({
+        format: 'YYYY-MM-DD',
+        allowInputToggle: true,
+        icons: datePickerIcons,
+        buttons: {
+            showToday: true,
+            showClear: true,
+            showClose: true
+        }
+    });
+
+    $('#dtp-due-date').datetimepicker({
+        format: 'YYYY-MM-DD',
+        allowInputToggle: true,
+        useCurrent: false,
+        icons: datePickerIcons,
+        buttons: {
+            showToday: true,
+            showClear: true,
+            showClose: true
+        }
+    });
+
     function formatRupiah(num) {
         return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
     }
@@ -575,12 +620,12 @@ $(document).ready(function() {
                 let yyyy = orderDate.getFullYear();
                 let mm = String(orderDate.getMonth() + 1).padStart(2, '0');
                 let dd = String(orderDate.getDate()).padStart(2, '0');
-                $('#input-due-date').val(`${yyyy}-${mm}-${dd}`);
+                $('#dtp-due-date').datetimepicker('date', `${yyyy}-${mm}-${dd}`);
             }
         } else {
             $('#box-customer-credit').addClass('d-none');
             $('#input-shipping-address').val('');
-            $('#input-due-date').val('');
+            $('#dtp-due-date').datetimepicker('clear');
         }
 
         calculateTotals();
