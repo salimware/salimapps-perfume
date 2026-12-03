@@ -428,6 +428,7 @@ class WholesaleSprint4Test extends TestCase
             'customer_id' => $customer->customer_id,
             'items' => [
                 ['product_id' => $productA->id, 'quantity' => 10.0, 'unit_price' => 70000.0],
+                ['product_id' => $productB->id, 'quantity' => 5.0, 'unit_price' => 60000.0],
             ],
             'shipping_cost' => 10000.0,
             'paid_amount' => 100000.0,
@@ -436,24 +437,26 @@ class WholesaleSprint4Test extends TestCase
         $this->createdOrderIds[] = (int) $order->id;
 
         $this->assertEqualsWithDelta(30.0, (float) $productA->refresh()->stock_quantity, 0.01);
+        $this->assertEqualsWithDelta(35.0, (float) $productB->refresh()->stock_quantity, 0.01);
 
+        // Edit hanya qty & harga (komposisi produk terkunci).
         $updated = $wholesaleService->updateWholesaleOrder($order, [
             'customer_id' => $customer->customer_id,
             'items' => [
                 ['product_id' => $productA->id, 'quantity' => 4.0, 'unit_price' => 70000.0],
-                ['product_id' => $productB->id, 'quantity' => 5.0, 'unit_price' => 60000.0],
+                ['product_id' => $productB->id, 'quantity' => 6.0, 'unit_price' => 55000.0],
             ],
             'shipping_cost' => 0.0,
             'paid_amount' => 300000.0,
             'payment_method' => 'cash',
         ], (int) $user->user_id);
 
-        // A: 10 dikembalikan lalu 4 dipotong => 40 - 4 = 36. B: 40 - 5 = 35.
+        // A: 10 dikembalikan lalu 4 dipotong => 40 - 4 = 36. B: 5 dikembalikan lalu 6 dipotong => 40 - 6 = 34.
         $this->assertEqualsWithDelta(36.0, (float) $productA->refresh()->stock_quantity, 0.01);
-        $this->assertEqualsWithDelta(35.0, (float) $productB->refresh()->stock_quantity, 0.01);
+        $this->assertEqualsWithDelta(34.0, (float) $productB->refresh()->stock_quantity, 0.01);
 
-        // Subtotal: 280.000 + 300.000 = 580.000
-        $this->assertEqualsWithDelta(580000.0, (float) $updated->grand_total, 0.01);
+        // Subtotal: 4 * 70.000 + 6 * 55.000 = 280.000 + 330.000 = 610.000
+        $this->assertEqualsWithDelta(610000.0, (float) $updated->grand_total, 0.01);
         $this->assertEqualsWithDelta(300000.0, (float) $updated->paid_amount, 0.01);
         $this->assertEquals(SalesOrder::PAYMENT_PARTIAL, $updated->payment_status);
         $this->assertCount(2, $updated->items);
@@ -504,6 +507,70 @@ class WholesaleSprint4Test extends TestCase
     }
 
     /**
+     * Test edit ditolak bila composisi produk diganti (produk terkunci saat edit).
+     */
+    public function test_update_wholesale_order_rejects_product_changes(): void
+    {
+        $wholesaleService = app(WholesaleService::class);
+        $user = User::query()->first();
+        $this->assertNotNull($user);
+
+        $customer = $this->makeCustomer();
+        $productA = $this->makeProduct(['stock_quantity' => 30.0]);
+        $productB = $this->makeProduct(['stock_quantity' => 30.0]);
+
+        $order = $wholesaleService->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $productA->id, 'quantity' => 3.0, 'unit_price' => 70000.0],
+            ],
+        ], (int) $user->user_id);
+        $this->createdOrderIds[] = (int) $order->id;
+
+        try {
+            $wholesaleService->updateWholesaleOrder($order, [
+                'customer_id' => $customer->customer_id,
+                'items' => [
+                    ['product_id' => $productB->id, 'quantity' => 3.0, 'unit_price' => 70000.0],
+                ],
+            ], (int) $user->user_id);
+            $this->fail('Perubahan produk seharusnya ditolak.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('tidak dapat diganti', $e->getMessage());
+        }
+
+        // Stok tidak berubah karena transaksi dibatalkan.
+        $this->assertEqualsWithDelta(27.0, (float) $productA->refresh()->stock_quantity, 0.01);
+        $this->assertEqualsWithDelta(30.0, (float) $productB->refresh()->stock_quantity, 0.01);
+
+        // Menambah baris produk baru juga ditolak.
+        try {
+            $wholesaleService->updateWholesaleOrder($order, [
+                'customer_id' => $customer->customer_id,
+                'items' => [
+                    ['product_id' => $productA->id, 'quantity' => 3.0, 'unit_price' => 70000.0],
+                    ['product_id' => $productB->id, 'quantity' => 1.0, 'unit_price' => 70000.0],
+                ],
+            ], (int) $user->user_id);
+            $this->fail('Penambahan produk baru seharusnya ditolak.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('tidak dapat diganti', $e->getMessage());
+        }
+
+        // Namun mengubah qty & harga untuk produk yang sama tetap boleh.
+        $updated = $wholesaleService->updateWholesaleOrder($order, [
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $productA->id, 'quantity' => 2.0, 'unit_price' => 65000.0],
+            ],
+        ], (int) $user->user_id);
+
+        $this->assertEqualsWithDelta(130000.0, (float) $updated->grand_total, 0.01);
+        // A: 3 dikembalikan lalu 2 dipotong => 30 - 2 = 28.
+        $this->assertEqualsWithDelta(28.0, (float) $productA->refresh()->stock_quantity, 0.01);
+    }
+
+    /**
      * Test halaman edit faktur grosir dapat diakses.
      */
     public function test_edit_wholesale_order_view_access(): void
@@ -526,6 +593,8 @@ class WholesaleSprint4Test extends TestCase
             ->withSession($auth['session'])
             ->get(route('wholesale.order.edit', ['id' => $order->id]))
             ->assertStatus(200)
-            ->assertSee('Simpan Perubahan SO', false);
+            ->assertSee('Simpan Perubahan SO', false)
+            // Produk baris lama dikunci saat edit; hanya qty & harga yang bisa diubah.
+            ->assertSee("addLine(item.product_id, item.quantity, item.unit_price, true)", false);
     }
 }

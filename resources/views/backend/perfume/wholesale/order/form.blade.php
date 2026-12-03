@@ -323,6 +323,26 @@
         align-items: center;
         gap: 8px;
     }
+    /* Produk terkunci saat mode edit */
+    #table-order-items .row-locked .bootstrap-select > .dropdown-toggle {
+        background-color: #f1f5f9;
+        border-color: #e2e8f0;
+        color: #334155;
+        cursor: not-allowed;
+        box-shadow: none;
+    }
+    #table-order-items .row-locked .bootstrap-select > .dropdown-toggle::after {
+        content: "\f023";
+        font-family: "Font Awesome 5 Free";
+        font-weight: 900;
+        font-size: 10px;
+        color: #94a3b8;
+        margin-left: .35rem;
+        border: 0;
+        width: auto;
+        height: auto;
+        vertical-align: baseline;
+    }
     /* Tombol hapus baris produk */
     #table-order-items .btn-remove-line {
         display: inline-flex;
@@ -824,7 +844,8 @@ $(document).ready(function() {
         });
     }
 
-    function addLine(productId = null, qty = 1, unitPrice = null) {
+    // Baris item lama saat edit dikunci produknya (hanya qty & harga yang bisa diubah)
+    function addLine(productId = null, qty = 1, unitPrice = null, locked = false) {
         const rowIndex = lineIndex;
         let optionsHtml = productOptionsHtml.replace(
             '<option value=""',
@@ -844,6 +865,7 @@ $(document).ready(function() {
                             data-container="body"
                             data-dropdown-align-right="auto"
                             title="-- Pilih Produk --"
+                            ${locked ? 'disabled data-disabled="true"' : ''}
                             required>
                         ${optionsHtml}
                     </select>
@@ -876,6 +898,11 @@ $(document).ready(function() {
             }
         }
 
+        // Select disabled tidak ikut ter-submit; simpan nilai produk di hidden input agar data tetap terkirim.
+        if (locked && productId) {
+            $row.find('td').first().append(`<input type="hidden" name="items[${rowIndex}][product_id]" value="${productId}">`);
+        }
+
         $('#tbody-order-items').append($row);
 
         // Inisialisasi selectpicker hanya untuk baris baru (hemat karena dropdown dirender saat dibuka)
@@ -885,13 +912,19 @@ $(document).ready(function() {
             $row.find('.select-product').trigger('change');
         }
 
+        if (locked) {
+            $row.addClass('row-locked');
+            $row.find('.selectpicker').selectpicker('refresh');
+        }
+
         lineIndex++;
     }
 
     // Baris awal: pakai item lama saat mode edit, atau 1 baris kosong saat order baru
     if (isEditMode && existingItems.length > 0) {
         existingItems.forEach(function(item) {
-            addLine(item.product_id, item.quantity, item.unit_price);
+            // Produk baris lama dikunci; hanya qty & harga satuan yang bisa diubah.
+            addLine(item.product_id, item.quantity, item.unit_price, true);
         });
     } else {
         addLine();

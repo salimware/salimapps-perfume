@@ -294,6 +294,18 @@ class WholesaleService
                 throw new RuntimeException('Pesanan grosir harus memiliki minimal 1 item produk.');
             }
 
+            // Saat edit, komposisi produk terkunci: setiap baris wajib memakai produk yang sudah ada di faktur.
+            $originalProductIds = $order->items->pluck('product_id')->map(fn ($id) => (int) $id)->sort()->values()->all();
+            $submittedProductIds = collect($itemsData)
+                ->map(fn ($line) => (int) ($line['product_id'] ?? 0))
+                ->sort()
+                ->values()
+                ->all();
+
+            if ($originalProductIds !== $submittedProductIds) {
+                throw new RuntimeException('Produk pada faktur yang sudah terbit tidak dapat diganti atau ditambah saat edit. Hanya jumlah (qty) dan harga satuan yang dapat diubah.');
+            }
+
             // 1) Kembalikan stok & hapus item lama agar dihitung ulang dari nol.
             $this->inventory->reverseReference(
                 referenceType: InventoryService::REF_WHOLESALE_INVOICE,
