@@ -27,6 +27,19 @@
     .entry-sidebar .entry-card:first-child {
         border-radius: 11px;
     }
+    .entry-sidebar .entry-card .card-header {
+        min-height: 40px;
+        padding: 10px 14px;
+    }
+    .entry-sidebar .entry-card .card-header h6 {
+        font-size: 12px;
+        line-height: 1.3;
+    }
+    .entry-sidebar .entry-card .card-header h6 i {
+        width: 17px;
+        color: #64748b;
+        font-size: 12px;
+    }
     .bootstrap-datetimepicker-widget {
         z-index: 1060 !important;
     }
