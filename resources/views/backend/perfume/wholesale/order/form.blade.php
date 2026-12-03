@@ -183,6 +183,59 @@
         border-color: #cbd5e1;
         font-size: 12px;
     }
+    #table-order-items .select-product + .bootstrap-select,
+    #table-order-items .bootstrap-select {
+        width: 100% !important;
+    }
+    #table-order-items .bootstrap-select > .dropdown-toggle {
+        min-height: 34px;
+        padding: 5px 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #fff;
+        color: #1e293b;
+        font-size: 12px;
+    }
+    #table-order-items .bootstrap-select > .dropdown-toggle:focus,
+    #table-order-items .bootstrap-select.show > .dropdown-toggle {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .16);
+        outline: none !important;
+    }
+    #table-order-items .bootstrap-select .dropdown-menu {
+        z-index: 1060;
+        min-width: 320px;
+        max-width: 90vw;
+        padding: 6px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, .12);
+        font-size: 12.5px;
+    }
+    #table-order-items .bootstrap-select .dropdown-menu .header {
+        padding: 5px 8px;
+        color: #94a3b8;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: .03em;
+        text-transform: uppercase;
+    }
+    #table-order-items .bootstrap-select .dropdown-menu li a.dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        padding: 6px 9px;
+        border-radius: 5px;
+    }
+    #table-order-items .bootstrap-select .dropdown-menu li.selected a {
+        background: #eef2ff;
+        color: #4338ca;
+    }
+    #table-order-items .bootstrap-select .bs-searchbox .form-control {
+        min-height: 32px;
+        border-radius: 6px;
+        font-size: 12.5px;
+    }
     #table-order-items .line-subtotal {
         color: #1e293b;
         white-space: nowrap;
@@ -616,18 +669,40 @@ $(document).ready(function() {
         return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
     }
 
-    function addLine(productId = null, qty = 1) {
-        let optionsHtml = '<option value="">-- Pilih Produk --</option>';
-        $.each(productsCatalog, function(_, p) {
-            let sel = (productId && p.id == productId) ? 'selected' : '';
-            let price = p.wholesale_price || p.retail_price;
-            optionsHtml += `<option value="${p.id}" data-price="${price}" data-stock="${p.stock_quantity}" data-unit="${p.base_unit ? p.base_unit.symbol : 'pcs'}" ${sel}>${p.name} (${p.product_code})</option>`;
+    // Render opsi produk sekali saja, lalu dipakai ulang di setiap baris
+    let productOptionsHtml = '<option value="" data-content="<i class=\'fa fa-box-open text-muted me-1\'></i> -- Pilih Produk --">-- Pilih Produk --</option>';
+    $.each(productsCatalog, function(_, p) {
+        let price = p.wholesale_price || p.retail_price;
+        let unit = p.base_unit ? p.base_unit.symbol : 'pcs';
+        productOptionsHtml += `<option value="${p.id}" data-price="${price}" data-stock="${p.stock_quantity}" data-unit="${escapeHtml(unit)}" data-content="<i class='fa fa-box text-primary me-1'></i> ${escapeHtml(p.name)} <small class='text-muted'>(${escapeHtml(p.product_code)})</small>">${escapeHtml(p.name)} (${escapeHtml(p.product_code)})</option>`;
+    });
+
+    function escapeHtml(text) {
+        if (text === null || text === undefined) return '';
+        return String(text).replace(/[&<>"']/g, function(m) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
         });
+    }
+
+    function addLine(productId = null, qty = 1) {
+        const rowIndex = lineIndex;
+        let optionsHtml = productOptionsHtml.replace(
+            '<option value=""',
+            `<option value="" ${productId ? '' : 'selected'}`
+        );
 
         let rowHtml = `
-            <tr class="item-row" data-index="${lineIndex}">
+            <tr class="item-row" data-index="${rowIndex}">
                 <td>
-                    <select name="items[${lineIndex}][product_id]" class="form-control form-control-sm select-product" required>
+                    <select name="items[${rowIndex}][product_id]"
+                            class="selectpicker form-control form-control-sm select-product"
+                            data-width="100%"
+                            data-live-search="true"
+                            data-size="8"
+                            data-live-search-placeholder="Cari nama / kode produk..."
+                            data-header="Pilih produk grosir"
+                            title="-- Pilih Produk --"
+                            required>
                         ${optionsHtml}
                     </select>
                 </td>
@@ -648,7 +723,21 @@ $(document).ready(function() {
             </tr>
         `;
 
-        $('#tbody-order-items').append(rowHtml);
+        const $row = $(rowHtml);
+
+        if (productId) {
+            $row.find('.select-product').val(String(productId));
+        }
+
+        $('#tbody-order-items').append($row);
+
+        // Inisialisasi selectpicker hanya untuk baris baru (hemat karena dropdown dirender saat dibuka)
+        $row.find('.selectpicker').selectpicker();
+
+        if (productId) {
+            $row.find('.select-product').trigger('change');
+        }
+
         lineIndex++;
     }
 
@@ -661,14 +750,16 @@ $(document).ready(function() {
 
     $(document).on('click', '.btn-remove-line', function() {
         if ($('#tbody-order-items tr').length > 1) {
-            $(this).closest('tr').remove();
+            const $row = $(this).closest('tr');
+            $row.find('.selectpicker').selectpicker('destroy');
+            $row.remove();
             calculateTotals();
         } else {
             swal('Perhatian', 'Minimal harus ada 1 baris produk.', 'warning');
         }
     });
 
-    $(document).on('change', '.select-product', function() {
+    $(document).on('change changed.bs.select', '.select-product', function() {
         let $row = $(this).closest('tr');
         let $opt = $(this).find('option:selected');
         let price = parseFloat($opt.data('price')) || 0;
