@@ -203,14 +203,56 @@
         outline: none !important;
     }
     #table-order-items .bootstrap-select .dropdown-menu {
-        z-index: 1060;
-        min-width: 320px;
+        z-index: 1080;
+        min-width: 240px;
         max-width: 90vw;
         padding: 6px;
         border: 1px solid #e2e8f0;
         border-radius: 8px;
         box-shadow: 0 10px 25px rgba(15, 23, 42, .12);
         font-size: 12.5px;
+    }
+    /* Dropdown di-render ke body agar tidak terpotong .table-responsive */
+    body > .bootstrap-select.open > .dropdown-menu,
+    body > .bootstrap-select > .dropdown-menu {
+        z-index: 1080;
+        min-width: 280px;
+        max-width: min(420px, 92vw);
+        padding: 6px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, .12);
+        font-size: 12.5px;
+    }
+    body > .bootstrap-select .dropdown-menu .header {
+        padding: 5px 8px;
+        color: #94a3b8;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: .03em;
+        text-transform: uppercase;
+    }
+    body > .bootstrap-select .dropdown-menu li a.dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        padding: 6px 9px;
+        border-radius: 5px;
+        white-space: normal;
+    }
+    body > .bootstrap-select .dropdown-menu li.selected a {
+        background: #eef2ff;
+        color: #4338ca;
+    }
+    body > .bootstrap-select .bs-searchbox .form-control {
+        min-height: 32px;
+        border-radius: 6px;
+        font-size: 12.5px;
+    }
+    body > .bootstrap-select .no-results {
+        padding: 8px 10px;
+        color: #94a3b8;
+        font-size: 12px;
     }
     #table-order-items .bootstrap-select .dropdown-menu .header {
         padding: 5px 8px;
@@ -701,6 +743,8 @@ $(document).ready(function() {
                             data-size="8"
                             data-live-search-placeholder="Cari nama / kode produk..."
                             data-header="Pilih produk grosir"
+                            data-container="body"
+                            data-dropdown-align-right="auto"
                             title="-- Pilih Produk --"
                             required>
                         ${optionsHtml}
