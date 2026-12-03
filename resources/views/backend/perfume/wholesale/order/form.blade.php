@@ -336,6 +336,26 @@
         overflow: hidden;
         text-overflow: ellipsis;
     }
+    #table-order-items .locked-product-field {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        width: 100%;
+        min-height: 34px;
+        padding: 5px 8px;
+        overflow: hidden;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #f1f5f9;
+        color: #64748b;
+        font-size: 12px;
+        line-height: 1.35;
+        white-space: nowrap;
+    }
+    #table-order-items .locked-product-field span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
     #table-order-items .row-locked .bootstrap-select > .dropdown-toggle::after {
         content: "\f023";
         font-family: "Font Awesome 5 Free";
@@ -857,30 +877,39 @@ $(document).ready(function() {
             `<option value="" ${productId ? '' : 'selected'}`
         );
 
-        // Saat terkunci, select hanya berisi produk terpilih (tanpa opsi lain) agar label tidak dobel.
-        if (locked && productId) {
-            const lockedProduct = productsCatalog.find(function(p) {
+        const lockedProduct = locked && productId
+            ? productsCatalog.find(function(p) {
                 return Number(p.id) === Number(productId);
-            });
-            const lockedLabel = lockedProduct
-                ? `${escapeHtml(lockedProduct.name)} (${escapeHtml(lockedProduct.product_code)})`
-                : 'Produk #' + productId;
-            optionsHtml = `<option value="${productId}" selected>${lockedLabel}</option>`;
-        }
+            })
+            : null;
+        const lockedLabel = lockedProduct
+            ? `${escapeHtml(lockedProduct.name)} (${escapeHtml(lockedProduct.product_code)})`
+            : `Produk #${productId}`;
+        const productFieldHtml = locked
+            ? `<div class="locked-product-field" title="Produk terkunci saat edit">
+                   <i class="fa fa-box text-primary me-1"></i>
+                   <span>${lockedLabel}</span>
+                   <i class="fa fa-lock text-muted ms-auto"></i>
+                   <input type="hidden" name="items[${rowIndex}][product_id]" value="${productId}">
+               </div>`
+            : `<select name="items[${rowIndex}][product_id]"
+                       class="selectpicker form-control form-control-sm select-product"
+                       data-width="100%"
+                       data-live-search="true"
+                       data-size="8"
+                       data-live-search-placeholder="Cari nama / kode produk..."
+                       data-header="Pilih produk grosir"
+                       data-container="body"
+                       data-dropdown-align-right="auto"
+                       title="-- Pilih Produk --"
+                       required>
+                   ${optionsHtml}
+               </select>`;
 
         let rowHtml = `
             <tr class="item-row" data-index="${rowIndex}">
                 <td>
-                    <select name="items[${rowIndex}][product_id]"
-                            class="selectpicker form-control form-control-sm select-product"
-                            data-width="100%"
-                            ${locked ? 'data-disabled="true" disabled' : 'data-live-search="true" data-size="8" data-live-search-placeholder="Cari nama / kode produk..." data-header="Pilih produk grosir"'}
-                            data-container="body"
-                            data-dropdown-align-right="auto"
-                            title="-- Pilih Produk --"
-                            required>
-                        ${optionsHtml}
-                    </select>
+                    ${productFieldHtml}
                 </td>
                 <td class="text-center align-middle font-11 text-muted stock-display">-</td>
                 <td>
@@ -903,16 +932,14 @@ $(document).ready(function() {
 
         const $row = $(rowHtml);
 
-        if (productId) {
+        if (productId && !locked) {
             $row.find('.select-product').val(String(productId));
             if (unitPrice !== null) {
                 $row.data('price-touched', true);
             }
         }
-
-        // Select disabled tidak ikut ter-submit; simpan nilai produk di hidden input agar data tetap terkirim.
-        if (locked && productId) {
-            $row.find('td').first().append(`<input type="hidden" name="items[${rowIndex}][product_id]" value="${productId}">`);
+        if (productId && locked && unitPrice !== null) {
+            $row.data('price-touched', true);
         }
 
         $('#tbody-order-items').append($row);
@@ -920,13 +947,17 @@ $(document).ready(function() {
         // Inisialisasi selectpicker hanya untuk baris baru (hemat karena dropdown dirender saat dibuka)
         $row.find('.selectpicker').selectpicker();
 
-        if (productId) {
+        if (productId && !locked) {
             $row.find('.select-product').trigger('change');
         }
 
         if (locked) {
             $row.addClass('row-locked');
-            $row.find('.selectpicker').selectpicker('refresh');
+            if (lockedProduct) {
+                $row.find('.stock-display').text(`${lockedProduct.stock_quantity || 0} ${lockedProduct.base_unit ? lockedProduct.base_unit.symbol : 'pcs'}`);
+                $row.find('.unit-symbol').text(lockedProduct.base_unit ? lockedProduct.base_unit.symbol : 'pcs');
+            }
+            calculateRow($row);
         }
 
         lineIndex++;
