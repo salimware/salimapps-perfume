@@ -875,7 +875,11 @@ $(document).ready(function() {
             $row.remove();
             calculateTotals();
         } else {
-            swal('Perhatian', 'Minimal harus ada 1 baris produk.', 'warning');
+            Swal.fire({
+                icon: 'warning',
+                title: 'Perhatian',
+                text: 'Minimal harus ada 1 baris produk.'
+            });
         }
     });
 
@@ -990,16 +994,18 @@ $(document).ready(function() {
             type: 'POST',
             data: $(this).serialize(),
             success: function(res) {
-                swal({
+                Swal.fire({
                     title: 'Pesanan Berhasil Diterbitkan!',
-                    text: `No. Faktur: ${res.order_no}`,
+                    html: `No. Faktur: <strong>${res.order_no}</strong>`,
                     icon: 'success',
-                    buttons: {
-                        list: { text: 'Ke Daftar Order', value: 'list' },
-                        invoice: { text: 'Cetak Faktur A4', value: 'invoice' }
-                    }
-                }).then(function(val) {
-                    if (val === 'invoice') {
+                    showCancelButton: true,
+                    confirmButtonText: '<i class="fas fa-print me-1"></i> Cetak Faktur A4',
+                    cancelButtonText: 'Ke Daftar Order',
+                    confirmButtonColor: '#2563eb',
+                    cancelButtonColor: '#16a34a',
+                    reverseButtons: true
+                }).then(function(result) {
+                    if (result && result.isConfirmed) {
                         window.open(res.invoice_url, '_blank');
                     }
                     window.location.href = res.redirect_url;
@@ -1008,7 +1014,11 @@ $(document).ready(function() {
             error: function(xhr) {
                 $btn.prop('disabled', false).html('<i class="fas fa-check-circle me-1"></i> Terbitkan Faktur Grosir (SO)');
                 let msg = xhr.responseJSON?.error || 'Gagal menyimpan pesanan grosir.';
-                swal('Gagal Menerbitkan Order', msg, 'error');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal Menerbitkan Order',
+                    text: msg
+                });
             }
         });
     });
