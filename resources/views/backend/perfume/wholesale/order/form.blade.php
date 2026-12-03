@@ -379,7 +379,7 @@
                         </div>
                         <div class="form-group mb-0">
                             <label class="font-weight-bold font-12">Ongkos Kirim (Rp)</label>
-                            <input type="number" name="shipping_cost" id="input-shipping-cost" class="form-control form-control-sm text-right" value="0" min="0">
+                            <input type="number" name="shipping_cost" id="input-shipping-cost" class="form-control form-control-sm text-right numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off">
                         </div>
                     </div>
                 </div>
@@ -444,13 +444,13 @@
                                     <tr>
                                         <td class="text-muted">Diskon Faktur (Rp):</td>
                                         <td class="text-right" style="width: 140px;">
-                                            <input type="number" name="discount_amount" id="input-discount-total" class="form-control form-control-sm text-right py-0" value="0" min="0">
+                                            <input type="number" name="discount_amount" id="input-discount-total" class="form-control form-control-sm text-right py-0 numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off">
                                         </td>
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Pajak / PPN (Rp):</td>
                                         <td class="text-right" style="width: 140px;">
-                                            <input type="number" name="tax_amount" id="input-tax-total" class="form-control form-control-sm text-right py-0" value="0" min="0">
+                                            <input type="number" name="tax_amount" id="input-tax-total" class="form-control form-control-sm text-right py-0 numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off">
                                         </td>
                                     </tr>
                                     <tr>
@@ -468,7 +468,7 @@
                                 <div class="payment-box mb-3">
                                     <div class="form-group mb-2">
                                         <label class="font-weight-bold font-12">Uang Muka / DP Dibayar (Rp):</label>
-                                        <input type="number" name="paid_amount" id="input-paid-amount" class="form-control form-control-sm text-right font-weight-bold" value="0" min="0">
+                                        <input type="number" name="paid_amount" id="input-paid-amount" class="form-control form-control-sm text-right font-weight-bold numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off">
                                     </div>
                                     <div class="row g-2">
                                         <div class="col-6">
@@ -515,6 +515,67 @@ $(document).ready(function() {
     let lineIndex = 0;
 
     $('.selectpicker').selectpicker();
+
+    // Kunci input angka: hanya digit dan satu titik desimal
+    function sanitizeNumericValue(raw) {
+        let cleaned = String(raw || '').replace(/,/g, '.').replace(/[^0-9.]/g, '');
+        const firstDot = cleaned.indexOf('.');
+        if (firstDot !== -1) {
+            cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+        }
+        return cleaned;
+    }
+
+    $(document).on('keydown', '.numeric-only, input[type="number"]', function(e) {
+        if (
+            e.ctrlKey || e.metaKey || e.altKey ||
+            ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+        ) {
+            return;
+        }
+        if (e.key === '.' || e.key === ',') {
+            if (String($(this).val() || '').includes('.')) {
+                e.preventDefault();
+            }
+            return;
+        }
+        if (!/^[0-9]$/.test(e.key)) {
+            e.preventDefault();
+        }
+    });
+
+    $(document).on('input', '.numeric-only, input[type="number"]', function() {
+        const raw = String($(this).val() || '');
+        const sanitized = sanitizeNumericValue(raw);
+        if (raw !== sanitized) {
+            $(this).val(sanitized);
+        }
+        $(this).trigger('numeric:changed');
+    });
+
+    $(document).on('paste', '.numeric-only, input[type="number"]', function(e) {
+        const clipboard = (e.originalEvent || e).clipboardData;
+        if (!clipboard) {
+            return;
+        }
+        e.preventDefault();
+        const pasted = clipboard.getData('text') || '';
+        const el = this;
+        const start = el.selectionStart ?? 0;
+        const end = el.selectionEnd ?? 0;
+        const current = String(el.value || '');
+        $(el).val(sanitizeNumericValue(current.slice(0, start) + pasted + current.slice(end)));
+        $(el).trigger('input');
+    });
+
+    $(document).on('drop', '.numeric-only, input[type="number"]', function(e) {
+        e.preventDefault();
+    });
+
+    // Cegah scroll mengubah nilai number input
+    $(document).on('wheel', '.numeric-only, input[type="number"]', function() {
+        $(this).trigger('blur');
+    });
 
     const datePickerIcons = {
         time: 'fa fa-clock',
@@ -573,12 +634,12 @@ $(document).ready(function() {
                 <td class="text-center align-middle font-11 text-muted stock-display">-</td>
                 <td>
                     <div class="input-group input-group-sm">
-                        <input type="number" name="items[${lineIndex}][quantity]" class="form-control text-center input-qty" value="${qty}" min="0.1" step="any" required>
+                        <input type="number" name="items[${lineIndex}][quantity]" class="form-control text-center input-qty numeric-only" value="${qty}" min="0.1" step="any" inputmode="decimal" autocomplete="off" required>
                         <span class="input-group-text unit-symbol bg-light py-0">pcs</span>
                     </div>
                 </td>
                 <td>
-                    <input type="number" name="items[${lineIndex}][unit_price]" class="form-control form-control-sm text-right input-price" value="0" min="0" step="any" required>
+                    <input type="number" name="items[${lineIndex}][unit_price]" class="form-control form-control-sm text-right input-price numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off" required>
                 </td>
                 <td class="text-right align-middle font-weight-bold line-subtotal">Rp 0</td>
                 <td class="text-center align-middle">
