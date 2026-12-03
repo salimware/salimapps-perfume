@@ -331,6 +331,11 @@
         cursor: not-allowed;
         box-shadow: none;
     }
+    #table-order-items .row-locked .bootstrap-select > .dropdown-toggle .filter-option {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
     #table-order-items .row-locked .bootstrap-select > .dropdown-toggle::after {
         content: "\f023";
         font-family: "Font Awesome 5 Free";
@@ -852,20 +857,27 @@ $(document).ready(function() {
             `<option value="" ${productId ? '' : 'selected'}`
         );
 
+        // Saat terkunci, select hanya berisi produk terpilih (tanpa opsi lain) agar label tidak dobel.
+        if (locked && productId) {
+            const lockedProduct = productsCatalog.find(function(p) {
+                return Number(p.id) === Number(productId);
+            });
+            const lockedLabel = lockedProduct
+                ? `${escapeHtml(lockedProduct.name)} (${escapeHtml(lockedProduct.product_code)})`
+                : 'Produk #' + productId;
+            optionsHtml = `<option value="${productId}" selected>${lockedLabel}</option>`;
+        }
+
         let rowHtml = `
             <tr class="item-row" data-index="${rowIndex}">
                 <td>
                     <select name="items[${rowIndex}][product_id]"
                             class="selectpicker form-control form-control-sm select-product"
                             data-width="100%"
-                            data-live-search="true"
-                            data-size="8"
-                            data-live-search-placeholder="Cari nama / kode produk..."
-                            data-header="Pilih produk grosir"
+                            ${locked ? 'data-disabled="true" disabled' : 'data-live-search="true" data-size="8" data-live-search-placeholder="Cari nama / kode produk..." data-header="Pilih produk grosir"'}
                             data-container="body"
                             data-dropdown-align-right="auto"
                             title="-- Pilih Produk --"
-                            ${locked ? 'disabled data-disabled="true"' : ''}
                             required>
                         ${optionsHtml}
                     </select>
