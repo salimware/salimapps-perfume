@@ -331,6 +331,11 @@ class WholesaleOrderController extends Controller
 
         $order->setAttribute('public_id', $this->publicId((int) $order->id));
 
+        // Set public_id pada setiap Delivery Order agar link cetak di halaman detail valid.
+        $order->deliveryOrders->each(function ($do) {
+            $do->setAttribute('public_id', $this->publicId((int) $do->id));
+        });
+
         return view('backend.perfume.wholesale.order.show', [
             'title' => __('perfume.text_wholesale_order_detail', ['no' => $order->order_no]),
             'breadcrumbs' => [

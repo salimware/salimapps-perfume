@@ -653,6 +653,52 @@ class WholesaleSprint4Test extends TestCase
     }
 
     /**
+     * Regression: halaman detail faktur dengan surat jalan aktif tetap termuat dan
+     * tautan cetak surat jalan memakai public_id (hashid) yang valid (tidak null).
+     */
+    public function test_wholesale_order_show_renders_delivery_print_link(): void
+    {
+        $auth = $this->getAdminSession();
+        $wholesaleService = app(WholesaleService::class);
+
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct(['stock_quantity' => 20.0]);
+
+        $order = $wholesaleService->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 2.0, 'unit_price' => 50000.0],
+            ],
+        ], (int) $auth['user']->user_id);
+        $this->createdOrderIds[] = (int) $order->id;
+
+        $do = $wholesaleService->createDeliveryOrder((int) $order->id, [
+            'delivery_date' => now()->toDateString(),
+            'recipient_name' => 'Penerima Uji',
+        ], (int) $auth['user']->user_id);
+
+        $publicId = Crypt::encryptString((string) $order->id);
+
+        // Halaman detail harus termuat (200) tanpa UrlGenerationException meski ada surat jalan,
+        // dan tautan cetak memakai public_id (token terenkripsi) yang valid, bukan kosong/null.
+        $response = $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->get(route('wholesale.order.show', ['id' => $publicId]))
+            ->assertStatus(200)
+            ->assertSee(e($do->do_no), false)
+            ->assertSee('delivery-orders/print/', false)
+            ->assertDontSee('delivery-orders/print/?', false)
+            ->assertDontSee('delivery-orders/print/"', false);
+
+        // Token terenkripsi pada tautan cetak harus ter-resolve kembali ke DO yang sama.
+        if (preg_match('#delivery-orders/print/([A-Za-z0-9=+/]+)#', $response->getContent(), $m)) {
+            $this->assertSame((int) $do->id, (int) Crypt::decryptString($m[1]));
+        } else {
+            $this->fail('Tidak menemukan tautan cetak surat jalan dengan token terenkripsi.');
+        }
+    }
+
+    /**
      * Test halaman daftar surat jalan beserta endpoint datatables-nya
      * (kartu metrik, filter status, dan tautan faktur memakai hashid).
      */
