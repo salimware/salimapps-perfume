@@ -349,6 +349,41 @@ class WholesaleSprint4Test extends TestCase
     }
 
     /**
+     * Regression: faktur grosir berstatus shipped (sudah ada surat jalan aktif)
+     * tidak boleh dibatalkan. Stock tidak ikut direvers.
+     */
+    public function test_cancel_wholesale_order_blocked_when_shipped(): void
+    {
+        $wholesaleService = app(WholesaleService::class);
+        $user = User::query()->first();
+        $this->assertNotNull($user);
+
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct(['stock_quantity' => 30.0]);
+
+        $order = $wholesaleService->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 10.0, 'unit_price' => 50000.0],
+            ],
+        ], (int) $user->user_id);
+        $this->createdOrderIds[] = (int) $order->id;
+
+        // Terbitkan surat jalan sehingga status faktur menjadi shipped.
+        $wholesaleService->createDeliveryOrder((int) $order->id, [
+            'delivery_date' => now()->toDateString(),
+            'recipient_name' => 'Penerima Uji',
+        ], (int) $user->user_id);
+        $order->refresh();
+        $this->assertSame(SalesOrder::STATUS_SHIPPED, $order->status);
+
+        $this->expectException(RuntimeException::class);
+
+        // Pembatalan ditolak untuk order shipped.
+        $wholesaleService->cancelWholesaleOrder((int) $order->id, 'Tidak bisa membatalkan order terkirim', (int) $user->user_id);
+    }
+
+    /**
      * Test laporan umur piutang (Aging Report) dan ringkasan piutang pelanggan.
      */
     public function test_aging_report_and_customer_summary(): void

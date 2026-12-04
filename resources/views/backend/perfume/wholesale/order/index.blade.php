@@ -519,7 +519,7 @@ $(document).ready(function() {
                         actions += `<a href="${row.edit_url}" class="btn btn-outline-warning" title="{{ __('perfume.text_edit_invoice') }}"><i class="fas fa-pen"></i></a>`;
                     }
 
-                    if (row.status !== 'void') {
+                    if (row.status !== 'void' && row.status !== 'shipped' && row.status !== 'completed') {
                         actions += `<a href="${row.delivery_url}" class="btn btn-outline-success" title="{{ __('perfume.text_issue_do') }}"><i class="fas fa-truck"></i></a>`;
                         actions += `<button type="button" class="btn btn-outline-danger btn-cancel-order" data-id="${row.encrypted_id}" data-no="${row.order_no}" title="{{ __('perfume.text_cancel_invoice') }}"><i class="fas fa-ban"></i></button>`;
                     }

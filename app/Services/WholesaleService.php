@@ -626,6 +626,14 @@ class WholesaleService
                 throw new RuntimeException("Faktur Grosir {$order->order_no} sudah dibatalkan sebelumnya.");
             }
 
+            if ($order->status === SalesOrder::STATUS_SHIPPED) {
+                throw new RuntimeException("Faktur Grosir {$order->order_no} sudah dikirim (Surat Jalan aktif) dan tidak dapat dibatalkan.");
+            }
+
+            if ($order->status === SalesOrder::STATUS_COMPLETED) {
+                throw new RuntimeException("Faktur Grosir {$order->order_no} sudah selesai dan tidak dapat dibatalkan.");
+            }
+
             // Kembalikan seluruh stok barang lewat mutasi reversal append-only
             $this->inventory->reverseReference(
                 referenceType: InventoryService::REF_WHOLESALE_INVOICE,
