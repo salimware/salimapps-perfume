@@ -838,6 +838,8 @@
 $(document).ready(function() {
     const modalPayEl = document.getElementById('modal-pay');
     const modalPay = modalPayEl ? new bootstrap.Modal(modalPayEl) : null;
+    // Bendera untuk mencegah submit ganda (double-click / tekan Enter berulang).
+    let paying = false;
 
     $('#btn-quick-pay').on('click', function() {
         if (modalPay) {
@@ -892,6 +894,11 @@ $(document).ready(function() {
 
     $('#form-pay-installment').on('submit', function(e) {
         e.preventDefault();
+        // Tolak submit ulang selama permintaan sebelumnya masih berjalan.
+        if (paying) {
+            return;
+        }
+        paying = true;
         const $btn = $('#btn-submit-pay');
         const defaultHtml = $btn.html();
         $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> {{ __('perfume.text_saving') }}');
@@ -914,6 +921,7 @@ $(document).ready(function() {
                 });
             },
             error: function(xhr) {
+                paying = false;
                 $btn.prop('disabled', false).html(defaultHtml);
                 Swal.fire({
                     icon: 'error',

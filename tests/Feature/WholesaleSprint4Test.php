@@ -305,6 +305,51 @@ class WholesaleSprint4Test extends TestCase
     }
 
     /**
+     * Regression: submit ganda pembayaran cicilan identik dalam 5 detik ditolak
+     * di server sehingga 1 entri tidak tercatat berkali-kali.
+     */
+    public function test_record_receivable_payment_rejects_duplicate_submit(): void
+    {
+        $receivableService = app(ReceivableService::class);
+        $user = User::query()->first();
+        $this->assertNotNull($user);
+
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct();
+
+        $order = app(WholesaleService::class)->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 10.0, 'unit_price' => 100000.0],
+            ],
+            'paid_amount' => 0.0,
+        ], (int) $user->user_id);
+        $this->createdOrderIds[] = (int) $order->id;
+
+        $payload = [
+            'sales_order_id' => $order->id,
+            'amount' => 300000.0,
+            'payment_method' => 'transfer',
+            'reference_no' => 'TRF-DUP',
+            'payment_date' => now()->toDateString(),
+        ];
+
+        $first = $receivableService->recordPayment($payload, (int) $user->user_id);
+        $this->assertNotNull($first);
+        $this->assertSame(1, ReceivablePayment::query()->where('sales_order_id', $order->id)->count());
+
+        // Submit identik kedua ditolak (guard duplikasi submit).
+        try {
+            $receivableService->recordPayment($payload, (int) $user->user_id);
+            $this->fail('Submit ganda pembayaran identik seharusnya ditolak.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('baru saja disimpan', $e->getMessage());
+        }
+
+        $this->assertSame(1, ReceivablePayment::query()->where('sales_order_id', $order->id)->count());
+    }
+
+    /**
      * Test pembatalan faktur grosir membalikkan stok melalui kartu stok reversal.
      */
     public function test_cancel_wholesale_order_reverses_stock(): void

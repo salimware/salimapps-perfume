@@ -63,6 +63,23 @@ class ReceivableService
             $method = (string) ($payload['payment_method'] ?? ReceivablePayment::METHOD_TRANSFER);
             $payNo = 'PAY-' . now()->format('YmdHis') . '-' . str_pad((string) random_int(0, 999), 3, '0', STR_PAD_LEFT);
 
+            // Cegah duplikasi submit: tolak bila dalam 5 detik terakhir sudah tercatat
+            // pembayaran identik (faktur, tanggal, nominal, metode, referensi) yang sama.
+            $duplicate = ReceivablePayment::query()
+                ->where('sales_order_id', $order->id)
+                ->where('payment_date', $payDate)
+                ->where('amount', $amount)
+                ->where('payment_method', $method)
+                ->where('reference_no', $payload['reference_no'] ?? null)
+                ->where('created_at', '>=', now()->subSeconds(5))
+                ->exists();
+
+            if ($duplicate) {
+                throw new RuntimeException(
+                    "Pembayaran cicilan faktur {$order->order_no} baru saja disimpan. Menunggu penyimpanan sebelumnya selesai; jangan tekan tombol simpan berulang kali."
+                );
+            }
+
             $payment = ReceivablePayment::create([
                 'payment_no' => $payNo,
                 'sales_order_id' => $order->id,
