@@ -44,7 +44,20 @@
         border-radius: 6px; background: #fff; color: #1e293b; font-size: 13px;
     }
     .supplier-form-card .bootstrap-select.show > .dropdown-toggle { border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2); }
-    .supplier-form-card .bootstrap-select .dropdown-menu { border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 10px 25px rgba(15, 23, 42, .12); }
+    .supplier-form-card .bootstrap-select .dropdown-menu {
+        z-index: 1060; border: 1px solid #e2e8f0; border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, .12); font-size: 13px;
+    }
+    .supplier-form-card .bootstrap-select .dropdown-menu li a.dropdown-item {
+        display: flex; align-items: center; gap: 4px; padding: 7px 12px;
+    }
+    .supplier-form-card .bootstrap-select .dropdown-menu li.selected a {
+        background: #eef2ff; color: #4338ca;
+    }
+    .supplier-form-card .bootstrap-select .dropdown-menu .filter-option-inner-inner {
+        display: inline-flex; align-items: center; gap: 4px; overflow: hidden;
+        text-overflow: ellipsis;
+    }
     .supplier-form-card .card-footer { padding: 14px 18px; border-top: 1px solid #e2e8f0; background: #f8fafc; }
     .form-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
     .form-actions .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 600; box-shadow: 0 2px 6px rgba(15, 23, 42, .1); }
@@ -101,7 +114,7 @@
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">{{ __('perfume.text_supplier_category_required') }} <span class="text-danger">*</span></label>
-                                <select name="category" class="selectpicker form-control form-control-sm" data-width="100%" data-container="body" required>
+                                <select name="category" id="supplier-category" class="selectpicker form-control" data-width="100%" data-container="body" required>
                                     <option value="importer" {{ ($supplier?->category ?? 'importer') === 'importer' ? 'selected' : '' }}>{{ __('perfume.text_supplier_importer') }}</option>
                                     <option value="distributor" {{ ($supplier?->category) === 'distributor' ? 'selected' : '' }}>{{ __('perfume.text_supplier_distributor') }}</option>
                                     <option value="manufacturer" {{ ($supplier?->category) === 'manufacturer' ? 'selected' : '' }}>{{ __('perfume.text_supplier_manufacturer') }}</option>
