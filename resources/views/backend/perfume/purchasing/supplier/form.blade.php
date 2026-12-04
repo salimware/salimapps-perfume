@@ -28,9 +28,16 @@
     }
     .form-section-title i { color: #6366f1; }
     .supplier-form-card .form-label { margin-bottom: 5px; color: #334155; font-size: 12px; font-weight: 700; }
-    .supplier-form-card .form-control { border-color: #cbd5e1; border-radius: 6px; font-size: 13px; }
+    .supplier-form-card .form-control {
+        min-height: 36px; padding: 7px 12px; border-color: #cbd5e1;
+        border-radius: 6px; font-size: 13px;
+    }
+    .supplier-form-card .input-group-sm .form-control,
+    .supplier-form-card .input-group-sm .input-group-text {
+        min-height: 36px; font-size: 13px;
+    }
     .supplier-form-card .form-control:focus { border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2); }
-    .supplier-form-card textarea.form-control { resize: vertical; }
+    .supplier-form-card textarea.form-control { min-height: auto; resize: vertical; }
     .supplier-form-card .form-text { color: #94a3b8; font-size: 11px; }
     .supplier-form-card .bootstrap-select > .dropdown-toggle {
         min-height: 38px; padding: 7px 12px; border: 1px solid #cbd5e1;
