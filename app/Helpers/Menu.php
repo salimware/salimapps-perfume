@@ -157,8 +157,9 @@ class Menu {
 	        'children'  => []
 	    ];
 
-		$general[] = [
+		$menus[] = [
 	        'id'        => 'menu-wholesale',
+	        'icon'      => 'fa-handshake',
 	        'name'      => __('sidebar.text_wholesale'),
 	        'permission'=> 'access_wholesale',
 	        'href'      => '#',
