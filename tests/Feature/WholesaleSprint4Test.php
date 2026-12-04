@@ -651,4 +651,78 @@ class WholesaleSprint4Test extends TestCase
             ->get(route('wholesale.order.edit', ['id' => $order->id]))
             ->assertStatus(404);
     }
+
+    /**
+     * Test halaman daftar surat jalan beserta endpoint datatables-nya
+     * (kartu metrik, filter status, dan tautan faktur memakai hashid).
+     */
+    public function test_delivery_orders_index_and_datatables(): void
+    {
+        $auth = $this->getAdminSession();
+        $wholesaleService = app(WholesaleService::class);
+
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct(['stock_quantity' => 20.0]);
+
+        $order = $wholesaleService->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 2.0, 'unit_price' => 50000.0],
+            ],
+        ], (int) $auth['user']->user_id);
+        $this->createdOrderIds[] = (int) $order->id;
+
+        $do = $wholesaleService->createDeliveryOrder((int) $order->id, [
+            'delivery_date' => now()->toDateString(),
+            'recipient_name' => 'Penerima Uji',
+        ], (int) $auth['user']->user_id);
+
+        // Halaman daftar memuat metrik & toolbar filter.
+        $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->get(route('wholesale.delivery-orders'))
+            ->assertStatus(200)
+            ->assertSee('Total Surat Jalan', false)
+            ->assertSee('Filter &amp; Pencarian Surat Jalan', false);
+
+        // Endpoint datatables mengembalikan tautan faktur (hashid) dan status.
+        $response = $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->getJson(route('wholesale.delivery.datatables', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 50,
+                'status' => 'all',
+            ]))
+            ->assertStatus(200);
+
+        $rows = collect($response->json('data'));
+        $row = $rows->firstWhere('do_no', e($do->do_no));
+
+        $this->assertNotNull($row, 'Surat jalan baru tidak muncul pada endpoint datatables.');
+        $this->assertSame('shipped', $row['status']);
+        $this->assertNotNull($row['order_url']);
+
+        // Tautan faktur memakai token terenkripsi, bukan ID mentah.
+        $this->assertStringStartsWith(url('admin/wholesale/orders/show/'), $row['order_url']);
+        $this->assertStringNotContainsString(
+            '/show/' . $order->id,
+            $row['order_url']
+        );
+
+        // Filter status menyaring data sesuai status yang diminta.
+        $filtered = $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->getJson(route('wholesale.delivery.datatables', [
+                'draw' => 2,
+                'start' => 0,
+                'length' => 50,
+                'status' => 'cancelled',
+            ]))
+            ->assertStatus(200);
+
+        foreach ($filtered->json('data') as $cancelledRow) {
+            $this->assertSame('cancelled', $cancelledRow['status']);
+        }
+    }
 }

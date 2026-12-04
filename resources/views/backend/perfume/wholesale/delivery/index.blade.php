@@ -2,25 +2,375 @@
 
 @section('title', $title)
 
+@push('styles')
+<style>
+    .delivery-orders-page {
+        padding-top: 14px;
+        padding-bottom: 24px;
+    }
+    .do-metrics {
+        margin-left: -6px;
+        margin-right: -6px;
+    }
+    .do-metrics > [class*="col-"] {
+        padding-left: 6px;
+        padding-right: 6px;
+        margin-bottom: 12px;
+    }
+    .do-metric-card {
+        position: relative;
+        height: 100%;
+        min-height: 108px;
+        margin: 0;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, .06);
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .do-metric-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 7px 18px rgba(15, 23, 42, .1);
+    }
+    .do-metric-card::after {
+        position: absolute;
+        right: -24px;
+        bottom: -34px;
+        width: 105px;
+        height: 105px;
+        border-radius: 50%;
+        background: currentColor;
+        content: "";
+        opacity: .045;
+    }
+    .do-metric-card .card-body {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        min-height: 108px;
+        padding: 17px 16px;
+    }
+    .do-metric-card .metric-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 46px;
+        width: 46px;
+        height: 46px;
+        margin-right: 13px;
+        border-radius: 12px;
+        font-size: 20px;
+    }
+    .do-metric-card .metric-icon.primary { background: #eef2ff; color: #4f46e5; }
+    .do-metric-card .metric-icon.info { background: #eff6ff; color: #0284c7; }
+    .do-metric-card .metric-icon.success { background: #ecfdf5; color: #059669; }
+    .do-metric-card .metric-icon.secondary { background: #f1f5f9; color: #475569; }
+    .do-metric-card .metric-label {
+        margin-bottom: 5px;
+        color: #64748b;
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: .02em;
+        line-height: 1.25;
+        text-transform: uppercase;
+    }
+    .do-metric-card .metric-value {
+        margin: 0;
+        color: #0f172a;
+        font-size: 22px;
+        font-weight: 800;
+        line-height: 1.15;
+        white-space: nowrap;
+    }
+    .do-metric-card .metric-note {
+        margin-top: 4px;
+        color: #94a3b8;
+        font-size: 11px;
+        line-height: 1.2;
+    }
+    @media (max-width: 575.98px) {
+        .do-metric-card .card-body { min-height: 96px; padding: 14px 12px; }
+        .do-metric-card .metric-icon { flex-basis: 40px; width: 40px; height: 40px; margin-right: 10px; font-size: 17px; }
+        .do-metric-card .metric-value { font-size: 18px; }
+    }
+
+    .do-toolbar {
+        padding: 14px 16px;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        background: #f8fafc;
+    }
+    .do-toolbar-title {
+        color: #334155;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+    }
+    .do-toolbar .bootstrap-select > .dropdown-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 38px;
+        padding: 7px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #fff;
+        color: #1e293b;
+        font-size: 13.5px;
+    }
+    .do-toolbar .bootstrap-select > .dropdown-toggle:focus,
+    .do-toolbar .bootstrap-select.show > .dropdown-toggle {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2);
+        outline: none !important;
+    }
+    .do-search .input-group-text {
+        border-color: #cbd5e1;
+        border-right: 0;
+        border-radius: 6px 0 0 6px;
+        background: #fff;
+        color: #64748b;
+    }
+    .do-search .form-control {
+        min-height: 38px;
+        border-color: #cbd5e1;
+        border-left: 0;
+        font-size: 13.5px;
+    }
+    .do-search .form-control:focus { border-color: #cbd5e1; box-shadow: none; }
+    .do-search .input-group:focus-within {
+        border-radius: 6px;
+        box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2);
+    }
+    .do-search .input-group:focus-within .input-group-text,
+    .do-search .input-group:focus-within .form-control,
+    .do-search .input-group:focus-within .btn {
+        border-color: #6366f1;
+    }
+    .do-search #button-clear-search {
+        border-color: #cbd5e1;
+        border-radius: 0 6px 6px 0;
+        background: #fff;
+        color: #64748b;
+    }
+    #table-delivery-orders_filter { display: none !important; }
+    #table-delivery-orders_length label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+        color: #475569;
+        font-size: 13px;
+    }
+    #table-delivery-orders_length select {
+        min-width: 72px;
+        height: 34px;
+        padding: 4px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #fff;
+        color: #1e293b;
+        font-size: 13px;
+    }
+    #table-delivery-orders thead th {
+        padding: 11px 10px;
+        background: #f8fafc;
+        color: #334155;
+        border-bottom: 1px solid #e2e8f0;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+    #table-delivery-orders tbody td {
+        padding: 10px;
+        font-size: 13.5px;
+        vertical-align: middle;
+    }
+    #table-delivery-orders .badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 72px;
+        padding: 5px 8px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.25;
+        white-space: nowrap;
+    }
+    #table-delivery-orders .do-number { color: #0f172a; font-weight: 700; }
+    #table-delivery-orders .order-link {
+        color: #2563eb;
+        font-weight: 600;
+        text-decoration: none;
+    }
+    #table-delivery-orders .order-link:hover { color: #1d4ed8; text-decoration: underline; }
+    #table-delivery-orders .muted-dash { color: #94a3b8; }
+    #table-delivery-orders .btn-group .btn {
+        min-width: 30px;
+        height: 30px;
+        padding: 4px 7px;
+    }
+    .do-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .do-actions .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 9px 16px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, .12);
+    }
+    .do-actions .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(15, 23, 42, .18);
+    }
+</style>
+@endpush
+
 @section('content')
-<div class="page-inner">
-    <div class="page-header d-flex justify-content-between align-items-center mb-3">
-        <div>
-            <h4 class="page-title mb-0">{{ $title }}</h4>
-            <p class="text-muted mb-0 font-13">{{ __('perfume.text_delivery_orders_subtitle') }}</p>
+<div class="content-wrapper delivery-orders-page fade-in-up">
+    <div class="page-heading">
+        <h1 class="page-title">{{ $title }}</h1>
+        <div class="card">
+            <div class="card-body">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        @foreach ($breadcrumbs as $breadcrumb)
+                            @if (!empty($breadcrumb['url']) && $breadcrumb['url'] !== '#')
+                                <li class="breadcrumb-item">
+                                    <a href="{{ $breadcrumb['url'] }}">
+                                        <i class="fa {{ $loop->first ? 'fa-home' : ($loop->last ? 'fa-truck' : 'fa-folder') }}"></i>
+                                        {{ $breadcrumb['name'] }}
+                                    </a>
+                                </li>
+                            @else
+                                <li class="breadcrumb-item active">{{ $breadcrumb['name'] }}</li>
+                            @endif
+                        @endforeach
+                    </ol>
+                </nav>
+            </div>
         </div>
-        <a href="{{ route('wholesale.orders') }}" class="btn btn-secondary font-weight-bold px-3 py-2">
-            <i class="fas fa-arrow-left me-1"></i> Ke Daftar Pesanan Grosir
-        </a>
     </div>
 
+    <p class="text-muted font-13 mb-3">{{ __('perfume.text_delivery_orders_subtitle') }}</p>
+
+    <!-- Kartu metrik surat jalan -->
+    <div class="row do-metrics mb-2">
+        <div class="col-sm-6 col-md-3">
+            <div class="card do-metric-card text-primary">
+                <div class="card-body">
+                    <div class="metric-icon primary"><i class="fas fa-file-alt"></i></div>
+                    <div>
+                        <div class="metric-label">Total Surat Jalan</div>
+                        <h4 class="metric-value">{{ number_format($metrics['total'], 0, ',', '.') }}</h4>
+                        <div class="metric-note">Seluruh DO diterbitkan</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="card do-metric-card text-info">
+                <div class="card-body">
+                    <div class="metric-icon info"><i class="fas fa-truck"></i></div>
+                    <div>
+                        <div class="metric-label">Sedang Dikirim</div>
+                        <h4 class="metric-value">{{ number_format($metrics['shipped'], 0, ',', '.') }}</h4>
+                        <div class="metric-note">Belum dikonfirmasi diterima</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="card do-metric-card text-success">
+                <div class="card-body">
+                    <div class="metric-icon success"><i class="fas fa-check-circle"></i></div>
+                    <div>
+                        <div class="metric-label">Sudah Diterima</div>
+                        <h4 class="metric-value">{{ number_format($metrics['delivered'], 0, ',', '.') }}</h4>
+                        <div class="metric-note">Dikonfirmasi sampai tujuan</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="card do-metric-card text-secondary">
+                <div class="card-body">
+                    <div class="metric-icon secondary"><i class="fas fa-calendar-day"></i></div>
+                    <div>
+                        <div class="metric-label">Dikirim Hari Ini</div>
+                        <h4 class="metric-value">{{ number_format($metrics['today'], 0, ',', '.') }}</h4>
+                        <div class="metric-note">{{ now()->format('d/m/Y') }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabel surat jalan -->
     <div class="card shadow-sm">
-        <div class="card-header py-2">
+        <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center">
             <h5 class="card-title font-weight-bold mb-0">Daftar Surat Jalan (Delivery Order)</h5>
+            <div class="do-actions">
+                <a href="{{ route('wholesale.orders') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Ke Daftar Pesanan Grosir
+                </a>
+            </div>
         </div>
         <div class="card-body">
+            <div class="do-toolbar mb-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap mb-2" style="gap: 8px;">
+                    <div class="do-toolbar-title">
+                        <i class="fas fa-sliders text-primary me-1"></i> Filter &amp; Pencarian Surat Jalan
+                    </div>
+                    <div class="d-flex align-items-center" style="gap: 10px;">
+                        <span class="small text-muted"><i class="fas fa-database me-1"></i><span id="search-result-count">0</span> surat jalan ditemukan</span>
+                        <button type="button" id="button-reset-filter" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-rotate-left me-1"></i> Reset Filter
+                        </button>
+                    </div>
+                </div>
+                <div class="row align-items-end">
+                    <div class="col-lg-4 col-md-5 col-sm-6 mb-2 mb-md-0">
+                        <label for="filter-status" class="small font-weight-bold text-muted mb-1">Status Surat Jalan</label>
+                        <select id="filter-status" class="selectpicker form-control" data-width="100%" title="Semua Status">
+                            <option value="all">Semua Status</option>
+                            <option value="draft">Draft</option>
+                            <option value="shipped">Dikirim</option>
+                            <option value="delivered">Diterima</option>
+                            <option value="cancelled">Dibatalkan</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-8 col-md-7 col-sm-12">
+                        <label for="input-search" class="small font-weight-bold text-muted mb-1">Pencarian</label>
+                        <div class="do-search">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                <input type="text" id="input-search" class="form-control" autocomplete="off" placeholder="Cari no. surat jalan, no. faktur, penerima, kurir, ekspedisi, atau resi...">
+                                <button type="button" id="button-clear-search" class="btn btn-outline-secondary" title="Bersihkan pencarian"><i class="fas fa-times"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="table-responsive">
-                <table class="table table-hover table-striped w-100" id="table-delivery-orders">
+                <table class="table table-hover w-100" id="table-delivery-orders">
                     <thead>
                         <tr>
                             <th width="40">#</th>
@@ -45,32 +395,53 @@
 @push('scripts')
 <script>
 $(document).ready(function() {
-    $('#table-delivery-orders').DataTable({
+    let table = $('#table-delivery-orders').DataTable({
         processing: true,
         serverSide: true,
-        ajax: '{{ route("wholesale.delivery.datatables") }}',
+        dom: '<"d-flex justify-content-between align-items-center flex-wrap mb-2"l>rt<"row align-items-center mt-3"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7 d-flex justify-content-end"p>>',
+        ajax: {
+            url: '{{ route("wholesale.delivery.datatables") }}',
+            data: function(d) {
+                d.status = $('#filter-status').val() || 'all';
+            }
+        },
         columns: [
             { data: 'id', name: 'delivery_orders.id' },
-            { 
-                data: 'do_no', 
+            {
+                data: 'do_no',
                 name: 'delivery_orders.do_no',
-                render: function(data, type, row) {
-                    return `<strong>${data}</strong>`;
+                render: function(data) {
+                    return `<span class="do-number">${data}</span>`;
                 }
             },
-            { data: 'order_no', name: 'sales_orders.order_no' },
+            {
+                data: 'order_no',
+                name: 'sales_orders.order_no',
+                render: function(data, type, row) {
+                    if (!data || data === '-') return '<span class="muted-dash">-</span>';
+                    if (!row.order_url) return data;
+                    return `<a href="${row.order_url}" class="order-link" title="Lihat Faktur Grosir">${data}</a>`;
+                }
+            },
             { data: 'delivery_date', name: 'delivery_orders.delivery_date' },
             { data: 'recipient_name', name: 'delivery_orders.recipient_name' },
             { data: 'expedition', name: 'delivery_orders.expedition' },
-            { data: 'tracking_no', name: 'delivery_orders.tracking_no' },
-            { 
-                data: 'status', 
+            {
+                data: 'tracking_no',
+                name: 'delivery_orders.tracking_no',
+                render: function(data) {
+                    if (!data || data === '-') return '<span class="muted-dash">-</span>';
+                    return data;
+                }
+            },
+            {
+                data: 'status',
                 name: 'delivery_orders.status',
                 className: 'text-center',
                 render: function(data) {
-                    if (data === 'delivered') return '<span class="badge badge-success font-11">Sampai</span>';
+                    if (data === 'delivered') return '<span class="badge badge-success font-11">Diterima</span>';
                     if (data === 'shipped') return '<span class="badge badge-primary font-11">Dikirim</span>';
-                    if (data === 'cancelled') return '<span class="badge badge-danger font-11">Batal</span>';
+                    if (data === 'cancelled') return '<span class="badge badge-danger font-11">Dibatalkan</span>';
                     return '<span class="badge badge-secondary font-11">Draft</span>';
                 }
             },
@@ -80,19 +451,60 @@ $(document).ready(function() {
                 searchable: false,
                 className: 'text-center',
                 render: function(data, type, row) {
-                    return `<a href="${row.print_url}" target="_blank" class="btn btn-outline-primary btn-sm py-0 px-2" title="Cetak Surat Jalan"><i class="fas fa-print"></i> Cetak</a>`;
+                    return `
+                        <div class="btn-group btn-group-sm">
+                            <a href="${row.print_url}" target="_blank" class="btn btn-outline-primary" title="Cetak Surat Jalan"><i class="fas fa-print"></i></a>
+                        </div>
+                    `;
                 }
             }
         ],
         order: [[0, 'desc']],
         pageLength: 10,
         language: {
-            search: "_INPUT_",
-            searchPlaceholder: "Cari No DO / Faktur / Kurir...",
             processing: "<i class='fa fa-spinner fa-spin'></i> Memuat data...",
+            lengthMenu: "Tampilkan _MENU_ surat jalan",
+            info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ surat jalan",
+            infoEmpty: "Menampilkan 0 surat jalan",
             emptyTable: "Belum ada surat jalan yang diterbitkan.",
+            zeroRecords: "Tidak ada surat jalan yang cocok dengan filter/pencarian Anda.",
             paginate: { first: "«", previous: "‹", next: "›", last: "»" }
+        },
+        drawCallback: function(settings) {
+            const total = settings._iRecordsTotal || 0;
+            const filtered = settings._iRecordsDisplay || 0;
+            $('#search-result-count').text(
+                filtered !== total
+                    ? filtered.toLocaleString('id-ID') + ' dari ' + total.toLocaleString('id-ID')
+                    : total.toLocaleString('id-ID')
+            );
         }
+    });
+
+    $('.selectpicker').selectpicker();
+
+    $('#filter-status').on('changed.bs.select', function() {
+        table.ajax.reload();
+    });
+
+    let searchTimer;
+    $('#input-search').on('keyup input', function() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function() {
+            table.ajax.reload();
+        }, 350);
+    });
+
+    $('#button-clear-search').on('click', function() {
+        if ($('#input-search').val() === '') return;
+        $('#input-search').val('').trigger('focus');
+        table.ajax.reload();
+    });
+
+    $('#button-reset-filter').on('click', function() {
+        $('#input-search').val('');
+        $('#filter-status').val('all').selectpicker('refresh');
+        table.ajax.reload();
     });
 });
 </script>

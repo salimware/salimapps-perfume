@@ -62,9 +62,33 @@ class DeliveryOrderController extends Controller
             'breadcrumbs' => [
                 ['name' => __('sidebar.text_dashboard'), 'url' => route('dashboard.index')],
                 ['name' => __('sidebar.text_wholesale'), 'url' => '#'],
+                ['name' => __('sidebar.text_wholesale_orders'), 'url' => route('wholesale.orders')],
                 ['name' => __('sidebar.text_delivery_orders'), 'url' => route('wholesale.delivery-orders')],
             ],
+            'metrics' => $this->deliveryMetrics(),
         ]);
+    }
+
+    /**
+     * Ringkasan surat jalan untuk kartu metrik di halaman daftar.
+     */
+    private function deliveryMetrics(): array
+    {
+        $base = DB::table('delivery_orders');
+
+        $byStatus = (clone $base)
+            ->select('status', DB::raw('COUNT(*) as total'))
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        return [
+            'total' => (int) (clone $base)->count(),
+            'shipped' => (int) ($byStatus['shipped'] ?? 0),
+            'delivered' => (int) ($byStatus['delivered'] ?? 0),
+            'draft' => (int) ($byStatus['draft'] ?? 0),
+            'cancelled' => (int) ($byStatus['cancelled'] ?? 0),
+            'today' => (int) (clone $base)->whereDate('delivery_date', now()->toDateString())->count(),
+        ];
     }
 
     public function getDeliveryOrders(Request $request): JsonResponse
@@ -72,6 +96,7 @@ class DeliveryOrderController extends Controller
         $start = max(0, (int) $request->input('start', 0));
         $length = max(1, min(100, (int) $request->input('length', 10)));
         $search = trim((string) $request->input('search.value', ''));
+        $status = trim((string) $request->input('status', 'all'));
 
         $orderColumnIndex = (int) $request->input('order.0.column', 0);
         $orderDir = strtolower((string) $request->input('order.0.dir', 'desc')) === 'asc' ? 'asc' : 'desc';
@@ -83,7 +108,8 @@ class DeliveryOrderController extends Controller
             3 => 'delivery_orders.delivery_date',
             4 => 'delivery_orders.recipient_name',
             5 => 'delivery_orders.expedition',
-            6 => 'delivery_orders.status',
+            6 => 'delivery_orders.tracking_no',
+            7 => 'delivery_orders.status',
         ];
 
         $sortColumn = $columns[$orderColumnIndex] ?? 'delivery_orders.id';
@@ -93,6 +119,10 @@ class DeliveryOrderController extends Controller
             ->leftJoin('customers', 'customers.customer_id', '=', 'sales_orders.customer_id');
 
         $totalRecords = (clone $base)->count();
+
+        if ($status !== '' && $status !== 'all') {
+            $base->where('delivery_orders.status', $status);
+        }
 
         if ($search !== '') {
             $base->where(function ($q) use ($search): void {
@@ -117,6 +147,7 @@ class DeliveryOrderController extends Controller
             'delivery_orders.expedition',
             'delivery_orders.tracking_no',
             'delivery_orders.status',
+            'sales_orders.id as sales_order_id',
             'sales_orders.order_no',
         ])
             ->orderBy($sortColumn, $orderDir)
@@ -125,11 +156,18 @@ class DeliveryOrderController extends Controller
             ->get();
 
         $data = $rows->map(function ($row): array {
+            $salesOrderPublicId = $row->sales_order_id
+                ? $this->publicId((int) $row->sales_order_id)
+                : null;
+
             return [
                 'id' => $row->id,
                 'encrypted_id' => Crypt::encrypt($row->id),
                 'do_no' => e($row->do_no),
-                'order_no' => e($row->order_no),
+                'order_no' => e((string) ($row->order_no ?? '-')),
+                'order_url' => $salesOrderPublicId
+                    ? route('wholesale.order.show', ['id' => $salesOrderPublicId])
+                    : null,
                 'delivery_date' => $row->delivery_date ? date('d/m/Y', strtotime((string) $row->delivery_date)) : '-',
                 'recipient_name' => e((string) ($row->recipient_name ?? '-')),
                 'expedition' => e((string) ($row->expedition ?: ($row->driver_name ? "Kurir: {$row->driver_name} ({$row->vehicle_plate})" : '-'))),
