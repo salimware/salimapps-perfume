@@ -39,11 +39,27 @@
     .supplier-search .form-control:focus { box-shadow: none; border-color: #cbd5e1; }
     .supplier-search .input-group:focus-within { border-radius: 6px; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2); }
     .supplier-search .input-group:focus-within * { border-color: #6366f1; }
+    .supplier-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+    .supplier-actions .btn {
+        display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px;
+        border-radius: 8px; font-size: 14px; font-weight: 600; line-height: 1.2;
+        white-space: nowrap; box-shadow: 0 2px 6px rgba(15, 23, 42, .12);
+    }
+    .supplier-actions .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, .18); }
+    .supplier-status-badge {
+        display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px;
+        border-radius: 999px; font-size: 10.5px; font-weight: 700; white-space: nowrap;
+    }
+    .supplier-status-badge.active { background: #ecfdf5; color: #059669; }
+    .supplier-status-badge.inactive { background: #f1f5f9; color: #64748b; }
+    #table-suppliers .form-switch .form-check-input { margin-left: 0; cursor: pointer; }
     #table-suppliers thead th { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; color: #334155; font-size: 11.5px; text-transform: uppercase; white-space: nowrap; }
     #table-suppliers tbody td { padding: 10px 12px; border-color: #eef2f6; vertical-align: middle; }
     #table-suppliers tbody tr:hover { background: #f8fafc; }
     #table-suppliers .btn-group .btn { min-width: 30px; }
     @media (max-width: 575.98px) {
+        .supplier-actions { width: 100%; justify-content: flex-start; margin-top: 8px; }
+        .supplier-actions .btn { flex: 1 1 auto; justify-content: center; }
         .supplier-metric-card .card-body { min-height: 96px; padding: 14px 12px; }
         .supplier-metric-card .metric-icon { flex-basis: 40px; width: 40px; height: 40px; margin-right: 10px; font-size: 17px; }
         .supplier-metric-card .metric-value { font-size: 17px; }
@@ -86,7 +102,7 @@
         <div class="card shadow-sm">
             <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center" style="gap: 8px;">
                 <h5 class="card-title font-weight-bold mb-0">{{ __('perfume.text_supplier_list') }}</h5>
-                <a href="{{ route('purchasing.supplier.add') }}" class="btn btn-primary btn-sm font-weight-bold"><i class="fas fa-plus-circle me-1"></i>{{ __('perfume.text_add_supplier') }}</a>
+                <div class="supplier-actions"><a href="{{ route('purchasing.supplier.add') }}" class="btn btn-primary"><i class="fas fa-plus-circle"></i>{{ __('perfume.text_add_supplier') }}</a></div>
             </div>
             <div class="card-body">
                 <div class="suppliers-toolbar mb-3">
@@ -150,7 +166,7 @@ $(document).ready(function() {
             { data: 'phone', name: 'suppliers.phone', render: data => data && data !== '-' ? `<span><i class="fas fa-phone text-muted me-1"></i>${data}</span>` : '-' },
             { data: 'payment_terms_days', name: 'suppliers.payment_terms_days', render: data => `<span class="badge badge-light text-dark font-11">${data}</span>` },
             { data: 'current_debt', name: 'suppliers.current_debt', className: 'text-right font-weight-bold text-danger' },
-            { data: 'is_active', name: 'suppliers.is_active', className: 'text-center', render: (data, type, row) => `<div class="form-check form-switch d-inline-block p-0"><input class="form-check-input btn-toggle-status" type="checkbox" data-id="${row.encrypted_id}" ${data ? 'checked' : ''}></div>` },
+            { data: 'is_active', name: 'suppliers.is_active', className: 'text-center', render: (data, type, row) => `<div class="d-flex flex-column align-items-center" style="gap: 4px;"><span class="supplier-status-badge ${data ? 'active' : 'inactive'}"><i class="fas ${data ? 'fa-check-circle' : 'fa-minus-circle'}"></i>${data ? @json(__('perfume.text_active')) : @json(__('perfume.text_inactive'))}</span><div class="form-check form-switch d-inline-block p-0"><input class="form-check-input btn-toggle-status" type="checkbox" data-id="${row.encrypted_id}" title="${data ? @json(__('perfume.text_inactive')) : @json(__('perfume.text_active'))}" ${data ? 'checked' : ''}></div></div>` },
             { data: null, orderable: false, searchable: false, className: 'text-center', render: (data, type, row) => `<div class="btn-group btn-group-sm"><a href="${row.payable_url}" class="btn btn-outline-info" title="{{ __('perfume.text_supplier_ledger') }}"><i class="fas fa-book"></i></a><a href="{{ url('/admin/purchasing/suppliers/edit') }}/${row.encrypted_id}" class="btn btn-outline-primary" title="{{ __('perfume.text_edit') }}"><i class="fas fa-pen"></i></a><button type="button" class="btn btn-outline-danger btn-delete-supplier" data-id="${row.encrypted_id}" data-name="${row.name}" title="{{ __('perfume.text_supplier_delete') }}"><i class="fas fa-trash"></i></button></div>` }
         ],
         order: [[0, 'desc']], pageLength: 10,
