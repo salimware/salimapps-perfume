@@ -200,8 +200,9 @@ class Menu {
 	        'children'  => []
 	    ];
 
-		$general[] = [
+		$menus[] = [
 	        'id'        => 'menu-purchasing',
+	        'icon'      => 'fa-shopping-cart',
 	        'name'      => __('sidebar.text_purchasing'),
 	        'permission'=> 'access_purchasing',
 	        'href'      => '#',
