@@ -493,6 +493,27 @@ class WholesaleSprint4Test extends TestCase
     }
 
     /**
+     * Detail buku piutang memakai token customer terenkripsi dan menolak ID mentah.
+     */
+    public function test_customer_receivable_detail_uses_encrypted_customer_id(): void
+    {
+        $auth = $this->getAdminSession();
+        $customer = $this->makeCustomer();
+        $publicId = Crypt::encryptString((string) $customer->customer_id);
+
+        $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->get(route('wholesale.receivable.customer', ['customerId' => $publicId]))
+            ->assertStatus(200)
+            ->assertSee($customer->customer_name, false);
+
+        $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->get(route('wholesale.receivable.customer', ['customerId' => $customer->customer_id]))
+            ->assertStatus(404);
+    }
+
+    /**
      * Test edit faktur grosir: stok lama dikembalikan lalu item baru dipotong ulang (append-only).
      */
     public function test_update_wholesale_order_reverses_and_rededucts_stock(): void

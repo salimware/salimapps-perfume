@@ -55,9 +55,44 @@ class ReceivableController extends Controller
         return (int) $plain;
     }
 
+    /**
+     * Token terenkripsi untuk ID customer pada URL buku piutang.
+     */
+    private function publicCustomerId(int $id): string
+    {
+        return Crypt::encryptString((string) $id);
+    }
+
+    /**
+     * Dekode token customer; token tidak valid dianggap 404.
+     */
+    private function resolveCustomerId(?string $token): int
+    {
+        if ($token === null || $token === '') {
+            throw (new ModelNotFoundException())->setModel(Customer::class);
+        }
+
+        try {
+            $plain = Crypt::decryptString(urldecode($token));
+        } catch (Throwable) {
+            throw (new ModelNotFoundException())->setModel(Customer::class);
+        }
+
+        if (!ctype_digit($plain)) {
+            throw (new ModelNotFoundException())->setModel(Customer::class);
+        }
+
+        return (int) $plain;
+    }
+
     public function index()
     {
         $agingData = $this->receivableService->getAgingReport();
+        $agingData['customers'] = array_map(function (array $customer): array {
+            $customer['public_id'] = $this->publicCustomerId((int) $customer['customer_id']);
+
+            return $customer;
+        }, $agingData['customers']);
 
         return view('backend.perfume.wholesale.receivable.index', [
             'title' => __('perfume.text_receivables_title'),
@@ -72,9 +107,9 @@ class ReceivableController extends Controller
         ]);
     }
 
-    public function customerLedger(int $customerId)
+    public function customerLedger(string $customerId)
     {
-        $summary = $this->receivableService->getCustomerReceivableSummary($customerId);
+        $summary = $this->receivableService->getCustomerReceivableSummary($this->resolveCustomerId($customerId));
 
         // Sembunyikan ID mentah: lampirkan token publik untuk URL & data pembayaran.
         $summary['open_invoices'] = array_map(function (array $inv): array {

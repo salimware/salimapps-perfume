@@ -317,7 +317,7 @@
                             @forelse($customers as $c)
                                 <tr class="receivable-row" data-search="{{ strtolower($c['customer_name'] . ' ' . ($c['phone'] ?? '')) }}">
                                     <td>
-                                        <strong><a href="{{ route('wholesale.receivable.customer', ['customerId' => $c['customer_id']]) }}">{{ $c['customer_name'] }}</a></strong>
+                                        <strong><a href="{{ route('wholesale.receivable.customer', ['customerId' => $c['public_id']]) }}">{{ $c['customer_name'] }}</a></strong>
                                         <div class="font-10 text-muted">{{ __('perfume.text_active_invoices', ['count' => $c['invoices_count']]) }}</div>
                                     </td>
                                     <td>
@@ -336,7 +336,7 @@
                                     <td class="text-right font-weight-bold" style="color: #ea580c;">Rp {{ number_format($c['bracket_31_60'], 0, ',', '.') }}</td>
                                     <td class="text-right text-danger font-weight-bold">Rp {{ number_format($c['bracket_over_60'], 0, ',', '.') }}</td>
                                     <td class="text-center">
-                                        <a href="{{ route('wholesale.receivable.customer', ['customerId' => $c['customer_id']]) }}" class="btn btn-outline-primary btn-sm py-0 px-2" title="{{ __('perfume.text_open_receivable_card') }}">
+                                        <a href="{{ route('wholesale.receivable.customer', ['customerId' => $c['public_id']]) }}" class="btn btn-outline-primary btn-sm py-0 px-2" title="{{ __('perfume.text_open_receivable_card') }}">
                                             <i class="fas fa-book-open me-1"></i> {{ __('perfume.text_card_short') }}
                                         </a>
                                     </td>
