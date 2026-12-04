@@ -236,6 +236,7 @@ return [
     'text_recall_bill' => 'Buka Nota Tertahan',
     'text_pay' => 'Bayar Transaksi',
     'text_payment_method' => 'Metode Pembayaran',
+    'text_select_payment_method' => '-- Pilih Metode Pembayaran --',
     'text_cash' => 'Tunai / Cash',
     'text_qris' => 'QRIS',
     'text_transfer' => 'Transfer Bank',

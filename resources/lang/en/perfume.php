@@ -236,6 +236,7 @@ return [
     'text_recall_bill' => 'Recall Bill',
     'text_pay' => 'Pay Bill',
     'text_payment_method' => 'Payment Method',
+    'text_select_payment_method' => '-- Select Payment Method --',
     'text_cash' => 'Cash',
     'text_qris' => 'QRIS',
     'text_transfer' => 'Bank Transfer',

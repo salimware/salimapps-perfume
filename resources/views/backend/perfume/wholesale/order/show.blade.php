@@ -794,11 +794,16 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label font-weight-bold">{{ __('perfume.text_payment_date') }} <span class="text-danger">*</span></label>
-                            <input type="date" name="payment_date" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
+                            <div class="input-group input-group-sm" id="dtp-payment-date" data-target-input="nearest">
+                                <input type="text" name="payment_date" id="input-payment-date" class="form-control datetimepicker-input" data-target="#dtp-payment-date" value="{{ date('Y-m-d') }}" autocomplete="off" required>
+                                <div class="input-group-text cursor-pointer" data-target="#dtp-payment-date" data-toggle="datetimepicker">
+                                    <i class="fa fa-calendar"></i>
+                                </div>
+                            </div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label font-weight-bold">{{ __('perfume.text_payment_method') }} <span class="text-danger">*</span></label>
-                            <select name="payment_method" class="form-control form-control-sm">
+                            <select name="payment_method" id="select-payment-method" class="selectpicker form-control form-control-sm" data-width="100%" data-container="body" title="{{ __('perfume.text_select_payment_method') }}">
                                 <option value="transfer">{{ __('perfume.text_method_transfer') }}</option>
                                 <option value="cash">{{ __('perfume.text_method_cash') }}</option>
                                 <option value="giro">{{ __('perfume.text_method_giro') }}</option>
@@ -836,6 +841,32 @@ $(document).ready(function() {
 
     $('#btn-quick-pay').on('click', function() {
         if (modalPay) {
+            // Inisialisasi datetimepicker & selectpicker bila belum dibuat (bawaan template).
+            if (!$('#dtp-payment-date').data('datetimepicker')) {
+                $('#dtp-payment-date').datetimepicker({
+                    format: 'YYYY-MM-DD',
+                    allowInputToggle: true,
+                    icons: {
+                        time: 'fa fa-clock',
+                        date: 'fa fa-calendar',
+                        up: 'fa fa-chevron-up',
+                        down: 'fa fa-chevron-down',
+                        previous: 'fa fa-chevron-left',
+                        next: 'fa fa-chevron-right',
+                        today: 'fa fa-calendar-check',
+                        clear: 'fa fa-trash',
+                        close: 'fa fa-times'
+                    },
+                    buttons: {
+                        showToday: true,
+                        showClear: true,
+                        showClose: true
+                    }
+                });
+            }
+            if (!$('#select-payment-method').data('selectpicker')) {
+                $('#select-payment-method').selectpicker();
+            }
             modalPay.show();
         }
     });
