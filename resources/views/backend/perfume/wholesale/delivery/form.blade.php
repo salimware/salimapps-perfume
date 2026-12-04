@@ -273,6 +273,11 @@
     .do-items-table input.qty-input {
         max-width: 110px;
         margin-left: auto;
+        font-variant-numeric: tabular-nums;
+    }
+    .do-card input.qty-input.is-invalid {
+        border-color: #ef4444;
+        box-shadow: 0 0 0 .15rem rgba(239, 68, 68, .14);
     }
 
     .do-actions {
@@ -417,7 +422,7 @@
                             <div class="col-sm-6">
                                 <div class="form-label-group">
                                     <label>Plat Nomor</label>
-                                    <input type="text" name="vehicle_plate" class="form-control form-control-sm" placeholder="L 1234 AB">
+                                    <input type="text" name="vehicle_plate" class="form-control form-control-sm" placeholder="L 1234 AB" maxlength="15" autocomplete="off">
                                 </div>
                             </div>
                         </div>
@@ -474,7 +479,7 @@
                                             <td>
                                                 <input type="hidden" name="items[{{ $idx }}][sales_order_item_id]" value="{{ $it->id }}">
                                                 <div class="input-group input-group-sm">
-                                                    <input type="number" name="items[{{ $idx }}][quantity]" class="form-control text-center font-weight-bold qty-input" value="{{ (float) $it->quantity }}" max="{{ (float) $it->quantity }}" min="0" step="any" required>
+                                                    <input type="number" name="items[{{ $idx }}][quantity]" class="form-control text-center font-weight-bold qty-input numeric-only" value="{{ (float) $it->quantity }}" max="{{ (float) $it->quantity }}" min="0" step="any" inputmode="decimal" autocomplete="off" data-qty-input required>
                                                     <span class="input-group-text">{{ $it->unit_symbol }}</span>
                                                 </div>
                                             </td>
@@ -516,6 +521,108 @@
 @push('scripts')
 <script>
 $(document).ready(function() {
+    /**
+     * Kunci input numerik: hanya digit dan satu titik desimal.
+     * Berlaku untuk semua elemen input, textarea, dan select yang diberi class
+     * `numeric-only` (qty, harga, diskon, ongkir, nominal, dan sejenisnya).
+     */
+    const NUMERIC_SELECTOR = '.numeric-only';
+
+    function sanitizeNumericValue(raw) {
+        let cleaned = String(raw || '').replace(/,/g, '.').replace(/[^0-9.]/g, '');
+        const firstDot = cleaned.indexOf('.');
+        if (firstDot !== -1) {
+            cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+        }
+        return cleaned;
+    }
+
+    $(document).on('keydown', NUMERIC_SELECTOR, function(e) {
+        if (
+            e.ctrlKey || e.metaKey || e.altKey ||
+            ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+        ) {
+            return;
+        }
+        if (e.key === '.' || e.key === ',') {
+            if (String($(this).val() || '').includes('.')) {
+                e.preventDefault();
+            }
+            return;
+        }
+        if (!/^[0-9]$/.test(e.key)) {
+            e.preventDefault();
+        }
+    });
+
+    $(document).on('input', NUMERIC_SELECTOR, function() {
+        const raw = String($(this).val() || '');
+        const sanitized = sanitizeNumericValue(raw);
+        if (raw !== sanitized) {
+            $(this).val(sanitized);
+        }
+        $(this).trigger('numeric:changed');
+    });
+
+    $(document).on('paste', NUMERIC_SELECTOR, function(e) {
+        const clipboard = (e.originalEvent || e).clipboardData;
+        if (!clipboard) {
+            return;
+        }
+        e.preventDefault();
+        const pasted = clipboard.getData('text') || '';
+        const el = this;
+        const start = el.selectionStart ?? 0;
+        const end = el.selectionEnd ?? 0;
+        const current = String(el.value || '');
+        $(el).val(sanitizeNumericValue(current.slice(0, start) + pasted + current.slice(end)));
+        $(el).trigger('input');
+    });
+
+    $(document).on('drop', NUMERIC_SELECTOR, function(e) {
+        e.preventDefault();
+    });
+
+    // Cegah scroll mouse mengubah nilai input angka
+    $(document).on('wheel', NUMERIC_SELECTOR, function() {
+        $(this).trigger('blur');
+    });
+
+    /**
+     * Validasi qty kirim: tidak boleh kosong, tidak negatif,
+     * dan tidak melebihi qty dipesan.
+     */
+    function validateDoQty() {
+        let valid = true;
+
+        $('[data-qty-input]').each(function() {
+            const $el = $(this);
+            const val = parseFloat($el.val());
+            const max = parseFloat($el.attr('max'));
+
+            const isBad = $(this).val() === '' || isNaN(val) || val < 0 || (!isNaN(max) && val > max);
+            $el.toggleClass('is-invalid', isBad);
+
+            if (isBad) {
+                valid = false;
+            }
+        });
+
+        return valid;
+    }
+
+    $(document).on('input numeric:changed', '[data-qty-input]', function() {
+        const $el = $(this);
+        const val = parseFloat($el.val());
+        const max = parseFloat($el.attr('max'));
+
+        if ($el.val() === '' || isNaN(val) || val < 0 || (!isNaN(max) && val > max)) {
+            $el.addClass('is-invalid');
+        } else {
+            $el.removeClass('is-invalid');
+        }
+    });
+
     const datePickerIcons = {
         time: 'fa fa-clock',
         date: 'fa fa-calendar',
@@ -541,6 +648,16 @@ $(document).ready(function() {
 
     $('#form-create-do').on('submit', function(e) {
         e.preventDefault();
+
+        if (!validateDoQty()) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Periksa Qty Kirim',
+                text: 'Qty kirim harus berupa angka 0 atau lebih dan tidak melebihi qty dipesan.'
+            });
+            return;
+        }
+
         let $btn = $('#btn-submit-do');
         const defaultHtml = $btn.html();
         $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan Surat Jalan...');
