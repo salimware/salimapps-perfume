@@ -43,6 +43,10 @@
         min-height: 38px; padding: 7px 12px; border: 1px solid #cbd5e1;
         border-radius: 6px; background: #fff; color: #1e293b; font-size: 13px;
     }
+    .supplier-form-card .bootstrap-select.form-control {
+        height: auto; min-height: 0; padding: 0; border: 0;
+        background: transparent; box-shadow: none;
+    }
     .supplier-form-card .bootstrap-select.show > .dropdown-toggle { border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2); }
     .supplier-form-card .bootstrap-select .dropdown-menu {
         z-index: 1060; border: 1px solid #e2e8f0; border-radius: 8px;
