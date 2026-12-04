@@ -154,6 +154,8 @@ $(document).ready(function() {
         manufacturer: @json(__('perfume.text_supplier_manufacturer')),
         other: @json(__('perfume.text_supplier_other'))
     };
+    const activeLabel = @json(__('perfume.text_active'));
+    const inactiveLabel = @json(__('perfume.text_inactive'));
     const table = $('#table-suppliers').DataTable({
         processing: true, serverSide: true,
         dom: '<"d-flex justify-content-between align-items-center flex-wrap mb-2"l>rt<"row align-items-center mt-3"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7 d-flex justify-content-end"p>>',
@@ -181,7 +183,15 @@ $(document).ready(function() {
     $(document).on('change', '.btn-toggle-status', function() {
         const $toggle = $(this); $toggle.prop('disabled', true);
         $.post(`{{ url('/admin/purchasing/suppliers/toggle') }}/${$toggle.data('id')}`, { _token: '{{ csrf_token() }}' })
-            .done(res => Swal.fire({ icon: 'success', title: @json(__('perfume.success_title')), text: res.success, timer: 1400, showConfirmButton: false }))
+            .done(res => {
+                const isActive = Boolean(res.is_active);
+                const $cell = $toggle.closest('td');
+                const $badge = $cell.find('.supplier-status-badge');
+                $toggle.prop('checked', isActive).attr('title', isActive ? inactiveLabel : activeLabel);
+                $badge.toggleClass('active', isActive).toggleClass('inactive', !isActive)
+                    .html(`<i class="fas ${isActive ? 'fa-check-circle' : 'fa-minus-circle'}"></i>${isActive ? activeLabel : inactiveLabel}`);
+                Swal.fire({ icon: 'success', title: @json(__('perfume.success_title')), text: res.success, timer: 1400, showConfirmButton: false });
+            })
             .fail(() => { $toggle.prop('checked', !$toggle.prop('checked')); Swal.fire({ icon: 'error', title: @json(__('perfume.text_failed')), text: @json(__('perfume.text_supplier_delete_failed')) }); })
             .always(() => $toggle.prop('disabled', false));
     });
