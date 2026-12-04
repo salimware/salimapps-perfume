@@ -277,9 +277,9 @@
                 <div class="card-body">
                     <div class="metric-icon primary"><i class="fas fa-file-alt"></i></div>
                     <div>
-                        <div class="metric-label">Total Surat Jalan</div>
+                        <div class="metric-label">{{ __('perfume.metric_do_total') }}</div>
                         <h4 class="metric-value">{{ number_format($metrics['total'], 0, ',', '.') }}</h4>
-                        <div class="metric-note">Seluruh DO diterbitkan</div>
+                        <div class="metric-note">{{ __('perfume.metric_do_total_note') }}</div>
                     </div>
                 </div>
             </div>
@@ -289,9 +289,9 @@
                 <div class="card-body">
                     <div class="metric-icon info"><i class="fas fa-truck"></i></div>
                     <div>
-                        <div class="metric-label">Sedang Dikirim</div>
+                        <div class="metric-label">{{ __('perfume.metric_do_shipped') }}</div>
                         <h4 class="metric-value">{{ number_format($metrics['shipped'], 0, ',', '.') }}</h4>
-                        <div class="metric-note">Belum dikonfirmasi diterima</div>
+                        <div class="metric-note">{{ __('perfume.metric_do_shipped_note') }}</div>
                     </div>
                 </div>
             </div>
@@ -301,9 +301,9 @@
                 <div class="card-body">
                     <div class="metric-icon success"><i class="fas fa-check-circle"></i></div>
                     <div>
-                        <div class="metric-label">Sudah Diterima</div>
+                        <div class="metric-label">{{ __('perfume.metric_do_delivered') }}</div>
                         <h4 class="metric-value">{{ number_format($metrics['delivered'], 0, ',', '.') }}</h4>
-                        <div class="metric-note">Dikonfirmasi sampai tujuan</div>
+                        <div class="metric-note">{{ __('perfume.metric_do_delivered_note') }}</div>
                     </div>
                 </div>
             </div>
@@ -313,7 +313,7 @@
                 <div class="card-body">
                     <div class="metric-icon secondary"><i class="fas fa-calendar-day"></i></div>
                     <div>
-                        <div class="metric-label">Dikirim Hari Ini</div>
+                        <div class="metric-label">{{ __('perfume.metric_do_today') }}</div>
                         <h4 class="metric-value">{{ number_format($metrics['today'], 0, ',', '.') }}</h4>
                         <div class="metric-note">{{ now()->format('d/m/Y') }}</div>
                     </div>
@@ -325,10 +325,10 @@
     <!-- Tabel surat jalan -->
     <div class="card shadow-sm">
         <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center">
-            <h5 class="card-title font-weight-bold mb-0">Daftar Surat Jalan (Delivery Order)</h5>
+            <h5 class="card-title font-weight-bold mb-0">{{ __('perfume.text_delivery_orders_list') }}</h5>
             <div class="do-actions">
                 <a href="{{ route('wholesale.orders') }}" class="btn btn-outline-secondary">
-                    <i class="fas fa-arrow-left"></i> Ke Daftar Pesanan Grosir
+                    <i class="fas fa-arrow-left"></i> {{ __('perfume.text_back_to_wholesale_orders') }}
                 </a>
             </div>
         </div>
@@ -336,33 +336,33 @@
             <div class="do-toolbar mb-3">
                 <div class="d-flex justify-content-between align-items-center flex-wrap mb-2" style="gap: 8px;">
                     <div class="do-toolbar-title">
-                        <i class="fas fa-sliders text-primary me-1"></i> Filter &amp; Pencarian Surat Jalan
+                        <i class="fas fa-sliders text-primary me-1"></i> {{ __('perfume.text_delivery_orders_filter') }}
                     </div>
                     <div class="d-flex align-items-center" style="gap: 10px;">
-                        <span class="small text-muted"><i class="fas fa-database me-1"></i><span id="search-result-count">0</span> surat jalan ditemukan</span>
+                        <span class="small text-muted"><i class="fas fa-database me-1"></i><span id="search-result-count">0</span> {{ __('perfume.text_delivery_orders_found') }}</span>
                         <button type="button" id="button-reset-filter" class="btn btn-outline-secondary btn-sm">
-                            <i class="fas fa-rotate-left me-1"></i> Reset Filter
+                            <i class="fas fa-rotate-left me-1"></i> {{ __('perfume.text_reset_filter') }}
                         </button>
                     </div>
                 </div>
                 <div class="row align-items-end">
                     <div class="col-lg-4 col-md-5 col-sm-6 mb-2 mb-md-0">
-                        <label for="filter-status" class="small font-weight-bold text-muted mb-1">Status Surat Jalan</label>
-                        <select id="filter-status" class="selectpicker form-control" data-width="100%" title="Semua Status">
-                            <option value="all">Semua Status</option>
-                            <option value="draft">Draft</option>
-                            <option value="shipped">Dikirim</option>
-                            <option value="delivered">Diterima</option>
-                            <option value="cancelled">Dibatalkan</option>
+                        <label for="filter-status" class="small font-weight-bold text-muted mb-1">{{ __('perfume.col_status') }}</label>
+                        <select id="filter-status" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all') }}">
+                            <option value="all">{{ __('perfume.text_all') }}</option>
+                            <option value="draft">{{ __('perfume.text_status_draft') }}</option>
+                            <option value="shipped">{{ __('perfume.text_status_shipped') }}</option>
+                            <option value="delivered">{{ __('perfume.text_status_delivered') }}</option>
+                            <option value="cancelled">{{ __('perfume.text_status_cancelled') }}</option>
                         </select>
                     </div>
                     <div class="col-lg-8 col-md-7 col-sm-12">
-                        <label for="input-search" class="small font-weight-bold text-muted mb-1">Pencarian</label>
+                        <label for="input-search" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_search') }}</label>
                         <div class="do-search">
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-search"></i></span>
-                                <input type="text" id="input-search" class="form-control" autocomplete="off" placeholder="Cari no. surat jalan, no. faktur, penerima, kurir, ekspedisi, atau resi...">
-                                <button type="button" id="button-clear-search" class="btn btn-outline-secondary" title="Bersihkan pencarian"><i class="fas fa-times"></i></button>
+                                <input type="text" id="input-search" class="form-control" autocomplete="off" placeholder="{{ __('perfume.text_delivery_search_placeholder') }}">
+                                <button type="button" id="button-clear-search" class="btn btn-outline-secondary" title="{{ __('perfume.text_reset_filter') }}"><i class="fas fa-times"></i></button>
                             </div>
                         </div>
                     </div>
@@ -374,14 +374,14 @@
                     <thead>
                         <tr>
                             <th width="40">#</th>
-                            <th>No. Surat Jalan</th>
-                            <th>No. Faktur SO</th>
-                            <th>Tanggal Kirim</th>
-                            <th>Penerima</th>
-                            <th>Ekspedisi / Kurir</th>
-                            <th>No. Resi</th>
-                            <th class="text-center">Status</th>
-                            <th class="text-center" width="90">Aksi</th>
+                            <th>{{ __('perfume.col_do_no') }}</th>
+                            <th>{{ __('perfume.col_so_no') }}</th>
+                            <th>{{ __('perfume.col_delivery_date') }}</th>
+                            <th>{{ __('perfume.col_recipient') }}</th>
+                            <th>{{ __('perfume.col_courier_expedition') }}</th>
+                            <th>{{ __('perfume.col_tracking_no') }}</th>
+                            <th class="text-center">{{ __('perfume.col_status') }}</th>
+                            <th class="text-center" width="90">{{ __('perfume.text_action') }}</th>
                         </tr>
                     </thead>
                     <tbody></tbody>
@@ -420,7 +420,7 @@ $(document).ready(function() {
                 render: function(data, type, row) {
                     if (!data || data === '-') return '<span class="muted-dash">-</span>';
                     if (!row.order_url) return data;
-                    return `<a href="${row.order_url}" class="order-link" title="Lihat Faktur Grosir">${data}</a>`;
+                    return `<a href="${row.order_url}" class="order-link" title="{{ __('perfume.text_view_invoice') }}">${data}</a>`;
                 }
             },
             { data: 'delivery_date', name: 'delivery_orders.delivery_date' },
@@ -439,10 +439,10 @@ $(document).ready(function() {
                 name: 'delivery_orders.status',
                 className: 'text-center',
                 render: function(data) {
-                    if (data === 'delivered') return '<span class="badge badge-success font-11">Diterima</span>';
-                    if (data === 'shipped') return '<span class="badge badge-primary font-11">Dikirim</span>';
-                    if (data === 'cancelled') return '<span class="badge badge-danger font-11">Dibatalkan</span>';
-                    return '<span class="badge badge-secondary font-11">Draft</span>';
+                    if (data === 'delivered') return '<span class="badge badge-success font-11">{{ __('perfume.text_status_delivered') }}</span>';
+                    if (data === 'shipped') return '<span class="badge badge-primary font-11">{{ __('perfume.text_status_shipped') }}</span>';
+                    if (data === 'cancelled') return '<span class="badge badge-danger font-11">{{ __('perfume.text_status_cancelled') }}</span>';
+                    return '<span class="badge badge-secondary font-11">{{ __('perfume.text_status_draft') }}</span>';
                 }
             },
             {
@@ -453,7 +453,7 @@ $(document).ready(function() {
                 render: function(data, type, row) {
                     return `
                         <div class="btn-group btn-group-sm">
-                            <a href="${row.print_url}" target="_blank" class="btn btn-outline-primary" title="Cetak Surat Jalan"><i class="fas fa-print"></i></a>
+                            <a href="${row.print_url}" target="_blank" class="btn btn-outline-primary" title="{{ __('perfume.button_print_do') }}"><i class="fas fa-print"></i></a>
                         </div>
                     `;
                 }
@@ -462,12 +462,12 @@ $(document).ready(function() {
         order: [[0, 'desc']],
         pageLength: 10,
         language: {
-            processing: "<i class='fa fa-spinner fa-spin'></i> Memuat data...",
-            lengthMenu: "Tampilkan _MENU_ surat jalan",
-            info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ surat jalan",
-            infoEmpty: "Menampilkan 0 surat jalan",
-            emptyTable: "Belum ada surat jalan yang diterbitkan.",
-            zeroRecords: "Tidak ada surat jalan yang cocok dengan filter/pencarian Anda.",
+            processing: "<i class='fa fa-spinner fa-spin'></i> {{ __('perfume.text_loading') }}",
+            lengthMenu: "{{ __('perfume.text_show') }} _MENU_ {{ __('perfume.text_do_unit') }}",
+            info: "{{ __('perfume.text_showing_range') }}",
+            infoEmpty: "{{ __('perfume.text_showing_none') }}",
+            emptyTable: "{{ __('perfume.text_do_empty') }}",
+            zeroRecords: "{{ __('perfume.text_do_no_match') }}",
             paginate: { first: "«", previous: "‹", next: "›", last: "»" }
         },
         drawCallback: function(settings) {

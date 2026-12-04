@@ -49,6 +49,7 @@ return [
     'text_all_categories' => 'Semua Kategori',
     'text_all_authors'    => 'Semua Penulis',
     'text_status_updated' => 'Status artikel berhasil diperbarui!',
+    'button_category'     => 'Tambah Kategori',
     'metric_total'        => 'Total Artikel',
     'metric_published'    => 'Artikel Terbit',
     'metric_draft'        => 'Draf',
@@ -90,4 +91,5 @@ return [
     'error_bulk'          => 'Silakan pilih tindakan massal!',
     'error_selected'      => 'Silakan pilih data yang akan diproses!',
     'error_category'      => 'Nama kategori tidak boleh kosong!',
+    'error_primary'       => 'Parameter data tidak valid!',
 ];

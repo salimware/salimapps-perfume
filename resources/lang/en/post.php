@@ -49,6 +49,7 @@ return [
     'text_all_categories'   => 'All Categories',
     'text_all_authors'      => 'All Authors',
     'text_status_updated'   => 'Post status updated successfully!',
+    'button_category'       => 'Add Category',
     'metric_total'          => 'Total Posts',
     'metric_published'      => 'Published',
     'metric_draft'          => 'Draft',
@@ -90,4 +91,5 @@ return [
     'error_bulk'            => 'Please select bulk action!',
     'error_selected'        => 'Please select the data to be processed!',
     'error_category'        => 'Please fill category name!',
+    'error_primary'         => 'Invalid data parameter!',
 ];

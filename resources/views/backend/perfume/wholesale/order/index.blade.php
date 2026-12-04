@@ -321,9 +321,9 @@
                 <div class="card-body">
                     <div class="metric-icon primary"><i class="fas fa-file-invoice"></i></div>
                     <div>
-                        <div class="metric-label">Total Pesanan Grosir</div>
+                        <div class="metric-label">{{ __('perfume.metric_so_total_orders') }}</div>
                         <h4 class="metric-value" id="metric-total-orders">{{ $metrics['total_orders'] }}</h4>
-                        <div class="metric-note">Seluruh faktur B2B</div>
+                        <div class="metric-note">{{ __('perfume.metric_so_total_orders_note') }}</div>
                     </div>
                 </div>
             </div>
@@ -333,9 +333,9 @@
                 <div class="card-body">
                     <div class="metric-icon success"><i class="fas fa-hand-holding-usd"></i></div>
                     <div>
-                        <div class="metric-label">Total Omset Grosir</div>
+                        <div class="metric-label">{{ __('perfume.metric_so_total_sales') }}</div>
                         <h4 class="metric-value currency" id="metric-total-sales">Rp {{ number_format($metrics['total_sales'], 0, ',', '.') }}</h4>
-                        <div class="metric-note">Nilai penjualan terkonfirmasi</div>
+                        <div class="metric-note">{{ __('perfume.metric_so_total_sales_note') }}</div>
                     </div>
                 </div>
             </div>
@@ -345,9 +345,9 @@
                 <div class="card-body">
                     <div class="metric-icon warning"><i class="fas fa-hourglass-half"></i></div>
                     <div>
-                        <div class="metric-label">Piutang Berjalan</div>
+                        <div class="metric-label">{{ __('perfume.metric_so_receivables') }}</div>
                         <h4 class="metric-value currency" id="metric-total-receivables">Rp {{ number_format($metrics['total_receivables'], 0, ',', '.') }}</h4>
-                        <div class="metric-note">Tagihan belum lunas</div>
+                        <div class="metric-note">{{ __('perfume.metric_so_receivables_note') }}</div>
                     </div>
                 </div>
             </div>
@@ -357,7 +357,7 @@
                 <div class="card-body">
                     <div class="metric-icon danger"><i class="fas fa-exclamation-triangle"></i></div>
                     <div>
-                        <div class="metric-label">Tagihan Jatuh Tempo</div>
+                        <div class="metric-label">{{ __('perfume.metric_so_overdue') }}</div>
                         <h4 class="metric-value" id="metric-overdue">{{ $metrics['overdue_count'] }}</h4>
                         <div class="metric-note text-danger" id="metric-overdue-amount">(Rp {{ number_format($metrics['overdue_amount'], 0, ',', '.') }})</div>
                     </div>
@@ -369,7 +369,7 @@
     <!-- Main Table Card -->
     <div class="card shadow-sm">
         <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center">
-            <h5 class="card-title font-weight-bold mb-0">Daftar Faktur Penjualan Grosir B2B</h5>
+            <h5 class="card-title font-weight-bold mb-0">{{ __('perfume.text_wholesale_orders_list') }}</h5>
             <div class="order-actions">
                 <a href="{{ route('wholesale.order.add') }}" class="btn btn-primary">
                     <i class="fas fa-plus-circle"></i> {{ __('perfume.text_add_wholesale_order') }}
@@ -380,42 +380,42 @@
             <div class="orders-toolbar mb-3">
                 <div class="d-flex justify-content-between align-items-center flex-wrap mb-2" style="gap: 8px;">
                     <div class="orders-toolbar-title">
-                        <i class="fas fa-sliders text-primary me-1"></i> Filter &amp; Pencarian Pesanan
+                        <i class="fas fa-sliders text-primary me-1"></i> {{ __('perfume.text_wholesale_orders_filter') }}
                     </div>
                     <div class="d-flex align-items-center" style="gap: 10px;">
-                        <span class="small text-muted"><i class="fas fa-database me-1"></i><span id="search-result-count">0</span> faktur ditemukan</span>
+                        <span class="small text-muted"><i class="fas fa-database me-1"></i><span id="search-result-count">0</span> {{ __('perfume.text_wholesale_orders_found') }}</span>
                         <button type="button" id="button-reset-filter" class="btn btn-outline-secondary btn-sm">
-                            <i class="fas fa-rotate-left me-1"></i> Reset Filter
+                            <i class="fas fa-rotate-left me-1"></i> {{ __('perfume.text_reset_filter') }}
                         </button>
                     </div>
                 </div>
                 <div class="row align-items-end">
                     <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-md-0">
-                        <label for="filter-status" class="small font-weight-bold text-muted mb-1">Status Pesanan</label>
-                        <select id="filter-status" class="selectpicker form-control" data-width="100%" title="Semua Status">
-                    <option value="all">Semua Status</option>
-                    <option value="confirmed">Dikonfirmasi</option>
-                    <option value="shipped">Dikirim</option>
-                    <option value="completed">Selesai</option>
-                    <option value="void">Dibatalkan</option>
+                        <label for="filter-status" class="small font-weight-bold text-muted mb-1">{{ __('perfume.label_order_status') }}</label>
+                        <select id="filter-status" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all_status') }}">
+                    <option value="all">{{ __('perfume.text_all_status') }}</option>
+                    <option value="confirmed">{{ __('perfume.text_status_confirmed') }}</option>
+                    <option value="shipped">{{ __('perfume.text_status_shipped') }}</option>
+                    <option value="completed">{{ __('perfume.text_status_completed') }}</option>
+                    <option value="void">{{ __('perfume.text_status_cancelled') }}</option>
                         </select>
                     </div>
                     <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-md-0">
-                        <label for="filter-payment" class="small font-weight-bold text-muted mb-1">Status Pembayaran</label>
-                        <select id="filter-payment" class="selectpicker form-control" data-width="100%" title="Semua Pembayaran">
-                    <option value="all">Semua Pembayaran</option>
-                    <option value="unpaid">Belum Lunas</option>
-                    <option value="partial">Cicilan (Sebagian)</option>
-                    <option value="paid">Lunas</option>
+                        <label for="filter-payment" class="small font-weight-bold text-muted mb-1">{{ __('perfume.label_payment_status') }}</label>
+                        <select id="filter-payment" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all_payments') }}">
+                    <option value="all">{{ __('perfume.text_all_payments') }}</option>
+                    <option value="unpaid">{{ __('perfume.text_payment_unpaid') }}</option>
+                    <option value="partial">{{ __('perfume.text_payment_partial') }}</option>
+                    <option value="paid">{{ __('perfume.text_payment_paid') }}</option>
                         </select>
                     </div>
                     <div class="col-lg-6 col-md-4 col-sm-12">
-                        <label for="input-search" class="small font-weight-bold text-muted mb-1">Pencarian</label>
+                        <label for="input-search" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_search') }}</label>
                         <div class="orders-search">
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-search"></i></span>
-                                <input type="text" id="input-search" class="form-control" autocomplete="off" placeholder="Cari no. faktur, reseller, referensi, atau resi...">
-                                <button type="button" id="button-clear-search" class="btn btn-outline-secondary" title="Bersihkan pencarian"><i class="fas fa-times"></i></button>
+                                <input type="text" id="input-search" class="form-control" autocomplete="off" placeholder="{{ __('perfume.text_wholesale_search_placeholder') }}">
+                                <button type="button" id="button-clear-search" class="btn btn-outline-secondary" title="{{ __('perfume.text_clear_search') }}"><i class="fas fa-times"></i></button>
                             </div>
                         </div>
                     </div>
@@ -426,15 +426,15 @@
                     <thead>
                         <tr>
                             <th width="40">#</th>
-                            <th>No. Faktur</th>
-                            <th>Tanggal</th>
-                            <th>Pelanggan Reseller</th>
-                            <th>Jatuh Tempo</th>
-                            <th class="text-right">Total Faktur</th>
-                            <th class="text-right">Sisa Tagihan</th>
-                            <th class="text-center">Bayar</th>
-                            <th class="text-center">Status</th>
-                            <th class="text-center" width="130">Aksi</th>
+                            <th>{{ __('perfume.col_order_no') }}</th>
+                            <th>{{ __('perfume.col_date') }}</th>
+                            <th>{{ __('perfume.col_customer') }}</th>
+                            <th>{{ __('perfume.col_due_date') }}</th>
+                            <th class="text-right">{{ __('perfume.col_total') }}</th>
+                            <th class="text-right">{{ __('perfume.col_remaining') }}</th>
+                            <th class="text-center">{{ __('perfume.col_payment') }}</th>
+                            <th class="text-center">{{ __('perfume.col_status') }}</th>
+                            <th class="text-center" width="130">{{ __('perfume.text_action') }}</th>
                         </tr>
                     </thead>
                     <tbody></tbody>
@@ -487,9 +487,9 @@ $(document).ready(function() {
                 name: 'sales_orders.payment_status',
                 className: 'text-center',
                 render: function(data) {
-                    if (data === 'paid') return '<span class="badge badge-success font-11">Lunas</span>';
-                    if (data === 'partial') return '<span class="badge badge-warning font-11 text-dark">Sebagian</span>';
-                    return '<span class="badge badge-danger font-11">Belum Lunas</span>';
+                    if (data === 'paid') return '<span class="badge badge-success font-11">{{ __('perfume.text_payment_paid') }}</span>';
+                    if (data === 'partial') return '<span class="badge badge-warning font-11 text-dark">{{ __('perfume.text_payment_partial') }}</span>';
+                    return '<span class="badge badge-danger font-11">{{ __('perfume.text_payment_unpaid') }}</span>';
                 }
             },
             { 
@@ -497,10 +497,10 @@ $(document).ready(function() {
                 name: 'sales_orders.status',
                 className: 'text-center',
                 render: function(data) {
-                    if (data === 'confirmed') return '<span class="badge badge-info font-11">Dikonfirmasi</span>';
-                    if (data === 'shipped') return '<span class="badge badge-primary font-11">Dikirim</span>';
-                    if (data === 'completed') return '<span class="badge badge-success font-11">Selesai</span>';
-                    return '<span class="badge badge-danger font-11">Dibatalkan</span>';
+                    if (data === 'confirmed') return '<span class="badge badge-info font-11">{{ __('perfume.text_status_confirmed') }}</span>';
+                    if (data === 'shipped') return '<span class="badge badge-primary font-11">{{ __('perfume.text_status_shipped') }}</span>';
+                    if (data === 'completed') return '<span class="badge badge-success font-11">{{ __('perfume.text_status_completed') }}</span>';
+                    return '<span class="badge badge-danger font-11">{{ __('perfume.text_status_cancelled') }}</span>';
                 }
             },
             {
@@ -511,17 +511,17 @@ $(document).ready(function() {
                 render: function(data, type, row) {
                     let actions = `
                         <div class="btn-group btn-group-sm">
-                            <a href="${row.detail_url}" class="btn btn-outline-info" title="Lihat Rincian"><i class="fas fa-eye"></i></a>
-                            <a href="${row.invoice_url}" target="_blank" class="btn btn-outline-primary" title="Cetak Faktur A4"><i class="fas fa-print"></i></a>
+                            <a href="${row.detail_url}" class="btn btn-outline-info" title="{{ __('perfume.text_view_detail') }}"><i class="fas fa-eye"></i></a>
+                            <a href="${row.invoice_url}" target="_blank" class="btn btn-outline-primary" title="{{ __('perfume.text_print_invoice_a4') }}"><i class="fas fa-print"></i></a>
                     `;
 
                     if (row.can_edit) {
-                        actions += `<a href="${row.edit_url}" class="btn btn-outline-warning" title="Ubah Faktur"><i class="fas fa-pen"></i></a>`;
+                        actions += `<a href="${row.edit_url}" class="btn btn-outline-warning" title="{{ __('perfume.text_edit_invoice') }}"><i class="fas fa-pen"></i></a>`;
                     }
 
                     if (row.status !== 'void') {
-                        actions += `<a href="${row.delivery_url}" class="btn btn-outline-success" title="Terbitkan Surat Jalan"><i class="fas fa-truck"></i></a>`;
-                        actions += `<button type="button" class="btn btn-outline-danger btn-cancel-order" data-id="${row.encrypted_id}" data-no="${row.order_no}" title="Batalkan Faktur"><i class="fas fa-ban"></i></button>`;
+                        actions += `<a href="${row.delivery_url}" class="btn btn-outline-success" title="{{ __('perfume.text_issue_do') }}"><i class="fas fa-truck"></i></a>`;
+                        actions += `<button type="button" class="btn btn-outline-danger btn-cancel-order" data-id="${row.encrypted_id}" data-no="${row.order_no}" title="{{ __('perfume.text_cancel_invoice') }}"><i class="fas fa-ban"></i></button>`;
                     }
 
                     actions += `</div>`;
@@ -532,12 +532,12 @@ $(document).ready(function() {
         order: [[0, 'desc']],
         pageLength: 10,
         language: {
-            processing: "<i class='fa fa-spinner fa-spin'></i> Memuat data...",
-            lengthMenu: "Tampilkan _MENU_ faktur",
-            info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ faktur",
-            infoEmpty: "Menampilkan 0 faktur",
-            emptyTable: "Belum ada pesanan penjualan grosir.",
-            zeroRecords: "Tidak ada faktur yang cocok dengan filter/pencarian Anda.",
+            processing: "<i class='fa fa-spinner fa-spin'></i> {{ __('perfume.text_loading') }}",
+            lengthMenu: "{{ __('perfume.text_show') }} _MENU_ {{ __('perfume.text_so_unit') }}",
+            info: "{{ __('perfume.text_so_showing_range') }}",
+            infoEmpty: "{{ __('perfume.text_so_showing_none') }}",
+            emptyTable: "{{ __('perfume.text_so_empty') }}",
+            zeroRecords: "{{ __('perfume.text_so_no_match') }}",
             paginate: { first: "«", previous: "‹", next: "›", last: "»" }
         },
         drawCallback: function(settings) {
@@ -545,7 +545,7 @@ $(document).ready(function() {
             const filtered = settings._iRecordsDisplay || 0;
             $('#search-result-count').text(
                 filtered !== total
-                    ? filtered.toLocaleString('id-ID') + ' dari ' + total.toLocaleString('id-ID')
+                    ? filtered.toLocaleString('id-ID') + ' / ' + total.toLocaleString('id-ID')
                     : total.toLocaleString('id-ID')
             );
         }
@@ -583,19 +583,19 @@ $(document).ready(function() {
         let orderNo = $(this).data('no');
 
         Swal.fire({
-            title: `Batalkan Faktur Grosir ${orderNo}?`,
-            text: 'Seluruh stok barang akan dikembalikan ke gudang (reversal ledger) dan surat jalan akan dibatalkan. Masukkan alasan pembatalan:',
+            title: @json(__('perfume.text_cancel_order_title')).replace(':no', orderNo),
+            text: @json(__('perfume.text_cancel_order_confirm')),
             input: 'text',
-            inputPlaceholder: 'Alasan pembatalan...',
+            inputPlaceholder: @json(__('perfume.text_cancel_reason_placeholder')),
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonText: 'Ya, Batalkan',
-            cancelButtonText: 'Batal',
+            confirmButtonText: @json(__('perfume.button_yes_cancel')),
+            cancelButtonText: @json(__('perfume.button_cancel')),
             confirmButtonColor: '#dc2626',
             cancelButtonColor: '#64748b',
             inputValidator: function(value) {
                 if (!value || !value.trim()) {
-                    return 'Alasan pembatalan wajib diisi.';
+                    return @json(__('perfume.error_cancel_reason_required'));
                 }
             }
         }).then(function(result) {
@@ -609,7 +609,7 @@ $(document).ready(function() {
                         _token: '{{ csrf_token() }}'
                     },
                     success: function(res) {
-                        Swal.fire({ icon: 'success', title: 'Berhasil!', text: res.success }).then(() => {
+                        Swal.fire({ icon: 'success', title: @json(__('perfume.success_title')), text: res.success }).then(() => {
                             table.ajax.reload();
                             refreshMetrics();
                         });
@@ -617,8 +617,8 @@ $(document).ready(function() {
                     error: function(xhr) {
                         Swal.fire({
                             icon: 'error',
-                            title: 'Gagal',
-                            text: xhr.responseJSON?.error || 'Gagal membatalkan pesanan.'
+                            title: @json(__('perfume.text_failed')),
+                            text: xhr.responseJSON?.error || @json(__('perfume.text_cancel_failed'))
                         });
                     }
                 });

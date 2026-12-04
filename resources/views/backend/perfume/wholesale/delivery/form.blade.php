@@ -343,7 +343,7 @@
     <div class="do-hero mb-3">
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
             <div>
-                <div class="hero-eyebrow">Surat Jalan dari Faktur</div>
+                <div class="hero-eyebrow">{{ __('perfume.text_delivery_order_from_invoice') }}</div>
                 <h2 class="hero-title">{{ $order->order_no }}</h2>
                 <div class="hero-meta">
                     <span><i class="fa fa-user-circle"></i> {{ $order->customer_name }}</span>
@@ -352,7 +352,7 @@
                 </div>
             </div>
             <a href="{{ route('wholesale.order.show', ['id' => $order->public_id]) }}" class="btn btn-light border btn-sm font-weight-bold">
-                <i class="fas fa-file-invoice me-1"></i> Lihat Faktur
+                <i class="fas fa-file-invoice me-1"></i> {{ __('perfume.text_view_invoice') }}
             </a>
         </div>
     </div>
@@ -361,15 +361,15 @@
         <div class="col-md-4">
             <div class="card do-metric-card accent-primary">
                 <div class="card-body">
-                    <div class="metric-label"><i class="fa fa-boxes"></i> Jumlah Item</div>
-                    <div class="metric-value">{{ $itemCount }} <span class="font-13 font-weight-normal text-muted">baris produk</span></div>
+                    <div class="metric-label"><i class="fa fa-boxes"></i> {{ __('perfume.text_metric_item_count') }}</div>
+                    <div class="metric-value">{{ $itemCount }} <span class="font-13 font-weight-normal text-muted">{{ __('perfume.text_product_rows') }}</span></div>
                 </div>
             </div>
         </div>
         <div class="col-md-4">
             <div class="card do-metric-card accent-info">
                 <div class="card-body">
-                    <div class="metric-label"><i class="fa fa-cube"></i> Total Qty Dipesan</div>
+                    <div class="metric-label"><i class="fa fa-cube"></i> {{ __('perfume.text_metric_qty_ordered') }}</div>
                     <div class="metric-value">{{ number_format($totalOrdered, 0, ',', '.') }}</div>
                 </div>
             </div>
@@ -377,7 +377,7 @@
         <div class="col-md-4">
             <div class="card do-metric-card accent-success">
                 <div class="card-body">
-                    <div class="metric-label"><i class="fa fa-money-bill-wave"></i> Nilai Faktur</div>
+                    <div class="metric-label"><i class="fa fa-money-bill-wave"></i> {{ __('perfume.text_metric_invoice_value') }}</div>
                     <div class="metric-value">Rp {{ number_format((float) $order->grand_total, 0, ',', '.') }}</div>
                 </div>
             </div>
@@ -392,15 +392,15 @@
             <div class="col-lg-4">
                 <div class="card do-card">
                     <div class="card-header">
-                        <h6><i class="fas fa-truck"></i> Data Serah Terima & Ekspedisi</h6>
+                        <h6><i class="fas fa-truck"></i> {{ __('perfume.text_handover_data') }}</h6>
                     </div>
                     <div class="card-body">
                         <div class="form-label-group">
-                            <label>Faktur Penjualan</label>
+                            <label>{{ __('perfume.entry_invoice_no') }}</label>
                             <input type="text" class="form-control form-control-sm" value="{{ $order->order_no }}" readonly>
                         </div>
                         <div class="form-label-group">
-                            <label>Tanggal Kirim / Serah Terima <span class="text-danger">*</span></label>
+                            <label>{{ __('perfume.entry_delivery_date') }} <span class="text-danger">*</span></label>
                             <div class="input-group input-group-sm" id="dtp-delivery-date" data-target-input="nearest">
                                 <input type="text" name="delivery_date" id="input-delivery-date" class="form-control datetimepicker-input" data-target="#dtp-delivery-date" value="{{ date('Y-m-d') }}" autocomplete="off" required>
                                 <div class="input-group-text cursor-pointer" data-target="#dtp-delivery-date" data-toggle="datetimepicker">
@@ -409,39 +409,39 @@
                             </div>
                         </div>
                         <div class="form-label-group">
-                            <label>Nama Penerima / Toko <span class="text-danger">*</span></label>
+                            <label>{{ __('perfume.entry_recipient_name') }} <span class="text-danger">*</span></label>
                             <input type="text" name="recipient_name" class="form-control form-control-sm" value="{{ $order->customer_name }}" required>
                         </div>
                         <div class="row gx-2">
                             <div class="col-sm-6">
                                 <div class="form-label-group">
-                                    <label>Nama Sopir / Kurir</label>
+                                    <label>{{ __('perfume.entry_driver_name') }}</label>
                                     <input type="text" name="driver_name" class="form-control form-control-sm" placeholder="Budi Santoso">
                                 </div>
                             </div>
                             <div class="col-sm-6">
                                 <div class="form-label-group">
-                                    <label>Plat Nomor</label>
+                                    <label>{{ __('perfume.entry_vehicle_plate') }}</label>
                                     <input type="text" name="vehicle_plate" class="form-control form-control-sm" placeholder="L 1234 AB" maxlength="15" autocomplete="off">
                                 </div>
                             </div>
                         </div>
                         <div class="form-label-group">
-                            <label>Ekspedisi (Jika via Kargo)</label>
+                            <label>{{ __('perfume.entry_expedition') }}</label>
                             <input type="text" name="expedition" class="form-control form-control-sm" value="{{ $order->expedition }}" placeholder="Indah Cargo / Dakota / J&T">
                         </div>
                         <div class="form-label-group">
-                            <label>No. Resi Pengiriman</label>
+                            <label>{{ __('perfume.entry_tracking_no') }}</label>
                             <input type="text" name="tracking_no" class="form-control form-control-sm" value="{{ $order->tracking_no }}" placeholder="RESI-123456789">
                         </div>
                         <div class="form-label-group">
-                            <label>Catatan Pengiriman</label>
-                            <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="Catatan serah terima..."></textarea>
+                            <label>{{ __('perfume.entry_shipping_notes') }}</label>
+                            <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="{{ __('perfume.text_handover_notes_placeholder') }}"></textarea>
                         </div>
 
                         <div class="source-box">
-                            <div class="source-row"><span>Alamat Kirim</span><strong>{{ \Illuminate\Support\Str::limit($shipAddress, 40) }}</strong></div>
-                            <div class="source-row"><span>Termin</span><strong>{{ $order->due_date ? 'Tempo s/d ' . $order->due_date->format('d/m/Y') : 'COD / Tunai' }}</strong></div>
+                            <div class="source-row"><span>{{ __('perfume.entry_shipping_address') }}</span><strong>{{ \Illuminate\Support\Str::limit($shipAddress, 40) }}</strong></div>
+                            <div class="source-row"><span>{{ __('perfume.entry_payment_term') }}</span><strong>{{ $order->due_date ? __('perfume.text_term_until', ['date' => $order->due_date->format('d/m/Y')]) : __('perfume.text_term_cod') }}</strong></div>
                         </div>
                     </div>
                 </div>
@@ -451,8 +451,8 @@
             <div class="col-lg-8">
                 <div class="card do-card">
                     <div class="card-header">
-                        <h6><i class="fas fa-boxes"></i> Rincian Kuantitas Barang Yang Dikirim</h6>
-                        <span class="badge bg-light text-dark border font-weight-bold">{{ $itemCount }} item</span>
+                        <h6><i class="fas fa-boxes"></i> {{ __('perfume.text_items_to_ship') }}</h6>
+                        <span class="badge bg-light text-dark border font-weight-bold">{{ $itemCount }} {{ __('perfume.text_item_unit') }}</span>
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
@@ -460,9 +460,9 @@
                                 <thead>
                                     <tr>
                                         <th width="40">#</th>
-                                        <th>Nama Barang / Aroma</th>
-                                        <th class="text-center">Qty Dipesan</th>
-                                        <th class="text-center" width="200">Qty Dikirim Sekarang</th>
+                                        <th>{{ __('perfume.col_product_name') }}</th>
+                                        <th class="text-center">{{ __('perfume.text_qty_ordered') }}</th>
+                                        <th class="text-center" width="200">{{ __('perfume.text_qty_to_ship') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -486,7 +486,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="4" class="text-center text-muted py-4">Tidak ada item pada faktur ini.</td>
+                                            <td colspan="4" class="text-center text-muted py-4">{{ __('perfume.text_no_items_in_invoice') }}</td>
                                         </tr>
                                     @endforelse
                                 </tbody>
@@ -496,10 +496,10 @@
                     <div class="card-footer">
                         <div class="do-actions">
                             <a href="{{ route('wholesale.orders') }}" class="btn btn-light border btn-sm">
-                                <i class="fas fa-times"></i> Batal
+                                <i class="fas fa-times"></i> {{ __('perfume.button_cancel') }}
                             </a>
                             <button type="submit" class="btn btn-success btn-sm font-weight-bold" id="btn-submit-do">
-                                <i class="fas fa-check-circle"></i> Terbitkan & Cetak Surat Jalan
+                                <i class="fas fa-check-circle"></i> {{ __('perfume.button_issue_print_do') }}
                             </button>
                         </div>
                     </div>
@@ -652,15 +652,15 @@ $(document).ready(function() {
         if (!validateDoQty()) {
             Swal.fire({
                 icon: 'warning',
-                title: 'Periksa Qty Kirim',
-                text: 'Qty kirim harus berupa angka 0 atau lebih dan tidak melebihi qty dipesan.'
+                title: '{{ __('perfume.error_do_qty_invalid_title') }}',
+                text: '{{ __('perfume.error_do_qty_invalid') }}'
             });
             return;
         }
 
         let $btn = $('#btn-submit-do');
         const defaultHtml = $btn.html();
-        $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan Surat Jalan...');
+        $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> {{ __('perfume.button_saving_do') }}');
 
         $.ajax({
             url: '{{ route("wholesale.delivery.save") }}',
@@ -669,13 +669,13 @@ $(document).ready(function() {
             success: function(res) {
                 Swal.fire({
                     icon: 'success',
-                    title: 'Surat Jalan Diterbitkan!',
-                    html: 'No. DO: <strong>' + $('<div>').text(res.do_no || '-').html() + '</strong>',
+                    title: '{{ __('perfume.text_do_created_title') }}',
+                    html: '{{ __('perfume.text_do_number_label') }}: <strong>' + $('<div>').text(res.do_no || '-').html() + '</strong>',
                     showDenyButton: true,
                     showCancelButton: true,
-                    confirmButtonText: '<i class="fas fa-print me-1"></i> Cetak Surat Jalan',
-                    denyButtonText: 'Ke Daftar DO',
-                    cancelButtonText: 'Tutup',
+                    confirmButtonText: '<i class="fas fa-print me-1"></i> {{ __('perfume.button_print_do') }}',
+                    denyButtonText: '{{ __('perfume.button_to_do_list') }}',
+                    cancelButtonText: '{{ __('perfume.button_close') }}',
                     confirmButtonColor: '#198754',
                     denyButtonColor: '#6c757d',
                 }).then(function(result) {
@@ -691,8 +691,8 @@ $(document).ready(function() {
                 $btn.prop('disabled', false).html(defaultHtml);
                 Swal.fire({
                     icon: 'error',
-                    title: 'Gagal',
-                    text: xhr.responseJSON?.error || 'Gagal menerbitkan surat jalan.'
+                    title: '{{ __('perfume.text_failed') }}',
+                    text: xhr.responseJSON?.error || '{{ __('perfume.error_do_create_failed') }}'
                 });
             }
         });

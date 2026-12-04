@@ -194,12 +194,12 @@ class DeliveryOrderController extends Controller
         $order->setAttribute('public_id', $this->publicId((int) $order->id));
 
         return view('backend.perfume.wholesale.delivery.form', [
-            'title' => "Terbitkan Surat Jalan (DO) - {$order->order_no}",
+            'title' => __('perfume.text_delivery_order_create_title', ['no' => $order->order_no]),
             'breadcrumbs' => [
                 ['name' => __('sidebar.text_dashboard'), 'url' => route('dashboard.index')],
                 ['name' => __('sidebar.text_wholesale'), 'url' => '#'],
                 ['name' => __('sidebar.text_wholesale_orders'), 'url' => route('wholesale.orders')],
-                ['name' => "Surat Jalan {$order->order_no}", 'url' => '#'],
+                ['name' => __('perfume.text_delivery_order_breadcrumb', ['no' => $order->order_no]), 'url' => '#'],
             ],
             'order' => $order,
         ]);

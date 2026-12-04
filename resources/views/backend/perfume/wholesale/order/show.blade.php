@@ -414,7 +414,7 @@
     @if(session('error'))
         <div class="alert alert-danger alert-dismissible fade show font-12" role="alert">
             <i class="fas fa-exclamation-circle me-1"></i> {{ session('error') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ __('perfume.text_close') }}"></button>
         </div>
     @endif
 
@@ -422,16 +422,16 @@
     <div class="invoice-hero mb-3">
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
             <div>
-                <div class="hero-eyebrow">Faktur Penjualan Grosir</div>
+                <div class="hero-eyebrow">{{ __('perfume.text_sales_invoice_eyebrow') }}</div>
                 <h2 class="hero-title">{{ $order->order_no }}</h2>
                 <div class="hero-meta">
                     <span><i class="fa fa-user-circle"></i> {{ $order->customer_name }}</span>
                     <span><i class="fa fa-calendar-alt"></i> {{ $order->order_date ? $order->order_date->format('d/m/Y') : '-' }}</span>
                     @if($order->due_date)
                         <span class="{{ $order->isOverdue() ? 'text-danger font-weight-bold' : '' }}">
-                            <i class="fa fa-hourglass-half"></i> Tempo {{ $order->due_date->format('d/m/Y') }}
+                            <i class="fa fa-hourglass-half"></i> {{ __('perfume.text_due_label') }} {{ $order->due_date->format('d/m/Y') }}
                             @if($order->isOverdue())
-                                <i class="fas fa-exclamation-circle" title="Melewati Jatuh Tempo"></i>
+                                <i class="fas fa-exclamation-circle" title="{{ __('perfume.text_overdue') }}"></i>
                             @endif
                         </span>
                     @endif
@@ -443,19 +443,19 @@
         </div>
         <div class="page-actions mt-3">
             <a href="{{ route('wholesale.orders') }}" class="btn btn-light border">
-                <i class="fas fa-arrow-left"></i> Daftar Order
+                <i class="fas fa-arrow-left"></i> {{ __('perfume.text_back_to_order_list') }}
             </a>
             <a href="{{ route('wholesale.order.invoice', ['id' => $order->public_id]) }}" target="_blank" class="btn btn-primary">
-                <i class="fas fa-print"></i> Cetak Faktur A4
+                <i class="fas fa-print"></i> {{ __('perfume.text_print_invoice_a4') }}
             </a>
             @if($canEdit)
                 <a href="{{ route('wholesale.order.edit', ['id' => $order->public_id]) }}" class="btn btn-warning">
-                    <i class="fas fa-pen"></i> Ubah Faktur
+                    <i class="fas fa-pen"></i> {{ __('perfume.text_edit_invoice') }}
                 </a>
             @endif
             @if($canShip)
                 <a href="{{ route('wholesale.delivery.create', ['salesOrderId' => $order->public_id]) }}" class="btn btn-success">
-                    <i class="fas fa-truck"></i> Terbitkan Surat Jalan
+                    <i class="fas fa-truck"></i> {{ __('perfume.text_issue_do') }}
                 </a>
             @endif
         </div>
@@ -466,7 +466,7 @@
         <div class="col-md-4">
             <div class="card billing-card accent-primary">
                 <div class="card-body">
-                    <div class="billing-label"><i class="fa fa-file-invoice"></i> Total Faktur</div>
+                    <div class="billing-label"><i class="fa fa-file-invoice"></i> {{ __('perfume.text_billing_total') }}</div>
                     <div class="billing-value">Rp {{ number_format((float) $order->grand_total, 0, ',', '.') }}</div>
                 </div>
             </div>
@@ -474,7 +474,7 @@
         <div class="col-md-4">
             <div class="card billing-card accent-success">
                 <div class="card-body">
-                    <div class="billing-label"><i class="fa fa-check-circle"></i> Sudah Dibayar</div>
+                    <div class="billing-label"><i class="fa fa-check-circle"></i> {{ __('perfume.text_billing_paid') }}</div>
                     <div class="billing-value">Rp {{ number_format((float) $order->paid_amount, 0, ',', '.') }}</div>
                 </div>
             </div>
@@ -482,7 +482,7 @@
         <div class="col-md-4">
             <div class="card billing-card accent-danger">
                 <div class="card-body">
-                    <div class="billing-label"><i class="fa fa-exclamation-circle"></i> Sisa Tagihan</div>
+                    <div class="billing-label"><i class="fa fa-exclamation-circle"></i> {{ __('perfume.text_billing_remaining') }}</div>
                     <div class="billing-value">Rp {{ number_format((float) $order->remaining_balance, 0, ',', '.') }}</div>
                 </div>
             </div>
@@ -494,41 +494,41 @@
         <div class="col-lg-4">
             <div class="card detail-card">
                 <div class="card-header">
-                    <h6><i class="fas fa-receipt"></i> Informasi Faktur</h6>
+                    <h6><i class="fas fa-receipt"></i> {{ __('perfume.text_invoice_info') }}</h6>
                     <span class="info-badge bg-soft-{{ $status['class'] }}">{{ $status['label'] }}</span>
                 </div>
                 <div class="card-body">
                     <div class="info-list">
                         <div class="info-row">
-                            <span class="info-key">No. Faktur</span>
+                            <span class="info-key">{{ __('perfume.col_order_no') }}</span>
                             <span class="info-val">{{ $order->order_no }}</span>
                         </div>
                         <div class="info-row">
-                            <span class="info-key">No. Referensi PO</span>
+                            <span class="info-key">{{ __('perfume.text_reference_po') }}</span>
                             <span class="info-val {{ $order->reference_no ? '' : 'muted' }}">{{ $order->reference_no ?: '-' }}</span>
                         </div>
                         <div class="info-row">
-                            <span class="info-key">Tanggal Order</span>
+                            <span class="info-key">{{ __('perfume.text_order_date') }}</span>
                             <span class="info-val">{{ $order->order_date ? $order->order_date->format('d/m/Y') : '-' }}</span>
                         </div>
                         <div class="info-row">
-                            <span class="info-key">Jatuh Tempo</span>
+                            <span class="info-key">{{ __('perfume.col_due_date') }}</span>
                             <span class="info-val {{ $order->isOverdue() ? 'text-danger' : '' }}">
                                 {{ $order->due_date ? $order->due_date->format('d/m/Y') : '-' }}
                                 @if($order->isOverdue())
-                                    <i class="fas fa-exclamation-circle ms-1" title="Melewati Jatuh Tempo"></i>
+                                    <i class="fas fa-exclamation-circle ms-1" title="{{ __('perfume.text_overdue') }}"></i>
                                 @endif
                             </span>
                         </div>
                         <div class="info-row">
-                            <span class="info-key">Status Bayar</span>
+                            <span class="info-key">{{ __('perfume.text_payment_status') }}</span>
                             <span class="info-val">
                                 @if($order->payment_status === 'paid')
-                                    <span class="info-badge bg-soft-success">Lunas</span>
+                                    <span class="info-badge bg-soft-success">{{ __('perfume.text_payment_paid') }}</span>
                                 @elseif($order->payment_status === 'partial')
-                                    <span class="info-badge bg-soft-warning">Sebagian</span>
+                                    <span class="info-badge bg-soft-warning">{{ __('perfume.text_payment_partial') }}</span>
                                 @else
-                                    <span class="info-badge bg-soft-danger">Belum Lunas</span>
+                                    <span class="info-badge bg-soft-danger">{{ __('perfume.text_payment_unpaid') }}</span>
                                 @endif
                             </span>
                         </div>
@@ -538,33 +538,33 @@
 
             <div class="card detail-card">
                 <div class="card-header">
-                    <h6><i class="fas fa-user-tie"></i> Pelanggan & Pengiriman</h6>
+                    <h6><i class="fas fa-user-tie"></i> {{ __('perfume.text_customer_shipping') }}</h6>
                 </div>
                 <div class="card-body">
                     <div class="info-list">
                         <div class="info-row">
-                            <span class="info-key">Pelanggan</span>
+                            <span class="info-key">{{ __('perfume.text_customer') }}</span>
                             <span class="info-val">{{ $order->customer_name }}</span>
                         </div>
                         <div class="info-row">
-                            <span class="info-key">Telepon</span>
+                            <span class="info-key">{{ __('perfume.text_phone') }}</span>
                             <span class="info-val {{ $order->customer?->phone ? '' : 'muted' }}">{{ $order->customer?->phone ?: '-' }}</span>
                         </div>
                         <div class="info-row">
-                            <span class="info-key">Alamat Kirim</span>
+                            <span class="info-key">{{ __('perfume.entry_shipping_address') }}</span>
                             <span class="info-val">{{ $order->shipping_address ?: ($order->customer?->address ?: '-') }}</span>
                         </div>
                         <div class="info-row">
-                            <span class="info-key">Ekspedisi</span>
+                            <span class="info-key">{{ __('perfume.entry_expedition') }}</span>
                             <span class="info-val {{ $order->expedition ? '' : 'muted' }}">{{ $order->expedition ?: '-' }}</span>
                         </div>
                         <div class="info-row">
-                            <span class="info-key">No. Resi</span>
+                            <span class="info-key">{{ __('perfume.col_tracking_no') }}</span>
                             <span class="info-val {{ $order->tracking_no ? '' : 'muted' }}">{{ $order->tracking_no ?: '-' }}</span>
                         </div>
                         @if($order->notes)
                             <div class="info-row">
-                                <span class="info-key">Catatan</span>
+                                <span class="info-key">{{ __('perfume.text_notes') }}</span>
                                 <span class="info-val">{{ $order->notes }}</span>
                             </div>
                         @endif
@@ -574,37 +574,37 @@
 
             <div class="card detail-card">
                 <div class="card-header">
-                    <h6><i class="fas fa-calculator"></i> Ringkasan Tagihan</h6>
+                    <h6><i class="fas fa-calculator"></i> {{ __('perfume.text_billing_summary') }}</h6>
                 </div>
                 <div class="card-body billing-breakdown">
                     <div class="row-line">
-                        <span>Subtotal Barang</span>
+                        <span>{{ __('perfume.text_subtotal_items') }}</span>
                         <strong>Rp {{ number_format((float) $order->subtotal, 0, ',', '.') }}</strong>
                     </div>
                     @if((float) $order->discount_amount > 0)
                         <div class="row-line">
-                            <span>Diskon Faktur</span>
+                            <span>{{ __('perfume.text_invoice_discount') }}</span>
                             <strong class="text-success">- Rp {{ number_format((float) $order->discount_amount, 0, ',', '.') }}</strong>
                         </div>
                     @endif
                     @if((float) $order->tax_amount > 0)
                         <div class="row-line">
-                            <span>Pajak / PPN</span>
+                            <span>{{ __('perfume.text_tax_ppn') }}</span>
                             <strong>+ Rp {{ number_format((float) $order->tax_amount, 0, ',', '.') }}</strong>
                         </div>
                     @endif
                     @if((float) $order->shipping_cost > 0)
                         <div class="row-line">
-                            <span>Ongkos Kirim</span>
+                            <span>{{ __('perfume.text_shipping_cost') }}</span>
                             <strong>+ Rp {{ number_format((float) $order->shipping_cost, 0, ',', '.') }}</strong>
                         </div>
                     @endif
                     <div class="row-total">
-                        <span>Total Faktur</span>
+                        <span>{{ __('perfume.text_billing_total') }}</span>
                         <span class="amount">Rp {{ number_format((float) $order->grand_total, 0, ',', '.') }}</span>
                     </div>
                     <div class="row-outstanding">
-                        <span>Sisa Tagihan</span>
+                        <span>{{ __('perfume.text_billing_remaining') }}</span>
                         <span>Rp {{ number_format((float) $order->remaining_balance, 0, ',', '.') }}</span>
                     </div>
                 </div>
@@ -615,8 +615,8 @@
         <div class="col-lg-8">
             <div class="card detail-card">
                 <div class="card-header">
-                    <h6><i class="fas fa-boxes"></i> Rincian Produk Pesanan</h6>
-                    <span class="info-badge bg-soft-secondary">{{ $order->items->count() }} item</span>
+                    <h6><i class="fas fa-boxes"></i> {{ __('perfume.text_order_product_details') }}</h6>
+                    <span class="info-badge bg-soft-secondary">{{ $order->items->count() }} {{ __('perfume.text_item_unit') }}</span>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
@@ -624,11 +624,11 @@
                             <thead>
                                 <tr>
                                     <th width="40">#</th>
-                                    <th>Produk / Bahan</th>
-                                    <th class="text-center">Qty</th>
-                                    <th class="text-right">Harga Satuan</th>
-                                    <th class="text-right">Diskon</th>
-                                    <th class="text-right">Subtotal</th>
+                                    <th>{{ __('perfume.col_product_material') }}</th>
+                                    <th class="text-center">{{ __('perfume.text_qty_ordered') }}</th>
+                                    <th class="text-right">{{ __('perfume.col_unit_price') }}</th>
+                                    <th class="text-right">{{ __('perfume.col_discount') }}</th>
+                                    <th class="text-right">{{ __('perfume.col_subtotal') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -648,14 +648,14 @@
                                     </tr>
                                 @empty
                                     <tr class="empty-row">
-                                        <td colspan="6">Belum ada item produk pada faktur ini.</td>
+                                        <td colspan="6">{{ __('perfume.text_no_items_on_invoice') }}</td>
                                     </tr>
                                 @endforelse
                             </tbody>
                             @if($order->items->count() > 0)
                                 <tfoot>
                                     <tr>
-                                        <td colspan="5" class="text-right">Subtotal Barang</td>
+                                        <td colspan="5" class="text-right">{{ __('perfume.text_subtotal_items') }}</td>
                                         <td class="text-right text-nowrap">Rp {{ number_format((float) $order->subtotal, 0, ',', '.') }}</td>
                                     </tr>
                                 </tfoot>
@@ -667,10 +667,10 @@
 
             <div class="card detail-card">
                 <div class="card-header">
-                    <h6><i class="fas fa-truck"></i> Surat Jalan Pengiriman (Delivery Order)</h6>
+                    <h6><i class="fas fa-truck"></i> {{ __('perfume.text_delivery_orders_section') }}</h6>
                     @if($canShip)
                         <a href="{{ route('wholesale.delivery.create', ['salesOrderId' => $order->public_id]) }}" class="btn btn-outline-primary btn-sm py-1">
-                            <i class="fas fa-plus me-1"></i> Terbitkan DO
+                            <i class="fas fa-plus me-1"></i> {{ __('perfume.text_issue_do_short') }}
                         </a>
                     @endif
                 </div>
@@ -679,12 +679,12 @@
                         <table class="table detail-table">
                             <thead>
                                 <tr>
-                                    <th>No. DO</th>
-                                    <th>Tanggal Kirim</th>
-                                    <th>Pengemudi / Ekspedisi</th>
-                                    <th>No. Resi</th>
-                                    <th class="text-center">Status</th>
-                                    <th class="text-center">Aksi</th>
+                                    <th>{{ __('perfume.col_do_no') }}</th>
+                                    <th>{{ __('perfume.col_delivery_date_short') }}</th>
+                                    <th>{{ __('perfume.col_driver_expedition') }}</th>
+                                    <th>{{ __('perfume.col_tracking_no') }}</th>
+                                    <th class="text-center">{{ __('perfume.col_status') }}</th>
+                                    <th class="text-center">{{ __('perfume.text_action') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -699,12 +699,12 @@
                                             <span class="info-badge bg-soft-{{ $ds['class'] === 'secondary' ? 'secondary' : ($ds['class'] === 'danger' ? 'danger' : ($ds['class'] === 'primary' ? 'info' : 'success')) }}">{{ $ds['label'] }}</span>
                                         </td>
                                         <td class="text-center">
-                                            <a href="{{ route('wholesale.delivery.print', ['id' => $do->public_id]) }}" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-2" title="Cetak Surat Jalan"><i class="fas fa-print"></i></a>
+                                            <a href="{{ route('wholesale.delivery.print', ['id' => $do->public_id]) }}" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-2" title="{{ __('perfume.button_print_do') }}"><i class="fas fa-print"></i></a>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr class="empty-row">
-                                        <td colspan="6">Belum ada surat jalan yang diterbitkan untuk pesanan ini.</td>
+                                        <td colspan="6">{{ __('perfume.text_no_do_for_order') }}</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -715,10 +715,10 @@
 
             <div class="card detail-card">
                 <div class="card-header">
-                    <h6><i class="fas fa-money-check-alt"></i> Riwayat Pembayaran & Cicilan</h6>
+                    <h6><i class="fas fa-money-check-alt"></i> {{ __('perfume.text_payment_history') }}</h6>
                     @if($order->remaining_balance > 0 && !$isVoid)
                         <button type="button" class="btn btn-outline-success btn-sm py-1" id="btn-quick-pay">
-                            <i class="fas fa-plus me-1"></i> Catat Pembayaran Cicilan
+                            <i class="fas fa-plus me-1"></i> {{ __('perfume.button_add_installment') }}
                         </button>
                     @endif
                 </div>
@@ -727,12 +727,12 @@
                         <table class="table detail-table">
                             <thead>
                                 <tr>
-                                    <th>No. Pembayaran</th>
-                                    <th>Tanggal</th>
-                                    <th>Metode</th>
-                                    <th>No. Bukti / Rekening</th>
-                                    <th class="text-right">Nominal</th>
-                                    <th>Pencatat</th>
+                                    <th>{{ __('perfume.col_payment_no') }}</th>
+                                    <th>{{ __('perfume.col_date') }}</th>
+                                    <th>{{ __('perfume.col_method') }}</th>
+                                    <th>{{ __('perfume.col_proof_account') }}</th>
+                                    <th class="text-right">{{ __('perfume.col_amount') }}</th>
+                                    <th>{{ __('perfume.col_recorded_by') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -747,7 +747,7 @@
                                     </tr>
                                 @empty
                                     <tr class="empty-row">
-                                        <td colspan="6">Belum ada pembayaran yang dicatat.</td>
+                                        <td colspan="6">{{ __('perfume.text_no_payments') }}</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -764,8 +764,8 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header bg-success text-white">
-                <h5 class="modal-title font-weight-bold" id="modal-pay-title"><i class="fas fa-hand-holding-usd me-1"></i> Catat Pembayaran Cicilan</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                <h5 class="modal-title font-weight-bold" id="modal-pay-title"><i class="fas fa-hand-holding-usd me-1"></i> {{ __('perfume.button_add_installment') }}</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{{ __('perfume.text_close') }}"></button>
             </div>
             <form id="form-pay-installment">
                 @csrf
@@ -773,54 +773,54 @@
                 <div class="modal-body">
                     <div class="bg-light border rounded p-3 mb-3">
                         <div class="d-flex justify-content-between mb-1">
-                            <span class="text-muted">Total Faktur</span>
+                            <span class="text-muted">{{ __('perfume.text_billing_total') }}</span>
                             <strong>Rp {{ number_format((float) $order->grand_total, 0, ',', '.') }}</strong>
                         </div>
                         <div class="d-flex justify-content-between mb-1">
-                            <span class="text-muted">Sudah Dibayar</span>
+                            <span class="text-muted">{{ __('perfume.text_billing_paid') }}</span>
                             <strong class="text-success">Rp {{ number_format((float) $order->paid_amount, 0, ',', '.') }}</strong>
                         </div>
                         <div class="d-flex justify-content-between border-top pt-2 mt-1">
-                            <span class="font-weight-bold">Sisa Tagihan</span>
+                            <span class="font-weight-bold">{{ __('perfume.text_billing_remaining') }}</span>
                             <strong class="text-danger">Rp {{ number_format((float) $order->remaining_balance, 0, ',', '.') }}</strong>
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label font-weight-bold">Nominal Pembayaran (Rp) <span class="text-danger">*</span></label>
+                        <label class="form-label font-weight-bold">{{ __('perfume.text_payment_amount') }} <span class="text-danger">*</span></label>
                         <input type="number" name="amount" class="form-control text-right font-weight-bold numeric-only" value="{{ (float) $order->remaining_balance }}" max="{{ (float) $order->remaining_balance }}" min="1" step="any" required>
                     </div>
 
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label font-weight-bold">Tanggal Pembayaran <span class="text-danger">*</span></label>
+                            <label class="form-label font-weight-bold">{{ __('perfume.text_payment_date') }} <span class="text-danger">*</span></label>
                             <input type="date" name="payment_date" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label font-weight-bold">Metode Pembayaran <span class="text-danger">*</span></label>
+                            <label class="form-label font-weight-bold">{{ __('perfume.text_payment_method') }} <span class="text-danger">*</span></label>
                             <select name="payment_method" class="form-control form-control-sm">
-                                <option value="transfer">Transfer Bank</option>
-                                <option value="cash">Tunai / Cash</option>
-                                <option value="giro">Cek / Bilyet Giro</option>
-                                <option value="qris">QRIS</option>
-                                <option value="other">Lainnya</option>
+                                <option value="transfer">{{ __('perfume.text_method_transfer') }}</option>
+                                <option value="cash">{{ __('perfume.text_method_cash') }}</option>
+                                <option value="giro">{{ __('perfume.text_method_giro') }}</option>
+                                <option value="qris">{{ __('perfume.text_method_qris') }}</option>
+                                <option value="other">{{ __('perfume.text_method_other') }}</option>
                             </select>
                         </div>
                     </div>
 
                     <div class="mb-3 mt-3">
-                        <label class="form-label font-weight-bold">No. Bukti / Slip Transfer</label>
-                        <input type="text" name="reference_no" class="form-control form-control-sm" placeholder="Contoh: No. Ref 987654321">
+                        <label class="form-label font-weight-bold">{{ __('perfume.text_payment_proof') }}</label>
+                        <input type="text" name="reference_no" class="form-control form-control-sm" placeholder="{{ __('perfume.text_payment_proof_placeholder') }}">
                     </div>
 
                     <div class="mb-0">
-                        <label class="form-label font-weight-bold">Catatan Penerimaan</label>
-                        <input type="text" name="notes" class="form-control form-control-sm" placeholder="Contoh: Pelunasan sisa tagihan tahap 2">
+                        <label class="form-label font-weight-bold">{{ __('perfume.text_payment_notes') }}</label>
+                        <input type="text" name="notes" class="form-control form-control-sm" placeholder="{{ __('perfume.text_payment_notes_placeholder') }}">
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-success btn-sm font-weight-bold" id="btn-submit-pay">Simpan Pembayaran</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ __('perfume.button_cancel') }}</button>
+                    <button type="submit" class="btn btn-success btn-sm font-weight-bold" id="btn-submit-pay">{{ __('perfume.button_save_payment') }}</button>
                 </div>
             </form>
         </div>
@@ -863,7 +863,7 @@ $(document).ready(function() {
         e.preventDefault();
         const $btn = $('#btn-submit-pay');
         const defaultHtml = $btn.html();
-        $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan...');
+        $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> {{ __('perfume.text_saving') }}');
 
         $.ajax({
             url: '{{ route("wholesale.receivable.pay") }}',
@@ -875,7 +875,7 @@ $(document).ready(function() {
                 }
                 Swal.fire({
                     icon: 'success',
-                    title: 'Berhasil!',
+                    title: @json(__('perfume.success_title')),
                     text: res.success,
                     confirmButtonColor: '#198754'
                 }).then(function() {
@@ -886,8 +886,8 @@ $(document).ready(function() {
                 $btn.prop('disabled', false).html(defaultHtml);
                 Swal.fire({
                     icon: 'error',
-                    title: 'Gagal',
-                    text: xhr.responseJSON?.error || 'Gagal menyimpan pembayaran.'
+                    title: @json(__('perfume.text_failed')),
+                    text: xhr.responseJSON?.error || @json(__('perfume.text_payment_failed'))
                 });
             }
         });

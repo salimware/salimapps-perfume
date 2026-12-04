@@ -286,7 +286,7 @@ class WholesaleOrderController extends Controller
         try {
             $orderId = $this->resolveId($id);
         } catch (ModelNotFoundException) {
-            return response()->json(['error' => 'Faktur penjualan grosir tidak ditemukan.'], 404);
+            return response()->json(['error' => __('perfume.text_wholesale_order_not_found')], 404);
         }
 
         $order = SalesOrder::query()
@@ -294,7 +294,7 @@ class WholesaleOrderController extends Controller
             ->find($orderId);
 
         if (!$order) {
-            return response()->json(['error' => 'Faktur penjualan grosir tidak ditemukan.'], 404);
+            return response()->json(['error' => __('perfume.text_wholesale_order_not_found')], 404);
         }
 
         try {
@@ -332,7 +332,7 @@ class WholesaleOrderController extends Controller
         $order->setAttribute('public_id', $this->publicId((int) $order->id));
 
         return view('backend.perfume.wholesale.order.show', [
-            'title' => "Faktur Penjualan Grosir #{$order->order_no}",
+            'title' => __('perfume.text_wholesale_order_detail', ['no' => $order->order_no]),
             'breadcrumbs' => [
                 ['name' => __('sidebar.text_dashboard'), 'url' => route('dashboard.index')],
                 ['name' => __('sidebar.text_wholesale'), 'url' => '#'],
@@ -367,11 +367,11 @@ class WholesaleOrderController extends Controller
         try {
             $orderId = $this->resolveId((string) $request->input('order_id', ''));
         } catch (ModelNotFoundException) {
-            return response()->json(['error' => 'ID pesanan tidak valid.'], 422);
+            return response()->json(['error' => __('perfume.error_invalid_order_id')], 422);
         }
 
         if ($reason === '') {
-            return response()->json(['error' => 'Alasan pembatalan wajib diisi.'], 422);
+            return response()->json(['error' => __('perfume.error_cancel_reason_required')], 422);
         }
 
         try {

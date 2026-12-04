@@ -596,7 +596,7 @@ class WholesaleSprint4Test extends TestCase
             ->withSession($auth['session'])
             ->get(route('wholesale.order.edit', ['id' => $publicId]))
             ->assertStatus(200)
-            ->assertSee('Simpan Perubahan SO', false)
+            ->assertSee(e(__('perfume.button_save_so_changes')), false)
             // Produk baris lama dikunci saat edit; hanya qty & harga yang bisa diubah.
             ->assertSee("addLine(item.product_id, item.quantity, item.unit_price, true)", false);
     }
@@ -677,13 +677,13 @@ class WholesaleSprint4Test extends TestCase
             'recipient_name' => 'Penerima Uji',
         ], (int) $auth['user']->user_id);
 
-        // Halaman daftar memuat metrik & toolbar filter.
+        // Halaman daftar memuat metrik & toolbar filter (label mengikuti locale aktif).
         $this->actingAs($auth['user'])
             ->withSession($auth['session'])
             ->get(route('wholesale.delivery-orders'))
             ->assertStatus(200)
-            ->assertSee('Total Surat Jalan', false)
-            ->assertSee('Filter &amp; Pencarian Surat Jalan', false);
+            ->assertSee(__('perfume.metric_do_total'), false)
+            ->assertSee(e(__('perfume.text_delivery_orders_filter')), false);
 
         // Endpoint datatables mengembalikan tautan faktur (hashid) dan status.
         $response = $this->actingAs($auth['user'])

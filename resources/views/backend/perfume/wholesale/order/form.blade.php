@@ -502,19 +502,19 @@
                 <!-- Card Pelanggan -->
                 <div class="card entry-card">
                     <div class="card-header py-2 bg-light">
-                        <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-user-tie me-1"></i> 1. Informasi Pelanggan Reseller</h6>
+                        <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-user-tie me-1"></i> {{ __('perfume.entry_customer_section') }}</h6>
                     </div>
                     <div class="card-body">
                         <div class="form-group mb-2">
-                            <label class="font-weight-bold font-12">Pilih Pelanggan Grosir <span class="text-danger">*</span></label>
+                            <label class="font-weight-bold font-12">{{ __('perfume.entry_select_customer') }} <span class="text-danger">*</span></label>
                             <select id="select-customer" name="customer_id"
                                     class="selectpicker form-control"
                                     data-width="100%"
                                     data-live-search="true"
                                     data-size="7"
-                                    data-live-search-placeholder="Cari nama / telepon pelanggan..."
+                                    data-live-search-placeholder="{{ __('perfume.entry_customer_search_placeholder') }}"
                                     required>
-                                <option value="" data-content="<i class='fa fa-user-slash me-1'></i> -- Pilih Pelanggan --">-- Pilih Pelanggan --</option>
+                                <option value="" data-content="<i class='fa fa-user-slash me-1'></i> {{ __('perfume.entry_select_customer_placeholder') }}">{{ __('perfume.entry_select_customer_placeholder') }}</option>
                                 @foreach($customers as $c)
                                     <option value="{{ $c->customer_id }}"
                                         {{ isset($order) && (int) $order->customer_id === (int) $c->customer_id ? 'selected' : '' }}
@@ -533,21 +533,21 @@
                         <!-- Info Plafon Kredit Box -->
                         <div id="box-customer-credit" class="p-2 rounded bg-light border mb-2 font-11 d-none">
                             <div class="d-flex justify-content-between mb-1">
-                                <span>Klasifikasi:</span>
+                                <span>{{ __('perfume.text_classification') }}:</span>
                                 <strong id="cust-type-label" class="text-uppercase">-</strong>
                             </div>
                             <div class="d-flex justify-content-between mb-1">
-                                <span>Plafon Kredit:</span>
+                                <span>{{ __('perfume.text_credit_limit_short') }}:</span>
                                 <strong id="cust-limit-label" class="text-primary">Rp 0</strong>
                             </div>
                             <div class="d-flex justify-content-between mb-1">
-                                <span>Termin Tempo Default:</span>
-                                <strong id="cust-terms-label">0 Hari (COD)</strong>
+                                <span>{{ __('perfume.text_default_term') }}:</span>
+                                <strong id="cust-terms-label">{{ __('perfume.text_days_cod', ['days' => 0]) }}</strong>
                             </div>
                         </div>
 
                         <div class="form-group mb-2">
-                            <label class="font-weight-bold font-12">Tanggal Order <span class="text-danger">*</span></label>
+                            <label class="font-weight-bold font-12">{{ __('perfume.text_order_date') }} <span class="text-danger">*</span></label>
                             <div class="input-group date" id="dtp-order-date" data-target-input="nearest">
                                 <input type="text" name="order_date" id="input-order-date" class="form-control form-control-sm datetimepicker-input" data-target="#dtp-order-date" value="{{ isset($order) ? ($order->order_date ? $order->order_date->format('Y-m-d') : date('Y-m-d')) : date('Y-m-d') }}" autocomplete="off" required>
                                 <div class="input-group-text cursor-pointer" data-target="#dtp-order-date" data-toggle="datetimepicker">
@@ -557,19 +557,19 @@
                         </div>
 
                         <div class="form-group mb-2">
-                            <label class="font-weight-bold font-12">Tanggal Jatuh Tempo (Tempo / Kredit)</label>
+                            <label class="font-weight-bold font-12">{{ __('perfume.entry_due_date') }}</label>
                             <div class="input-group date" id="dtp-due-date" data-target-input="nearest">
                                 <input type="text" name="due_date" id="input-due-date" class="form-control form-control-sm datetimepicker-input" data-target="#dtp-due-date" placeholder="YYYY-MM-DD" value="{{ isset($order) && $order->due_date ? $order->due_date->format('Y-m-d') : '' }}" autocomplete="off">
                                 <div class="input-group-text cursor-pointer" data-target="#dtp-due-date" data-toggle="datetimepicker">
                                     <i class="fa fa-calendar"></i>
                                 </div>
                             </div>
-                            <small class="text-muted font-11">Kosongkan jika transaksi tunai langsung.</small>
+                            <small class="text-muted font-11">{{ __('perfume.help_due_date_empty') }}</small>
                         </div>
 
                         <div class="form-group mb-0">
-                            <label class="font-weight-bold font-12">No. Referensi / PO Pembeli</label>
-                            <input type="text" name="reference_no" class="form-control form-control-sm" placeholder="Contoh: PO-RESELLER-001" value="{{ $order->reference_no ?? '' }}">
+                            <label class="font-weight-bold font-12">{{ __('perfume.entry_reference_po') }}</label>
+                            <input type="text" name="reference_no" class="form-control form-control-sm" placeholder="{{ __('perfume.entry_reference_po_placeholder') }}" value="{{ $order->reference_no ?? '' }}">
                         </div>
                     </div>
                 </div>
@@ -577,23 +577,23 @@
                 <!-- Card Pengiriman -->
                 <div class="card entry-card">
                     <div class="card-header py-2 bg-light">
-                        <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-truck me-1"></i> 2. Pengiriman & Ekspedisi</h6>
+                        <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-truck me-1"></i> {{ __('perfume.entry_shipping_section') }}</h6>
                     </div>
                     <div class="card-body">
                         <div class="form-group mb-2">
-                            <label class="font-weight-bold font-12">Alamat Pengiriman</label>
-                            <textarea name="shipping_address" id="input-shipping-address" class="form-control form-control-sm" rows="2" placeholder="Alamat lengkap penerima...">{{ $order->shipping_address ?? '' }}</textarea>
+                            <label class="font-weight-bold font-12">{{ __('perfume.entry_shipping_address') }}</label>
+                            <textarea name="shipping_address" id="input-shipping-address" class="form-control form-control-sm" rows="2" placeholder="{{ __('perfume.entry_shipping_address_placeholder') }}">{{ $order->shipping_address ?? '' }}</textarea>
                         </div>
                         <div class="form-group mb-2">
-                            <label class="font-weight-bold font-12">Ekspedisi / Kurir Pengantar</label>
-                            <input type="text" name="expedition" class="form-control form-control-sm" placeholder="Contoh: Indah Cargo / Dakota / J&T Cargo / Kurir Toko" value="{{ $order->expedition ?? '' }}">
+                            <label class="font-weight-bold font-12">{{ __('perfume.col_courier_expedition') }}</label>
+                            <input type="text" name="expedition" class="form-control form-control-sm" placeholder="{{ __('perfume.entry_expedition_placeholder') }}" value="{{ $order->expedition ?? '' }}">
                         </div>
                         <div class="form-group mb-2">
-                            <label class="font-weight-bold font-12">No. Resi Pengiriman (Opsional)</label>
-                            <input type="text" name="tracking_no" class="form-control form-control-sm" placeholder="Contoh: RESI-123456789" value="{{ $order->tracking_no ?? '' }}">
+                            <label class="font-weight-bold font-12">{{ __('perfume.entry_tracking_no_optional') }}</label>
+                            <input type="text" name="tracking_no" class="form-control form-control-sm" placeholder="{{ __('perfume.entry_tracking_no_placeholder') }}" value="{{ $order->tracking_no ?? '' }}">
                         </div>
                         <div class="form-group mb-0">
-                            <label class="font-weight-bold font-12">Ongkos Kirim (Rp)</label>
+                            <label class="font-weight-bold font-12">{{ __('perfume.entry_shipping_cost') }}</label>
                             <input type="number" name="shipping_cost" id="input-shipping-cost" class="form-control form-control-sm text-right numeric-only" value="{{ isset($order) ? (float) $order->shipping_cost : 0 }}" min="0" step="any" inputmode="decimal" autocomplete="off">
                         </div>
                     </div>
@@ -604,9 +604,9 @@
             <div class="col-lg-8">
                 <div class="card entry-card items-card">
                     <div class="card-header py-2 d-flex justify-content-between align-items-center bg-light">
-                        <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-boxes me-1"></i> 3. Rincian Barang Pesanan Grosir</h6>
+                        <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-boxes me-1"></i> {{ __('perfume.entry_items_section') }}</h6>
                         <button type="button" class="btn btn-primary btn-sm font-weight-bold" id="btn-add-line">
-                            <i class="fas fa-plus me-1"></i> Tambah Baris Produk
+                            <i class="fas fa-plus me-1"></i> {{ __('perfume.button_add_product_line') }}
                         </button>
                     </div>
                     <div class="card-body p-0">
@@ -614,11 +614,11 @@
                             <table class="table table-sm table-bordered mb-0 font-12" id="table-order-items">
                                 <thead class="bg-light text-center">
                                     <tr>
-                                        <th width="35%">Produk / Bahan</th>
-                                        <th width="12%">Stok</th>
-                                        <th width="14%">Qty</th>
-                                        <th width="18%">Harga Satuan (Rp)</th>
-                                        <th width="18%">Subtotal (Rp)</th>
+                                        <th width="35%">{{ __('perfume.col_product') }}</th>
+                                        <th width="12%">{{ __('perfume.col_stock') }}</th>
+                                        <th width="14%">{{ __('perfume.col_qty') }}</th>
+                                        <th width="18%">{{ __('perfume.col_price_rupiah') }}</th>
+                                        <th width="18%">{{ __('perfume.col_subtotal_rupiah') }}</th>
                                         <th width="3%"></th>
                                     </tr>
                                 </thead>
@@ -632,19 +632,19 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="form-group mb-2">
-                                    <label class="font-weight-bold font-12">Catatan Pesanan:</label>
-                                    <textarea name="notes" class="form-control form-control-sm" rows="3" placeholder="Contoh: Mohon packing kayu untuk botol kaca...">{{ $order->notes ?? '' }}</textarea>
+                                    <label class="font-weight-bold font-12">{{ __('perfume.entry_order_notes') }}</label>
+                                    <textarea name="notes" class="form-control form-control-sm" rows="3" placeholder="{{ __('perfume.entry_order_notes_placeholder') }}">{{ $order->notes ?? '' }}</textarea>
                                 </div>
 
                                 <!-- Box Peringatan Limit Plafon Kredit -->
                                 <div id="alert-credit-warning" class="alert alert-warning py-2 px-3 font-12 mb-0 d-none">
                                     <i class="fas fa-exclamation-triangle me-1"></i>
-                                    <strong>Peringatan Plafon Kredit:</strong>
-                                    <p class="mb-1" id="credit-warning-message">Total piutang pesanan ini melebihi limit kredit pelanggan.</p>
+                                    <strong>{{ __('perfume.text_credit_limit_warning') }}</strong>
+                                    <p class="mb-1" id="credit-warning-message">{{ __('perfume.text_credit_limit_exceeded') }}</p>
                                     <div class="form-check p-0">
                                         <label class="form-check-label font-weight-bold text-danger">
                                             <input type="checkbox" name="allow_overlimit" value="1" class="form-check-input">
-                                            Izinkan Melebihi Plafon (Override Manajerial)
+                                            {{ __('perfume.text_allow_overlimit') }}
                                         </label>
                                     </div>
                                 </div>
@@ -653,27 +653,27 @@
                                 <div class="order-summary mb-3">
                                 <table class="table table-sm table-borderless font-12 mb-0">
                                     <tr>
-                                        <td class="text-muted">Subtotal Barang:</td>
+                                        <td class="text-muted">{{ __('perfume.text_subtotal_items') }}:</td>
                                         <td class="text-right font-weight-bold" id="display-subtotal">Rp 0</td>
                                     </tr>
                                     <tr>
-                                        <td class="text-muted">Diskon Faktur (Rp):</td>
+                                        <td class="text-muted">{{ __('perfume.text_discount_invoice') }}</td>
                                         <td class="text-right" style="width: 140px;">
                                             <input type="number" name="discount_amount" id="input-discount-total" class="form-control form-control-sm text-right py-0 numeric-only" value="{{ isset($order) ? (float) $order->discount_amount : 0 }}" min="0" step="any" inputmode="decimal" autocomplete="off">
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td class="text-muted">Pajak / PPN (Rp):</td>
+                                        <td class="text-muted">{{ __('perfume.text_tax_ppn') }} (Rp):</td>
                                         <td class="text-right" style="width: 140px;">
                                             <input type="number" name="tax_amount" id="input-tax-total" class="form-control form-control-sm text-right py-0 numeric-only" value="{{ isset($order) ? (float) $order->tax_amount : 0 }}" min="0" step="any" inputmode="decimal" autocomplete="off">
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td class="text-muted">Ongkos Kirim:</td>
+                                        <td class="text-muted">{{ __('perfume.text_shipping_cost') }}:</td>
                                         <td class="text-right font-weight-bold" id="display-shipping">Rp 0</td>
                                     </tr>
                                     <tr class="border-top">
-                                        <td class="font-weight-bold font-14">GRAND TOTAL:</td>
+                                        <td class="font-weight-bold font-14">{{ __('perfume.text_grand_total') }}</td>
                                         <td class="text-right font-weight-bold font-16 text-primary" id="display-grand-total">Rp 0</td>
                                     </tr>
                                 </table>
@@ -682,7 +682,7 @@
                                 <!-- Pembayaran Uang Muka / DP -->
                                 <div class="payment-box mb-3">
                                     <div class="form-group mb-2">
-                                        <label class="font-weight-bold font-12">Uang Muka / DP Dibayar (Rp):</label>
+                                        <label class="font-weight-bold font-12">{{ __('perfume.text_down_payment') }}</label>
                                         <input type="number" name="paid_amount" id="input-paid-amount" class="form-control form-control-sm text-right font-weight-bold numeric-only" value="{{ isset($order) ? (float) $order->paid_amount : 0 }}" min="0" step="any" inputmode="decimal" autocomplete="off">
                                     </div>
                                     @php
@@ -690,32 +690,32 @@
                                     @endphp
                                     <div class="row g-2">
                                         <div class="col-6">
-                                            <label class="font-11">Metode Pembayaran DP:</label>
+                                            <label class="font-11">{{ __('perfume.text_dp_payment_method') }}</label>
                                             <select name="payment_method" class="form-control form-control-sm font-11">
-                                                <option value="transfer" {{ $selectedPaymentMethod === 'transfer' ? 'selected' : '' }}>Transfer Bank</option>
-                                                <option value="cash" {{ $selectedPaymentMethod === 'cash' ? 'selected' : '' }}>Tunai / Cash</option>
-                                                <option value="giro" {{ $selectedPaymentMethod === 'giro' ? 'selected' : '' }}>Cek / Giro</option>
-                                                <option value="qris" {{ $selectedPaymentMethod === 'qris' ? 'selected' : '' }}>QRIS</option>
+                                                <option value="transfer" {{ $selectedPaymentMethod === 'transfer' ? 'selected' : '' }}>{{ __('perfume.text_method_transfer') }}</option>
+                                                <option value="cash" {{ $selectedPaymentMethod === 'cash' ? 'selected' : '' }}>{{ __('perfume.text_method_cash') }}</option>
+                                                <option value="giro" {{ $selectedPaymentMethod === 'giro' ? 'selected' : '' }}>{{ __('perfume.text_method_giro') }}</option>
+                                                <option value="qris" {{ $selectedPaymentMethod === 'qris' ? 'selected' : '' }}>{{ __('perfume.text_method_qris') }}</option>
                                             </select>
                                         </div>
                                         <div class="col-6">
-                                            <label class="font-11">Bukti / No. Ref DP:</label>
-                                            <input type="text" name="payment_reference" class="form-control form-control-sm font-11" placeholder="Slip Transfer / Ref" value="{{ $initialPayment->reference_no ?? '' }}">
+                                            <label class="font-11">{{ __('perfume.text_dp_reference') }}</label>
+                                            <input type="text" name="payment_reference" class="form-control form-control-sm font-11" placeholder="{{ __('perfume.text_dp_reference_placeholder') }}" value="{{ $initialPayment->reference_no ?? '' }}">
                                         </div>
                                     </div>
                                     <div class="d-flex justify-content-between mt-2 pt-1 border-top font-12">
-                                        <span class="text-muted">Sisa Tagihan (Tempo):</span>
+                                        <span class="text-muted">{{ __('perfume.text_remaining_due') }}</span>
                                         <strong class="text-danger" id="display-unpaid-amount">Rp 0</strong>
                                     </div>
                                 </div>
 
                                 <div class="entry-actions">
-                                    <a href="{{ isset($order) ? route('wholesale.order.show', ['id' => $editPublicId ?? $order->id]) : route('wholesale.orders') }}" class="btn btn-secondary btn-sm">Batal</a>
+                                    <a href="{{ isset($order) ? route('wholesale.order.show', ['id' => $editPublicId ?? $order->id]) : route('wholesale.orders') }}" class="btn btn-secondary btn-sm">{{ __('perfume.button_cancel') }}</a>
                                     <button type="submit" class="btn btn-success btn-sm font-weight-bold px-4" id="btn-submit-order">
                                         @if(isset($order))
-                                            <i class="fas fa-save me-1"></i> Simpan Perubahan SO
+                                            <i class="fas fa-save me-1"></i> {{ __('perfume.button_save_so_changes') }}
                                         @else
-                                            <i class="fas fa-check-circle me-1"></i> Terbitkan Faktur Grosir (SO)
+                                            <i class="fas fa-check-circle me-1"></i> {{ __('perfume.button_issue_so') }}
                                         @endif
                                     </button>
                                 </div>
@@ -855,7 +855,7 @@ $(document).ready(function() {
         $(this).closest('tr').data('price-touched', true);
     });
 
-    let productOptionsHtml = '<option value="" data-content="<i class=\'fa fa-box-open text-muted me-1\'></i> -- Pilih Produk --">-- Pilih Produk --</option>';
+    let productOptionsHtml = '<option value="" data-content="<i class=\'fa fa-box-open text-muted me-1\'></i> {{ __('perfume.text_select_product_option') }}">{{ __('perfume.text_select_product_option') }}</option>';
     $.each(productsCatalog, function(_, p) {
         let price = p.wholesale_price || p.retail_price;
         let unit = p.base_unit ? p.base_unit.symbol : 'pcs';
@@ -886,7 +886,7 @@ $(document).ready(function() {
             ? `${escapeHtml(lockedProduct.name)} (${escapeHtml(lockedProduct.product_code)})`
             : `Produk #${productId}`;
         const productFieldHtml = locked
-            ? `<div class="locked-product-field" title="Produk terkunci saat edit">
+            ? `<div class="locked-product-field" title="{{ __('perfume.text_product_locked_edit') }}">
                    <i class="fa fa-box text-primary me-1"></i>
                    <span>${lockedLabel}</span>
                    <i class="fa fa-lock text-muted ms-auto"></i>
@@ -897,11 +897,11 @@ $(document).ready(function() {
                        data-width="100%"
                        data-live-search="true"
                        data-size="8"
-                       data-live-search-placeholder="Cari nama / kode produk..."
-                       data-header="Pilih produk grosir"
+                       data-live-search-placeholder="{{ __('perfume.text_product_search_placeholder') }}"
+                       data-header="{{ __('perfume.text_choose_product') }}"
                        data-container="body"
                        data-dropdown-align-right="auto"
-                       title="-- Pilih Produk --"
+                       title="{{ __('perfume.text_select_product_option') }}"
                        required>
                    ${optionsHtml}
                </select>`;
@@ -923,7 +923,7 @@ $(document).ready(function() {
                 </td>
                 <td class="text-right align-middle font-weight-bold line-subtotal">Rp 0</td>
                 <td class="text-center align-middle">
-                    <button type="button" class="btn btn-remove-line" title="Hapus Baris Produk" aria-label="Hapus Baris Produk">
+                    <button type="button" class="btn btn-remove-line" title="{{ __('perfume.button_remove_product_line') }}" aria-label="{{ __('perfume.button_remove_product_line') }}">
                         <i class="fa fa-ban"></i>
                     </button>
                 </td>
@@ -993,8 +993,8 @@ $(document).ready(function() {
         } else {
             Swal.fire({
                 icon: 'warning',
-                title: 'Perhatian',
-                text: 'Minimal harus ada 1 baris produk.'
+                title: @json(__('perfume.text_attention')),
+                text: @json(__('perfume.error_min_one_line'))
             });
         }
     });
@@ -1058,7 +1058,7 @@ $(document).ready(function() {
 
         if (creditLimit > 0 && unpaid > creditLimit) {
             let over = unpaid - creditLimit;
-            $('#credit-warning-message').text(`Tagihan belum lunas (${formatRupiah(unpaid)}) melebihi plafon kredit pelanggan (${formatRupiah(creditLimit)}). Selisih lebih: ${formatRupiah(over)}.`);
+            $('#credit-warning-message').text(@json(__('perfume.text_credit_exceeded_full')).replace(':unpaid', formatRupiah(unpaid)).replace(':limit', formatRupiah(creditLimit)).replace(':over', formatRupiah(over)));
             $('#alert-credit-warning').removeClass('d-none');
         } else {
             $('#alert-credit-warning').addClass('d-none');
@@ -1081,7 +1081,7 @@ $(document).ready(function() {
             $('#box-customer-credit').removeClass('d-none');
             $('#cust-type-label').text(type);
             $('#cust-limit-label').text(formatRupiah(limit));
-            $('#cust-terms-label').text(terms > 0 ? `${terms} Hari` : '0 Hari (COD / Tunai)');
+            $('#cust-terms-label').text(terms > 0 ? `${terms} {{ __('perfume.text_days_suffix') }}` : @json(__('perfume.text_days_cod', ['days' => 0])));
             $('#input-shipping-address').val(address);
 
             // Set default due date
@@ -1112,7 +1112,7 @@ $(document).ready(function() {
             ? '{{ isset($order) ? route("wholesale.order.update", ["id" => $editPublicId ?? $order->id]) : "" }}'
             : '{{ route("wholesale.order.save") }}';
 
-        $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan Faktur...');
+        $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> {{ __('perfume.text_btn_saving_invoice') }}');
 
         $.ajax({
             url: actionUrl,
@@ -1121,10 +1121,10 @@ $(document).ready(function() {
             success: function(res) {
                 if (isEditMode) {
                     Swal.fire({
-                        title: 'Perubahan Tersimpan!',
-                        html: `Faktur <strong>${res.order_no}</strong> berhasil diperbarui.`,
+                        title: @json(__('perfume.text_changes_saved')),
+                        html: @json(__('perfume.text_invoice_updated_html')).replace(':no', $('<div>').text(res.order_no || '-').html()),
                         icon: 'success',
-                        confirmButtonText: '<i class="fas fa-check me-1"></i> Lihat Detail',
+                        confirmButtonText: '<i class="fas fa-check me-1"></i> {{ __('perfume.button_view_detail') }}',
                         confirmButtonColor: '#2563eb'
                     }).then(function() {
                         window.location.href = res.detail_url || res.redirect_url;
@@ -1133,12 +1133,12 @@ $(document).ready(function() {
                 }
 
                 Swal.fire({
-                    title: 'Pesanan Berhasil Diterbitkan!',
-                    html: `No. Faktur: <strong>${res.order_no}</strong>`,
+                    title: @json(__('perfume.text_order_created')),
+                    html: @json(__('perfume.text_invoice_no_html')).replace(':no', $('<div>').text(res.order_no || '-').html()),
                     icon: 'success',
                     showCancelButton: true,
-                    confirmButtonText: '<i class="fas fa-print me-1"></i> Cetak Faktur A4',
-                    cancelButtonText: 'Ke Daftar Order',
+                    confirmButtonText: '<i class="fas fa-print me-1"></i> {{ __('perfume.button_print_invoice') }}',
+                    cancelButtonText: @json(__('perfume.text_back_to_order_list')),
                     confirmButtonColor: '#2563eb',
                     cancelButtonColor: '#16a34a',
                     reverseButtons: true
@@ -1151,10 +1151,10 @@ $(document).ready(function() {
             },
             error: function(xhr) {
                 $btn.prop('disabled', false).html(btnDefaultHtml);
-                let msg = xhr.responseJSON?.error || xhr.responseJSON?.message || 'Gagal menyimpan pesanan grosir.';
+                let msg = xhr.responseJSON?.error || xhr.responseJSON?.message || @json(__('perfume.text_order_save_failed'));
                 Swal.fire({
                     icon: 'error',
-                    title: isEditMode ? 'Gagal Menyimpan Perubahan' : 'Gagal Menerbitkan Order',
+                    title: isEditMode ? @json(__('perfume.text_save_changes_failed')) : @json(__('perfume.text_issue_order_failed')),
                     text: msg
                 });
             }
