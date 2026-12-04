@@ -539,6 +539,9 @@ return [
     // Receivables Summary
     'text_receivables_table_title' => 'Receivable Aging Summary per Reseller',
     'text_total_receivable_label' => 'Total Receivables:',
+    'text_receivables_filter' => 'Receivable Filter & Search',
+    'text_receivables_search_placeholder' => 'Search customer name or phone...',
+    'text_receivables_found' => 'customers found',
     'col_reseller_customer' => 'Reseller Customer',
     'col_contact_wa' => 'Contact / WA No.',
     'text_active_invoices' => ':count active invoices',

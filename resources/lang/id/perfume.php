@@ -539,6 +539,9 @@ return [
     // Rekapitulasi Piutang
     'text_receivables_table_title' => 'Rekapitulasi Umur Piutang per Pelanggan Reseller',
     'text_total_receivable_label' => 'Total Seluruh Piutang:',
+    'text_receivables_filter' => 'Filter & Pencarian Piutang',
+    'text_receivables_search_placeholder' => 'Cari nama atau telepon pelanggan...',
+    'text_receivables_found' => 'pelanggan ditemukan',
     'col_reseller_customer' => 'Pelanggan Reseller',
     'col_contact_wa' => 'No. Kontak / WA',
     'text_active_invoices' => ':count faktur aktif',
