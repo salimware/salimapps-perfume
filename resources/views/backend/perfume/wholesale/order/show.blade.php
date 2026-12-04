@@ -2,36 +2,412 @@
 
 @section('title', $title)
 
+@php
+    $statusMap = [
+        'confirmed' => ['label' => 'Dikonfirmasi', 'class' => 'info'],
+        'shipped' => ['label' => 'Dikirim', 'class' => 'primary'],
+        'completed' => ['label' => 'Selesai', 'class' => 'success'],
+        'void' => ['label' => 'Dibatalkan', 'class' => 'danger'],
+    ];
+    $status = $statusMap[$order->status] ?? ['label' => ucfirst((string) $order->status), 'class' => 'secondary'];
+
+    $doStatusMap = [
+        'draft' => ['label' => 'Draft', 'class' => 'secondary'],
+        'shipped' => ['label' => 'Dikirim', 'class' => 'primary'],
+        'delivered' => ['label' => 'Diterima', 'class' => 'success'],
+        'cancelled' => ['label' => 'Dibatalkan', 'class' => 'danger'],
+    ];
+
+    $methodMap = [
+        'transfer' => 'Transfer Bank',
+        'cash' => 'Tunai / Cash',
+        'giro' => 'Cek / Giro',
+        'qris' => 'QRIS',
+        'other' => 'Lainnya',
+    ];
+
+    $canEdit = !in_array($order->status, ['void', 'completed'], true);
+    $canShip = $order->status !== 'void';
+    $isVoid = $order->status === 'void';
+@endphp
+
+@push('styles')
+<style>
+    .order-detail-page {
+        padding-top: 14px;
+        padding-bottom: 24px;
+    }
+    .order-detail-page .page-heading .card {
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, .05);
+    }
+    .order-detail-page .page-heading .card-body {
+        padding: 12px 16px;
+    }
+    .order-detail-page .breadcrumb {
+        margin-bottom: 0;
+        padding: 0;
+        background: transparent;
+        font-size: 13px;
+    }
+    .order-detail-page .breadcrumb-item a {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: #64748b;
+        text-decoration: none;
+    }
+    .order-detail-page .breadcrumb-item a:hover {
+        color: #2563eb;
+    }
+    .order-detail-page .breadcrumb-item.active {
+        color: #1e293b;
+        font-weight: 600;
+    }
+    .order-detail-page .breadcrumb-item + .breadcrumb-item::before {
+        content: "/";
+        color: #cbd5e1;
+    }
+
+    /* Header faktur */
+    .invoice-hero {
+        position: relative;
+        overflow: hidden;
+        padding: 18px 20px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #fff 0%, #f8fafc 100%);
+        box-shadow: 0 3px 12px rgba(15, 23, 42, .06);
+    }
+    .invoice-hero::after {
+        position: absolute;
+        right: -40px;
+        top: -50px;
+        width: 180px;
+        height: 180px;
+        border-radius: 50%;
+        background: #6366f1;
+        content: "";
+        opacity: .05;
+    }
+    .invoice-hero .hero-eyebrow {
+        margin-bottom: 2px;
+        color: #94a3b8;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+    }
+    .invoice-hero .hero-title {
+        margin: 0;
+        color: #0f172a;
+        font-size: 22px;
+        font-weight: 800;
+        line-height: 1.2;
+        word-break: break-word;
+    }
+    .invoice-hero .hero-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        margin-top: 8px;
+        color: #64748b;
+        font-size: 12.5px;
+    }
+    .invoice-hero .hero-meta span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .invoice-hero .hero-status .badge {
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    /* Kartu metrik pembayaran */
+    .billing-metrics {
+        margin-left: -6px;
+        margin-right: -6px;
+    }
+    .billing-metrics > [class*="col-"] {
+        padding-left: 6px;
+        padding-right: 6px;
+        margin-bottom: 12px;
+    }
+    .billing-card {
+        position: relative;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, .06);
+    }
+    .billing-card .card-body {
+        padding: 15px 16px;
+    }
+    .billing-card .billing-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 6px;
+        color: #64748b;
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+    }
+    .billing-card .billing-value {
+        color: #0f172a;
+        font-size: 19px;
+        font-weight: 800;
+        line-height: 1.15;
+        white-space: nowrap;
+    }
+    .billing-card.accent-primary { border-left: 4px solid #6366f1; }
+    .billing-card.accent-primary .billing-value { color: #4338ca; }
+    .billing-card.accent-success { border-left: 4px solid #10b981; }
+    .billing-card.accent-success .billing-value { color: #059669; }
+    .billing-card.accent-danger { border-left: 4px solid #ef4444; }
+    .billing-card.accent-danger .billing-value { color: #dc2626; }
+
+    /* Kartu panel */
+    .detail-card {
+        margin-bottom: 16px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, .06);
+        overflow: hidden;
+    }
+    .detail-card .card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 12px 16px;
+        border-bottom: 1px solid #e2e8f0;
+        background: #f8fafc;
+    }
+    .detail-card .card-header h6 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        color: #1e293b;
+        font-size: 14px;
+        font-weight: 700;
+    }
+    .detail-card .card-header h6 i {
+        color: #94a3b8;
+    }
+    .detail-card .card-header .btn {
+        border-radius: 7px;
+        font-weight: 600;
+    }
+    .detail-card .card-body {
+        padding: 16px;
+    }
+
+    /* Info faktur (key-value) */
+    .info-list {
+        margin: 0;
+    }
+    .info-list .info-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 0;
+        border-bottom: 1px dashed #eef2f6;
+        font-size: 12.5px;
+    }
+    .info-list .info-row:last-child {
+        border-bottom: 0;
+    }
+    .info-list .info-key {
+        flex: 0 0 auto;
+        color: #64748b;
+    }
+    .info-list .info-val {
+        color: #1e293b;
+        font-weight: 600;
+        text-align: right;
+        word-break: break-word;
+    }
+    .info-list .info-val.muted {
+        color: #94a3b8;
+        font-weight: 500;
+    }
+    .info-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    .info-badge.bg-soft-success { background: #ecfdf5; color: #059669; }
+    .info-badge.bg-soft-warning { background: #fffbeb; color: #b45309; }
+    .info-badge.bg-soft-danger { background: #fef2f2; color: #dc2626; }
+    .info-badge.bg-soft-info { background: #eff6ff; color: #2563eb; }
+    .info-badge.bg-soft-secondary { background: #f1f5f9; color: #475569; }
+
+    /* Ringkasan tagihan */
+    .billing-breakdown .row-line {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 0;
+        color: #475569;
+        font-size: 12.5px;
+    }
+    .billing-breakdown .row-line strong {
+        color: #1e293b;
+    }
+    .billing-breakdown .row-total {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 8px;
+        padding-top: 10px;
+        border-top: 1px solid #e2e8f0;
+        font-size: 15px;
+        font-weight: 800;
+    }
+    .billing-breakdown .row-total .amount {
+        color: #4338ca;
+    }
+    .billing-breakdown .row-outstanding {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 8px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: #fef2f2;
+        color: #b91c1c;
+        font-size: 13.5px;
+        font-weight: 700;
+    }
+
+    /* Tabel detail */
+    .detail-table {
+        margin-bottom: 0 !important;
+        font-size: 12.5px;
+    }
+    .detail-table thead th {
+        padding: 10px 12px;
+        background: #f8fafc;
+        color: #334155;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        vertical-align: middle;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .detail-table tbody td {
+        padding: 10px 12px;
+        vertical-align: middle;
+        border-color: #eef2f6;
+    }
+    .detail-table tbody tr:hover {
+        background: #f8fafc;
+    }
+    .detail-table .product-name {
+        color: #1e293b;
+        font-weight: 700;
+    }
+    .detail-table .product-code {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 5px;
+        background: #f1f5f9;
+        color: #475569;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+    }
+    .detail-table .empty-row td {
+        padding: 22px 12px;
+        color: #94a3b8;
+        text-align: center;
+    }
+    .detail-table tfoot td {
+        padding: 10px 12px;
+        font-weight: 700;
+        background: #f8fafc;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .page-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .page-actions .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 9px 16px;
+        border-radius: 8px;
+        font-size: 13.5px;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, .1);
+    }
+    .page-actions .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(15, 23, 42, .16);
+    }
+    @media (max-width: 767.98px) {
+        .page-actions {
+            width: 100%;
+            justify-content: stretch;
+            margin-top: 10px;
+        }
+        .page-actions .btn {
+            flex: 1 1 auto;
+            justify-content: center;
+        }
+        .invoice-hero .hero-title {
+            font-size: 19px;
+        }
+    }
+</style>
+@endpush
+
 @section('content')
-<div class="page-inner">
-    <div class="page-header d-flex justify-content-between align-items-center mb-3">
-        <div>
-            <h4 class="page-title mb-0">{{ $title }}</h4>
-            <ul class="breadcrumbs">
-                @foreach($breadcrumbs as $b)
-                    <li class="nav-item">
-                        <a href="{{ $b['url'] }}">{{ $b['name'] }}</a>
-                    </li>
-                    @if(!$loop->last)
-                        <li class="separator"><i class="flaticon-right-arrow"></i></li>
-                    @endif
-                @endforeach
-            </ul>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="{{ route('wholesale.order.invoice', ['id' => $order->public_id]) }}" target="_blank" class="btn btn-primary btn-sm font-weight-bold shadow-sm">
-                <i class="fas fa-print me-1"></i> Cetak Faktur Komersial A4
-            </a>
-            @if(!in_array($order->status, ['void', 'completed'], true))
-                <a href="{{ route('wholesale.order.edit', ['id' => $order->public_id]) }}" class="btn btn-warning btn-sm font-weight-bold shadow-sm">
-                    <i class="fas fa-pen me-1"></i> Ubah Faktur
-                </a>
-            @endif
-            @if($order->status !== 'void')
-                <a href="{{ route('wholesale.delivery.create', ['salesOrderId' => $order->public_id]) }}" class="btn btn-success btn-sm font-weight-bold shadow-sm">
-                    <i class="fas fa-truck me-1"></i> Terbitkan Surat Jalan (DO)
-                </a>
-            @endif
+<div class="content-wrapper order-detail-page fade-in-up">
+    <div class="page-heading">
+        <h1 class="page-title">{{ $title }}</h1>
+        <div class="card">
+            <div class="card-body">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        @foreach($breadcrumbs as $b)
+                            @if (!empty($b['url']) && $b['url'] !== '#')
+                                <li class="breadcrumb-item">
+                                    <a href="{{ $b['url'] }}">
+                                        <i class="fa {{ $loop->first ? 'fa-home' : ($loop->last ? 'fa-file-invoice' : 'fa-folder') }}"></i>
+                                        {{ $b['name'] }}
+                                    </a>
+                                </li>
+                            @else
+                                <li class="breadcrumb-item active">{{ $b['name'] }}</li>
+                            @endif
+                        @endforeach
+                    </ol>
+                </nav>
+            </div>
         </div>
     </div>
 
@@ -42,146 +418,213 @@
         </div>
     @endif
 
-    <div class="row">
-        <!-- Info Ringkasan Faktur -->
-        <div class="col-lg-4">
-            <div class="card shadow-sm mb-3">
-                <div class="card-header py-2 bg-light d-flex justify-content-between align-items-center">
-                    <h6 class="font-weight-bold mb-0 text-dark">Informasi Faktur & Reseller</h6>
-                    @if($order->status === 'confirmed')
-                        <span class="badge badge-info">Dikonfirmasi</span>
-                    @elseif($order->status === 'shipped')
-                        <span class="badge badge-primary">Dikirim</span>
-                    @elseif($order->status === 'completed')
-                        <span class="badge badge-success">Selesai</span>
-                    @else
-                        <span class="badge badge-danger">Dibatalkan</span>
+    <!-- Header faktur + aksi -->
+    <div class="invoice-hero mb-3">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+            <div>
+                <div class="hero-eyebrow">Faktur Penjualan Grosir</div>
+                <h2 class="hero-title">{{ $order->order_no }}</h2>
+                <div class="hero-meta">
+                    <span><i class="fa fa-user-circle"></i> {{ $order->customer_name }}</span>
+                    <span><i class="fa fa-calendar-alt"></i> {{ $order->order_date ? $order->order_date->format('d/m/Y') : '-' }}</span>
+                    @if($order->due_date)
+                        <span class="{{ $order->isOverdue() ? 'text-danger font-weight-bold' : '' }}">
+                            <i class="fa fa-hourglass-half"></i> Tempo {{ $order->due_date->format('d/m/Y') }}
+                            @if($order->isOverdue())
+                                <i class="fas fa-exclamation-circle" title="Melewati Jatuh Tempo"></i>
+                            @endif
+                        </span>
                     @endif
                 </div>
-                <div class="card-body font-12">
-                    <table class="table table-sm table-borderless mb-0">
-                        <tr>
-                            <td class="text-muted" width="40%">No. Faktur:</td>
-                            <td><strong>{{ $order->order_no }}</strong></td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted">No. Referensi PO:</td>
-                            <td>{{ $order->reference_no ?? '-' }}</td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted">Tanggal Order:</td>
-                            <td>{{ $order->order_date ? $order->order_date->format('d/m/Y') : '-' }}</td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted">Jatuh Tempo:</td>
-                            <td>
-                                @if($order->due_date)
-                                    <span class="{{ $order->isOverdue() ? 'text-danger font-weight-bold' : '' }}">
-                                        {{ $order->due_date->format('d/m/Y') }}
-                                        @if($order->isOverdue())
-                                            <i class="fas fa-exclamation-circle text-danger ms-1" title="Melewati Jatuh Tempo"></i>
-                                        @endif
-                                    </span>
-                                @else
-                                    -
+            </div>
+            <div class="hero-status">
+                <span class="badge bg-{{ $status['class'] }}">{{ $status['label'] }}</span>
+            </div>
+        </div>
+        <div class="page-actions mt-3">
+            <a href="{{ route('wholesale.orders') }}" class="btn btn-light border">
+                <i class="fas fa-arrow-left"></i> Daftar Order
+            </a>
+            <a href="{{ route('wholesale.order.invoice', ['id' => $order->public_id]) }}" target="_blank" class="btn btn-primary">
+                <i class="fas fa-print"></i> Cetak Faktur A4
+            </a>
+            @if($canEdit)
+                <a href="{{ route('wholesale.order.edit', ['id' => $order->public_id]) }}" class="btn btn-warning">
+                    <i class="fas fa-pen"></i> Ubah Faktur
+                </a>
+            @endif
+            @if($canShip)
+                <a href="{{ route('wholesale.delivery.create', ['salesOrderId' => $order->public_id]) }}" class="btn btn-success">
+                    <i class="fas fa-truck"></i> Terbitkan Surat Jalan
+                </a>
+            @endif
+        </div>
+    </div>
+
+    <!-- Ringkasan pembayaran -->
+    <div class="row billing-metrics">
+        <div class="col-md-4">
+            <div class="card billing-card accent-primary">
+                <div class="card-body">
+                    <div class="billing-label"><i class="fa fa-file-invoice"></i> Total Faktur</div>
+                    <div class="billing-value">Rp {{ number_format((float) $order->grand_total, 0, ',', '.') }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card billing-card accent-success">
+                <div class="card-body">
+                    <div class="billing-label"><i class="fa fa-check-circle"></i> Sudah Dibayar</div>
+                    <div class="billing-value">Rp {{ number_format((float) $order->paid_amount, 0, ',', '.') }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card billing-card accent-danger">
+                <div class="card-body">
+                    <div class="billing-label"><i class="fa fa-exclamation-circle"></i> Sisa Tagihan</div>
+                    <div class="billing-value">Rp {{ number_format((float) $order->remaining_balance, 0, ',', '.') }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Kolom kiri: info faktur & ringkasan tagihan -->
+        <div class="col-lg-4">
+            <div class="card detail-card">
+                <div class="card-header">
+                    <h6><i class="fas fa-receipt"></i> Informasi Faktur</h6>
+                    <span class="info-badge bg-soft-{{ $status['class'] }}">{{ $status['label'] }}</span>
+                </div>
+                <div class="card-body">
+                    <div class="info-list">
+                        <div class="info-row">
+                            <span class="info-key">No. Faktur</span>
+                            <span class="info-val">{{ $order->order_no }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-key">No. Referensi PO</span>
+                            <span class="info-val {{ $order->reference_no ? '' : 'muted' }}">{{ $order->reference_no ?: '-' }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-key">Tanggal Order</span>
+                            <span class="info-val">{{ $order->order_date ? $order->order_date->format('d/m/Y') : '-' }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-key">Jatuh Tempo</span>
+                            <span class="info-val {{ $order->isOverdue() ? 'text-danger' : '' }}">
+                                {{ $order->due_date ? $order->due_date->format('d/m/Y') : '-' }}
+                                @if($order->isOverdue())
+                                    <i class="fas fa-exclamation-circle ms-1" title="Melewati Jatuh Tempo"></i>
                                 @endif
-                            </td>
-                        </tr>
-                        <tr class="border-top">
-                            <td class="text-muted">Pelanggan:</td>
-                            <td><strong>{{ $order->customer_name }}</strong></td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted">Telepon:</td>
-                            <td>{{ $order->customer?->phone ?? '-' }}</td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted">Alamat Kirim:</td>
-                            <td>{{ $order->shipping_address ?? ($order->customer?->address ?? '-') }}</td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted">Ekspedisi:</td>
-                            <td>{{ $order->expedition ?? '-' }}</td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted">No. Resi:</td>
-                            <td>{{ $order->tracking_no ?? '-' }}</td>
-                        </tr>
-                        <tr class="border-top">
-                            <td class="text-muted">Status Bayar:</td>
-                            <td>
+                            </span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-key">Status Bayar</span>
+                            <span class="info-val">
                                 @if($order->payment_status === 'paid')
-                                    <span class="badge badge-success">Lunas</span>
+                                    <span class="info-badge bg-soft-success">Lunas</span>
                                 @elseif($order->payment_status === 'partial')
-                                    <span class="badge badge-warning text-dark">Sebagian (Cicilan)</span>
+                                    <span class="info-badge bg-soft-warning">Sebagian</span>
                                 @else
-                                    <span class="badge badge-danger">Belum Lunas</span>
+                                    <span class="info-badge bg-soft-danger">Belum Lunas</span>
                                 @endif
-                            </td>
-                        </tr>
-                    </table>
+                            </span>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <!-- Card Ringkasan Pembayaran -->
-            <div class="card shadow-sm mb-3">
-                <div class="card-header py-2 bg-light">
-                    <h6 class="font-weight-bold mb-0 text-dark">Ringkasan Tagihan</h6>
+            <div class="card detail-card">
+                <div class="card-header">
+                    <h6><i class="fas fa-user-tie"></i> Pelanggan & Pengiriman</h6>
                 </div>
-                <div class="card-body font-12">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="text-muted">Subtotal Barang:</span>
-                        <span>Rp {{ number_format((float) $order->subtotal, 0, ',', '.') }}</span>
+                <div class="card-body">
+                    <div class="info-list">
+                        <div class="info-row">
+                            <span class="info-key">Pelanggan</span>
+                            <span class="info-val">{{ $order->customer_name }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-key">Telepon</span>
+                            <span class="info-val {{ $order->customer?->phone ? '' : 'muted' }}">{{ $order->customer?->phone ?: '-' }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-key">Alamat Kirim</span>
+                            <span class="info-val">{{ $order->shipping_address ?: ($order->customer?->address ?: '-') }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-key">Ekspedisi</span>
+                            <span class="info-val {{ $order->expedition ? '' : 'muted' }}">{{ $order->expedition ?: '-' }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-key">No. Resi</span>
+                            <span class="info-val {{ $order->tracking_no ? '' : 'muted' }}">{{ $order->tracking_no ?: '-' }}</span>
+                        </div>
+                        @if($order->notes)
+                            <div class="info-row">
+                                <span class="info-key">Catatan</span>
+                                <span class="info-val">{{ $order->notes }}</span>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            <div class="card detail-card">
+                <div class="card-header">
+                    <h6><i class="fas fa-calculator"></i> Ringkasan Tagihan</h6>
+                </div>
+                <div class="card-body billing-breakdown">
+                    <div class="row-line">
+                        <span>Subtotal Barang</span>
+                        <strong>Rp {{ number_format((float) $order->subtotal, 0, ',', '.') }}</strong>
                     </div>
                     @if((float) $order->discount_amount > 0)
-                        <div class="d-flex justify-content-between mb-1">
-                            <span class="text-muted">Diskon Faktur:</span>
-                            <span class="text-success">- Rp {{ number_format((float) $order->discount_amount, 0, ',', '.') }}</span>
+                        <div class="row-line">
+                            <span>Diskon Faktur</span>
+                            <strong class="text-success">- Rp {{ number_format((float) $order->discount_amount, 0, ',', '.') }}</strong>
                         </div>
                     @endif
                     @if((float) $order->tax_amount > 0)
-                        <div class="d-flex justify-content-between mb-1">
-                            <span class="text-muted">Pajak:</span>
-                            <span>+ Rp {{ number_format((float) $order->tax_amount, 0, ',', '.') }}</span>
+                        <div class="row-line">
+                            <span>Pajak / PPN</span>
+                            <strong>+ Rp {{ number_format((float) $order->tax_amount, 0, ',', '.') }}</strong>
                         </div>
                     @endif
                     @if((float) $order->shipping_cost > 0)
-                        <div class="d-flex justify-content-between mb-1">
-                            <span class="text-muted">Ongkos Kirim:</span>
-                            <span>+ Rp {{ number_format((float) $order->shipping_cost, 0, ',', '.') }}</span>
+                        <div class="row-line">
+                            <span>Ongkos Kirim</span>
+                            <strong>+ Rp {{ number_format((float) $order->shipping_cost, 0, ',', '.') }}</strong>
                         </div>
                     @endif
-                    <div class="d-flex justify-content-between border-top pt-2 mb-2 font-weight-bold font-14">
-                        <span>Total Faktur:</span>
-                        <span class="text-primary">Rp {{ number_format((float) $order->grand_total, 0, ',', '.') }}</span>
+                    <div class="row-total">
+                        <span>Total Faktur</span>
+                        <span class="amount">Rp {{ number_format((float) $order->grand_total, 0, ',', '.') }}</span>
                     </div>
-                    <div class="d-flex justify-content-between mb-1 font-weight-bold text-success">
-                        <span>Sudah Dibayar:</span>
-                        <span>Rp {{ number_format((float) $order->paid_amount, 0, ',', '.') }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between border-top pt-2 font-weight-bold font-14 text-danger">
-                        <span>Sisa Tagihan (Piutang):</span>
+                    <div class="row-outstanding">
+                        <span>Sisa Tagihan</span>
                         <span>Rp {{ number_format((float) $order->remaining_balance, 0, ',', '.') }}</span>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Rincian Barang, Surat Jalan, dan Pembayaran Cicilan -->
+        <!-- Kolom kanan: rincian barang, DO, pembayaran -->
         <div class="col-lg-8">
-            <!-- Tabel Item Barang -->
-            <div class="card shadow-sm mb-3">
-                <div class="card-header py-2 bg-light">
-                    <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-boxes me-1"></i> Rincian Produk Pesanan</h6>
+            <div class="card detail-card">
+                <div class="card-header">
+                    <h6><i class="fas fa-boxes"></i> Rincian Produk Pesanan</h6>
+                    <span class="info-badge bg-soft-secondary">{{ $order->items->count() }} item</span>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-sm table-striped mb-0 font-12">
-                            <thead class="bg-light">
+                        <table class="table detail-table">
+                            <thead>
                                 <tr>
-                                    <th>#</th>
-                                    <th>Kode</th>
-                                    <th>Nama Produk / Wangi</th>
+                                    <th width="40">#</th>
+                                    <th>Produk / Bahan</th>
                                     <th class="text-center">Qty</th>
                                     <th class="text-right">Harga Satuan</th>
                                     <th class="text-right">Diskon</th>
@@ -189,61 +632,79 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach($order->items as $idx => $it)
+                                @forelse($order->items as $idx => $it)
                                     <tr>
-                                        <td>{{ $idx + 1 }}</td>
-                                        <td><code>{{ $it->product_code }}</code></td>
-                                        <td><strong>{{ $it->product_name }}</strong></td>
-                                        <td class="text-center">{{ number_format((float) $it->quantity, 2, ',', '.') }} {{ $it->unit_symbol }}</td>
-                                        <td class="text-right">Rp {{ number_format((float) $it->unit_price, 0, ',', '.') }}</td>
-                                        <td class="text-right">Rp {{ number_format((float) $it->discount_amount, 0, ',', '.') }}</td>
-                                        <td class="text-right font-weight-bold">Rp {{ number_format((float) $it->subtotal, 0, ',', '.') }}</td>
+                                        <td class="text-muted">{{ $idx + 1 }}</td>
+                                        <td>
+                                            <div class="product-name">{{ $it->product_name }}</div>
+                                            <span class="product-code">{{ $it->product_code }}</span>
+                                        </td>
+                                        <td class="text-center text-nowrap">{{ number_format((float) $it->quantity, 2, ',', '.') }} {{ $it->unit_symbol }}</td>
+                                        <td class="text-right text-nowrap">Rp {{ number_format((float) $it->unit_price, 0, ',', '.') }}</td>
+                                        <td class="text-right text-nowrap {{ (float) $it->discount_amount > 0 ? 'text-success' : 'text-muted' }}">
+                                            {{ (float) $it->discount_amount > 0 ? '- Rp ' . number_format((float) $it->discount_amount, 0, ',', '.') : '-' }}
+                                        </td>
+                                        <td class="text-right text-nowrap font-weight-bold">Rp {{ number_format((float) $it->subtotal, 0, ',', '.') }}</td>
                                     </tr>
-                                @endforeach
+                                @empty
+                                    <tr class="empty-row">
+                                        <td colspan="6">Belum ada item produk pada faktur ini.</td>
+                                    </tr>
+                                @endforelse
                             </tbody>
+                            @if($order->items->count() > 0)
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="5" class="text-right">Subtotal Barang</td>
+                                        <td class="text-right text-nowrap">Rp {{ number_format((float) $order->subtotal, 0, ',', '.') }}</td>
+                                    </tr>
+                                </tfoot>
+                            @endif
                         </table>
                     </div>
                 </div>
             </div>
 
-            <!-- Riwayat Surat Jalan (DO) -->
-            <div class="card shadow-sm mb-3">
-                <div class="card-header py-2 bg-light d-flex justify-content-between align-items-center">
-                    <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-truck me-1"></i> Surat Jalan Pengiriman (Delivery Order)</h6>
-                    @if($order->status !== 'void')
-                        <a href="{{ route('wholesale.delivery.create', ['salesOrderId' => $order->public_id]) }}" class="btn btn-outline-primary btn-sm py-0">
-                            + Terbitkan DO
+            <div class="card detail-card">
+                <div class="card-header">
+                    <h6><i class="fas fa-truck"></i> Surat Jalan Pengiriman (Delivery Order)</h6>
+                    @if($canShip)
+                        <a href="{{ route('wholesale.delivery.create', ['salesOrderId' => $order->public_id]) }}" class="btn btn-outline-primary btn-sm py-1">
+                            <i class="fas fa-plus me-1"></i> Terbitkan DO
                         </a>
                     @endif
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-sm table-hover mb-0 font-12">
-                            <thead class="bg-light">
+                        <table class="table detail-table">
+                            <thead>
                                 <tr>
                                     <th>No. DO</th>
                                     <th>Tanggal Kirim</th>
                                     <th>Pengemudi / Ekspedisi</th>
                                     <th>No. Resi</th>
-                                    <th>Status</th>
-                                    <th class="text-center">Cetak</th>
+                                    <th class="text-center">Status</th>
+                                    <th class="text-center">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse($order->deliveryOrders as $do)
+                                    @php $ds = $doStatusMap[$do->status] ?? ['label' => ucfirst((string) $do->status), 'class' => 'secondary']; @endphp
                                     <tr>
-                                        <td><strong>{{ $do->do_no }}</strong></td>
-                                        <td>{{ $do->delivery_date ? $do->delivery_date->format('d/m/Y') : '-' }}</td>
+                                        <td class="font-weight-bold text-nowrap">{{ $do->do_no }}</td>
+                                        <td class="text-nowrap">{{ $do->delivery_date ? $do->delivery_date->format('d/m/Y') : '-' }}</td>
                                         <td>{{ $do->expedition ?: ($do->driver_name ? "{$do->driver_name} ({$do->vehicle_plate})" : '-') }}</td>
-                                        <td>{{ $do->tracking_no ?? '-' }}</td>
-                                        <td><span class="badge badge-info">{{ $do->status }}</span></td>
+                                        <td>{{ $do->tracking_no ?: '-' }}</td>
                                         <td class="text-center">
-                                            <a href="{{ route('wholesale.delivery.print', ['id' => $do->id]) }}" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-2" title="Cetak Surat Jalan"><i class="fas fa-print"></i></a>
+                                            <span class="info-badge bg-soft-{{ $ds['class'] === 'secondary' ? 'secondary' : ($ds['class'] === 'danger' ? 'danger' : ($ds['class'] === 'primary' ? 'info' : 'success')) }}">{{ $ds['label'] }}</span>
+                                        </td>
+                                        <td class="text-center">
+                                            <a href="{{ route('wholesale.delivery.print', ['id' => $do->public_id]) }}" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-2" title="Cetak Surat Jalan"><i class="fas fa-print"></i></a>
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr>
-                                        <td colspan="6" class="text-center text-muted py-2">Belum ada surat jalan yang diterbitkan untuk pesanan ini.</td>
+                                    <tr class="empty-row">
+                                        <td colspan="6">Belum ada surat jalan yang diterbitkan untuk pesanan ini.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -252,20 +713,19 @@
                 </div>
             </div>
 
-            <!-- Riwayat Pembayaran Piutang & Cicilan -->
-            <div class="card shadow-sm mb-3">
-                <div class="card-header py-2 bg-light d-flex justify-content-between align-items-center">
-                    <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-money-check-alt me-1"></i> Riwayat Pembayaran & Cicilan</h6>
-                    @if($order->remaining_balance > 0 && $order->status !== 'void')
-                        <button type="button" class="btn btn-outline-success btn-sm py-0" id="btn-quick-pay">
+            <div class="card detail-card">
+                <div class="card-header">
+                    <h6><i class="fas fa-money-check-alt"></i> Riwayat Pembayaran & Cicilan</h6>
+                    @if($order->remaining_balance > 0 && !$isVoid)
+                        <button type="button" class="btn btn-outline-success btn-sm py-1" id="btn-quick-pay">
                             <i class="fas fa-plus me-1"></i> Catat Pembayaran Cicilan
                         </button>
                     @endif
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-sm table-striped mb-0 font-12">
-                            <thead class="bg-light">
+                        <table class="table detail-table">
+                            <thead>
                                 <tr>
                                     <th>No. Pembayaran</th>
                                     <th>Tanggal</th>
@@ -278,16 +738,16 @@
                             <tbody>
                                 @forelse($order->receivablePayments as $pay)
                                     <tr>
-                                        <td><strong>{{ $pay->payment_no }}</strong></td>
-                                        <td>{{ $pay->payment_date ? $pay->payment_date->format('d/m/Y') : '-' }}</td>
-                                        <td><span class="badge badge-light text-uppercase">{{ $pay->payment_method }}</span></td>
-                                        <td>{{ $pay->reference_no ?? '-' }} ({{ $pay->destination_account }})</td>
-                                        <td class="text-right font-weight-bold text-success">Rp {{ number_format((float) $pay->amount, 0, ',', '.') }}</td>
+                                        <td class="font-weight-bold text-nowrap">{{ $pay->payment_no }}</td>
+                                        <td class="text-nowrap">{{ $pay->payment_date ? $pay->payment_date->format('d/m/Y') : '-' }}</td>
+                                        <td><span class="info-badge bg-soft-info">{{ $methodMap[$pay->payment_method] ?? strtoupper((string) $pay->payment_method) }}</span></td>
+                                        <td>{{ $pay->reference_no ?: '-' }}@if($pay->destination_account) <small class="text-muted">({{ $pay->destination_account }})</small>@endif</td>
+                                        <td class="text-right font-weight-bold text-success text-nowrap">Rp {{ number_format((float) $pay->amount, 0, ',', '.') }}</td>
                                         <td>{{ $pay->creator?->user_name ?? 'Admin' }}</td>
                                     </tr>
                                 @empty
-                                    <tr>
-                                        <td colspan="6" class="text-center text-muted py-2">Belum ada pembayaran yang dicatat.</td>
+                                    <tr class="empty-row">
+                                        <td colspan="6">Belum ada pembayaran yang dicatat.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -300,65 +760,66 @@
 </div>
 
 <!-- Modal Catat Pembayaran Cicilan -->
-<div class="modal fade" id="modal-pay" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" role="document">
+<div class="modal fade" id="modal-pay" tabindex="-1" aria-labelledby="modal-pay-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header bg-success text-white py-2">
-                <h5 class="modal-title font-weight-bold font-14"><i class="fas fa-hand-holding-usd me-1"></i> Catat Pembayaran Cicilan Faktur</h5>
-                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title font-weight-bold" id="modal-pay-title"><i class="fas fa-hand-holding-usd me-1"></i> Catat Pembayaran Cicilan</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <form id="form-pay-installment">
                 @csrf
                 <input type="hidden" name="sales_order_id" value="{{ $order->public_id }}">
-                <div class="modal-body font-12">
-                    <div class="bg-light p-2 rounded mb-3">
+                <div class="modal-body">
+                    <div class="bg-light border rounded p-3 mb-3">
                         <div class="d-flex justify-content-between mb-1">
-                            <span>Total Faktur:</span>
+                            <span class="text-muted">Total Faktur</span>
                             <strong>Rp {{ number_format((float) $order->grand_total, 0, ',', '.') }}</strong>
                         </div>
                         <div class="d-flex justify-content-between mb-1">
-                            <span>Sudah Dibayar:</span>
+                            <span class="text-muted">Sudah Dibayar</span>
                             <strong class="text-success">Rp {{ number_format((float) $order->paid_amount, 0, ',', '.') }}</strong>
                         </div>
-                        <div class="d-flex justify-content-between border-top pt-1 font-weight-bold">
-                            <span>Sisa Tagihan Saat Ini:</span>
-                            <strong class="text-danger font-14">Rp {{ number_format((float) $order->remaining_balance, 0, ',', '.') }}</strong>
+                        <div class="d-flex justify-content-between border-top pt-2 mt-1">
+                            <span class="font-weight-bold">Sisa Tagihan</span>
+                            <strong class="text-danger">Rp {{ number_format((float) $order->remaining_balance, 0, ',', '.') }}</strong>
                         </div>
                     </div>
 
-                    <div class="form-group mb-2">
-                        <label class="font-weight-bold">Nominal Pembayaran (Rp): <span class="text-danger">*</span></label>
-                        <input type="number" name="amount" class="form-control text-right font-weight-bold font-16" value="{{ (float) $order->remaining_balance }}" max="{{ (float) $order->remaining_balance }}" min="1" required>
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold">Nominal Pembayaran (Rp) <span class="text-danger">*</span></label>
+                        <input type="number" name="amount" class="form-control text-right font-weight-bold numeric-only" value="{{ (float) $order->remaining_balance }}" max="{{ (float) $order->remaining_balance }}" min="1" step="any" required>
                     </div>
 
-                    <div class="form-group mb-2">
-                        <label class="font-weight-bold">Tanggal Pembayaran: <span class="text-danger">*</span></label>
-                        <input type="date" name="payment_date" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label font-weight-bold">Tanggal Pembayaran <span class="text-danger">*</span></label>
+                            <input type="date" name="payment_date" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label font-weight-bold">Metode Pembayaran <span class="text-danger">*</span></label>
+                            <select name="payment_method" class="form-control form-control-sm">
+                                <option value="transfer">Transfer Bank</option>
+                                <option value="cash">Tunai / Cash</option>
+                                <option value="giro">Cek / Bilyet Giro</option>
+                                <option value="qris">QRIS</option>
+                                <option value="other">Lainnya</option>
+                            </select>
+                        </div>
                     </div>
 
-                    <div class="form-group mb-2">
-                        <label class="font-weight-bold">Metode Pembayaran: <span class="text-danger">*</span></label>
-                        <select name="payment_method" class="form-control form-control-sm">
-                            <option value="transfer">Transfer Bank</option>
-                            <option value="cash">Tunai / Cash</option>
-                            <option value="giro">Cek / Bilyet Giro</option>
-                            <option value="qris">QRIS</option>
-                            <option value="other">Lainnya</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group mb-2">
-                        <label>No. Bukti / Slip Transfer:</label>
+                    <div class="mb-3 mt-3">
+                        <label class="form-label font-weight-bold">No. Bukti / Slip Transfer</label>
                         <input type="text" name="reference_no" class="form-control form-control-sm" placeholder="Contoh: No. Ref 987654321">
                     </div>
 
-                    <div class="form-group mb-0">
-                        <label>Catatan Penerimaan:</label>
+                    <div class="mb-0">
+                        <label class="form-label font-weight-bold">Catatan Penerimaan</label>
                         <input type="text" name="notes" class="form-control form-control-sm" placeholder="Contoh: Pelunasan sisa tagihan tahap 2">
                     </div>
                 </div>
-                <div class="modal-footer py-2">
-                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Batal</button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
                     <button type="submit" class="btn btn-success btn-sm font-weight-bold" id="btn-submit-pay">Simpan Pembayaran</button>
                 </div>
             </form>
@@ -370,13 +831,38 @@
 @push('scripts')
 <script>
 $(document).ready(function() {
+    const modalPayEl = document.getElementById('modal-pay');
+    const modalPay = modalPayEl ? new bootstrap.Modal(modalPayEl) : null;
+
     $('#btn-quick-pay').on('click', function() {
-        $('#modal-pay').modal('show');
+        if (modalPay) {
+            modalPay.show();
+        }
+    });
+
+    // Kunci input angka: hanya digit dan satu titik desimal
+    $(document).on('keydown', '.numeric-only', function(e) {
+        if (
+            e.ctrlKey || e.metaKey || e.altKey ||
+            ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+        ) {
+            return;
+        }
+        if (e.key === '.' || e.key === ',') {
+            if (String($(this).val() || '').includes('.')) {
+                e.preventDefault();
+            }
+            return;
+        }
+        if (!/^[0-9]$/.test(e.key)) {
+            e.preventDefault();
+        }
     });
 
     $('#form-pay-installment').on('submit', function(e) {
         e.preventDefault();
-        let $btn = $('#btn-submit-pay');
+        const $btn = $('#btn-submit-pay');
+        const defaultHtml = $btn.html();
         $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan...');
 
         $.ajax({
@@ -384,14 +870,25 @@ $(document).ready(function() {
             type: 'POST',
             data: $(this).serialize(),
             success: function(res) {
-                $('#modal-pay').modal('hide');
-                swal('Berhasil!', res.success, 'success').then(() => {
+                if (modalPay) {
+                    modalPay.hide();
+                }
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil!',
+                    text: res.success,
+                    confirmButtonColor: '#198754'
+                }).then(function() {
                     location.reload();
                 });
             },
             error: function(xhr) {
-                $btn.prop('disabled', false).html('Simpan Pembayaran');
-                swal('Gagal', xhr.responseJSON?.error || 'Gagal menyimpan pembayaran.', 'error');
+                $btn.prop('disabled', false).html(defaultHtml);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal',
+                    text: xhr.responseJSON?.error || 'Gagal menyimpan pembayaran.'
+                });
             }
         });
     });

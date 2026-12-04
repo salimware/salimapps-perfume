@@ -201,6 +201,8 @@ class DeliveryOrderController extends Controller
             ->with(['salesOrder.customer', 'items.product.baseUnit', 'creator'])
             ->findOrFail($this->resolveId($id));
 
+        $do->setAttribute('public_id', $this->publicId((int) $do->id));
+
         return view('backend.perfume.wholesale.delivery.print', [
             'do' => $do,
             'order' => $do->salesOrder,
