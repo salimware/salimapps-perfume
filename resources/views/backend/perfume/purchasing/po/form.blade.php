@@ -45,6 +45,23 @@
     #table-po-items tbody tr:hover { background: #f8fafc; }
     #table-po-items .form-control { min-height: 36px; font-size: 13px; }
     #table-po-items .input-group-text { min-height: 36px; border-color: #cbd5e1; font-size: 12px; }
+    #table-po-items .bootstrap-select { width: 100% !important; }
+    #table-po-items .bootstrap-select > .dropdown-toggle {
+        min-height: 36px; padding: 7px 10px; border: 1px solid #cbd5e1;
+        border-radius: 6px; background: #fff; color: #1e293b; font-size: 13px;
+    }
+    #table-po-items .bootstrap-select > .dropdown-toggle:focus,
+    #table-po-items .bootstrap-select.show > .dropdown-toggle {
+        border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .16);
+        outline: none !important;
+    }
+    #table-po-items .bootstrap-select .dropdown-menu {
+        z-index: 1060; border: 1px solid #e2e8f0; border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, .12); font-size: 13px;
+    }
+    #table-po-items .bootstrap-select .dropdown-menu li a.dropdown-item { padding: 7px 12px; }
+    #table-po-items .bootstrap-select .dropdown-menu li.selected a { background: #eef2ff; color: #4338ca; }
+    #table-po-items .bootstrap-select.form-control { height: auto; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
     .po-entry-page .card-footer { border-top: 1px solid #e2e8f0; background: #f8fafc; }
     .po-entry-page .summary-table { font-size: 13px; }
     .po-entry-page .summary-table td { padding: 7px 4px; vertical-align: middle; }
@@ -258,19 +275,33 @@ $(document).ready(function() {
         return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
     }
 
+    function escapeHtml(value) {
+        return $('<div>').text(value == null ? '' : String(value)).html();
+    }
+
     function addLine(productId = null, qty = 1, cost = null) {
         let optionsHtml = '<option value="">-- Pilih Produk --</option>';
         $.each(productsCatalog, function(_, p) {
             let sel = (productId && p.id == productId) ? 'selected' : '';
-            optionsHtml += `<option value="${p.id}" data-cost="${p.cost_price}" data-stock="${p.stock_quantity}" data-unit="${p.base_unit ? p.base_unit.symbol : 'pcs'}" ${sel}>${p.name} (${p.product_code})</option>`;
+            const unit = p.base_unit ? p.base_unit.symbol : 'pcs';
+            optionsHtml += `<option value="${p.id}" data-cost="${p.cost_price}" data-stock="${p.stock_quantity}" data-unit="${escapeHtml(unit)}" ${sel}>${escapeHtml(p.name)} (${escapeHtml(p.product_code)})</option>`;
         });
 
         let rowHtml = `
             <tr class="item-row" data-index="${lineIndex}">
                 <td>
-                    <select name="items[${lineIndex}][product_id]" class="form-control form-control-sm select-product" required>
-                        ${optionsHtml}
-                    </select>
+                        <select name="items[${lineIndex}][product_id]"
+                                class="selectpicker form-control form-control-sm select-product"
+                                data-width="100%"
+                                data-live-search="true"
+                                data-size="8"
+                                data-live-search-placeholder="Cari produk..."
+                                data-header="Pilih Produk"
+                                data-container="body"
+                                title="-- Pilih Produk --"
+                                required>
+                            ${optionsHtml}
+                        </select>
                 </td>
                 <td class="text-center align-middle font-11 text-muted stock-display">-</td>
                 <td>
@@ -292,8 +323,9 @@ $(document).ready(function() {
         $('#tbody-po-items').append(rowHtml);
 
         let $newRow = $(`#tbody-po-items tr[data-index="${lineIndex}"]`);
+        $newRow.find('.selectpicker').selectpicker();
         if (productId) {
-            $newRow.find('.select-product').trigger('change');
+            $newRow.find('.select-product').val(String(productId)).trigger('changed.bs.select');
             if (cost !== null) {
                 $newRow.find('.input-cost').val(cost);
             }
@@ -387,14 +419,18 @@ $(document).ready(function() {
 
     $(document).on('click', '.btn-remove-line', function() {
         if ($('#tbody-po-items tr').length > 1) {
-            $(this).closest('tr').remove();
+            const $row = $(this).closest('tr');
+            $row.find('.selectpicker').each(function() {
+                try { $(this).selectpicker('destroy'); } catch (err) { /* abaikan bila belum terinit */ }
+            });
+            $row.remove();
             calculateTotals();
         } else {
             swal('Perhatian', 'Minimal harus ada 1 baris produk.', 'warning');
         }
     });
 
-    $(document).on('change', '.select-product', function() {
+    $(document).on('change changed.bs.select', '.select-product', function() {
         let $row = $(this).closest('tr');
         let $opt = $(this).find('option:selected');
         let cost = parseFloat($opt.data('cost')) || 0;
