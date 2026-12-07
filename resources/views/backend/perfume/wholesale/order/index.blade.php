@@ -187,6 +187,9 @@
         background: #fff;
         color: #64748b;
     }
+    .orders-toolbar .row > [class*="col-"] > label { display: block; min-height: 18px; line-height: 18px; }
+    .orders-toolbar .orders-search,
+    .orders-toolbar .orders-search .input-group { height: 38px; }
     .orders-date-filter .input-group-text {
         min-width: 38px;
         justify-content: center;
@@ -408,6 +411,15 @@
                 </div>
                 <div class="row align-items-end">
                     <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
+                        <label for="filter-date-range" class="small font-weight-bold text-muted mb-1">Periode SO</label>
+                        <select id="filter-date-range" class="selectpicker form-control" data-width="100%">
+                            <option value="today">Hari Ini</option>
+                            <option value="week">Seminggu Terakhir</option>
+                            <option value="month">Sebulan Terakhir</option>
+                            <option value="custom">Pilih Tanggal</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                         <label for="filter-status" class="small font-weight-bold text-muted mb-1">{{ __('perfume.label_order_status') }}</label>
                         <select id="filter-status" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all_status') }}">
                     <option value="all">{{ __('perfume.text_all_status') }}</option>
@@ -417,7 +429,7 @@
                     <option value="void">{{ __('perfume.text_status_cancelled') }}</option>
                         </select>
                     </div>
-                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2 so-custom-date-field">
                         <label for="filter-payment" class="small font-weight-bold text-muted mb-1">{{ __('perfume.label_payment_status') }}</label>
                         <select id="filter-payment" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all_payments') }}">
                     <option value="all">{{ __('perfume.text_all_payments') }}</option>
@@ -429,18 +441,18 @@
                     <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                         <label for="input-start-date" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_start_date') }}</label>
                         <div class="input-group orders-date-filter" id="dtp-start-date" data-target-input="nearest">
-                            <input type="text" id="input-start-date" class="form-control datetimepicker-input" data-target="#dtp-start-date" placeholder="YYYY-MM-DD" autocomplete="off">
+                            <input type="text" id="input-start-date" class="form-control datetimepicker-input" data-target="#dtp-start-date" value="{{ date('Y-m-d') }}" placeholder="YYYY-MM-DD" autocomplete="off">
                             <div class="input-group-text cursor-pointer" data-target="#dtp-start-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
                         </div>
                     </div>
-                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2 so-custom-date-field">
                         <label for="input-end-date" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_end_date') }}</label>
                         <div class="input-group orders-date-filter" id="dtp-end-date" data-target-input="nearest">
-                            <input type="text" id="input-end-date" class="form-control datetimepicker-input" data-target="#dtp-end-date" placeholder="YYYY-MM-DD" autocomplete="off">
+                            <input type="text" id="input-end-date" class="form-control datetimepicker-input" data-target="#dtp-end-date" value="{{ date('Y-m-d') }}" placeholder="YYYY-MM-DD" autocomplete="off">
                             <div class="input-group-text cursor-pointer" data-target="#dtp-end-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
                         </div>
                     </div>
-                    <div class="col-lg-6 col-md-12 col-sm-12">
+                    <div class="col-lg-6 col-md-12 col-sm-12 mb-2">
                         <label for="input-search" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_search') }}</label>
                         <div class="orders-search">
                             <div class="input-group">
@@ -620,6 +632,33 @@ $(document).ready(function() {
         table.ajax.reload();
     });
 
+    function applyDateRange(range, reload = true) {
+        const end = moment().startOf('day');
+        let start = end.clone();
+
+        if (range === 'week') {
+            start = end.clone().subtract(6, 'days');
+        } else if (range === 'month') {
+            start = end.clone().subtract(1, 'month');
+        }
+
+        if (range === 'custom') {
+            $('.so-custom-date-field').removeClass('d-none');
+        } else {
+            $('.so-custom-date-field').addClass('d-none');
+            $('#dtp-start-date').datetimepicker('date', start);
+            $('#dtp-end-date').datetimepicker('date', end);
+        }
+
+        if (reload) table.ajax.reload();
+    }
+
+    applyDateRange($('#filter-date-range').val(), false);
+
+    $('#filter-date-range').on('changed.bs.select', function() {
+        applyDateRange($(this).val());
+    });
+
     let searchTimer;
     $('#input-search').on('keyup input', function() {
         clearTimeout(searchTimer);
@@ -636,10 +675,10 @@ $(document).ready(function() {
 
     $('#button-reset-filter').on('click', function() {
         $('#input-search').val('');
+        $('#filter-date-range').selectpicker('val', 'today');
         $('#filter-status').selectpicker('val', 'all');
         $('#filter-payment').selectpicker('val', 'all');
-        $('#dtp-start-date, #dtp-end-date').datetimepicker('clear');
-        table.ajax.reload();
+        applyDateRange('today');
     });
 
     $(document).on('click', '.btn-cancel-order', function() {
