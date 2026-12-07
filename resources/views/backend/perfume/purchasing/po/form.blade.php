@@ -327,7 +327,7 @@ $(document).ready(function() {
                 <td class="text-right align-middle font-weight-bold line-subtotal">Rp 0</td>
                 <td class="text-center align-middle">
                     <button type="button" class="btn btn-remove-line" title="Hapus Baris" aria-label="Hapus Baris">
-                        <i class="fa fa-trash-alt"></i>
+                        <i class="fa fa-ban"></i>
                     </button>
                 </td>
             </tr>
@@ -439,7 +439,11 @@ $(document).ready(function() {
             $row.remove();
             calculateTotals();
         } else {
-            swal('Perhatian', 'Minimal harus ada 1 baris produk.', 'warning');
+            Swal.fire({
+                icon: 'warning',
+                title: @json(__('perfume.text_attention')),
+                text: @json(__('perfume.error_min_one_line'))
+            });
         }
     });
 
