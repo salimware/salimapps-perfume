@@ -47,14 +47,19 @@
     #table-po-items .input-group-text { min-height: 36px; border-color: #cbd5e1; font-size: 12px; }
     #table-po-items .btn-remove-line {
         display: inline-flex; align-items: center; justify-content: center;
-        width: 30px; height: 30px; padding: 0; border: 1px solid transparent;
-        border-radius: 6px; color: #dc2626; font-size: 13px;
+        width: 30px; height: 30px; padding: 0; border: 1px solid #fecaca;
+        border-radius: 7px; background: #fff; color: #dc2626; font-size: 12px;
+        line-height: 1; transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
     }
     #table-po-items .btn-remove-line:hover {
-        border-color: #fecaca; background: #fef2f2; color: #b91c1c;
+        border-color: #dc2626; background: #dc2626; color: #fff;
+        box-shadow: 0 2px 8px rgba(220, 38, 38, .3);
     }
     #table-po-items .btn-remove-line:focus {
-        outline: none; border-color: #fca5a5; box-shadow: 0 0 0 .15rem rgba(239, 68, 68, .15);
+        outline: none; box-shadow: 0 0 0 .15rem rgba(220, 38, 38, .2);
+    }
+    #table-po-items .btn-remove-line:active {
+        transform: translateY(1px);
     }
     #table-po-items .bootstrap-select { width: 100% !important; }
     #table-po-items .bootstrap-select > .dropdown-toggle {
