@@ -409,7 +409,7 @@
                         </button>
                     </div>
                 </div>
-                <div class="row align-items-end">
+                <div class="row align-items-end mb-1">
                     <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                         <label for="filter-date-range" class="small font-weight-bold text-muted mb-1">Periode SO</label>
                         <select id="filter-date-range" class="selectpicker form-control" data-width="100%">
@@ -419,6 +419,8 @@
                             <option value="custom">Pilih Tanggal</option>
                         </select>
                     </div>
+                </div>
+                <div class="row align-items-end">
                     <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                         <label for="filter-status" class="small font-weight-bold text-muted mb-1">{{ __('perfume.label_order_status') }}</label>
                         <select id="filter-status" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all_status') }}">
@@ -429,7 +431,7 @@
                     <option value="void">{{ __('perfume.text_status_cancelled') }}</option>
                         </select>
                     </div>
-                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2 so-custom-date-field">
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                         <label for="filter-payment" class="small font-weight-bold text-muted mb-1">{{ __('perfume.label_payment_status') }}</label>
                         <select id="filter-payment" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all_payments') }}">
                     <option value="all">{{ __('perfume.text_all_payments') }}</option>
@@ -438,7 +440,7 @@
                     <option value="paid">{{ __('perfume.text_payment_paid') }}</option>
                         </select>
                     </div>
-                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2 so-custom-date-field">
                         <label for="input-start-date" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_start_date') }}</label>
                         <div class="input-group orders-date-filter" id="dtp-start-date" data-target-input="nearest">
                             <input type="text" id="input-start-date" class="form-control datetimepicker-input" data-target="#dtp-start-date" value="{{ date('Y-m-d') }}" placeholder="YYYY-MM-DD" autocomplete="off">
@@ -452,6 +454,8 @@
                             <div class="input-group-text cursor-pointer" data-target="#dtp-end-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
                         </div>
                     </div>
+                </div>
+                <div class="row align-items-end">
                     <div class="col-lg-6 col-md-12 col-sm-12 mb-2">
                         <label for="input-search" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_search') }}</label>
                         <div class="orders-search">
