@@ -303,7 +303,12 @@ $(document).ready(function() {
         }
     });
 
-    $('.selectpicker').selectpicker();
+    $('.selectpicker').each(function() {
+        const $select = $(this);
+        if (!$select.data('selectpicker')) {
+            $select.selectpicker();
+        }
+    });
 
     $('#filter-status').on('changed.bs.select', function() {
         table.ajax.reload();
@@ -350,7 +355,7 @@ $(document).ready(function() {
 
     $('#button-reset-po-filter').on('click', function() {
         $('#input-po-search').val('');
-        $('#filter-status').val('all').selectpicker('refresh');
+        $('#filter-status').selectpicker('val', 'all');
         $('#dtp-po-start-date, #dtp-po-end-date').datetimepicker('clear');
         table.ajax.reload();
     });
