@@ -408,37 +408,46 @@ $(document).ready(function() {
         let id = $(this).data('id');
         let no = $(this).data('no');
 
-        swal({
+        Swal.fire({
             title: `Batalkan PO ${no}?`,
             text: 'Masukkan alasan pembatalan purchase order:',
-            content: {
-                element: 'input',
-                attributes: {
-                    placeholder: 'Alasan pembatalan...',
-                    type: 'text',
-                },
-            },
+            input: 'text',
+            inputPlaceholder: 'Alasan pembatalan...',
             icon: 'warning',
-            buttons: ['Batal', 'Ya, Batalkan'],
-            dangerMode: true,
-        }).then(function(reason) {
-            if (reason) {
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Batalkan',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#64748b',
+            inputValidator: function(value) {
+                if (!value || !value.trim()) return 'Alasan pembatalan wajib diisi.';
+            }
+        }).then(function(result) {
+            if (result.isConfirmed && result.value) {
                 $.ajax({
                     url: '{{ route("purchasing.order.cancel") }}',
                     type: 'POST',
                     data: {
                         po_id: id,
-                        reason: reason,
+                        reason: result.value.trim(),
                         _token: '{{ csrf_token() }}'
                     },
                     success: function(res) {
-                        swal('Berhasil!', res.success, 'success').then(() => {
+                        Swal.fire({
+                            title: 'Berhasil!',
+                            text: res.success,
+                            icon: 'success'
+                        }).then(() => {
                             table.ajax.reload();
                             refreshMetrics();
                         });
                     },
                     error: function(xhr) {
-                        swal('Gagal', xhr.responseJSON?.error || 'Gagal membatalkan PO.', 'error');
+                        Swal.fire({
+                            title: 'Gagal',
+                            text: xhr.responseJSON?.error || 'Gagal membatalkan PO.',
+                            icon: 'error'
+                        });
                     }
                 });
             }
