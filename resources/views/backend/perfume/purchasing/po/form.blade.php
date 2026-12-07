@@ -63,8 +63,8 @@
     }
     #table-po-items tbody td { padding: 9px 8px; border-color: #eef2f6; vertical-align: middle; }
     #table-po-items tbody tr:hover { background: #f8fafc; }
-    #table-po-items .form-control { min-height: 36px; font-size: 13px; }
-    #table-po-items .input-group-text { min-height: 36px; border-color: #cbd5e1; font-size: 12px; }
+    .po-entry-page #table-po-items .form-control,
+    .po-entry-page #table-po-items .input-group-text { min-height: 34px; border-color: #cbd5e1; font-size: 12px; }
     #table-po-items .btn-remove-line {
         display: inline-flex; align-items: center; justify-content: center;
         width: 30px; height: 30px; padding: 0; border: 1px solid #fecaca;
@@ -81,10 +81,11 @@
     #table-po-items .btn-remove-line:active {
         transform: translateY(1px);
     }
+    #table-po-items .select-product + .bootstrap-select,
     #table-po-items .bootstrap-select { width: 100% !important; }
     #table-po-items .bootstrap-select > .dropdown-toggle {
-        min-height: 36px; padding: 7px 10px; border: 1px solid #cbd5e1;
-        border-radius: 6px; background: #fff; color: #1e293b; font-size: 13px;
+        min-height: 34px; padding: 5px 8px; border: 1px solid #cbd5e1;
+        border-radius: 6px; background: #fff; color: #1e293b; font-size: 12px;
     }
     #table-po-items .bootstrap-select > .dropdown-toggle:focus,
     #table-po-items .bootstrap-select.show > .dropdown-toggle {
@@ -92,11 +93,24 @@
         outline: none !important;
     }
     #table-po-items .bootstrap-select .dropdown-menu {
-        z-index: 1060; border: 1px solid #e2e8f0; border-radius: 8px;
-        box-shadow: 0 10px 25px rgba(15, 23, 42, .12); font-size: 13px;
+        z-index: 1080; min-width: 240px; max-width: 90vw; padding: 6px;
+        border: 1px solid #e2e8f0; border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, .12); font-size: 12.5px;
     }
-    #table-po-items .bootstrap-select .dropdown-menu li a.dropdown-item { padding: 7px 12px; }
+    #table-po-items .bootstrap-select .dropdown-menu .header { padding: 5px 8px; color: #94a3b8; font-size: 10.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+    #table-po-items .bootstrap-select .dropdown-menu li a.dropdown-item { display: flex; align-items: center; gap: 3px; padding: 6px 9px; border-radius: 5px; }
     #table-po-items .bootstrap-select .dropdown-menu li.selected a { background: #eef2ff; color: #4338ca; }
+    #table-po-items .bootstrap-select .bs-searchbox .form-control { min-height: 32px; border-radius: 6px; font-size: 12.5px; }
+    body > .bootstrap-select.open > .dropdown-menu,
+    body > .bootstrap-select > .dropdown-menu {
+        z-index: 1080; min-width: 280px; max-width: min(420px, 92vw); padding: 6px;
+        border: 1px solid #e2e8f0; border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, .12); font-size: 12.5px;
+    }
+    body > .bootstrap-select .dropdown-menu .header { padding: 5px 8px; color: #94a3b8; font-size: 10.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+    body > .bootstrap-select .dropdown-menu li a.dropdown-item { display: flex; align-items: center; gap: 3px; padding: 6px 9px; border-radius: 5px; white-space: normal; }
+    body > .bootstrap-select .dropdown-menu li.selected a { background: #eef2ff; color: #4338ca; }
+    body > .bootstrap-select .bs-searchbox .form-control { min-height: 32px; border-radius: 6px; font-size: 12.5px; }
     #table-po-items .bootstrap-select.form-control { height: auto; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
     .po-entry-page .card-footer { border-top: 1px solid #e2e8f0; background: #f8fafc; }
     .po-entry-page .summary-table { font-size: 13px; }
