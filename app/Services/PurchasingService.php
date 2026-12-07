@@ -176,8 +176,12 @@ class PurchasingService
                     throw new RuntimeException('Produk tidak ditemukan.');
                 }
 
-                $unitId = !empty($item['unit_id']) ? (int) $item['unit_id'] : (int) $product->base_unit_id;
-                $multiplier = (float) ($item['multiplier'] ?? 1.0);
+                $unitId = $poItem
+                    ? (int) $poItem->unit_id
+                    : (!empty($item['unit_id']) ? (int) $item['unit_id'] : (int) $product->base_unit_id);
+                $multiplier = $poItem
+                    ? (float) $poItem->multiplier
+                    : (float) ($item['multiplier'] ?? 1.0);
                 $baseQuantity = round($qty * $multiplier, 4);
                 $baseUnitCost = $multiplier > 0 ? round($unitCost / $multiplier, 4) : $unitCost;
                 $lineSubtotal = round($qty * $unitCost, 2);
@@ -291,7 +295,21 @@ class PurchasingService
 
         return DB::transaction(function () use ($data, $supplier, $userId): GoodsReceipt {
             $poId = !empty($data['purchase_order_id']) ? (int) $data['purchase_order_id'] : null;
-            $po = $poId ? PurchaseOrder::query()->lockForUpdate()->find($poId) : null;
+            $po = $poId
+                ? PurchaseOrder::query()->with('items')->lockForUpdate()->find($poId)
+                : null;
+
+            if ($poId && !$po) {
+                throw new RuntimeException('Purchase order referensi tidak ditemukan.');
+            }
+
+            if ($po && !in_array($po->status, [PurchaseOrder::STATUS_SUBMITTED, PurchaseOrder::STATUS_PARTIAL], true)) {
+                throw new RuntimeException('Purchase order tidak dapat digunakan untuk penerimaan barang.');
+            }
+
+            if ($po && (int) $po->supplier_id !== (int) $supplier->id) {
+                throw new RuntimeException('Supplier GRN harus sama dengan supplier pada purchase order.');
+            }
 
             $grnNo = $this->generateGrnNo();
             $receiptDate = !empty($data['receipt_date']) ? Carbon::parse($data['receipt_date']) : Carbon::today();
@@ -314,6 +332,30 @@ class PurchasingService
 
                 if ($qty <= 0) {
                     continue; // Skip zero quantity lines
+                }
+
+                $poItem = null;
+                if ($po) {
+                    $poItemId = (int) ($item['purchase_order_item_id'] ?? 0);
+                    $poItem = $po->items->firstWhere('id', $poItemId);
+
+                    if (!$poItem && $poItemId === 0) {
+                        $matchingItems = $po->items
+                            ->where('product_id', (int) ($item['product_id'] ?? 0))
+                            ->filter(fn ($candidate): bool => (float) $candidate->received_quantity < (float) $candidate->quantity);
+                        $poItem = $matchingItems->count() === 1 ? $matchingItems->first() : null;
+                    }
+
+                    if (!$poItem || (int) $poItem->product_id !== (int) ($item['product_id'] ?? 0)) {
+                        throw new RuntimeException('Item GRN harus berasal dari item purchase order yang dipilih.');
+                    }
+
+                    $remainingQty = max(0.0, (float) $poItem->quantity - (float) $poItem->received_quantity);
+                    if ($qty > $remainingQty + 0.0001) {
+                        throw new RuntimeException("Qty diterima untuk item PO melebihi sisa qty ({$remainingQty}).");
+                    }
+
+                    $unitCost = (float) $poItem->unit_cost;
                 }
 
                 $product = Product::query()->lockForUpdate()->find($item['product_id']);
@@ -342,7 +384,7 @@ class PurchasingService
 
                 $grnLines[] = [
                     'product' => $product,
-                    'purchase_order_item_id' => !empty($item['purchase_order_item_id']) ? (int) $item['purchase_order_item_id'] : null,
+                    'purchase_order_item_id' => $poItem?->id ?? (!empty($item['purchase_order_item_id']) ? (int) $item['purchase_order_item_id'] : null),
                     'product_id' => $product->id,
                     'unit_id' => $unitId,
                     'multiplier' => $multiplier,

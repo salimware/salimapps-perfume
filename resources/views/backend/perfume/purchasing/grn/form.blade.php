@@ -186,7 +186,20 @@
                         <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-file-invoice me-1"></i> 1. Dokumen Penerimaan & Pemasok</h6>
                     </div>
                     <div class="card-body font-12">
-                        @if($sourcePo)
+                        @if(!$sourcePo)
+                            <div class="supplier-link p-3 mb-3">
+                                <div class="font-weight-bold mb-1"><i class="fas fa-link text-primary me-1"></i> Pilih Purchase Order Referensi</div>
+                                <div class="text-muted font-11 mb-2">Supplier dan item GRN akan dimuat otomatis dari PO yang dipilih.</div>
+                                <select id="select-source-po" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari nomor PO..." data-header="Pilih Purchase Order" data-container="body" title="-- Pilih Purchase Order --">
+                                    <option value="" data-content="<i class='fa fa-file-invoice text-muted me-1'></i> -- Pilih Purchase Order --">-- Pilih Purchase Order --</option>
+                                    @foreach($purchaseOrders as $purchaseOrder)
+                                        <option value="{{ $purchaseOrder->id }}" data-content="<i class='fa fa-file-invoice text-primary me-1'></i> {{ e($purchaseOrder->po_no) }} <small class='text-muted'>- {{ e($purchaseOrder->supplier?->name) }}</small>">
+                                            {{ $purchaseOrder->po_no }} - {{ $purchaseOrder->supplier?->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @else
                             <div class="alert supplier-link py-2 px-3 font-12 mb-3">
                                 <i class="fas fa-link me-1"></i> Terhubung dengan <strong>{{ $sourcePo->po_no }}</strong>
                             </div>
@@ -194,7 +207,7 @@
 
                         <div class="form-group mb-2">
                             <label class="font-weight-bold">Pemasok / Supplier <span class="text-danger">*</span></label>
-                            <select id="select-supplier" name="{{ $sourcePo ? '' : 'supplier_id' }}" class="selectpicker form-control form-control-sm" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari supplier..." data-header="Pilih Supplier" data-container="body" title="-- Pilih Supplier --" {{ $sourcePo ? 'disabled' : '' }} required>
+                            <select id="select-supplier" name="{{ $sourcePo ? '' : 'supplier_id' }}" class="selectpicker form-control form-control-sm" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari supplier..." data-header="Pilih Supplier" data-container="body" title="-- Pilih Supplier --" disabled required>
                                 <option value="" data-content="<i class='fa fa-truck-slash text-muted me-1'></i> -- Pilih Supplier --">-- Pilih Supplier --</option>
                                 @foreach($suppliers as $s)
                                     <option value="{{ $s->id }}" 
@@ -258,11 +271,7 @@
                 <div class="card entry-card">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-dolly-flatbed me-1"></i> 2. Rincian Barang Fisik Yang Diterima</h6>
-                        @if(!$sourcePo)
-                            <button type="button" class="btn btn-primary btn-sm font-weight-bold" id="btn-add-line">
-                                <i class="fas fa-plus me-1"></i> Tambah Baris
-                            </button>
-                        @endif
+                        <span class="badge badge-light text-primary font-11"><i class="fas fa-lock me-1"></i> Mengikuti PO</span>
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
@@ -310,11 +319,18 @@
                                                     <input type="text" name="items[{{ $idx }}][batch_no]" class="form-control form-control-sm font-11" placeholder="Lot / Batch">
                                                 </td>
                                                 <td>
-                                                     <input type="number" name="items[{{ $idx }}][unit_cost]" class="form-control form-control-sm text-right input-cost numeric-only" value="{{ (float) $it->unit_cost }}" min="0" step="any" inputmode="decimal" autocomplete="off" required>
+                                                     <input type="number" name="items[{{ $idx }}][unit_cost]" class="form-control form-control-sm text-right input-cost numeric-only" value="{{ (float) $it->unit_cost }}" min="0" step="any" inputmode="decimal" autocomplete="off" readonly required>
                                                 </td>
                                                 <td class="text-right align-middle font-weight-bold line-subtotal">Rp 0</td>
                                             </tr>
                                         @endforeach
+                                    @else
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted py-4">
+                                                <i class="fas fa-arrow-up-right-from-square fa-lg mb-2 d-block text-primary"></i>
+                                                Pilih PO referensi terlebih dahulu untuk memuat item penerimaan.
+                                            </td>
+                                        </tr>
                                     @endif
                                 </tbody>
                             </table>
@@ -336,7 +352,7 @@
 
                                 <div class="form-actions">
                                     <a href="{{ route('purchasing.receipts') }}" class="btn btn-light border">Batal</a>
-                                    <button type="submit" class="btn btn-success font-weight-bold px-4" id="btn-submit-grn">
+                                    <button type="submit" class="btn btn-success font-weight-bold px-4" id="btn-submit-grn" {{ !$sourcePo ? 'disabled' : '' }}{{ !$sourcePo ? ' title="Pilih PO terlebih dahulu"' : '' }}>
                                         <i class="fas fa-check-circle me-1"></i> Simpan Penerimaan Barang (GRN)
                                     </button>
                                 </div>
@@ -422,9 +438,7 @@ $(document).ready(function() {
         lineIndex++;
     }
 
-    if (!isSourcePo) {
-        addLine();
-    } else {
+    if (isSourcePo) {
         // Calculate existing rows
         $('#tbody-grn-items tr').each(function() {
             calculateRow($(this));
@@ -433,6 +447,14 @@ $(document).ready(function() {
     }
 
     $('#select-supplier').selectpicker();
+    $('#select-source-po').selectpicker();
+
+    $('#select-source-po').on('changed.bs.select', function() {
+        const purchaseOrderId = $(this).val();
+        if (purchaseOrderId) {
+            window.location.href = `${@json(url('/admin/purchasing/receipts/add'))}/${purchaseOrderId}`;
+        }
+    });
 
     function sanitizeNumericValue(raw) {
         let cleaned = String(raw || '').replace(/,/g, '.').replace(/[^0-9.]/g, '');

@@ -176,6 +176,17 @@ class GoodsReceiptController extends Controller
             $sourcePo = PurchaseOrder::with(['supplier', 'items.product', 'items.unit'])->find($purchaseOrderId);
         }
 
+        $purchaseOrders = PurchaseOrder::query()
+            ->with(['supplier', 'items.product', 'items.unit'])
+            ->whereIn('status', [PurchaseOrder::STATUS_SUBMITTED, PurchaseOrder::STATUS_PARTIAL])
+            ->orderByDesc('po_date')
+            ->orderByDesc('id')
+            ->get()
+            ->filter(fn (PurchaseOrder $po): bool => $po->items->contains(
+                fn ($item): bool => (float) $item->received_quantity < (float) $item->quantity
+            ))
+            ->values();
+
         return view('backend.perfume.purchasing.grn.form', [
             'title' => __('perfume.text_add_grn'),
             'breadcrumbs' => [
@@ -187,6 +198,7 @@ class GoodsReceiptController extends Controller
             'suppliers' => $suppliers,
             'products' => $products,
             'sourcePo' => $sourcePo,
+            'purchaseOrders' => $purchaseOrders,
         ]);
     }
 
@@ -195,6 +207,10 @@ class GoodsReceiptController extends Controller
         $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
 
         try {
+            if (!$request->filled('purchase_order_id')) {
+                throw new \RuntimeException('Pilih Purchase Order terlebih dahulu sebelum membuat GRN.');
+            }
+
             $payload = $request->except(['paid_amount', 'payment_method', 'payment_reference']);
             $grn = $this->purchasingService->createGoodsReceipt($payload, $userId);
 
