@@ -135,12 +135,14 @@
     .grn-entry-page .summary-box { border-color: #e2e8f0 !important; border-radius: 8px; }
     .grn-entry-page .summary-table { font-size: 13px; }
     .grn-entry-page .summary-table td { padding: 7px 4px; vertical-align: middle; }
+    .grn-entry-page .grn-summary-column { margin-left: 50%; }
     .grn-entry-page .form-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
     .grn-entry-page .form-actions .btn { min-height: 38px; padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; }
     #btn-add-line { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; }
     @media (max-width: 575.98px) {
         .grn-entry-page .form-actions { justify-content: stretch; }
         .grn-entry-page .form-actions .btn { flex: 1 1 auto; }
+        .grn-entry-page .grn-summary-column { margin-left: 0; }
         #table-grn-items { min-width: 760px; }
     }
 </style>
@@ -338,7 +340,7 @@
                     </div>
                     <div class="card-footer p-3">
                         <div class="row">
-                            <div class="col-md-6 ml-auto">
+                            <div class="col-md-6 grn-summary-column">
                                 <table class="table table-sm table-borderless summary-table mb-3">
                                     <tr class="border-top">
                                         <td class="font-weight-bold font-13">TOTAL TAGIHAN FAKTUR:</td>
