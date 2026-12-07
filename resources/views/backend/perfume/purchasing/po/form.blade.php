@@ -32,6 +32,26 @@
         padding-left: 0; color: #1e293b; font-size: 13px; line-height: 26px;
     }
     .po-entry-page .select2-container--default .select2-selection--single .select2-selection__arrow { height: 34px; }
+    .po-entry-page .bootstrap-select > .dropdown-toggle {
+        min-height: 36px; padding: 7px 12px; border: 1px solid #cbd5e1;
+        border-radius: 6px; background: #fff; color: #1e293b; font-size: 13px;
+        display: flex; align-items: center; justify-content: space-between;
+    }
+    .po-entry-page .bootstrap-select > .dropdown-toggle:focus,
+    .po-entry-page .bootstrap-select.show > .dropdown-toggle {
+        border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .16);
+        outline: none !important;
+    }
+    .po-entry-page .bootstrap-select .dropdown-menu {
+        z-index: 1060; border: 1px solid #e2e8f0; border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, .12); font-size: 13px;
+    }
+    .po-entry-page .bootstrap-select .dropdown-menu li a.dropdown-item {
+        display: flex; align-items: center; gap: 4px; padding: 7px 12px;
+    }
+    .po-entry-page .bootstrap-select .dropdown-menu li.selected a { background: #eef2ff; color: #4338ca; }
+    .po-entry-page .bootstrap-select .dropdown-menu .bs-searchbox .form-control { min-height: 34px; border: 1px solid #cbd5e1; }
+    .po-entry-page .bootstrap-select.form-control { height: auto; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
     .supplier-info-box { border-color: #c7d2fe !important; background: #eef2ff !important; color: #475569; }
     .restock-card { border-color: #fde68a !important; background: #fffbeb; }
     .restock-card .card-body { background: transparent !important; }
@@ -133,7 +153,15 @@
                     <div class="card-body font-12">
                         <div class="form-group mb-2">
                             <label class="font-weight-bold">Pilih Pemasok <span class="text-danger">*</span></label>
-                            <select id="select-supplier" name="supplier_id" class="form-control form-control-sm select2" required>
+                            <select id="select-supplier" name="supplier_id"
+                                    class="selectpicker form-control form-control-sm"
+                                    data-width="100%"
+                                    data-live-search="true"
+                                    data-size="8"
+                                    data-live-search-placeholder="Cari supplier..."
+                                    data-header="Pilih Supplier"
+                                    title="-- Pilih Supplier --"
+                                    required>
                                 <option value="">-- Pilih Supplier --</option>
                                 @foreach($suppliers as $s)
                                     <option value="{{ $s->id }}" 
@@ -353,6 +381,7 @@ $(document).ready(function() {
     }
 
     // Add initial line
+    $('#select-supplier').selectpicker();
     addLine();
 
     // Kunci input angka: hanya digit dan satu titik desimal, mengikuti form SO.
