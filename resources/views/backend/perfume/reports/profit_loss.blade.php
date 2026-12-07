@@ -20,6 +20,14 @@
     .profit-loss-page .report-toolbar .input-group-text { min-height: 38px; border-color: #cbd5e1; font-size: 13px; }
     .profit-loss-page .report-toolbar .form-control:focus { border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .15); }
     .profit-loss-page .report-toolbar .input-group-text { background: #fff; color: #64748b; }
+    .profit-loss-page .report-date-picker .input-group-text { min-width: 42px; justify-content: center; cursor: pointer; }
+    .profit-loss-page .report-channel-select {
+        appearance: none; -webkit-appearance: none; -moz-appearance: none;
+        padding-right: 34px !important; cursor: pointer; background-color: #fff !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+        background-position: right 11px center !important; background-repeat: no-repeat !important; background-size: 12px 12px !important;
+    }
+    .bootstrap-datetimepicker-widget { z-index: 1060 !important; }
     .profit-loss-page .report-toolbar-title { color: #334155; font-size: 13px; font-weight: 700; }
     .profit-loss-page .report-toolbar .btn { min-height: 38px; border-radius: 7px; }
     .profit-loss-page .report-metrics { margin-left: -6px; margin-right: -6px; }
@@ -99,20 +107,24 @@
             <div class="col-lg-3 col-md-4 col-sm-6 mb-2">
                 <label for="profit-loss-start-date">Tanggal Mulai</label>
                 <div class="input-group">
-                    <input type="date" id="profit-loss-start-date" name="start_date" class="form-control" value="{{ $startDate }}">
-                    <div class="input-group-text"><i class="fa fa-calendar"></i></div>
+                    <div class="input-group date report-date-picker" id="dtp-profit-loss-start" data-target-input="nearest">
+                        <input type="text" id="profit-loss-start-date" name="start_date" class="form-control datetimepicker-input" data-target="#dtp-profit-loss-start" value="{{ $startDate }}" autocomplete="off">
+                        <div class="input-group-text" data-target="#dtp-profit-loss-start" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
+                    </div>
                 </div>
             </div>
             <div class="col-lg-3 col-md-4 col-sm-6 mb-2">
                 <label for="profit-loss-end-date">Tanggal Selesai</label>
                 <div class="input-group">
-                    <input type="date" id="profit-loss-end-date" name="end_date" class="form-control" value="{{ $endDate }}">
-                    <div class="input-group-text"><i class="fa fa-calendar"></i></div>
+                    <div class="input-group date report-date-picker" id="dtp-profit-loss-end" data-target-input="nearest">
+                        <input type="text" id="profit-loss-end-date" name="end_date" class="form-control datetimepicker-input" data-target="#dtp-profit-loss-end" value="{{ $endDate }}" autocomplete="off">
+                        <div class="input-group-text" data-target="#dtp-profit-loss-end" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
+                    </div>
                 </div>
             </div>
             <div class="col-lg-3 col-md-4 col-sm-6 mb-2">
                 <label for="profit-loss-channel">Kanal Penjualan</label>
-                <select id="profit-loss-channel" name="channel" class="form-control">
+                <select id="profit-loss-channel" name="channel" class="form-control report-channel-select">
                     <option value="all" {{ $channel === 'all' ? 'selected' : '' }}>Semua Kanal Penjualan</option>
                     <option value="retail" {{ $channel === 'retail' ? 'selected' : '' }}>Hanya Kasir POS Retail</option>
                     <option value="wholesale" {{ $channel === 'wholesale' ? 'selected' : '' }}>Hanya Grosir B2B</option>
@@ -324,3 +336,28 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+$(document).ready(function() {
+    const reportDatePickerIcons = {
+        time: 'fa fa-clock',
+        date: 'fa fa-calendar',
+        up: 'fa fa-chevron-up',
+        down: 'fa fa-chevron-down',
+        previous: 'fa fa-chevron-left',
+        next: 'fa fa-chevron-right',
+        today: 'fa fa-calendar-check',
+        clear: 'fa fa-trash',
+        close: 'fa fa-times'
+    };
+
+    $('#dtp-profit-loss-start, #dtp-profit-loss-end').datetimepicker({
+        format: 'YYYY-MM-DD',
+        allowInputToggle: true,
+        icons: reportDatePickerIcons,
+        buttons: { showToday: true, showClear: true, showClose: true }
+    });
+});
+</script>
+@endpush
