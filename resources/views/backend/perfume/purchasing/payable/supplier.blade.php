@@ -2,38 +2,115 @@
 
 @section('title', $title)
 
+@push('styles')
+<style>
+    .payable-detail-page { padding-top: 14px; padding-bottom: 24px; }
+    .supplier-hero {
+        border: 1px solid #e2e8f0; border-radius: 12px;
+        background: linear-gradient(135deg, #fff 0%, #f8fafc 100%);
+        box-shadow: 0 3px 12px rgba(15, 23, 42, .06);
+    }
+    .supplier-hero .supplier-avatar {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 48px; height: 48px; border-radius: 12px;
+        background: #eef2ff; color: #4f46e5; font-size: 20px;
+    }
+    .supplier-hero .supplier-name { color: #0f172a; font-size: 20px; font-weight: 800; }
+    .supplier-hero .supplier-meta { color: #64748b; font-size: 12.5px; line-height: 1.6; }
+    .payable-detail-card {
+        overflow: hidden; border: 1px solid #e2e8f0; border-radius: 12px;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, .06);
+    }
+    .payable-detail-card .card-header {
+        padding: 12px 16px; border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+    }
+    .payable-detail-card .card-header h5,
+    .payable-detail-card .card-header h6 { margin: 0; color: #1e293b; font-size: 14px; font-weight: 700; }
+    .payable-detail-card .card-header i { color: #6366f1; }
+    .supplier-profile-table { font-size: 12.5px; }
+    .supplier-profile-table td { padding: 8px 6px; border: 0; vertical-align: top; }
+    .supplier-profile-table td:first-child { color: #64748b; width: 42%; }
+    .payable-balance-card { border-color: #fecaca; background: linear-gradient(145deg, #fff, #fff7f7); }
+    .payable-balance-card .card-body { padding: 20px 16px; }
+    .payable-balance-card .balance-value { color: #dc2626; font-size: 24px; font-weight: 800; }
+    .payable-detail-card .table { margin-bottom: 0; font-size: 12.5px; }
+    .payable-detail-card .table thead th {
+        padding: 10px 12px; border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+        color: #334155; font-size: 11px; font-weight: 700; letter-spacing: .02em;
+        text-transform: uppercase; white-space: nowrap; vertical-align: middle;
+    }
+    .payable-detail-card .table tbody td { padding: 10px 12px; border-color: #eef2f6; vertical-align: middle; }
+    .payable-detail-card .table tbody tr:hover { background: #f8fafc; }
+    .payable-detail-card .badge { padding: 5px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+    .payable-detail-card .btn-pay-invoice { border-radius: 6px; }
+    .payable-detail-page .modal-content { border: 0; border-radius: 12px; box-shadow: 0 15px 35px rgba(15, 23, 42, .2); }
+    .payable-detail-page .modal .form-control { min-height: 36px; border-color: #cbd5e1; border-radius: 6px; font-size: 13px; }
+    @media (max-width: 575.98px) {
+        .supplier-hero .supplier-name { font-size: 17px; }
+        .supplier-hero .supplier-meta span { display: block; margin-left: 0 !important; }
+        .payable-balance-card .balance-value { font-size: 21px; }
+    }
+</style>
+@endpush
+
 @section('content')
-<div class="page-inner">
-    <div class="page-header d-flex justify-content-between align-items-center mb-3">
-        <div>
-            <h4 class="page-title mb-0">{{ $title }}</h4>
-            <ul class="breadcrumbs">
-                @foreach($breadcrumbs as $b)
-                    <li class="nav-item">
-                        <a href="{{ $b['url'] }}">{{ $b['name'] }}</a>
-                    </li>
-                    @if(!$loop->last)
-                        <li class="separator"><i class="flaticon-right-arrow"></i></li>
-                    @endif
-                @endforeach
-            </ul>
+<div class="content-wrapper">
+    <div class="page-heading">
+        <h1 class="page-title">{{ $title }}</h1>
+        <div class="card">
+            <div class="card-body">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        @foreach ($breadcrumbs as $breadcrumb)
+                            @if (!empty($breadcrumb['url']) && $breadcrumb['url'] !== '#')
+                                <li class="breadcrumb-item">
+                                    <a href="{{ $breadcrumb['url'] }}">
+                                        <i class="fa {{ $loop->first ? 'fa-home' : 'fa-book-open' }}"></i>
+                                        {{ $breadcrumb['name'] }}
+                                    </a>
+                                </li>
+                            @else
+                                <li class="breadcrumb-item active">{{ $breadcrumb['name'] }}</li>
+                            @endif
+                        @endforeach
+                    </ol>
+                </nav>
+            </div>
         </div>
-        <a href="{{ route('purchasing.payables') }}" class="btn btn-secondary font-weight-bold px-3 py-2">
-            <i class="fas fa-arrow-left me-1"></i> {{ __('perfume.text_back_to_aging_recap') }}
-        </a>
     </div>
+
+    <div class="page-content payable-detail-page fade-in-up">
+        <div class="supplier-hero card mb-3">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap: 12px;">
+                    <div class="d-flex align-items-center" style="gap: 12px;">
+                        <span class="supplier-avatar"><i class="fas fa-truck-field"></i></span>
+                        <div>
+                            <div class="supplier-name">{{ $supplier->name }}</div>
+                            <div class="supplier-meta">
+                                <span><i class="fas fa-location-dot me-1"></i>{{ $supplier->address ?: __('perfume.text_address_not_set') }}</span>
+                                <span class="ms-2"><i class="fas fa-phone me-1"></i>{{ $supplier->phone ?: '-' }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <a href="{{ route('purchasing.payables') }}" class="btn btn-outline-primary btn-sm font-weight-bold">
+                        <i class="fas fa-arrow-left me-1"></i> {{ __('perfume.text_back_to_aging_recap') }}
+                    </a>
+                </div>
+            </div>
+        </div>
 
     <!-- Informasi Profil Supplier & Saldo Hutang -->
     <div class="row mb-3">
         <div class="col-lg-8">
-            <div class="card shadow-sm h-100">
-                <div class="card-header py-2 bg-light">
+            <div class="card payable-detail-card h-100">
+                <div class="card-header">
                     <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-truck-loading me-1"></i> {{ __('perfume.text_supplier_profile') }}</h6>
                 </div>
-                <div class="card-body font-12">
+                <div class="card-body p-3">
                     <div class="row">
                         <div class="col-md-6">
-                            <table class="table table-sm table-borderless mb-0">
+                            <table class="table table-borderless supplier-profile-table mb-0">
                                 <tr>
                                     <td class="text-muted" width="40%">{{ __('perfume.text_code_colon') }}</td>
                                     <td><code>{{ $supplier->supplier_code }}</code></td>
@@ -57,7 +134,7 @@
                             </table>
                         </div>
                         <div class="col-md-6 border-start">
-                            <table class="table table-sm table-borderless mb-0">
+                            <table class="table table-borderless supplier-profile-table mb-0">
                                 <tr>
                                     <td class="text-muted" width="45%">{{ __('perfume.text_term_colon') }}</td>
                                     <td><strong>{{ $supplier->payment_terms_days > 0 ? $supplier->payment_terms_days . ' ' . __('perfume.text_days_suffix') : __('perfume.text_cod_cash') }}</strong></td>
@@ -85,13 +162,13 @@
         </div>
 
         <div class="col-lg-4">
-            <div class="card shadow-sm h-100 bg-white">
-                <div class="card-header py-2 bg-light">
+            <div class="card payable-detail-card payable-balance-card h-100">
+                <div class="card-header">
                     <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-wallet me-1"></i> {{ __('perfume.text_current_payable_balance') }}</h6>
                 </div>
                 <div class="card-body d-flex flex-column justify-content-center text-center">
                     <p class="text-muted font-12 mb-1">{{ __('perfume.text_total_payable_to_pay') }}</p>
-                    <h3 class="font-weight-bold text-danger mb-2">Rp {{ number_format($summary['current_debt'], 0, ',', '.') }}</h3>
+                    <h3 class="balance-value mb-2">Rp {{ number_format($summary['current_debt'], 0, ',', '.') }}</h3>
                     @if($summary['overdue_debt'] > 0)
                         <div class="alert alert-danger py-1 px-2 font-11 mb-0">
                             <i class="fas fa-exclamation-triangle me-1"></i> <strong>{{ __('perfume.text_overdue_short_colon') }}</strong> Rp {{ number_format($summary['overdue_debt'], 0, ',', '.') }}
@@ -107,8 +184,8 @@
     </div>
 
     <!-- Daftar Faktur Masuk Yang Belum Lunas (Open Invoices) -->
-    <div class="card shadow-sm mb-3">
-        <div class="card-header py-2 bg-light">
+    <div class="card payable-detail-card mb-3">
+        <div class="card-header">
             <h5 class="card-title font-weight-bold mb-0"><i class="fas fa-file-invoice me-1"></i> {{ __('perfume.text_open_receipts_invoices') }}</h5>
         </div>
         <div class="card-body p-0">
@@ -176,8 +253,8 @@
     </div>
 
     <!-- Riwayat Pembayaran Hutang Terakhir -->
-    <div class="card shadow-sm mb-3">
-        <div class="card-header py-2 bg-light">
+    <div class="card payable-detail-card mb-3">
+        <div class="card-header">
             <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-history me-1"></i> {{ __('perfume.text_last_debt_payments') }}</h6>
         </div>
         <div class="card-body p-0">
@@ -215,6 +292,7 @@
             </div>
         </div>
     </div>
+</div>
 </div>
 
 <!-- Modal Bayar Hutang Faktur -->
