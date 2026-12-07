@@ -261,9 +261,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="9" class="text-center py-4 text-muted">{{ __('perfume.text_no_payables') }}</td>
-                            </tr>
+                            {{-- DataTables renders the empty-state row from language.emptyTable. --}}
                         @endforelse
                     </tbody>
                 </table>
