@@ -12,6 +12,7 @@
     .grn-entry-page .breadcrumb-item a:hover { color: #2563eb; }
     .grn-entry-page .breadcrumb-item.active { color: #1e293b; font-weight: 600; }
     .grn-entry-page .breadcrumb-item + .breadcrumb-item::before { content: "/"; color: #cbd5e1; }
+    .grn-entry-page > form { margin-top: 18px; }
     .grn-entry-page .entry-card {
         overflow: hidden; margin-bottom: 16px; border: 1px solid #e2e8f0;
         border-radius: 12px; box-shadow: 0 3px 10px rgba(15, 23, 42, .06);
