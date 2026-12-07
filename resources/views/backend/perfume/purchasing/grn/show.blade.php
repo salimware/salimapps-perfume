@@ -254,7 +254,7 @@
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
-                            <table class="table table-sm table-striped mb-0 font-12">
+                            <table class="table table-sm mb-0 font-12">
                                 <thead class="bg-light">
                                     <tr>
                                         <th>#</th>
@@ -308,7 +308,7 @@
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
-                            <table class="table table-sm table-striped mb-0 font-12">
+                            <table class="table table-sm mb-0 font-12">
                                 <thead class="bg-light">
                                     <tr>
                                         <th>No. Pembayaran</th>
