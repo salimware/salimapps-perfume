@@ -2,104 +2,116 @@
 
 @section('title', $title)
 
+@push('styles')
+<style>
+    .purchase-orders-page { padding-top: 14px; padding-bottom: 24px; }
+    .po-metrics { margin-left: -6px; margin-right: -6px; }
+    .po-metrics > [class*="col-"] { padding: 0 6px; margin-bottom: 12px; }
+    .po-metric-card {
+        position: relative; height: 100%; min-height: 108px; overflow: hidden;
+        border: 1px solid #e2e8f0; border-radius: 12px; background: #fff;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, .06);
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .po-metric-card:hover { transform: translateY(-2px); box-shadow: 0 7px 18px rgba(15, 23, 42, .1); }
+    .po-metric-card::after { position: absolute; right: -24px; bottom: -34px; width: 105px; height: 105px; border-radius: 50%; background: currentColor; content: ""; opacity: .045; }
+    .po-metric-card .card-body { position: relative; z-index: 1; display: flex; align-items: center; min-height: 108px; padding: 17px 16px; }
+    .po-metric-card .metric-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 46px; width: 46px; height: 46px; margin-right: 13px; border-radius: 12px; font-size: 20px; }
+    .po-metric-card .metric-icon.primary { background: #eef2ff; color: #4f46e5; }
+    .po-metric-card .metric-icon.success { background: #ecfdf5; color: #059669; }
+    .po-metric-card .metric-icon.warning { background: #fffbeb; color: #d97706; }
+    .po-metric-card .metric-icon.info { background: #eff6ff; color: #2563eb; }
+    .po-metric-card .metric-label { margin-bottom: 5px; color: #64748b; font-size: 11.5px; font-weight: 600; letter-spacing: .02em; line-height: 1.25; text-transform: uppercase; }
+    .po-metric-card .metric-value { margin: 0; color: #0f172a; font-size: 19px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
+    .po-metric-card .metric-value.currency { font-size: 17px; }
+    .po-table-card { overflow: hidden; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 3px 10px rgba(15, 23, 42, .06); }
+    .po-table-card .card-header { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+    .po-table-card .card-title { color: #1e293b; font-size: 14px; }
+    .po-table-card .card-title i { color: #6366f1; }
+    .po-table-card .table thead th { padding: 10px 10px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #334155; font-size: 11px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
+    .po-table-card .table tbody td { padding: 10px; border-color: #eef2f6; font-size: 12.5px; vertical-align: middle; }
+    .po-table-card .table tbody tr:hover { background: #f8fafc; }
+    .po-table-card .badge { padding: 5px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
+    .po-filter { min-height: 36px; border-color: #cbd5e1; border-radius: 6px; font-size: 13px; }
+    .po-table-card .btn-group .btn { min-width: 30px; }
+    #table-po_filter input { min-height: 34px; margin-left: 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
+    #table-po_length select { min-height: 34px; margin: 0 5px; border: 1px solid #cbd5e1; border-radius: 6px; }
+    @media (max-width: 575.98px) {
+        .po-metric-card .card-body { min-height: 96px; padding: 14px 12px; }
+        .po-metric-card .metric-icon { flex-basis: 40px; width: 40px; height: 40px; margin-right: 10px; font-size: 17px; }
+        .po-metric-card .metric-value { font-size: 16px; }
+        .po-metric-card .metric-value.currency { font-size: 13px; }
+        #table-po_filter { margin-top: 8px; text-align: left; }
+        #table-po_filter input { width: 170px; }
+    }
+</style>
+@endpush
+
 @section('content')
-<div class="page-inner">
-    <div class="page-header d-flex justify-content-between align-items-center mb-3">
-        <div>
-            <h4 class="page-title mb-0">{{ $title }}</h4>
-            <p class="text-muted mb-0 font-13">{{ __('perfume.text_po_subtitle') }}</p>
+<div class="content-wrapper">
+    <div class="page-heading">
+        <h1 class="page-title">{{ $title }}</h1>
+        <div class="card">
+            <div class="card-body">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="{{ route('dashboard.index') }}"><i class="fa fa-home"></i> {{ __('sidebar.text_dashboard') }}</a></li>
+                        <li class="breadcrumb-item"><a href="#"><i class="fa fa-truck-field"></i> {{ __('sidebar.text_purchasing') }}</a></li>
+                        <li class="breadcrumb-item active">{{ $title }}</li>
+                    </ol>
+                </nav>
+            </div>
         </div>
+    </div>
+
+    <div class="page-content purchase-orders-page fade-in-up">
+    <div class="d-flex justify-content-between align-items-center flex-wrap mb-3" style="gap: 10px;">
+        <p class="text-muted mb-0 font-13">{{ __('perfume.text_po_subtitle') }}</p>
         <a href="{{ route('purchasing.order.add') }}" class="btn btn-primary btn-sm font-weight-bold shadow-sm">
             <i class="fas fa-plus-circle me-1"></i> {{ __('perfume.text_add_po') }}
         </a>
     </div>
 
-    <!-- 4 Metrics Widgets -->
-    <div class="row row-card-no-pd mb-3 shadow-sm rounded bg-white">
+    <div class="row po-metrics mb-2">
         <div class="col-sm-6 col-md-3">
-            <div class="card card-stats card-round">
+            <div class="card po-metric-card text-primary">
                 <div class="card-body">
-                    <div class="row">
-                        <div class="col-4">
-                            <div class="icon-big text-center text-primary">
-                                <i class="fas fa-file-contract"></i>
-                            </div>
-                        </div>
-                        <div class="col-8 col-stats">
-                            <div class="numbers">
-                                <p class="card-category font-12 mb-0">Total Purchase Order</p>
-                                <h4 class="card-title font-weight-bold" id="metric-total-po">{{ $metrics['total_po'] }}</h4>
-                            </div>
-                        </div>
-                    </div>
+                    <div class="metric-icon primary"><i class="fas fa-file-contract"></i></div>
+                    <div><div class="metric-label">Total Purchase Order</div><h4 class="metric-value" id="metric-total-po">{{ $metrics['total_po'] }}</h4></div>
                 </div>
             </div>
         </div>
         <div class="col-sm-6 col-md-3">
-            <div class="card card-stats card-round">
+            <div class="card po-metric-card text-success">
                 <div class="card-body">
-                    <div class="row">
-                        <div class="col-4">
-                            <div class="icon-big text-center text-success">
-                                <i class="fas fa-money-bill-wave"></i>
-                            </div>
-                        </div>
-                        <div class="col-8 col-stats">
-                            <div class="numbers">
-                                <p class="card-category font-12 mb-0">Total Nilai Pembelian</p>
-                                <h4 class="card-title font-weight-bold" id="metric-total-amount">Rp {{ number_format($metrics['total_amount'], 0, ',', '.') }}</h4>
-                            </div>
-                        </div>
-                    </div>
+                    <div class="metric-icon success"><i class="fas fa-money-bill-wave"></i></div>
+                    <div><div class="metric-label">Total Nilai Pembelian</div><h4 class="metric-value currency" id="metric-total-amount">Rp {{ number_format($metrics['total_amount'], 0, ',', '.') }}</h4></div>
                 </div>
             </div>
         </div>
         <div class="col-sm-6 col-md-3">
-            <div class="card card-stats card-round">
+            <div class="card po-metric-card text-warning">
                 <div class="card-body">
-                    <div class="row">
-                        <div class="col-4">
-                            <div class="icon-big text-center text-warning">
-                                <i class="fas fa-paper-plane"></i>
-                            </div>
-                        </div>
-                        <div class="col-8 col-stats">
-                            <div class="numbers">
-                                <p class="card-category font-12 mb-0">PO Diajukan (Pending)</p>
-                                <h4 class="card-title font-weight-bold text-warning" id="metric-submitted">{{ $metrics['submitted_count'] }}</h4>
-                            </div>
-                        </div>
-                    </div>
+                    <div class="metric-icon warning"><i class="fas fa-paper-plane"></i></div>
+                    <div><div class="metric-label">PO Diajukan (Pending)</div><h4 class="metric-value text-warning" id="metric-submitted">{{ $metrics['submitted_count'] }}</h4></div>
                 </div>
             </div>
         </div>
         <div class="col-sm-6 col-md-3">
-            <div class="card card-stats card-round">
+            <div class="card po-metric-card text-info">
                 <div class="card-body">
-                    <div class="row">
-                        <div class="col-4">
-                            <div class="icon-big text-center text-info">
-                                <i class="fas fa-box-check"></i>
-                            </div>
-                        </div>
-                        <div class="col-8 col-stats">
-                            <div class="numbers">
-                                <p class="card-category font-12 mb-0">PO Selesai Diterima</p>
-                                <h4 class="card-title font-weight-bold text-info" id="metric-received">{{ $metrics['received_count'] }}</h4>
-                            </div>
-                        </div>
-                    </div>
+                    <div class="metric-icon info"><i class="fas fa-box-check"></i></div>
+                    <div><div class="metric-label">PO Selesai Diterima</div><h4 class="metric-value text-info" id="metric-received">{{ $metrics['received_count'] }}</h4></div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Main Table Card -->
-    <div class="card shadow-sm">
-        <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <h5 class="card-title font-weight-bold mb-0">Daftar Purchase Order (PO) Supplier</h5>
+    <div class="card po-table-card">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center" style="gap: 8px;">
+            <h5 class="card-title font-weight-bold mb-0"><i class="fas fa-file-invoice-dollar me-1"></i> Daftar Purchase Order (PO) Supplier</h5>
             <div class="d-flex align-items-center gap-2">
-                <select id="filter-status" class="form-control form-control-sm" style="width: 160px;">
+                <select id="filter-status" class="form-control po-filter" style="width: 170px;">
                     <option value="all">Semua Status</option>
                     <option value="submitted">Diajukan</option>
                     <option value="partial_received">Diterima Sebagian</option>
@@ -108,7 +120,7 @@
                 </select>
             </div>
         </div>
-        <div class="card-body">
+        <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover table-striped w-100" id="table-po">
                     <thead>
@@ -128,6 +140,7 @@
             </div>
         </div>
     </div>
+</div>
 </div>
 @endsection
 
