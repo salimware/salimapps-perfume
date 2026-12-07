@@ -176,13 +176,14 @@
                                     data-header="Pilih Supplier"
                                     title="-- Pilih Supplier --"
                                     required>
-                                <option value="">-- Pilih Supplier --</option>
+                                <option value="" data-content="<i class='fa fa-truck-slash me-1'></i> -- Pilih Supplier --">-- Pilih Supplier --</option>
                                 @foreach($suppliers as $s)
                                     <option value="{{ $s->id }}" 
                                         data-terms="{{ (int) $s->payment_terms_days }}"
                                         data-category="{{ $s->category }}"
                                         data-phone="{{ $s->phone }}"
-                                        data-address="{{ $s->address }}">
+                                        data-address="{{ $s->address }}"
+                                        data-content="<i class='fa fa-truck text-primary me-1'></i> {{ e($s->name) }} <small class='text-muted'>[{{ strtoupper($s->category) }}]</small>">
                                         {{ $s->name }} [{{ strtoupper($s->category) }}]
                                     </option>
                                 @endforeach
@@ -338,11 +339,13 @@ $(document).ready(function() {
     }
 
     function addLine(productId = null, qty = 1, cost = null) {
-        let optionsHtml = '<option value="">-- Pilih Produk --</option>';
+        let optionsHtml = '<option value="" data-content="<i class=\'fa fa-box-open text-muted me-1\'></i> Pilih Produk">-- Pilih Produk --</option>';
         $.each(productsCatalog, function(_, p) {
             let sel = (productId && p.id == productId) ? 'selected' : '';
             const unit = p.base_unit ? p.base_unit.symbol : 'pcs';
-            optionsHtml += `<option value="${p.id}" data-cost="${p.cost_price}" data-stock="${p.stock_quantity}" data-unit="${escapeHtml(unit)}" ${sel}>${escapeHtml(p.name)} (${escapeHtml(p.product_code)})</option>`;
+            const productName = escapeHtml(p.name);
+            const productCode = escapeHtml(p.product_code);
+            optionsHtml += `<option value="${p.id}" data-cost="${p.cost_price}" data-stock="${p.stock_quantity}" data-unit="${escapeHtml(unit)}" data-content="<i class='fa fa-box text-primary me-1'></i> ${productName} <small class='text-muted'>(${productCode})</small>" ${sel}>${productName} (${productCode})</option>`;
         });
 
         let rowHtml = `
