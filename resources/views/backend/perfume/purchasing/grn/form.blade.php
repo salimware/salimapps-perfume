@@ -283,7 +283,7 @@
                                                 </td>
                                                 <td>
                                                     <div class="input-group input-group-sm">
-                                                        <input type="number" name="items[{{ $idx }}][quantity]" class="form-control text-center font-weight-bold input-qty" value="{{ $remQty }}" min="0" max="{{ $remQty }}" step="any" required>
+                                                         <input type="number" name="items[{{ $idx }}][quantity]" class="form-control text-center font-weight-bold input-qty numeric-only" value="{{ $remQty }}" min="0" max="{{ $remQty }}" step="any" inputmode="decimal" autocomplete="off" required>
                                                         <span class="input-group-text bg-light py-0">{{ $it->unit?->symbol ?? 'pcs' }}</span>
                                                     </div>
                                                 </td>
@@ -298,7 +298,7 @@
                                                     <input type="text" name="items[{{ $idx }}][batch_no]" class="form-control form-control-sm font-11" placeholder="Lot / Batch">
                                                 </td>
                                                 <td>
-                                                    <input type="number" name="items[{{ $idx }}][unit_cost]" class="form-control form-control-sm text-right input-cost" value="{{ (float) $it->unit_cost }}" min="0" step="any" required>
+                                                     <input type="number" name="items[{{ $idx }}][unit_cost]" class="form-control form-control-sm text-right input-cost numeric-only" value="{{ (float) $it->unit_cost }}" min="0" step="any" inputmode="decimal" autocomplete="off" required>
                                                 </td>
                                                 <td class="text-right align-middle font-weight-bold line-subtotal">Rp 0</td>
                                             </tr>
@@ -314,7 +314,7 @@
                                 <div class="bg-white p-3 summary-box mb-2 font-12">
                                     <div class="form-group mb-2">
                                         <label class="font-weight-bold font-12">Pembayaran Langsung / Uang Muka (DP):</label>
-                                        <input type="number" name="paid_amount" id="input-paid-amount" class="form-control form-control-sm text-right font-weight-bold text-success font-14" value="0" min="0">
+                                         <input type="number" name="paid_amount" id="input-paid-amount" class="form-control form-control-sm text-right font-weight-bold text-success font-14 numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off">
                                     </div>
                                     <div class="row g-2">
                                         <div class="col-6">
@@ -398,7 +398,7 @@ $(document).ready(function() {
                 </td>
                 <td>
                     <div class="input-group input-group-sm">
-                        <input type="number" name="items[${lineIndex}][quantity]" class="form-control text-center font-weight-bold input-qty" value="${qty}" min="0.1" step="any" required>
+                        <input type="number" name="items[${lineIndex}][quantity]" class="form-control text-center font-weight-bold input-qty numeric-only" value="${qty}" min="0.1" step="any" inputmode="decimal" autocomplete="off" required>
                         <span class="input-group-text unit-symbol bg-light py-0">pcs</span>
                     </div>
                 </td>
@@ -413,7 +413,7 @@ $(document).ready(function() {
                     <input type="text" name="items[${lineIndex}][batch_no]" class="form-control form-control-sm font-11" placeholder="Lot / Batch">
                 </td>
                 <td>
-                    <input type="number" name="items[${lineIndex}][unit_cost]" class="form-control form-control-sm text-right input-cost" value="${cost !== null ? cost : 0}" min="0" step="any" required>
+                    <input type="number" name="items[${lineIndex}][unit_cost]" class="form-control form-control-sm text-right input-cost numeric-only" value="${cost !== null ? cost : 0}" min="0" step="any" inputmode="decimal" autocomplete="off" required>
                 </td>
                 <td class="text-right align-middle font-weight-bold line-subtotal">Rp 0</td>
                 <td class="text-center align-middle">
@@ -447,6 +447,54 @@ $(document).ready(function() {
     }
 
     $('#select-supplier').selectpicker();
+
+    function sanitizeNumericValue(raw) {
+        let cleaned = String(raw || '').replace(/,/g, '.').replace(/[^0-9.]/g, '');
+        const firstDot = cleaned.indexOf('.');
+        if (firstDot !== -1) {
+            cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+        }
+        return cleaned;
+    }
+
+    $(document).on('keydown', '.numeric-only, input[type="number"]', function(e) {
+        if (
+            e.ctrlKey || e.metaKey || e.altKey ||
+            ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+        ) {
+            return;
+        }
+        if (e.key === '.' || e.key === ',') {
+            if (String($(this).val() || '').includes('.')) e.preventDefault();
+            return;
+        }
+        if (!/^[0-9]$/.test(e.key)) e.preventDefault();
+    });
+
+    $(document).on('input', '.numeric-only, input[type="number"]', function() {
+        const raw = String($(this).val() || '');
+        const sanitized = sanitizeNumericValue(raw);
+        if (raw !== sanitized) $(this).val(sanitized);
+    });
+
+    $(document).on('paste', '.numeric-only, input[type="number"]', function(e) {
+        const clipboard = (e.originalEvent || e).clipboardData;
+        if (!clipboard) return;
+        e.preventDefault();
+        const el = this;
+        const start = el.selectionStart ?? 0;
+        const end = el.selectionEnd ?? 0;
+        const current = String(el.value || '');
+        $(el).val(sanitizeNumericValue(current.slice(0, start) + clipboard.getData('text') + current.slice(end))).trigger('input');
+    });
+
+    $(document).on('drop', '.numeric-only, input[type="number"]', function(e) {
+        e.preventDefault();
+    });
+
+    $(document).on('wheel', '.numeric-only, input[type="number"]', function() {
+        $(this).trigger('blur');
+    });
 
     $('#btn-add-line').on('click', function() {
         addLine();
