@@ -2,20 +2,96 @@
 
 @section('title', $title)
 
+@push('styles')
+<style>
+    .grn-entry-page { padding-top: 14px; padding-bottom: 24px; }
+    .grn-entry-page .page-heading .card { border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 2px 8px rgba(15, 23, 42, .05); }
+    .grn-entry-page .page-heading .card-body { padding: 12px 16px; }
+    .grn-entry-page .breadcrumb { margin-bottom: 0; padding: 0; background: transparent; font-size: 13px; }
+    .grn-entry-page .breadcrumb-item a { display: inline-flex; align-items: center; gap: 5px; color: #64748b; text-decoration: none; }
+    .grn-entry-page .breadcrumb-item a:hover { color: #2563eb; }
+    .grn-entry-page .breadcrumb-item.active { color: #1e293b; font-weight: 600; }
+    .grn-entry-page .breadcrumb-item + .breadcrumb-item::before { content: "/"; color: #cbd5e1; }
+    .grn-entry-page .entry-card {
+        overflow: hidden; margin-bottom: 16px; border: 1px solid #e2e8f0;
+        border-radius: 12px; box-shadow: 0 3px 10px rgba(15, 23, 42, .06);
+    }
+    .grn-entry-page .entry-card .card-header {
+        padding: 12px 16px; border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+    }
+    .grn-entry-page .entry-card .card-header h6 { margin: 0; color: #1e293b; font-size: 13px; font-weight: 700; }
+    .grn-entry-page .entry-card .card-header h6 i { width: 20px; color: #6366f1; text-align: center; }
+    .grn-entry-page .entry-card .card-body { padding: 16px; }
+    .grn-entry-page .entry-card label { margin-bottom: 5px; color: #475569; font-size: 12px; }
+    .grn-entry-page .entry-card .form-control {
+        min-height: 36px; padding: 7px 12px; border-color: #cbd5e1;
+        border-radius: 6px; font-size: 13px;
+    }
+    .grn-entry-page .entry-card .form-control:focus {
+        border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .16);
+    }
+    .grn-entry-page textarea.form-control { min-height: auto; resize: vertical; }
+    .grn-entry-page .supplier-link {
+        border-color: #c7d2fe !important; border-radius: 7px; background: #eef2ff !important;
+        color: #475569;
+    }
+    .grn-entry-page .info-card { border-color: #bae6fd !important; background: #f0f9ff; }
+    .grn-entry-page .info-card .card-body { background: transparent !important; }
+    #table-grn-items { margin: 0; font-size: 13px; }
+    #table-grn-items thead th {
+        padding: 10px 8px; border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+        color: #334155; font-size: 11px; font-weight: 700; letter-spacing: .02em;
+        text-transform: uppercase; vertical-align: middle; white-space: nowrap;
+    }
+    #table-grn-items tbody td { padding: 9px 8px; border-color: #eef2f6; vertical-align: middle; }
+    #table-grn-items tbody tr:hover { background: #f8fafc; }
+    #table-grn-items .form-control, #table-grn-items .input-group-text { min-height: 34px; border-color: #cbd5e1; font-size: 12px; }
+    #table-grn-items .input-group-text { color: #64748b; }
+    #table-grn-items .btn-remove-line {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 30px; height: 30px; padding: 0; border: 1px solid #fecaca;
+        border-radius: 7px; background: #fff; color: #dc2626; font-size: 12px;
+    }
+    #table-grn-items .btn-remove-line:hover { border-color: #dc2626; background: #dc2626; color: #fff; }
+    .grn-entry-page .card-footer { border-top: 1px solid #e2e8f0; background: #f8fafc; }
+    .grn-entry-page .summary-box { border-color: #e2e8f0 !important; border-radius: 8px; }
+    .grn-entry-page .summary-table { font-size: 13px; }
+    .grn-entry-page .summary-table td { padding: 7px 4px; vertical-align: middle; }
+    .grn-entry-page .form-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .grn-entry-page .form-actions .btn { min-height: 38px; padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; }
+    #btn-add-line { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; }
+    @media (max-width: 575.98px) {
+        .grn-entry-page .form-actions { justify-content: stretch; }
+        .grn-entry-page .form-actions .btn { flex: 1 1 auto; }
+        #table-grn-items { min-width: 760px; }
+    }
+</style>
+@endpush
+
 @section('content')
-<div class="page-inner">
-    <div class="page-header mb-3">
-        <h4 class="page-title mb-0">{{ $title }}</h4>
-        <ul class="breadcrumbs">
-            @foreach($breadcrumbs as $b)
-                <li class="nav-item">
-                    <a href="{{ $b['url'] }}">{{ $b['name'] }}</a>
-                </li>
-                @if(!$loop->last)
-                    <li class="separator"><i class="flaticon-right-arrow"></i></li>
-                @endif
-            @endforeach
-        </ul>
+<div class="content-wrapper grn-entry-page fade-in-up">
+    <div class="page-heading">
+        <h1 class="page-title">{{ $title }}</h1>
+        <div class="card">
+            <div class="card-body">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        @foreach ($breadcrumbs as $breadcrumb)
+                            @if (!empty($breadcrumb['url']) && $breadcrumb['url'] !== '#')
+                                <li class="breadcrumb-item">
+                                    <a href="{{ $breadcrumb['url'] }}">
+                                        <i class="fa {{ $loop->first ? 'fa-home' : 'fa-file-invoice' }}"></i>
+                                        {{ $breadcrumb['name'] }}
+                                    </a>
+                                </li>
+                            @else
+                                <li class="breadcrumb-item active">{{ $breadcrumb['name'] }}</li>
+                            @endif
+                        @endforeach
+                    </ol>
+                </nav>
+            </div>
+        </div>
     </div>
 
     <form id="form-goods-receipt">
@@ -26,13 +102,13 @@
         <div class="row">
             <!-- Kolom Kiri: Pemasok & Informasi Dokumen Supplier -->
             <div class="col-lg-4">
-                <div class="card shadow-sm mb-3">
-                    <div class="card-header py-2 bg-light">
+                <div class="card entry-card">
+                    <div class="card-header">
                         <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-file-invoice me-1"></i> 1. Dokumen Penerimaan & Pemasok</h6>
                     </div>
                     <div class="card-body font-12">
                         @if($sourcePo)
-                            <div class="alert alert-info py-2 px-3 font-12 mb-2">
+                            <div class="alert supplier-link py-2 px-3 font-12 mb-3">
                                 <i class="fas fa-link me-1"></i> Terhubung dengan <strong>{{ $sourcePo->po_no }}</strong>
                             </div>
                         @endif
@@ -81,7 +157,7 @@
                 </div>
 
                 <!-- Info HPP Auto Box -->
-                <div class="card shadow-sm mb-3 border-info">
+                <div class="card entry-card info-card">
                     <div class="card-body p-3 font-12 bg-light">
                         <h6 class="font-weight-bold text-info mb-1"><i class="fas fa-calculator me-1"></i> Moving Average Cost (HPP)</h6>
                         <p class="text-muted font-11 mb-0">
@@ -93,8 +169,8 @@
 
             <!-- Kolom Kanan: Rincian Barang Fisik Diterima & Kas -->
             <div class="col-lg-8">
-                <div class="card shadow-sm mb-3">
-                    <div class="card-header py-2 d-flex justify-content-between align-items-center bg-light">
+                <div class="card entry-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
                         <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-dolly-flatbed me-1"></i> 2. Rincian Barang Fisik Yang Diterima</h6>
                         @if(!$sourcePo)
                             <button type="button" class="btn btn-primary btn-sm font-weight-bold" id="btn-add-line">
@@ -158,10 +234,10 @@
                             </table>
                         </div>
                     </div>
-                    <div class="card-footer bg-light p-3">
+                    <div class="card-footer p-3">
                         <div class="row">
                             <div class="col-md-6">
-                                <div class="bg-white p-2 rounded border mb-2 font-12">
+                                <div class="bg-white p-3 summary-box mb-2 font-12">
                                     <div class="form-group mb-2">
                                         <label class="font-weight-bold font-12">Pembayaran Langsung / Uang Muka (DP):</label>
                                         <input type="number" name="paid_amount" id="input-paid-amount" class="form-control form-control-sm text-right font-weight-bold text-success font-14" value="0" min="0">
@@ -183,7 +259,7 @@
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <table class="table table-sm table-borderless font-12 mb-3">
+                                <table class="table table-sm table-borderless summary-table mb-3">
                                     <tr class="border-top">
                                         <td class="font-weight-bold font-13">TOTAL TAGIHAN FAKTUR:</td>
                                         <td class="text-right font-weight-bold font-15 text-primary" id="display-total-invoice">Rp 0</td>
@@ -198,9 +274,9 @@
                                     </tr>
                                 </table>
 
-                                <div class="d-flex gap-2 justify-content-end">
-                                    <a href="{{ route('purchasing.receipts') }}" class="btn btn-secondary btn-sm">Batal</a>
-                                    <button type="submit" class="btn btn-success btn-sm font-weight-bold px-4" id="btn-submit-grn">
+                                <div class="form-actions">
+                                    <a href="{{ route('purchasing.receipts') }}" class="btn btn-light border">Batal</a>
+                                    <button type="submit" class="btn btn-success font-weight-bold px-4" id="btn-submit-grn">
                                         <i class="fas fa-check-circle me-1"></i> Simpan Penerimaan Barang (GRN)
                                     </button>
                                 </div>
@@ -297,7 +373,11 @@ $(document).ready(function() {
             $(this).closest('tr').remove();
             calculateTotals();
         } else {
-            swal('Perhatian', 'Minimal harus ada 1 baris produk.', 'warning');
+            Swal.fire({
+                title: 'Perhatian',
+                text: 'Minimal harus ada 1 baris produk.',
+                icon: 'warning'
+            });
         }
     });
 
@@ -375,24 +455,33 @@ $(document).ready(function() {
             type: 'POST',
             data: $(this).serialize(),
             success: function(res) {
-                swal({
+                Swal.fire({
                     title: 'Penerimaan Barang Berhasil Disimpan!',
                     text: `No. GRN: ${res.grn_no}\nStok telah ditambahkan & HPP telah diperbarui.`,
                     icon: 'success',
-                    buttons: {
-                        list: { text: 'Ke Daftar GRN', value: 'list' },
-                        print: { text: 'Cetak Bukti GRN', value: 'print' }
-                    }
-                }).then(function(val) {
-                    if (val === 'print') {
+                    showCancelButton: true,
+                    showDenyButton: true,
+                    confirmButtonText: 'Ke Daftar GRN',
+                    denyButtonText: 'Cetak Bukti GRN',
+                    cancelButtonText: 'Tutup',
+                    confirmButtonColor: '#198754',
+                    denyButtonColor: '#2563eb'
+                }).then(function(result) {
+                    if (result.isDenied) {
                         window.open(res.print_url, '_blank');
                     }
-                    window.location.href = res.redirect_url;
+                    if (result.isConfirmed || result.isDenied) {
+                        window.location.href = res.redirect_url;
+                    }
                 });
             },
             error: function(xhr) {
                 $btn.prop('disabled', false).html('<i class="fas fa-check-circle me-1"></i> Simpan Penerimaan Barang (GRN)');
-                swal('Gagal Menyimpan GRN', xhr.responseJSON?.error || 'Gagal memproses barang masuk.', 'error');
+                Swal.fire({
+                    title: 'Gagal Menyimpan GRN',
+                    text: xhr.responseJSON?.error || 'Gagal memproses barang masuk.',
+                    icon: 'error'
+                });
             }
         });
     });
