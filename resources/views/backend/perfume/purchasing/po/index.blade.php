@@ -162,7 +162,7 @@
                 <div class="row align-items-end">
                     <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                         <label for="filter-status" class="small font-weight-bold text-muted mb-1">Status PO</label>
-                        <select id="filter-status" class="selectpicker form-control po-filter w-100" data-width="100%" data-container="body">
+                        <select id="filter-status" class="selectpicker form-control po-filter w-100" data-width="100%">
                             <option value="all">Semua Status</option>
                             <option value="submitted">Diajukan</option>
                             <option value="partial_received">Diterima Sebagian</option>
