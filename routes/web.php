@@ -271,7 +271,7 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 
 		// Hutang Usaha (Accounts Payable) & Aging
 		Route::get('/admin/purchasing/payables', [PayableController::class, 'index'])->name('purchasing.payables');
-		Route::get('/admin/purchasing/payables/supplier/{supplierId}', [PayableController::class, 'supplier'])->name('purchasing.payable.supplier');
+		Route::get('/admin/purchasing/payables/supplier/{supplierToken}', [PayableController::class, 'supplier'])->name('purchasing.payable.supplier');
 		Route::post('/admin/purchasing/payables/pay', [PayableController::class, 'pay'])->name('purchasing.payable.pay');
 	});
 

@@ -106,7 +106,7 @@
                             <tr>
                                 <td><code>{{ $sup['supplier_code'] }}</code></td>
                                 <td>
-                                    <strong><a href="{{ route('purchasing.payable.supplier', ['supplierId' => $sup['supplier_id']]) }}">{{ $sup['supplier_name'] }}</a></strong>
+                                    <strong><a href="{{ route('purchasing.payable.supplier', ['supplierToken' => $sup['supplier_token']]) }}">{{ $sup['supplier_name'] }}</a></strong>
                                     <div class="font-11 text-muted">{{ __('perfume.text_supplier_term_line', ['term' => $sup['payment_terms_days'] > 0 ? $sup['payment_terms_days'] . ' ' . __('perfume.text_days_suffix') : 'COD', 'phone' => $sup['phone'] ?: '-']) }}</div>
                                 </td>
                                 <td>{{ $sup['bank_info'] ?: '-' }}</td>
@@ -119,7 +119,7 @@
                                     <div class="font-10 text-muted">({{ __('perfume.text_receipts_count', ['count' => $sup['receipts_count']]) }})</div>
                                 </td>
                                 <td class="text-center">
-                                    <a href="{{ route('purchasing.payable.supplier', ['supplierId' => $sup['supplier_id']]) }}" class="btn btn-outline-primary btn-sm py-1 font-11 font-weight-bold">
+                                    <a href="{{ route('purchasing.payable.supplier', ['supplierToken' => $sup['supplier_token']]) }}" class="btn btn-outline-primary btn-sm py-1 font-11 font-weight-bold">
                                         <i class="fas fa-book me-1"></i> {{ __('perfume.text_detail_short') }}
                                     </a>
                                 </td>

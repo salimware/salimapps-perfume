@@ -494,7 +494,9 @@ class PurchasingSprint5Test extends TestCase
             route('purchasing.receipt.show', ['id' => $grn->id]),
             route('purchasing.receipt.print', ['id' => $grn->id]),
             route('purchasing.payables'),
-            route('purchasing.payable.supplier', ['supplierId' => $supplier->id]),
+            route('purchasing.payable.supplier', [
+                'supplierToken' => Crypt::encryptString((string) $supplier->id),
+            ]),
         ];
 
         foreach ($routesToTest as $url) {
@@ -504,5 +506,10 @@ class PurchasingSprint5Test extends TestCase
 
             $response->assertOk();
         }
+
+        $this->actingAs($admin['user'])
+            ->withSession($admin['session'])
+            ->get(route('purchasing.payable.supplier', ['supplierToken' => $supplier->id]))
+            ->assertNotFound();
     }
 }

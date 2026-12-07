@@ -70,7 +70,9 @@ class SupplierController extends Controller
                 'current_debt' => 'Rp ' . number_format((float) $row->current_debt, 0, ',', '.'),
                 'is_active' => $row->is_active,
                 'encrypted_id' => $encryptedId,
-                'payable_url' => route('purchasing.payable.supplier', ['supplierId' => $row->id]),
+                'payable_url' => route('purchasing.payable.supplier', [
+                    'supplierToken' => Crypt::encryptString((string) $row->id),
+                ]),
             ];
         }
 

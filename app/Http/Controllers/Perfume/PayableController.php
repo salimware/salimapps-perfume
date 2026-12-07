@@ -8,9 +8,11 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Supplier;
 use App\Services\PayableService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\View\View;
 use Throwable;
 
@@ -23,6 +25,11 @@ class PayableController extends Controller
     public function index(): View
     {
         $agingData = $this->payableService->getAgingReport();
+        $agingData['suppliers'] = array_map(function (array $supplier): array {
+            $supplier['supplier_token'] = Crypt::encryptString((string) $supplier['supplier_id']);
+
+            return $supplier;
+        }, $agingData['suppliers']);
 
         return view('backend.perfume.purchasing.payable.index', [
             'title' => __('perfume.text_payables_title'),
@@ -36,8 +43,19 @@ class PayableController extends Controller
         ]);
     }
 
-    public function supplier(int $supplierId): View
+    public function supplier(string $supplierToken): View
     {
+        try {
+            $plainId = Crypt::decryptString(urldecode($supplierToken));
+        } catch (Throwable) {
+            throw (new ModelNotFoundException())->setModel(Supplier::class);
+        }
+
+        if (!ctype_digit($plainId) || (int) $plainId < 1) {
+            throw (new ModelNotFoundException())->setModel(Supplier::class);
+        }
+
+        $supplierId = (int) $plainId;
         $summary = $this->payableService->getSupplierPayableSummary($supplierId);
 
         return view('backend.perfume.purchasing.payable.supplier', [
