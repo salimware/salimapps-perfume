@@ -30,6 +30,26 @@
     .grn-entry-page .entry-card .form-control:focus {
         border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .16);
     }
+    .grn-entry-page .bootstrap-select { width: 100% !important; }
+    .grn-entry-page .bootstrap-select > .dropdown-toggle {
+        min-height: 36px; padding: 7px 12px; border: 1px solid #cbd5e1;
+        border-radius: 6px; background: #fff; color: #1e293b; font-size: 13px;
+        display: flex; align-items: center; justify-content: space-between;
+    }
+    .grn-entry-page .bootstrap-select > .dropdown-toggle:focus,
+    .grn-entry-page .bootstrap-select.show > .dropdown-toggle {
+        border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .16);
+        outline: none !important;
+    }
+    .grn-entry-page .bootstrap-select .dropdown-menu {
+        z-index: 1060; border: 1px solid #e2e8f0; border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, .12); font-size: 13px;
+    }
+    .grn-entry-page .bootstrap-select .dropdown-menu li a.dropdown-item {
+        display: flex; align-items: center; gap: 4px; padding: 7px 12px;
+    }
+    .grn-entry-page .bootstrap-select .dropdown-menu li.selected a { background: #eef2ff; color: #4338ca; }
+    .grn-entry-page .bootstrap-select.form-control { height: auto; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
     .grn-entry-page textarea.form-control { min-height: auto; resize: vertical; }
     .grn-entry-page .supplier-link {
         border-color: #c7d2fe !important; border-radius: 7px; background: #eef2ff !important;
@@ -47,6 +67,13 @@
     #table-grn-items tbody tr:hover { background: #f8fafc; }
     #table-grn-items .form-control, #table-grn-items .input-group-text { min-height: 34px; border-color: #cbd5e1; font-size: 12px; }
     #table-grn-items .input-group-text { color: #64748b; }
+    #table-grn-items .bootstrap-select > .dropdown-toggle {
+        min-height: 34px; padding: 5px 8px; border: 1px solid #cbd5e1;
+        border-radius: 6px; background: #fff; color: #1e293b; font-size: 12px;
+    }
+    #table-grn-items .bootstrap-select .dropdown-menu { z-index: 1080; min-width: 240px; border-radius: 8px; font-size: 12px; }
+    #table-grn-items .bootstrap-select .dropdown-menu li a.dropdown-item { display: flex; align-items: center; gap: 3px; padding: 6px 9px; }
+    #table-grn-items .bootstrap-select .bs-searchbox .form-control { min-height: 32px; border-radius: 6px; font-size: 12px; }
     #table-grn-items .btn-remove-line {
         display: inline-flex; align-items: center; justify-content: center;
         width: 30px; height: 30px; padding: 0; border: 1px solid #fecaca;
@@ -98,6 +125,7 @@
         @csrf
         @if($sourcePo)
             <input type="hidden" name="purchase_order_id" value="{{ $sourcePo->id }}">
+            <input type="hidden" name="supplier_id" value="{{ $sourcePo->supplier_id }}">
         @endif
         <div class="row">
             <!-- Kolom Kiri: Pemasok & Informasi Dokumen Supplier -->
@@ -115,12 +143,13 @@
 
                         <div class="form-group mb-2">
                             <label class="font-weight-bold">Pemasok / Supplier <span class="text-danger">*</span></label>
-                            <select id="select-supplier" name="supplier_id" class="form-control form-control-sm select2" {{ $sourcePo ? 'readonly' : '' }} required>
-                                <option value="">-- Pilih Supplier --</option>
+                            <select id="select-supplier" name="{{ $sourcePo ? '' : 'supplier_id' }}" class="selectpicker form-control form-control-sm" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari supplier..." data-header="Pilih Supplier" data-container="body" title="-- Pilih Supplier --" {{ $sourcePo ? 'disabled' : '' }} required>
+                                <option value="" data-content="<i class='fa fa-truck-slash text-muted me-1'></i> -- Pilih Supplier --">-- Pilih Supplier --</option>
                                 @foreach($suppliers as $s)
                                     <option value="{{ $s->id }}" 
                                         data-terms="{{ (int) $s->payment_terms_days }}"
                                         data-phone="{{ $s->phone }}"
+                                        data-content="<i class='fa fa-truck text-primary me-1'></i> {{ e($s->name) }} <small class='text-muted'>({{ e($s->supplier_code) }})</small>"
                                         {{ ($sourcePo && $sourcePo->supplier_id == $s->id) ? 'selected' : '' }}>
                                         {{ $s->name }} ({{ $s->supplier_code }})
                                     </option>
@@ -301,17 +330,24 @@ $(document).ready(function() {
         return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
     }
 
+    function escapeHtml(value) {
+        return $('<div>').text(value == null ? '' : String(value)).html();
+    }
+
     function addLine(productId = null, qty = 1, cost = null) {
-        let optionsHtml = '<option value="">-- Pilih Produk --</option>';
+        let optionsHtml = '<option value="" data-content="<i class=\'fa fa-box-open text-muted me-1\'></i> Pilih Produk">-- Pilih Produk --</option>';
         $.each(productsCatalog, function(_, p) {
             let sel = (productId && p.id == productId) ? 'selected' : '';
-            optionsHtml += `<option value="${p.id}" data-cost="${p.cost_price}" data-stock="${p.stock_quantity}" data-unit="${p.base_unit ? p.base_unit.symbol : 'pcs'}" ${sel}>${p.name} (${p.product_code})</option>`;
+            const unit = p.base_unit ? p.base_unit.symbol : 'pcs';
+            const productName = escapeHtml(p.name);
+            const productCode = escapeHtml(p.product_code);
+            optionsHtml += `<option value="${p.id}" data-cost="${p.cost_price}" data-stock="${p.stock_quantity}" data-unit="${escapeHtml(unit)}" data-content="<i class='fa fa-box text-primary me-1'></i> ${productName} <small class='text-muted'>(${productCode})</small>" ${sel}>${productName} (${productCode})</option>`;
         });
 
         let rowHtml = `
             <tr class="item-row" data-index="${lineIndex}">
                 <td>
-                    <select name="items[${lineIndex}][product_id]" class="form-control form-control-sm select-product" required>
+                    <select name="items[${lineIndex}][product_id]" class="selectpicker form-control form-control-sm select-product" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari produk..." data-header="Pilih Produk" data-container="body" title="-- Pilih Produk --" required>
                         ${optionsHtml}
                     </select>
                 </td>
@@ -344,8 +380,9 @@ $(document).ready(function() {
         $('#tbody-grn-items').append(rowHtml);
 
         let $newRow = $(`#tbody-grn-items tr[data-index="${lineIndex}"]`);
+        $newRow.find('.selectpicker').selectpicker();
         if (productId) {
-            $newRow.find('.select-product').trigger('change');
+            $newRow.find('.select-product').selectpicker('val', String(productId)).trigger('changed.bs.select');
             if (cost !== null) {
                 $newRow.find('.input-cost').val(cost);
             }
@@ -364,6 +401,8 @@ $(document).ready(function() {
         calculateTotals();
     }
 
+    $('#select-supplier').selectpicker();
+
     $('#btn-add-line').on('click', function() {
         addLine();
     });
@@ -381,7 +420,7 @@ $(document).ready(function() {
         }
     });
 
-    $(document).on('change', '.select-product', function() {
+    $(document).on('change changed.bs.select', '.select-product', function() {
         let $row = $(this).closest('tr');
         let $opt = $(this).find('option:selected');
         let cost = parseFloat($opt.data('cost')) || 0;
@@ -428,8 +467,8 @@ $(document).ready(function() {
     });
 
     // Supplier auto due date
-    $('#select-supplier, #input-receipt-date').on('change', function() {
-        let $opt = $('#select-supplier find option:selected, #select-supplier option:selected');
+    $('#select-supplier, #input-receipt-date').on('change changed.bs.select', function() {
+        let $opt = $('#select-supplier option:selected');
         let terms = parseInt($opt.data('terms')) || 0;
         let receiptDate = $('#input-receipt-date').val() ? new Date($('#input-receipt-date').val()) : new Date();
 
