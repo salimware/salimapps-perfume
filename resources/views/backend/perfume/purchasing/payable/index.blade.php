@@ -54,6 +54,16 @@
     }
     .payables-actions .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, .16); }
     #table-payables thead th { padding: 11px 10px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #334155; font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; vertical-align: middle; }
+    #table-payables.dataTable thead th:not(.sorting_disabled) {
+        padding-right: 30px; cursor: pointer; position: relative;
+    }
+    #table-payables.dataTable thead th:not(.sorting_disabled)::after {
+        color: #94a3b8; opacity: .8;
+    }
+    #table-payables.dataTable thead th.sorting_asc::after,
+    #table-payables.dataTable thead th.sorting_desc::after {
+        color: #4f46e5; opacity: 1;
+    }
     #table-payables tbody td { padding: 10px; border-color: #eef2f6; font-size: 13.5px; vertical-align: middle; }
     #table-payables tbody tr:hover { background: #f8fafc; }
     #table-payables .badge { padding: 5px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
@@ -269,9 +279,16 @@ $(document).ready(function() {
     $('#table-payables').DataTable({
         pageLength: 25,
         order: [[7, 'desc']],
-        orderDataType: 'data',
-        columnDefs: [
-            { targets: [2, 8], orderable: false }
+        columns: [
+            { type: 'string' },
+            { type: 'string' },
+            { orderable: false },
+            { type: 'num' },
+            { type: 'num' },
+            { type: 'num' },
+            { type: 'num' },
+            { type: 'num' },
+            { orderable: false }
         ],
         dom: '<"d-flex justify-content-between align-items-center flex-wrap mb-3"lf>rt<"row align-items-center mt-2"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7 d-flex justify-content-end"p>>',
         language: {
