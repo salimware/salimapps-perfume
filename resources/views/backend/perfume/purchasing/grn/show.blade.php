@@ -45,6 +45,37 @@
     .grn-detail-card .table tbody tr:hover { background: #f8fafc; }
     .grn-detail-card .badge { padding: 5px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
     .grn-detail-page .btn { border-radius: 7px; }
+    #modal-pay .modal-content { border: 0; border-radius: 12px; box-shadow: 0 12px 40px rgba(15, 23, 42, .22); overflow: hidden; }
+    #modal-pay .modal-header {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 14px 18px; border: 0; color: #fff;
+        background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    }
+    #modal-pay .modal-header .modal-title { margin: 0; color: #fff; font-size: 14.5px; font-weight: 700; }
+    #modal-pay .modal-header .close { margin: -14px -14px -14px auto; padding: 14px 16px; border: 0; background: transparent; opacity: .85; }
+    #modal-pay .modal-header .close:hover { opacity: 1; }
+    #modal-pay .modal-body { padding: 18px; }
+    #modal-pay .form-group label { color: #334155; font-size: 12.5px; font-weight: 700; margin-bottom: 6px; display: block; }
+    #modal-pay .form-control, #modal-pay .input-group-text { min-height: 38px; border-color: #cbd5e1; font-size: 13px; }
+    #modal-pay .form-control:focus, #modal-pay .input-group-text:focus { border-color: #10b981; box-shadow: 0 0 0 .15rem rgba(16, 185, 129, .15); }
+    #modal-pay .modal-pay-summary {
+        border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc;
+        padding: 12px 14px; margin-bottom: 16px; font-size: 13px;
+    }
+    #modal-pay .modal-pay-summary .row-line { display: flex; align-items: center; justify-content: space-between; padding: 3px 0; }
+    #modal-pay .modal-pay-summary .row-line.total { border-top: 1px solid #e2e8f0; margin-top: 6px; padding-top: 10px; font-weight: 800; }
+    #modal-pay .payment-method-select {
+        appearance: none; -webkit-appearance: none; -moz-appearance: none;
+        padding-right: 34px !important; cursor: pointer;
+        background-color: #fff !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+        background-position: right 11px center !important; background-repeat: no-repeat !important;
+        background-size: 12px 12px !important;
+    }
+    #modal-pay .grn-pay-date-picker .input-group-text { min-width: 42px; justify-content: center; border-color: #cbd5e1; background: #fff; color: #64748b; }
+    #modal-pay .modal-footer { padding: 12px 18px; border-top: 1px solid #e2e8f0; background: #fff; }
+    #modal-pay .modal-footer .btn { min-width: 104px; border-radius: 8px; font-weight: 600; }
+    .bootstrap-datetimepicker-widget { z-index: 1060 !important; }
     @media (max-width: 767.98px) {
         .grn-hero { padding: 15px; }
         .grn-hero .hero-title { font-size: 18px; }
@@ -317,42 +348,45 @@
 <div class="modal fade" id="modal-pay" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content">
-            <div class="modal-header bg-success text-white py-2">
-                <h5 class="modal-title font-weight-bold font-14"><i class="fas fa-hand-holding-usd me-1"></i> Catat Pembayaran Hutang Supplier</h5>
-                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-hand-holding-usd me-1"></i> Catat Pembayaran Hutang Supplier</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">&times;</button>
             </div>
             <form id="form-pay-debt">
                 @csrf
                 <input type="hidden" name="goods_receipt_id" value="{{ $grn->id }}">
-                <div class="modal-body font-12">
-                    <div class="bg-light p-2 rounded mb-3">
-                        <div class="d-flex justify-content-between mb-1">
-                            <span>Total Nilai Faktur:</span>
+                <div class="modal-body">
+                    <div class="modal-pay-summary">
+                        <div class="row-line">
+                            <span class="text-muted">Total Nilai Faktur</span>
                             <strong>Rp {{ number_format((float) $grn->invoice_amount, 0, ',', '.') }}</strong>
                         </div>
-                        <div class="d-flex justify-content-between mb-1">
-                            <span>Sudah Dibayar:</span>
-                            <strong class="text-success">Rp {{ number_format((float) $grn->paid_amount, 0, ',', '.') }}</strong>
+                        <div class="row-line text-success">
+                            <span>Sudah Dibayar</span>
+                            <strong>Rp {{ number_format((float) $grn->paid_amount, 0, ',', '.') }}</strong>
                         </div>
-                        <div class="d-flex justify-content-between border-top pt-1 font-weight-bold">
-                            <span>Sisa Hutang Saat Ini:</span>
-                            <strong class="text-danger font-14">Rp {{ number_format((float) $grn->remaining_debt, 0, ',', '.') }}</strong>
+                        <div class="row-line total text-danger">
+                            <span>Sisa Hutang Saat Ini</span>
+                            <span class="font-15">Rp {{ number_format((float) $grn->remaining_debt, 0, ',', '.') }}</span>
                         </div>
                     </div>
 
-                    <div class="form-group mb-2">
-                        <label class="font-weight-bold">Nominal Pembayaran (Rp): <span class="text-danger">*</span></label>
-                        <input type="number" name="amount" class="form-control text-right font-weight-bold font-16" value="{{ (float) $grn->remaining_debt }}" max="{{ (float) $grn->remaining_debt }}" min="1" required>
+                    <div class="form-group mb-3">
+                        <label for="input-pay-amount">Nominal Pembayaran (Rp) <span class="text-danger">*</span></label>
+                        <input type="number" name="amount" id="input-pay-amount" class="form-control text-right font-weight-bold font-16" value="{{ (float) $grn->remaining_debt }}" max="{{ (float) $grn->remaining_debt }}" min="1" step="any" inputmode="decimal" autocomplete="off" required>
                     </div>
 
-                    <div class="form-group mb-2">
-                        <label class="font-weight-bold">Tanggal Pembayaran: <span class="text-danger">*</span></label>
-                        <input type="date" name="payment_date" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
+                    <div class="form-group mb-3">
+                        <label for="input-pay-date">Tanggal Pembayaran <span class="text-danger">*</span></label>
+                        <div class="input-group date grn-pay-date-picker" id="dtp-pay-date" data-target-input="nearest">
+                            <input type="text" name="payment_date" id="input-pay-date" class="form-control datetimepicker-input" data-target="#dtp-pay-date" value="{{ date('Y-m-d') }}" autocomplete="off" required>
+                            <div class="input-group-text cursor-pointer" data-target="#dtp-pay-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
+                        </div>
                     </div>
 
-                    <div class="form-group mb-2">
-                        <label class="font-weight-bold">Metode Pembayaran: <span class="text-danger">*</span></label>
-                        <select name="payment_method" class="form-control form-control-sm">
+                    <div class="form-group mb-3">
+                        <label for="select-pay-method">Metode Pembayaran <span class="text-danger">*</span></label>
+                        <select name="payment_method" id="select-pay-method" class="form-control payment-method-select">
                             <option value="transfer">Transfer Bank</option>
                             <option value="cash">Tunai / Kas Kecil</option>
                             <option value="giro">Cek / Bilyet Giro</option>
@@ -360,19 +394,23 @@
                         </select>
                     </div>
 
-                    <div class="form-group mb-2">
-                        <label>No. Bukti Transfer / Slip Pembayaran:</label>
-                        <input type="text" name="reference_no" class="form-control form-control-sm" placeholder="Contoh: No. Ref 123456789">
+                    <div class="form-group mb-3">
+                        <label for="input-pay-reference">No. Bukti Transfer / Slip Pembayaran</label>
+                        <input type="text" name="reference_no" id="input-pay-reference" class="form-control" placeholder="Contoh: No. Ref 123456789">
                     </div>
 
                     <div class="form-group mb-0">
-                        <label>Catatan Pembayaran:</label>
-                        <input type="text" name="notes" class="form-control form-control-sm" placeholder="Contoh: Pembayaran pelunasan faktur bahan baku">
+                        <label for="input-pay-notes">Catatan Pembayaran</label>
+                        <input type="text" name="notes" id="input-pay-notes" class="form-control" placeholder="Contoh: Pembayaran pelunasan faktur bahan baku">
                     </div>
                 </div>
-                <div class="modal-footer py-2">
-                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-success btn-sm font-weight-bold" id="btn-submit-pay">Simpan Pembayaran</button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-dismiss="modal">
+                        <i class="fas fa-times me-1"></i> Batal
+                    </button>
+                    <button type="submit" class="btn btn-success" id="btn-submit-pay">
+                        <i class="fas fa-save me-1"></i> Simpan Pembayaran
+                    </button>
                 </div>
             </form>
         </div>
@@ -385,6 +423,73 @@
 $(document).ready(function() {
     $('#btn-quick-pay, #btn-open-pay-modal').on('click', function() {
         $('#modal-pay').modal('show');
+    });
+
+    const payDatePickerIcons = {
+        time: 'fa fa-clock',
+        date: 'fa fa-calendar',
+        up: 'fa fa-chevron-up',
+        down: 'fa fa-chevron-down',
+        previous: 'fa fa-chevron-left',
+        next: 'fa fa-chevron-right',
+        today: 'fa fa-calendar-check',
+        clear: 'fa fa-trash',
+        close: 'fa fa-times'
+    };
+
+    $('#dtp-pay-date').datetimepicker({
+        format: 'YYYY-MM-DD',
+        allowInputToggle: true,
+        icons: payDatePickerIcons,
+        buttons: { showToday: true, showClear: true, showClose: true }
+    });
+
+    function sanitizeNumericValue(raw) {
+        let cleaned = String(raw || '').replace(/,/g, '.').replace(/[^0-9.]/g, '');
+        const firstDot = cleaned.indexOf('.');
+        if (firstDot !== -1) {
+            cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+        }
+        return cleaned;
+    }
+
+    $(document).on('keydown', '#input-pay-amount', function(e) {
+        if (
+            e.ctrlKey || e.metaKey || e.altKey ||
+            ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+        ) {
+            return;
+        }
+        if (e.key === '.' || e.key === ',') {
+            if (String($(this).val() || '').includes('.')) e.preventDefault();
+            return;
+        }
+        if (!/^[0-9]$/.test(e.key)) e.preventDefault();
+    });
+
+    $(document).on('input', '#input-pay-amount', function() {
+        const raw = String($(this).val() || '');
+        const sanitized = sanitizeNumericValue(raw);
+        if (raw !== sanitized) $(this).val(sanitized);
+    });
+
+    $(document).on('paste', '#input-pay-amount', function(e) {
+        const clipboard = (e.originalEvent || e).clipboardData;
+        if (!clipboard) return;
+        e.preventDefault();
+        const el = this;
+        const start = el.selectionStart ?? 0;
+        const end = el.selectionEnd ?? 0;
+        const current = String(el.value || '');
+        $(el).val(sanitizeNumericValue(current.slice(0, start) + clipboard.getData('text') + current.slice(end))).trigger('input');
+    });
+
+    $(document).on('drop', '#input-pay-amount', function(e) {
+        e.preventDefault();
+    });
+
+    $(document).on('wheel', '#input-pay-amount', function() {
+        $(this).trigger('blur');
     });
 
     $('#form-pay-debt').on('submit', function(e) {
