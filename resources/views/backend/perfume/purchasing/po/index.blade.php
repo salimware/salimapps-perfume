@@ -163,7 +163,7 @@
                         </button>
                     </div>
                 </div>
-                <div class="row align-items-end">
+                <div class="row align-items-end mb-1">
                     <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                         <label for="filter-date-range" class="small font-weight-bold text-muted mb-1">Periode PO</label>
                         <select id="filter-date-range" class="selectpicker form-control po-filter w-100" data-width="100%">
@@ -171,16 +171,6 @@
                             <option value="week">Seminggu Terakhir</option>
                             <option value="month">Sebulan Terakhir</option>
                             <option value="custom">Pilih Tanggal</option>
-                        </select>
-                    </div>
-                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
-                        <label for="filter-status" class="small font-weight-bold text-muted mb-1">Status PO</label>
-                        <select id="filter-status" class="selectpicker form-control po-filter w-100" data-width="100%">
-                            <option value="all">Semua Status</option>
-                            <option value="submitted">Diajukan</option>
-                            <option value="partial_received">Diterima Sebagian</option>
-                            <option value="received">Selesai Diterima</option>
-                            <option value="cancelled">Dibatalkan</option>
                         </select>
                     </div>
                     <div class="col-lg-3 col-md-6 col-sm-6 mb-2 po-custom-date-field">
@@ -197,7 +187,19 @@
                             <div class="input-group-text cursor-pointer" data-target="#dtp-po-end-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
                         </div>
                     </div>
-                    <div class="col-lg-3 col-md-12 col-sm-12 mb-2">
+                </div>
+                <div class="row align-items-end">
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
+                        <label for="filter-status" class="small font-weight-bold text-muted mb-1">Status PO</label>
+                        <select id="filter-status" class="selectpicker form-control po-filter w-100" data-width="100%">
+                            <option value="all">Semua Status</option>
+                            <option value="submitted">Diajukan</option>
+                            <option value="partial_received">Diterima Sebagian</option>
+                            <option value="received">Selesai Diterima</option>
+                            <option value="cancelled">Dibatalkan</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-6 col-md-12 col-sm-12 mb-2">
                         <label for="input-po-search" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_search') }}</label>
                         <div class="po-search">
                             <div class="input-group">
