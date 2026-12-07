@@ -2,29 +2,98 @@
 
 @section('title', $title)
 
+@push('styles')
+<style>
+    .po-entry-page { padding-top: 14px; padding-bottom: 24px; }
+    .po-entry-page .entry-card {
+        overflow: hidden; border: 1px solid #e2e8f0; border-radius: 12px;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, .06);
+    }
+    .po-entry-page .entry-card .card-header {
+        padding: 12px 16px; border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+    }
+    .po-entry-page .entry-card .card-header h6 { margin: 0; color: #1e293b; font-size: 13px; font-weight: 700; }
+    .po-entry-page .entry-card .card-header h6 i { width: 20px; color: #6366f1; text-align: center; }
+    .po-entry-page .entry-card .card-body { padding: 16px; }
+    .po-entry-page .entry-card label { margin-bottom: 5px; color: #475569; font-size: 12px; }
+    .po-entry-page .entry-card .form-control {
+        min-height: 36px; padding: 7px 12px; border-color: #cbd5e1;
+        border-radius: 6px; font-size: 13px;
+    }
+    .po-entry-page .entry-card .form-control:focus {
+        border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .16);
+    }
+    .po-entry-page textarea.form-control { min-height: auto; resize: vertical; }
+    .po-entry-page .select2-container { width: 100% !important; }
+    .po-entry-page .select2-container .select2-selection--single {
+        height: 36px; padding: 4px 12px; border: 1px solid #cbd5e1; border-radius: 6px;
+    }
+    .po-entry-page .select2-container--default .select2-selection--single .select2-selection__rendered {
+        padding-left: 0; color: #1e293b; font-size: 13px; line-height: 26px;
+    }
+    .po-entry-page .select2-container--default .select2-selection--single .select2-selection__arrow { height: 34px; }
+    .supplier-info-box { border-color: #c7d2fe !important; background: #eef2ff !important; color: #475569; }
+    .restock-card { border-color: #fde68a !important; background: #fffbeb; }
+    .restock-card .card-body { background: transparent !important; }
+    #table-po-items { margin: 0; font-size: 13px; }
+    #table-po-items thead th {
+        padding: 10px 8px; border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+        color: #334155; font-size: 11px; font-weight: 700; letter-spacing: .02em;
+        text-transform: uppercase; vertical-align: middle; white-space: nowrap;
+    }
+    #table-po-items tbody td { padding: 9px 8px; border-color: #eef2f6; vertical-align: middle; }
+    #table-po-items tbody tr:hover { background: #f8fafc; }
+    #table-po-items .form-control { min-height: 36px; font-size: 13px; }
+    #table-po-items .input-group-text { min-height: 36px; border-color: #cbd5e1; font-size: 12px; }
+    .po-entry-page .card-footer { border-top: 1px solid #e2e8f0; background: #f8fafc; }
+    .po-entry-page .summary-table { font-size: 13px; }
+    .po-entry-page .summary-table td { padding: 7px 4px; vertical-align: middle; }
+    .po-entry-page .form-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .po-entry-page .form-actions .btn { padding: 9px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 600; }
+    .po-entry-page .grand-total { color: #4f46e5; font-size: 17px; }
+    .bootstrap-datetimepicker-widget { z-index: 1060 !important; }
+    @media (max-width: 575.98px) {
+        .po-entry-page .form-actions { justify-content: stretch; }
+        .po-entry-page .form-actions .btn { flex: 1 1 auto; }
+        #table-po-items { min-width: 720px; }
+    }
+</style>
+@endpush
+
 @section('content')
-<div class="page-inner">
-    <div class="page-header mb-3">
-        <h4 class="page-title mb-0">{{ $title }}</h4>
-        <ul class="breadcrumbs">
-            @foreach($breadcrumbs as $b)
-                <li class="nav-item">
-                    <a href="{{ $b['url'] }}">{{ $b['name'] }}</a>
-                </li>
-                @if(!$loop->last)
-                    <li class="separator"><i class="flaticon-right-arrow"></i></li>
-                @endif
-            @endforeach
-        </ul>
+<div class="content-wrapper">
+    <div class="page-heading">
+        <h1 class="page-title">{{ $title }}</h1>
+        <div class="card">
+            <div class="card-body">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        @foreach ($breadcrumbs as $breadcrumb)
+                            @if (!empty($breadcrumb['url']) && $breadcrumb['url'] !== '#')
+                                <li class="breadcrumb-item">
+                                    <a href="{{ $breadcrumb['url'] }}">
+                                        <i class="fa {{ $loop->first ? 'fa-home' : 'fa-file-invoice' }}"></i>
+                                        {{ $breadcrumb['name'] }}
+                                    </a>
+                                </li>
+                            @else
+                                <li class="breadcrumb-item active">{{ $breadcrumb['name'] }}</li>
+                            @endif
+                        @endforeach
+                    </ol>
+                </nav>
+            </div>
+        </div>
     </div>
 
+    <div class="page-content po-entry-page fade-in-up">
     <form id="form-purchase-order">
         @csrf
         <div class="row">
             <!-- Kolom Kiri: Informasi Pemasok & Pengiriman -->
             <div class="col-lg-4">
-                <div class="card shadow-sm mb-3">
-                    <div class="card-header py-2 bg-light">
+                <div class="card entry-card mb-3">
+                    <div class="card-header">
                         <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-truck-loading me-1"></i> 1. Informasi Pemasok / Supplier</h6>
                     </div>
                     <div class="card-body font-12">
@@ -77,7 +146,7 @@
                 </div>
 
                 <!-- Fast Restock Box Button -->
-                <div class="card shadow-sm mb-3 border-warning">
+                <div class="card entry-card restock-card mb-3">
                     <div class="card-body p-3 font-12 bg-light">
                         <h6 class="font-weight-bold text-dark mb-1"><i class="fas fa-magic text-warning me-1"></i> Asisten Restock Cerdas</h6>
                         <p class="text-muted font-11 mb-2">Otomatis muat daftar barang yang stoknya sudah mencapai batas minimum (low stock alert).</p>
@@ -90,8 +159,8 @@
 
             <!-- Kolom Kanan: Rincian Barang PO & Perhitungan Total -->
             <div class="col-lg-8">
-                <div class="card shadow-sm mb-3">
-                    <div class="card-header py-2 d-flex justify-content-between align-items-center bg-light">
+                <div class="card entry-card mb-3">
+                    <div class="card-header d-flex justify-content-between align-items-center">
                         <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-boxes me-1"></i> 2. Rincian Barang Yang Dipesan</h6>
                         <button type="button" class="btn btn-primary btn-sm font-weight-bold" id="btn-add-line">
                             <i class="fas fa-plus me-1"></i> Tambah Baris
@@ -99,7 +168,7 @@
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
-                            <table class="table table-sm table-bordered mb-0 font-12" id="table-po-items">
+                            <table class="table table-sm mb-0" id="table-po-items">
                                 <thead class="bg-light text-center">
                                     <tr>
                                         <th width="35%">Produk / Bahan</th>
@@ -126,7 +195,7 @@
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <table class="table table-sm table-borderless font-12 mb-3">
+                                <table class="table table-borderless summary-table mb-3">
                                     <tr>
                                         <td class="text-muted">Subtotal Barang:</td>
                                         <td class="text-right font-weight-bold" id="display-subtotal">Rp 0</td>
@@ -155,9 +224,9 @@
                                     </tr>
                                 </table>
 
-                                <div class="d-flex gap-2 justify-content-end">
-                                    <a href="{{ route('purchasing.orders') }}" class="btn btn-secondary btn-sm">Batal</a>
-                                    <button type="submit" class="btn btn-success btn-sm font-weight-bold px-4" id="btn-submit-po">
+                                <div class="form-actions">
+                                    <a href="{{ route('purchasing.orders') }}" class="btn btn-light border">Batal</a>
+                                    <button type="submit" class="btn btn-success" id="btn-submit-po">
                                         <i class="fas fa-paper-plane me-1"></i> Terbitkan Purchase Order
                                     </button>
                                 </div>
@@ -168,6 +237,7 @@
             </div>
         </div>
     </form>
+</div>
 </div>
 @endsection
 
