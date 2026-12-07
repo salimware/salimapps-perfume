@@ -43,8 +43,35 @@
     .payable-detail-card .table tbody tr:hover { background: #f8fafc; }
     .payable-detail-card .badge { padding: 5px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; }
     .payable-detail-card .btn-pay-invoice { border-radius: 6px; }
-    .payable-detail-page .modal-content { border: 0; border-radius: 12px; box-shadow: 0 15px 35px rgba(15, 23, 42, .2); }
-    .payable-detail-page .modal .form-control { min-height: 36px; border-color: #cbd5e1; border-radius: 6px; font-size: 13px; }
+    #modal-pay-invoice .modal-content { border: 0; border-radius: 12px; box-shadow: 0 12px 40px rgba(15, 23, 42, .22); overflow: hidden; }
+    #modal-pay-invoice .modal-header {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 14px 18px; border: 0; color: #fff;
+        background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    }
+    #modal-pay-invoice .modal-header .modal-title { margin: 0; color: #fff; font-size: 14.5px; font-weight: 700; }
+    #modal-pay-invoice .modal-header .close { margin: -14px -14px -14px auto; padding: 14px 16px; border: 0; background: transparent; opacity: .85; }
+    #modal-pay-invoice .modal-header .close:hover { opacity: 1; }
+    #modal-pay-invoice .modal-body { padding: 18px; }
+    #modal-pay-invoice .form-group label { display: block; margin-bottom: 6px; color: #334155; font-size: 12.5px; font-weight: 700; }
+    #modal-pay-invoice .form-control, #modal-pay-invoice .input-group-text { min-height: 38px; border-color: #cbd5e1; border-radius: 6px; font-size: 13px; }
+    #modal-pay-invoice .form-control:focus, #modal-pay-invoice .input-group-text:focus { border-color: #10b981; box-shadow: 0 0 0 .15rem rgba(16, 185, 129, .15); }
+    #modal-pay-invoice .modal-pay-summary {
+        border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc;
+        padding: 12px 14px; margin-bottom: 16px; font-size: 13px;
+    }
+    #modal-pay-invoice .modal-pay-summary .row-line { display: flex; align-items: center; justify-content: space-between; padding: 3px 0; }
+    #modal-pay-invoice .modal-pay-summary .row-line.total { border-top: 1px solid #e2e8f0; margin-top: 6px; padding-top: 10px; font-weight: 800; }
+    #modal-pay-invoice .payment-method-select {
+        appearance: none; -webkit-appearance: none; -moz-appearance: none;
+        padding-right: 34px !important; cursor: pointer; background-color: #fff !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+        background-position: right 11px center !important; background-repeat: no-repeat !important; background-size: 12px 12px !important;
+    }
+    #modal-pay-invoice .pay-date-picker .input-group-text { min-width: 42px; justify-content: center; background: #fff; color: #64748b; }
+    #modal-pay-invoice .modal-footer { padding: 12px 18px; border-top: 1px solid #e2e8f0; background: #fff; }
+    #modal-pay-invoice .modal-footer .btn { min-width: 104px; border-radius: 8px; font-weight: 600; }
+    .bootstrap-datetimepicker-widget { z-index: 1060 !important; }
     @media (max-width: 575.98px) {
         .supplier-hero .supplier-name { font-size: 17px; }
         .supplier-hero .supplier-meta span { display: block; margin-left: 0 !important; }
@@ -299,38 +326,41 @@
 <div class="modal fade" id="modal-pay-invoice" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content">
-            <div class="modal-header bg-success text-white py-2">
-                <h5 class="modal-title font-weight-bold font-14"><i class="fas fa-hand-holding-usd me-1"></i> {{ __('perfume.text_record_invoice_debt_payment') }}</h5>
-                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-hand-holding-usd me-1"></i> {{ __('perfume.text_record_invoice_debt_payment') }}</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">&times;</button>
             </div>
             <form id="form-pay-invoice">
                 @csrf
                 <input type="hidden" name="goods_receipt_id" id="modal-grn-id">
-                <div class="modal-body font-12">
-                    <div class="bg-light p-2 rounded mb-3">
-                        <div class="d-flex justify-content-between mb-1">
+                <div class="modal-body">
+                    <div class="modal-pay-summary">
+                        <div class="row-line">
                             <span>{{ __('perfume.text_grn_invoice_no_colon') }}</span>
                             <strong id="modal-grn-no">-</strong>
                         </div>
-                        <div class="d-flex justify-content-between border-top pt-1 font-weight-bold">
+                        <div class="row-line total text-danger">
                             <span>{{ __('perfume.text_remaining_debt_colon') }}</span>
-                            <strong class="text-danger font-14" id="modal-remaining-label">Rp 0</strong>
+                            <strong class="font-15" id="modal-remaining-label">Rp 0</strong>
                         </div>
                     </div>
 
-                    <div class="form-group mb-2">
-                        <label class="font-weight-bold">{{ __('perfume.text_payment_amount') }}: <span class="text-danger">*</span></label>
+                    <div class="form-group mb-3">
+                        <label for="modal-input-amount">{{ __('perfume.text_payment_amount') }} <span class="text-danger">*</span></label>
                         <input type="number" name="amount" id="modal-input-amount" class="form-control text-right font-weight-bold font-16 numeric-only" min="1" step="any" inputmode="decimal" autocomplete="off" required>
                     </div>
 
-                    <div class="form-group mb-2">
-                        <label class="font-weight-bold">{{ __('perfume.text_pay_date_colon') }} <span class="text-danger">*</span></label>
-                        <input type="date" name="payment_date" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
+                    <div class="form-group mb-3">
+                        <label for="modal-payment-date">{{ __('perfume.text_pay_date_colon') }} <span class="text-danger">*</span></label>
+                        <div class="input-group date pay-date-picker" id="dtp-payable-date" data-target-input="nearest">
+                            <input type="text" name="payment_date" id="modal-payment-date" class="form-control datetimepicker-input" data-target="#dtp-payable-date" value="{{ date('Y-m-d') }}" autocomplete="off" required>
+                            <div class="input-group-text cursor-pointer" data-target="#dtp-payable-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
+                        </div>
                     </div>
 
-                    <div class="form-group mb-2">
-                        <label class="font-weight-bold">{{ __('perfume.text_payment_method_colon') }} <span class="text-danger">*</span></label>
-                        <select name="payment_method" class="form-control form-control-sm">
+                    <div class="form-group mb-3">
+                        <label for="modal-payment-method">{{ __('perfume.text_payment_method_colon') }} <span class="text-danger">*</span></label>
+                        <select name="payment_method" id="modal-payment-method" class="form-control payment-method-select">
                             <option value="transfer">{{ __('perfume.text_method_transfer') }}</option>
                             <option value="cash">{{ __('perfume.text_method_cash') }}</option>
                             <option value="giro">{{ __('perfume.text_method_giro') }}</option>
@@ -338,19 +368,19 @@
                         </select>
                     </div>
 
-                    <div class="form-group mb-2">
-                        <label>{{ __('perfume.text_payment_proof_check') }}</label>
-                        <input type="text" name="reference_no" class="form-control form-control-sm" placeholder="{{ __('perfume.text_payment_proof_check_placeholder') }}">
+                    <div class="form-group mb-3">
+                        <label for="modal-payment-reference">{{ __('perfume.text_payment_proof_check') }}</label>
+                        <input type="text" name="reference_no" id="modal-payment-reference" class="form-control" placeholder="{{ __('perfume.text_payment_proof_check_placeholder') }}">
                     </div>
 
                     <div class="form-group mb-0">
-                        <label>{{ __('perfume.text_payment_notes_colon') }}</label>
-                        <input type="text" name="notes" class="form-control form-control-sm" placeholder="{{ __('perfume.text_payment_notes_po_placeholder') }}">
+                        <label for="modal-payment-notes">{{ __('perfume.text_payment_notes_colon') }}</label>
+                        <input type="text" name="notes" id="modal-payment-notes" class="form-control" placeholder="{{ __('perfume.text_payment_notes_po_placeholder') }}">
                     </div>
                 </div>
-                <div class="modal-footer py-2">
-                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">{{ __('perfume.button_cancel') }}</button>
-                    <button type="submit" class="btn btn-success btn-sm font-weight-bold" id="btn-submit-payment">{{ __('perfume.button_save_payment') }}</button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-dismiss="modal"><i class="fas fa-times me-1"></i> {{ __('perfume.button_cancel') }}</button>
+                    <button type="submit" class="btn btn-success" id="btn-submit-payment"><i class="fas fa-save me-1"></i> {{ __('perfume.button_save_payment') }}</button>
                 </div>
             </form>
         </div>
@@ -361,6 +391,25 @@
 @push('scripts')
 <script>
 $(document).ready(function() {
+    const payableDatePickerIcons = {
+        time: 'fa fa-clock',
+        date: 'fa fa-calendar',
+        up: 'fa fa-chevron-up',
+        down: 'fa fa-chevron-down',
+        previous: 'fa fa-chevron-left',
+        next: 'fa fa-chevron-right',
+        today: 'fa fa-calendar-check',
+        clear: 'fa fa-trash',
+        close: 'fa fa-times'
+    };
+
+    $('#dtp-payable-date').datetimepicker({
+        format: 'YYYY-MM-DD',
+        allowInputToggle: true,
+        icons: payableDatePickerIcons,
+        buttons: { showToday: true, showClear: true, showClose: true }
+    });
+
     $('.btn-pay-invoice').on('click', function() {
         let id = $(this).data('id');
         let grn = $(this).data('grn');
@@ -405,7 +454,15 @@ $(document).ready(function() {
         });
     });
 
-    // Kunci input angka: hanya digit dan satu titik desimal
+    function sanitizeNumericValue(raw) {
+        let cleaned = String(raw || '').replace(/,/g, '.').replace(/[^0-9.]/g, '');
+        const firstDot = cleaned.indexOf('.');
+        if (firstDot !== -1) {
+            cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+        }
+        return cleaned;
+    }
+
     $(document).on('keydown', '.numeric-only, input[type="number"]', function(e) {
         if (
             e.ctrlKey || e.metaKey || e.altKey ||
@@ -426,22 +483,27 @@ $(document).ready(function() {
 
     $(document).on('input', '.numeric-only, input[type="number"]', function() {
         const raw = String($(this).val() || '');
-        let cleaned = raw.replace(/,/g, '.').replace(/[^0-9.]/g, '');
-        const firstDot = cleaned.indexOf('.');
-        if (firstDot !== -1) {
-            cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
-        }
-        if (raw !== cleaned) {
-            $(this).val(cleaned);
-        }
+        const sanitized = sanitizeNumericValue(raw);
+        if (raw !== sanitized) $(this).val(sanitized);
     });
 
-    $(document).on('paste drop wheel', '.numeric-only, input[type="number"]', function(e) {
-        if (e.type === 'wheel') {
-            $(this).trigger('blur');
-        } else {
-            e.preventDefault();
-        }
+    $(document).on('paste', '.numeric-only, input[type="number"]', function(e) {
+        const clipboard = (e.originalEvent || e).clipboardData;
+        if (!clipboard) return;
+        e.preventDefault();
+        const el = this;
+        const start = el.selectionStart ?? 0;
+        const end = el.selectionEnd ?? 0;
+        const current = String(el.value || '');
+        $(el).val(sanitizeNumericValue(current.slice(0, start) + clipboard.getData('text') + current.slice(end))).trigger('input');
+    });
+
+    $(document).on('drop', '.numeric-only, input[type="number"]', function(e) {
+        e.preventDefault();
+    });
+
+    $(document).on('wheel', '.numeric-only, input[type="number"]', function() {
+        $(this).trigger('blur');
     });
 });
 </script>
