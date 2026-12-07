@@ -88,6 +88,11 @@
                     @else
                         <span class="badge badge-danger">Dibatalkan</span>
                     @endif
+                    @if($po->status === 'submitted')
+                        <a href="{{ route('purchasing.order.edit', ['id' => $publicId]) }}" class="btn btn-outline-warning btn-sm font-weight-bold">
+                            <i class="fas fa-pen me-1"></i> Edit PO
+                        </a>
+                    @endif
                     <a href="{{ route('purchasing.order.print', ['id' => $publicId]) }}" target="_blank" class="btn btn-primary btn-sm font-weight-bold">
                         <i class="fas fa-print me-1"></i> Cetak PO A4
                     </a>

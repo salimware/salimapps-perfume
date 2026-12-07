@@ -253,7 +253,9 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::get('/admin/purchasing/orders/datatables', [PurchaseOrderController::class, 'getOrders'])->name('purchasing.orders.datatables');
 		Route::get('/admin/purchasing/orders/metrics', [PurchaseOrderController::class, 'getMetrics'])->name('purchasing.orders.metrics');
 		Route::get('/admin/purchasing/orders/add', [PurchaseOrderController::class, 'showForm'])->name('purchasing.order.add');
+		Route::get('/admin/purchasing/orders/edit/{id}', [PurchaseOrderController::class, 'showForm'])->name('purchasing.order.edit');
 		Route::post('/admin/purchasing/orders/save', [PurchaseOrderController::class, 'save'])->name('purchasing.order.save');
+		Route::put('/admin/purchasing/orders/update/{id}', [PurchaseOrderController::class, 'update'])->name('purchasing.order.update');
 		Route::get('/admin/purchasing/orders/show/{id}', [PurchaseOrderController::class, 'show'])->name('purchasing.order.show');
 		Route::get('/admin/purchasing/orders/print/{id}', [PurchaseOrderController::class, 'print'])->name('purchasing.order.print');
 		Route::post('/admin/purchasing/orders/cancel', [PurchaseOrderController::class, 'cancel'])->name('purchasing.order.cancel');

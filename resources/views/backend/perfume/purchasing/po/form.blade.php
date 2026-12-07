@@ -149,6 +149,17 @@
 @endpush
 
 @section('content')
+@php
+    $existingItemsPayload = isset($po)
+        ? $po->items->map(function ($item) {
+            return [
+                'product_id' => (int) $item->product_id,
+                'quantity' => (float) $item->quantity,
+                'unit_cost' => (float) $item->unit_cost,
+            ];
+        })->values()->all()
+        : [];
+@endphp
 <div class="content-wrapper">
     <div class="page-heading">
         <h1 class="page-title">{{ $title }}</h1>
@@ -177,6 +188,9 @@
     <div class="page-content po-entry-page fade-in-up">
     <form id="form-purchase-order">
         @csrf
+        @if(isset($po))
+            <input type="hidden" name="po_id" value="{{ $publicId }}">
+        @endif
         <div class="row">
             <!-- Kolom Kiri: Informasi Pemasok & Pengiriman -->
             <div class="col-lg-4">
@@ -199,6 +213,7 @@
                                 <option value="" data-content="<i class='fa fa-truck-slash me-1'></i> -- Pilih Supplier --">-- Pilih Supplier --</option>
                                 @foreach($suppliers as $s)
                                     <option value="{{ $s->id }}" 
+                                        {{ isset($po) && (int) $po->supplier_id === (int) $s->id ? 'selected' : '' }}
                                         data-terms="{{ (int) $s->payment_terms_days }}"
                                         data-category="{{ $s->category }}"
                                         data-phone="{{ $s->phone }}"
@@ -228,7 +243,7 @@
                         <div class="form-group mb-2">
                             <label class="font-weight-bold">Tanggal PO <span class="text-danger">*</span></label>
                             <div class="input-group date" id="dtp-po-date" data-target-input="nearest">
-                                <input type="text" name="po_date" id="input-po-date" class="form-control datetimepicker-input" data-target="#dtp-po-date" value="{{ date('Y-m-d') }}" autocomplete="off" required>
+                                <input type="text" name="po_date" id="input-po-date" class="form-control datetimepicker-input" data-target="#dtp-po-date" value="{{ isset($po) && $po->po_date ? $po->po_date->format('Y-m-d') : date('Y-m-d') }}" autocomplete="off" required>
                                 <div class="input-group-text cursor-pointer" data-target="#dtp-po-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
                             </div>
                         </div>
@@ -236,14 +251,14 @@
                         <div class="form-group mb-2">
                             <label class="font-weight-bold">Estimasi Barang Tiba (Est. Delivery)</label>
                             <div class="input-group date" id="dtp-expected-delivery-date" data-target-input="nearest">
-                                <input type="text" name="expected_delivery_date" id="input-expected-delivery-date" class="form-control datetimepicker-input" data-target="#dtp-expected-delivery-date" placeholder="YYYY-MM-DD" autocomplete="off">
+                                <input type="text" name="expected_delivery_date" id="input-expected-delivery-date" class="form-control datetimepicker-input" data-target="#dtp-expected-delivery-date" placeholder="YYYY-MM-DD" value="{{ isset($po) && $po->expected_delivery_date ? $po->expected_delivery_date->format('Y-m-d') : '' }}" autocomplete="off">
                                 <div class="input-group-text cursor-pointer" data-target="#dtp-expected-delivery-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
                             </div>
                         </div>
 
                         <div class="form-group mb-0">
                             <label class="font-weight-bold">Catatan PO / Instruksi Pengiriman</label>
-                            <textarea name="notes" class="form-control form-control-sm" rows="3" placeholder="Contoh: Mohon bibit kaleng segel utuh, botol dipacking kardus tebal..."></textarea>
+                        <textarea name="notes" class="form-control form-control-sm" rows="3" placeholder="Contoh: Mohon bibit kaleng segel utuh, botol dipacking kardus tebal...">{{ $po->notes ?? '' }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -306,19 +321,19 @@
                                     <tr>
                                         <td class="text-muted">Diskon PO (Rp):</td>
                                         <td class="text-right" style="width: 140px;">
-                        <input type="number" name="discount_amount" id="input-discount" class="form-control form-control-sm text-right py-0 numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off">
+                        <input type="number" name="discount_amount" id="input-discount" class="form-control form-control-sm text-right py-0 numeric-only" value="{{ $po->discount_amount ?? 0 }}" min="0" step="any" inputmode="decimal" autocomplete="off">
                                         </td>
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Pajak / PPN (Rp):</td>
                                         <td class="text-right" style="width: 140px;">
-                        <input type="number" name="tax_amount" id="input-tax" class="form-control form-control-sm text-right py-0 numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off">
+                        <input type="number" name="tax_amount" id="input-tax" class="form-control form-control-sm text-right py-0 numeric-only" value="{{ $po->tax_amount ?? 0 }}" min="0" step="any" inputmode="decimal" autocomplete="off">
                                         </td>
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Ongkos Kirim:</td>
                                         <td class="text-right" style="width: 140px;">
-                        <input type="number" name="shipping_cost" id="input-shipping" class="form-control form-control-sm text-right py-0 numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off">
+                        <input type="number" name="shipping_cost" id="input-shipping" class="form-control form-control-sm text-right py-0 numeric-only" value="{{ $po->shipping_cost ?? 0 }}" min="0" step="any" inputmode="decimal" autocomplete="off">
                                         </td>
                                     </tr>
                                     <tr class="border-top">
@@ -328,9 +343,9 @@
                                 </table>
 
                                 <div class="form-actions">
-                                    <a href="{{ route('purchasing.orders') }}" class="btn btn-light border">Batal</a>
+                                    <a href="{{ isset($po) ? route('purchasing.order.show', ['id' => $publicId]) : route('purchasing.orders') }}" class="btn btn-light border">Batal</a>
                                     <button type="submit" class="btn btn-success" id="btn-submit-po">
-                                        <i class="fas fa-paper-plane me-1"></i> Terbitkan Purchase Order
+                                        <i class="fas {{ isset($po) ? 'fa-save' : 'fa-paper-plane' }} me-1"></i> {{ isset($po) ? 'Simpan Perubahan PO' : 'Terbitkan Purchase Order' }}
                                     </button>
                                 </div>
                             </div>
@@ -348,6 +363,7 @@
 <script>
 $(document).ready(function() {
     let productsCatalog = @json($products);
+    let existingItems = @json($existingItemsPayload);
     let lineIndex = 0;
 
     function formatRupiah(num) {
@@ -419,7 +435,13 @@ $(document).ready(function() {
 
     // Add initial line
     $('#select-supplier').selectpicker();
-    addLine();
+    if (existingItems.length > 0) {
+        $.each(existingItems, function(_, item) {
+            addLine(item.product_id, item.quantity, item.unit_cost);
+        });
+    } else {
+        addLine();
+    }
 
     // Kunci input angka: hanya digit dan satu titik desimal, mengikuti form SO.
     function sanitizeNumericValue(raw) {
@@ -630,10 +652,20 @@ $(document).ready(function() {
         $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan PO...');
 
         $.ajax({
-            url: '{{ route("purchasing.order.save") }}',
-            type: 'POST',
+            url: @json(isset($po) ? route('purchasing.order.update', ['id' => $publicId]) : route('purchasing.order.save')),
+            type: @json(isset($po) ? 'PUT' : 'POST'),
             data: $(this).serialize(),
             success: function(res) {
+                @if(isset($po))
+                Swal.fire({
+                    title: 'Berhasil',
+                    text: res.success,
+                    icon: 'success',
+                    confirmButtonColor: '#198754'
+                }).then(function() {
+                    window.location.href = res.redirect_url;
+                });
+                @else
                 Swal.fire({
                     title: 'Purchase Order Berhasil Diterbitkan!',
                     text: `No. PO: ${res.po_no}`,
@@ -649,6 +681,7 @@ $(document).ready(function() {
                     }
                     window.location.href = res.redirect_url;
                 });
+                @endif
             },
             error: function(xhr) {
                 $btn.prop('disabled', false).html('<i class="fas fa-paper-plane me-1"></i> Terbitkan Purchase Order');

@@ -13,6 +13,7 @@ use App\Models\Supplier;
 use App\Services\PurchasingService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
@@ -98,6 +99,8 @@ class PurchaseOrderController extends Controller
                 'detail_url' => route('purchasing.order.show', ['id' => $publicId]),
                 'print_url' => route('purchasing.order.print', ['id' => $publicId]),
                 'receive_url' => route('purchasing.receipt.add', ['purchaseOrderId' => $row->id]),
+                'can_edit' => $row->status === PurchaseOrder::STATUS_SUBMITTED,
+                'edit_url' => route('purchasing.order.edit', ['id' => $publicId]),
             ];
         }
 
@@ -135,8 +138,20 @@ class PurchaseOrderController extends Controller
         ];
     }
 
-    public function showForm(): View
+    public function showForm(?string $id = null): View|RedirectResponse
     {
+        $po = null;
+        $publicId = null;
+        if ($id !== null) {
+            $po = PurchaseOrder::with(['items.product', 'items.unit'])->findOrFail($this->resolveId($id));
+            if ($po->status !== PurchaseOrder::STATUS_SUBMITTED || $po->goodsReceipts()->exists()) {
+                return redirect()
+                    ->route('purchasing.order.show', ['id' => $this->publicId((int) $po->id)])
+                    ->with('error', 'Purchase order yang sudah diproses tidak dapat diedit.');
+            }
+            $publicId = $this->publicId((int) $po->id);
+        }
+
         $suppliers = Supplier::query()
             ->where('is_active', true)
             ->orderBy('name')
@@ -149,16 +164,36 @@ class PurchaseOrderController extends Controller
             ->get(['id', 'product_code', 'name', 'type', 'cost_price', 'stock_quantity', 'min_stock_alert', 'base_unit_id']);
 
         return view('backend.perfume.purchasing.po.form', [
-            'title' => __('perfume.text_add_po'),
+            'title' => $po ? 'Edit Purchase Order' : __('perfume.text_add_po'),
             'breadcrumbs' => [
                 ['name' => __('sidebar.text_dashboard'), 'url' => route('dashboard.index')],
                 ['name' => __('sidebar.text_purchasing'), 'url' => '#'],
                 ['name' => __('sidebar.text_purchase_orders'), 'url' => route('purchasing.orders')],
-                ['name' => __('perfume.text_add_po'), 'url' => '#'],
+                ['name' => $po?->po_no ?? __('perfume.text_add_po'), 'url' => $po ? route('purchasing.order.show', ['id' => $publicId]) : '#'],
+                ...($po ? [['name' => 'Edit Purchase Order', 'url' => '#']] : []),
             ],
             'suppliers' => $suppliers,
             'products' => $products,
+            'po' => $po,
+            'publicId' => $publicId,
         ]);
+    }
+
+    public function update(Request $request, string $id): JsonResponse
+    {
+        try {
+            $po = PurchaseOrder::query()->findOrFail($this->resolveId($id));
+            $updated = $this->purchasingService->updatePurchaseOrder($po, $request->all());
+            $publicId = $this->publicId((int) $updated->id);
+
+            return response()->json([
+                'success' => 'Purchase order berhasil diperbarui.',
+                'po_no' => $updated->po_no,
+                'redirect_url' => route('purchasing.order.show', ['id' => $publicId]),
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
     }
 
     public function save(Request $request): JsonResponse

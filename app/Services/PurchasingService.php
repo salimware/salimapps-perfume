@@ -142,6 +142,86 @@ class PurchasingService
         });
     }
 
+    public function updatePurchaseOrder(PurchaseOrder $po, array $data): PurchaseOrder
+    {
+        return DB::transaction(function () use ($po, $data): PurchaseOrder {
+            $po = PurchaseOrder::query()->lockForUpdate()->findOrFail($po->id);
+
+            if ($po->status !== PurchaseOrder::STATUS_SUBMITTED || $po->goodsReceipts()->exists()) {
+                throw new RuntimeException('Purchase order yang sudah diproses penerimaan barang tidak dapat diedit.');
+            }
+
+            $supplier = Supplier::query()->find($data['supplier_id'] ?? null);
+            if (!$supplier) {
+                throw new RuntimeException('Supplier tidak ditemukan.');
+            }
+            if (empty($data['items']) || !is_array($data['items'])) {
+                throw new RuntimeException('Pesanan pembelian harus memiliki minimal 1 item produk.');
+            }
+
+            $subtotal = 0.0;
+            $processedItems = [];
+            foreach ($data['items'] as $item) {
+                $qty = (float) ($item['quantity'] ?? 0);
+                $unitCost = (float) ($item['unit_cost'] ?? 0);
+                if ($qty <= 0) {
+                    throw new RuntimeException('Kuantitas produk harus lebih dari nol.');
+                }
+                if ($unitCost < 0) {
+                    throw new RuntimeException('Harga beli produk tidak boleh bernilai negatif.');
+                }
+
+                $product = Product::query()->find($item['product_id'] ?? null);
+                if (!$product) {
+                    throw new RuntimeException('Produk tidak ditemukan.');
+                }
+
+                $unitId = !empty($item['unit_id']) ? (int) $item['unit_id'] : (int) $product->base_unit_id;
+                $multiplier = (float) ($item['multiplier'] ?? 1.0);
+                $baseQuantity = round($qty * $multiplier, 4);
+                $baseUnitCost = $multiplier > 0 ? round($unitCost / $multiplier, 4) : $unitCost;
+                $lineSubtotal = round($qty * $unitCost, 2);
+                $subtotal += $lineSubtotal;
+
+                $processedItems[] = [
+                    'product_id' => $product->id,
+                    'unit_id' => $unitId,
+                    'multiplier' => $multiplier,
+                    'quantity' => $qty,
+                    'base_quantity' => $baseQuantity,
+                    'base_unit_cost' => $baseUnitCost,
+                    'unit_cost' => $unitCost,
+                    'subtotal' => $lineSubtotal,
+                    'received_quantity' => 0.0,
+                    'notes' => $item['notes'] ?? null,
+                ];
+            }
+
+            $discount = max(0.0, (float) ($data['discount_amount'] ?? 0));
+            $tax = max(0.0, (float) ($data['tax_amount'] ?? 0));
+            $shipping = max(0.0, (float) ($data['shipping_cost'] ?? 0));
+
+            $po->update([
+                'supplier_id' => $supplier->id,
+                'po_date' => !empty($data['po_date']) ? Carbon::parse($data['po_date']) : $po->po_date,
+                'expected_delivery_date' => !empty($data['expected_delivery_date']) ? Carbon::parse($data['expected_delivery_date']) : null,
+                'subtotal' => $subtotal,
+                'discount_amount' => $discount,
+                'tax_amount' => $tax,
+                'shipping_cost' => $shipping,
+                'grand_total' => max(0.0, $subtotal - $discount + $tax + $shipping),
+                'notes' => $data['notes'] ?? null,
+            ]);
+
+            $po->items()->delete();
+            foreach ($processedItems as $line) {
+                $po->items()->create($line);
+            }
+
+            return $po->load(['items.product', 'items.unit', 'supplier']);
+        });
+    }
+
     /**
      * Membatalkan PO bila belum diproses barang masuk.
      */

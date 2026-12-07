@@ -277,6 +277,10 @@ $(document).ready(function() {
                             <a href="${row.print_url}" target="_blank" class="btn btn-outline-primary" title="Cetak PO A4"><i class="fas fa-print"></i></a>
                     `;
 
+                    if (row.can_edit) {
+                        actions += `<a href="${row.edit_url}" class="btn btn-outline-warning" title="Edit PO"><i class="fas fa-pen"></i></a>`;
+                    }
+
                     if (row.status !== 'received' && row.status !== 'cancelled') {
                         actions += `<a href="${row.receive_url}" class="btn btn-outline-success" title="Terima Barang Fisik (GRN)"><i class="fas fa-boxes"></i></a>`;
                         actions += `<button type="button" class="btn btn-outline-danger btn-cancel-po" data-id="${row.id}" data-no="${row.po_no}" title="Batalkan PO"><i class="fas fa-ban"></i></button>`;
