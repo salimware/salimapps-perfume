@@ -64,6 +64,10 @@
     .po-search .input-group:focus-within .form-control,
     .po-search .input-group:focus-within .btn { border-color: #6366f1; }
     .po-search #button-clear-po-search { border-color: #cbd5e1; border-radius: 0 6px 6px 0; background: #fff; color: #64748b; }
+    .po-toolbar .row > [class*="col-"] > label { display: block; min-height: 18px; line-height: 18px; }
+    .po-toolbar .po-search,
+    .po-toolbar .po-search .input-group { height: 38px; }
+    .po-toolbar .po-search .input-group { width: 100%; }
     .po-date-filter .input-group-text { min-width: 38px; justify-content: center; border-color: #cbd5e1; background: #fff; color: #64748b; }
     .po-date-filter .form-control { min-height: 38px; border-color: #cbd5e1; font-size: 13.5px; }
     .po-date-filter .form-control:focus { border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2); }
