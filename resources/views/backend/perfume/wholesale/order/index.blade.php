@@ -584,7 +584,12 @@ $(document).ready(function() {
         }
     });
 
-    $('.selectpicker').selectpicker();
+    $('.selectpicker').each(function() {
+        const $select = $(this);
+        if (!$select.data('selectpicker')) {
+            $select.selectpicker();
+        }
+    });
 
     $('#filter-status, #filter-payment').on('changed.bs.select', function() {
         table.ajax.reload();
@@ -631,8 +636,8 @@ $(document).ready(function() {
 
     $('#button-reset-filter').on('click', function() {
         $('#input-search').val('');
-        $('#filter-status').val('all').selectpicker('refresh');
-        $('#filter-payment').val('all').selectpicker('refresh');
+        $('#filter-status').selectpicker('val', 'all');
+        $('#filter-payment').selectpicker('val', 'all');
         $('#dtp-start-date, #dtp-end-date').datetimepicker('clear');
         table.ajax.reload();
     });
