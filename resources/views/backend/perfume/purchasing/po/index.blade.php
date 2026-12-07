@@ -28,11 +28,15 @@
     .po-table-card .card-header { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
     .po-table-card .card-title { color: #1e293b; font-size: 14px; }
     .po-table-card .card-title i { color: #6366f1; }
-    .po-table-card .table thead th { padding: 10px 10px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #334155; font-size: 11px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
-    .po-table-card .table tbody td { padding: 10px; border-color: #eef2f6; font-size: 12.5px; vertical-align: middle; }
+    .po-table-card .table thead th { padding: 11px 10px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #334155; font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; vertical-align: middle; }
+    .po-table-card .table tbody td { padding: 10px; border-color: #eef2f6; font-size: 13.5px; vertical-align: middle; }
     .po-table-card .table tbody tr:hover { background: #f8fafc; }
-    .po-table-card .badge { padding: 5px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
+    .po-table-card .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 72px; padding: 5px 8px; border-radius: 5px; font-size: 11px; font-weight: 600; line-height: 1.25; white-space: nowrap; }
     .po-filter { min-height: 36px; border-color: #cbd5e1; border-radius: 6px; font-size: 13px; }
+    .po-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+    .po-actions .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; line-height: 1.2; white-space: nowrap; box-shadow: 0 2px 6px rgba(15, 23, 42, .12); }
+    .po-actions .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, .18); }
+    .po-table-card .btn-group .btn { min-width: 30px; height: 30px; padding: 4px 7px; }
     .po-toolbar { padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; }
     .po-toolbar-title { color: #334155; font-size: 13px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
     .po-search .input-group-text { border-color: #cbd5e1; border-right: 0; border-radius: 6px 0 0 6px; background: #fff; color: #64748b; }
@@ -45,7 +49,6 @@
     .po-search #button-clear-po-search { border-color: #cbd5e1; border-radius: 0 6px 6px 0; background: #fff; color: #64748b; }
     #table-po_filter { display: none !important; }
     #table-po_length label { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 10px; color: #475569; font-size: 13px; }
-    .po-table-card .btn-group .btn { min-width: 30px; }
     #table-po_filter input { min-height: 34px; margin-left: 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
     #table-po_length select { min-height: 34px; margin: 0 5px; border: 1px solid #cbd5e1; border-radius: 6px; }
     @media (max-width: 575.98px) {
@@ -54,6 +57,8 @@
         .po-metric-card .metric-value { font-size: 16px; }
         .po-metric-card .metric-value.currency { font-size: 13px; }
         .po-toolbar { padding: 12px; }
+        .po-actions { width: 100%; justify-content: flex-start; margin-top: 8px; }
+        .po-actions .btn { flex: 1 1 auto; }
     }
 </style>
 @endpush
@@ -76,12 +81,7 @@
     </div>
 
     <div class="page-content purchase-orders-page fade-in-up">
-    <div class="d-flex justify-content-between align-items-center flex-wrap mb-3" style="gap: 10px;">
-        <p class="text-muted mb-0 font-13">{{ __('perfume.text_po_subtitle') }}</p>
-        <a href="{{ route('purchasing.order.add') }}" class="btn btn-primary btn-sm font-weight-bold shadow-sm">
-            <i class="fas fa-plus-circle me-1"></i> {{ __('perfume.text_add_po') }}
-        </a>
-    </div>
+    <p class="text-muted font-13 mb-3">{{ __('perfume.text_po_subtitle') }}</p>
 
     <div class="row po-metrics mb-2">
         <div class="col-sm-6 col-md-3">
@@ -121,6 +121,11 @@
     <div class="card po-table-card">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center" style="gap: 8px;">
             <h5 class="card-title font-weight-bold mb-0"><i class="fas fa-file-invoice-dollar me-1"></i> Daftar Purchase Order (PO) Supplier</h5>
+            <div class="po-actions">
+                <a href="{{ route('purchasing.order.add') }}" class="btn btn-primary">
+                    <i class="fas fa-plus-circle"></i> {{ __('perfume.text_add_po') }}
+                </a>
+            </div>
         </div>
         <div class="card-body">
             <div class="po-toolbar mb-3">
