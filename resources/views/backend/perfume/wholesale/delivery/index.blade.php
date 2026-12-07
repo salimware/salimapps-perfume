@@ -156,6 +156,9 @@
         background: #fff;
         color: #64748b;
     }
+    .do-toolbar .row > [class*="col-"] > label { display: block; min-height: 18px; line-height: 18px; }
+    .do-toolbar .do-search,
+    .do-toolbar .do-search .input-group { height: 38px; }
     #table-delivery-orders_filter { display: none !important; }
     #table-delivery-orders_length label {
         display: inline-flex;
@@ -345,8 +348,33 @@
                         </button>
                     </div>
                 </div>
+                <div class="row align-items-end mb-1">
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
+                        <label for="filter-date-range" class="small font-weight-bold text-muted mb-1">Periode DO</label>
+                        <select id="filter-date-range" class="selectpicker form-control" data-width="100%">
+                            <option value="today">Hari Ini</option>
+                            <option value="week">Seminggu Terakhir</option>
+                            <option value="month">Sebulan Terakhir</option>
+                            <option value="custom">Pilih Tanggal</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2 do-custom-date-field">
+                        <label for="input-start-date" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_start_date') }}</label>
+                        <div class="input-group do-date-filter" id="dtp-start-date" data-target-input="nearest">
+                            <input type="text" id="input-start-date" class="form-control datetimepicker-input" data-target="#dtp-start-date" value="{{ date('Y-m-d') }}" placeholder="YYYY-MM-DD" autocomplete="off">
+                            <div class="input-group-text cursor-pointer" data-target="#dtp-start-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2 do-custom-date-field">
+                        <label for="input-end-date" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_end_date') }}</label>
+                        <div class="input-group do-date-filter" id="dtp-end-date" data-target-input="nearest">
+                            <input type="text" id="input-end-date" class="form-control datetimepicker-input" data-target="#dtp-end-date" value="{{ date('Y-m-d') }}" placeholder="YYYY-MM-DD" autocomplete="off">
+                            <div class="input-group-text cursor-pointer" data-target="#dtp-end-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
+                        </div>
+                    </div>
+                </div>
                 <div class="row align-items-end">
-                    <div class="col-lg-4 col-md-5 col-sm-6 mb-2 mb-md-0">
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                         <label for="filter-status" class="small font-weight-bold text-muted mb-1">{{ __('perfume.col_status') }}</label>
                         <select id="filter-status" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all') }}">
                             <option value="all">{{ __('perfume.text_all') }}</option>
@@ -356,7 +384,7 @@
                             <option value="cancelled">{{ __('perfume.text_status_cancelled') }}</option>
                         </select>
                     </div>
-                    <div class="col-lg-8 col-md-7 col-sm-12">
+                    <div class="col-lg-6 col-md-12 col-sm-12 mb-2">
                         <label for="input-search" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_search') }}</label>
                         <div class="do-search">
                             <div class="input-group">
@@ -403,6 +431,8 @@ $(document).ready(function() {
             url: '{{ route("wholesale.delivery.datatables") }}',
             data: function(d) {
                 d.status = $('#filter-status').val() || 'all';
+                d.start_date = $('#input-start-date').val();
+                d.end_date = $('#input-end-date').val();
             }
         },
         columns: [
@@ -487,6 +517,40 @@ $(document).ready(function() {
         table.ajax.reload();
     });
 
+    $('#dtp-start-date, #dtp-end-date').datetimepicker({
+        format: 'YYYY-MM-DD',
+        useCurrent: false
+    }).on('change.datetimepicker', function() {
+        table.ajax.reload();
+    });
+
+    function applyDateRange(range, reload = true) {
+        const end = moment().startOf('day');
+        let start = end.clone();
+
+        if (range === 'week') {
+            start = end.clone().subtract(6, 'days');
+        } else if (range === 'month') {
+            start = end.clone().subtract(1, 'month');
+        }
+
+        if (range === 'custom') {
+            $('.do-custom-date-field').removeClass('d-none');
+        } else {
+            $('.do-custom-date-field').addClass('d-none');
+            $('#dtp-start-date').datetimepicker('date', start);
+            $('#dtp-end-date').datetimepicker('date', end);
+        }
+
+        if (reload) table.ajax.reload();
+    }
+
+    applyDateRange($('#filter-date-range').val(), false);
+
+    $('#filter-date-range').on('changed.bs.select', function() {
+        applyDateRange($(this).val());
+    });
+
     let searchTimer;
     $('#input-search').on('keyup input', function() {
         clearTimeout(searchTimer);
@@ -504,7 +568,8 @@ $(document).ready(function() {
     $('#button-reset-filter').on('click', function() {
         $('#input-search').val('');
         $('#filter-status').val('all').selectpicker('refresh');
-        table.ajax.reload();
+        $('#filter-date-range').selectpicker('val', 'today');
+        applyDateRange('today');
     });
 });
 </script>

@@ -97,6 +97,8 @@ class DeliveryOrderController extends Controller
         $length = max(1, min(100, (int) $request->input('length', 10)));
         $search = trim((string) $request->input('search.value', ''));
         $status = trim((string) $request->input('status', 'all'));
+        $startDate = trim((string) $request->input('start_date', ''));
+        $endDate = trim((string) $request->input('end_date', ''));
 
         $orderColumnIndex = (int) $request->input('order.0.column', 0);
         $orderDir = strtolower((string) $request->input('order.0.dir', 'desc')) === 'asc' ? 'asc' : 'desc';
@@ -122,6 +124,14 @@ class DeliveryOrderController extends Controller
 
         if ($status !== '' && $status !== 'all') {
             $base->where('delivery_orders.status', $status);
+        }
+
+        if ($this->isValidDateFilter($startDate)) {
+            $base->whereDate('delivery_orders.delivery_date', '>=', $startDate);
+        }
+
+        if ($this->isValidDateFilter($endDate)) {
+            $base->whereDate('delivery_orders.delivery_date', '<=', $endDate);
         }
 
         if ($search !== '') {
@@ -183,6 +193,17 @@ class DeliveryOrderController extends Controller
             'recordsFiltered' => $filteredCount,
             'data' => $data,
         ]);
+    }
+
+    private function isValidDateFilter(string $date): bool
+    {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return false;
+        }
+
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+
+        return $parsed !== false && $parsed->format('Y-m-d') === $date;
     }
 
     public function create(string $salesOrderId)
