@@ -28,8 +28,15 @@
     .grn-page .grn-metrics .card-category { color: #64748b; font-size: 11.5px; font-weight: 600; text-transform: uppercase; }
     .grn-page .grn-metrics .card-title { margin: 0; color: #0f172a; font-size: 20px; white-space: nowrap; }
     .grn-page .grn-card { overflow: hidden; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 3px 10px rgba(15, 23, 42, .06); }
-    .grn-page .grn-card > .card-header { padding: 14px 16px; border-bottom: 1px solid #e2e8f0; background: #fff; }
-    .grn-page .grn-card .card-title { color: #1e293b; font-size: 15px; }
+    .grn-page .grn-card > .card-header { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+    .grn-page .grn-card .card-title { color: #1e293b; font-size: 14px; }
+    .grn-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+    .grn-actions .btn {
+        display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px;
+        border-radius: 8px; font-size: 14px; font-weight: 600; line-height: 1.2;
+        white-space: nowrap; box-shadow: 0 2px 6px rgba(15, 23, 42, .12);
+    }
+    .grn-actions .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, .18); }
     .grn-toolbar { padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; }
     .grn-toolbar-title { color: #334155; font-size: 13px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
     #selected-period-info {
@@ -49,8 +56,8 @@
     .grn-search #button-clear-search { border-color: #cbd5e1; border-radius: 0 6px 6px 0; background: #fff; color: #64748b; }
     .grn-date-filter .input-group-text { border-color: #cbd5e1; background: #fff; color: #64748b; }
     #table-grn_filter { display: none !important; }
-    #table-grn thead th { padding: 11px 10px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #334155; font-size: 11px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
-    #table-grn tbody td { padding: 10px; font-size: 13px; vertical-align: middle; }
+    #table-grn thead th { padding: 11px 10px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #334155; font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; vertical-align: middle; }
+    #table-grn tbody td { padding: 10px; border-color: #eef2f6; font-size: 13.5px; vertical-align: middle; }
     #table-grn tbody tr:hover { background: #f8fafc; }
     #table-grn .badge { padding: 5px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
     #table-grn .btn-group .btn { min-width: 30px; height: 30px; padding: 4px 7px; }
@@ -58,6 +65,8 @@
         .grn-page .grn-metrics .card-body { min-height: 96px; padding: 14px 12px; }
         .grn-page .grn-metrics .icon-big { flex-basis: 40px; width: 40px; height: 40px; margin-right: 10px; font-size: 17px; }
         .grn-page .grn-metrics .card-title { font-size: 17px; }
+        .grn-actions { width: 100%; justify-content: flex-start; margin-top: 8px; }
+        .grn-actions .btn { flex: 1 1 auto; }
     }
 </style>
 @endpush
@@ -88,12 +97,7 @@
         </div>
     </div>
 
-    <div class="d-flex justify-content-between align-items-center flex-wrap mt-3 mb-3" style="gap: 10px;">
-        <p class="text-muted font-13 mb-0">{{ __('perfume.text_grn_subtitle') }}</p>
-        <a href="{{ route('purchasing.receipt.add') }}" class="btn btn-primary font-weight-bold">
-            <i class="fas fa-plus-circle me-1"></i> {{ __('perfume.text_add_grn') }}
-        </a>
-    </div>
+    <p class="text-muted font-13 mt-3 mb-3">{{ __('perfume.text_grn_subtitle') }}</p>
 
     <div class="row grn-metrics mb-2">
         <div class="col-sm-6 col-md-3">
@@ -176,7 +180,12 @@
 
     <div class="card grn-card">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center" style="gap: 8px;">
-            <h5 class="card-title font-weight-bold mb-0">Daftar Bukti Penerimaan Barang (GRN)</h5>
+            <h5 class="card-title font-weight-bold mb-0"><i class="fas fa-file-invoice-dollar me-1 text-primary"></i> Daftar Bukti Penerimaan Barang (GRN)</h5>
+            <div class="grn-actions">
+                <a href="{{ route('purchasing.receipt.add') }}" class="btn btn-primary">
+                    <i class="fas fa-plus-circle"></i> {{ __('perfume.text_add_grn') }}
+                </a>
+            </div>
         </div>
         <div class="card-body">
             <div class="grn-toolbar mb-3">
