@@ -111,6 +111,26 @@
     body > .bootstrap-select .dropdown-menu li a.dropdown-item { display: flex; align-items: center; gap: 3px; padding: 6px 9px; border-radius: 5px; white-space: normal; }
     body > .bootstrap-select .dropdown-menu li.selected a { background: #eef2ff; color: #4338ca; }
     body > .bootstrap-select .bs-searchbox .form-control { min-height: 32px; border-radius: 6px; font-size: 12.5px; }
+    .bootstrap-select .dropdown-menu .inner .close,
+    .bootstrap-select .dropdown-menu button.close {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 24px; height: 24px; margin: 2px 0 0; padding: 0;
+        border: 0; border-radius: 50%; background: transparent;
+        color: #94a3b8; font-size: 16px; font-weight: 400; line-height: 1;
+        opacity: 1; text-shadow: none; box-shadow: none;
+        transition: background-color .15s ease, color .15s ease;
+    }
+    .bootstrap-select .dropdown-menu .inner .close:hover,
+    .bootstrap-select .dropdown-menu button.close:hover {
+        background: #fee2e2; color: #dc2626; opacity: 1;
+    }
+    .bootstrap-select .dropdown-menu .inner .close:focus,
+    .bootstrap-select .dropdown-menu button.close:focus {
+        outline: none; box-shadow: 0 0 0 .15rem rgba(220, 38, 38, .2);
+    }
+    .bootstrap-select .dropdown-menu .dropdown-header {
+        display: flex; align-items: center; gap: 8px;
+    }
     #table-po-items .bootstrap-select.form-control { height: auto; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
     .po-entry-page .card-footer { border-top: 1px solid #e2e8f0; background: #f8fafc; }
     .po-entry-page .summary-table { font-size: 13px; }
