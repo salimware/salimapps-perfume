@@ -2,39 +2,109 @@
 
 @section('title', $title)
 
+@push('styles')
+<style>
+    .po-detail-page { padding-top: 14px; padding-bottom: 24px; }
+    .po-detail-page .page-heading .card { border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 2px 8px rgba(15, 23, 42, .05); }
+    .po-detail-page .page-heading .card-body { padding: 12px 16px; }
+    .po-detail-page .breadcrumb { margin-bottom: 0; padding: 0; background: transparent; font-size: 13px; }
+    .po-detail-page .breadcrumb-item a { display: inline-flex; align-items: center; gap: 5px; color: #64748b; text-decoration: none; }
+    .po-detail-page .breadcrumb-item a:hover { color: #2563eb; }
+    .po-detail-page .breadcrumb-item.active { color: #1e293b; font-weight: 600; }
+    .po-detail-page .breadcrumb-item + .breadcrumb-item::before { content: "/"; color: #cbd5e1; }
+    .po-hero {
+        position: relative; overflow: hidden; padding: 18px 20px;
+        border: 1px solid #e2e8f0; border-radius: 12px;
+        background: linear-gradient(135deg, #fff 0%, #f8fafc 100%);
+        box-shadow: 0 3px 12px rgba(15, 23, 42, .06);
+    }
+    .po-hero::after { position: absolute; right: -40px; top: -50px; width: 180px; height: 180px; border-radius: 50%; background: #6366f1; content: ""; opacity: .05; }
+    .po-hero .hero-eyebrow { margin-bottom: 2px; color: #94a3b8; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .po-hero .hero-title { margin: 0; color: #0f172a; font-size: 22px; font-weight: 800; line-height: 1.2; }
+    .po-hero .hero-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; color: #64748b; font-size: 12.5px; }
+    .po-hero .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+    .po-hero .hero-status { position: relative; z-index: 1; }
+    .po-hero .hero-status .badge { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .po-detail-card { overflow: hidden; margin-bottom: 16px; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 3px 10px rgba(15, 23, 42, .06); }
+    .po-detail-card .card-header { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+    .po-detail-card .card-header h6 { margin: 0; color: #1e293b; font-size: 13px; font-weight: 700; }
+    .po-detail-card .card-header h6 i { width: 20px; color: #6366f1; text-align: center; }
+    .po-detail-card .table { margin-bottom: 0; font-size: 13px; }
+    .po-detail-card .table thead th { padding: 10px 10px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #334155; font-size: 11px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; vertical-align: middle; }
+    .po-detail-card .table tbody td { padding: 10px; border-color: #eef2f6; vertical-align: middle; }
+    .po-detail-card .table tbody tr:hover { background: #f8fafc; }
+    .po-detail-card .badge { padding: 5px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
+    .po-detail-card .summary-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; }
+    .po-detail-card .grand-total { color: #4f46e5; font-size: 17px; font-weight: 800; }
+    .po-detail-page .btn { border-radius: 7px; }
+    @media (max-width: 767.98px) {
+        .po-hero { padding: 15px; }
+        .po-hero .hero-title { font-size: 18px; }
+        .po-hero .hero-actions { width: 100%; margin-top: 10px; }
+        .po-hero .hero-actions .btn { flex: 1 1 auto; }
+    }
+</style>
+@endpush
+
 @section('content')
-<div class="page-inner">
-    <div class="page-header d-flex justify-content-between align-items-center mb-3">
-        <div>
-            <h4 class="page-title mb-0">{{ $title }}</h4>
-            <ul class="breadcrumbs">
-                @foreach($breadcrumbs as $b)
-                    <li class="nav-item">
-                        <a href="{{ $b['url'] }}">{{ $b['name'] }}</a>
-                    </li>
-                    @if(!$loop->last)
-                        <li class="separator"><i class="flaticon-right-arrow"></i></li>
-                    @endif
-                @endforeach
-            </ul>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="{{ route('purchasing.order.print', ['id' => $po->id]) }}" target="_blank" class="btn btn-primary btn-sm font-weight-bold shadow-sm">
-                <i class="fas fa-print me-1"></i> Cetak PO A4
-            </a>
-            @if($po->status !== 'received' && $po->status !== 'cancelled')
-                <a href="{{ route('purchasing.receipt.add', ['purchaseOrderId' => $po->id]) }}" class="btn btn-success btn-sm font-weight-bold shadow-sm">
-                    <i class="fas fa-boxes me-1"></i> Terima Barang (Catat GRN)
-                </a>
-            @endif
+<div class="content-wrapper">
+    <div class="page-heading">
+        <h1 class="page-title">{{ $title }}</h1>
+        <div class="card">
+            <div class="card-body">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        @foreach ($breadcrumbs as $breadcrumb)
+                            @if (!empty($breadcrumb['url']) && $breadcrumb['url'] !== '#')
+                                <li class="breadcrumb-item"><a href="{{ $breadcrumb['url'] }}"><i class="fa {{ $loop->first ? 'fa-home' : 'fa-file-invoice' }}"></i> {{ $breadcrumb['name'] }}</a></li>
+                            @else
+                                <li class="breadcrumb-item active">{{ $breadcrumb['name'] }}</li>
+                            @endif
+                        @endforeach
+                    </ol>
+                </nav>
+            </div>
         </div>
     </div>
+
+    <div class="page-content po-detail-page fade-in-up">
+        <div class="po-hero mb-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap: 12px;">
+                <div>
+                    <div class="hero-eyebrow">Purchase Order Supplier</div>
+                    <h2 class="hero-title">{{ $po->po_no }}</h2>
+                    <div class="hero-meta">
+                        <span><i class="fas fa-calendar"></i>{{ $po->po_date ? $po->po_date->format('d/m/Y') : '-' }}</span>
+                        <span><i class="fas fa-truck"></i>{{ $po->supplier->name }}</span>
+                    </div>
+                </div>
+                <div class="hero-status d-flex align-items-center flex-wrap hero-actions" style="gap: 8px;">
+                    @if($po->status === 'submitted')
+                        <span class="badge badge-warning text-dark">Diajukan</span>
+                    @elseif($po->status === 'partial_received')
+                        <span class="badge badge-info">Sebagian Diterima</span>
+                    @elseif($po->status === 'received')
+                        <span class="badge badge-success">Selesai Diterima</span>
+                    @else
+                        <span class="badge badge-danger">Dibatalkan</span>
+                    @endif
+                    <a href="{{ route('purchasing.order.print', ['id' => $publicId]) }}" target="_blank" class="btn btn-primary btn-sm font-weight-bold">
+                        <i class="fas fa-print me-1"></i> Cetak PO A4
+                    </a>
+                    @if($po->status !== 'received' && $po->status !== 'cancelled')
+                        <a href="{{ route('purchasing.receipt.add', ['purchaseOrderId' => $po->id]) }}" class="btn btn-success btn-sm font-weight-bold">
+                            <i class="fas fa-boxes me-1"></i> Terima Barang
+                        </a>
+                    @endif
+                </div>
+            </div>
+        </div>
 
     <div class="row">
         <!-- Informasi Pemasok & Header PO -->
         <div class="col-lg-4">
-            <div class="card shadow-sm mb-3">
-                <div class="card-header py-2 bg-light d-flex justify-content-between align-items-center">
+            <div class="card po-detail-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
                     <h6 class="font-weight-bold mb-0 text-dark">Informasi Purchase Order</h6>
                     @if($po->status === 'submitted')
                         <span class="badge badge-warning text-dark">Diajukan</span>
@@ -99,8 +169,8 @@
             </div>
 
             <!-- Ringkasan Finansial PO -->
-            <div class="card shadow-sm mb-3">
-                <div class="card-header py-2 bg-light">
+            <div class="card po-detail-card">
+                <div class="card-header">
                     <h6 class="font-weight-bold mb-0 text-dark">Ringkasan Nilai PO</h6>
                 </div>
                 <div class="card-body font-12">
@@ -137,8 +207,8 @@
         <!-- Rincian Item Barang & Riwayat GRN Masuk -->
         <div class="col-lg-8">
             <!-- Tabel Item PO -->
-            <div class="card shadow-sm mb-3">
-                <div class="card-header py-2 bg-light">
+            <div class="card po-detail-card">
+                <div class="card-header">
                     <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-boxes me-1"></i> Rincian Produk Pesanan Pembelian</h6>
                 </div>
                 <div class="card-body p-0">
@@ -188,8 +258,8 @@
             </div>
 
             <!-- Riwayat Penerimaan Barang Fisik (GRN) -->
-            <div class="card shadow-sm mb-3">
-                <div class="card-header py-2 bg-light d-flex justify-content-between align-items-center">
+            <div class="card po-detail-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
                     <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-dolly-flatbed me-1"></i> Riwayat Penerimaan Fisik (Goods Receipt Notes)</h6>
                     @if($po->status !== 'received' && $po->status !== 'cancelled')
                         <a href="{{ route('purchasing.receipt.add', ['purchaseOrderId' => $po->id]) }}" class="btn btn-outline-success btn-sm py-0">
@@ -243,5 +313,6 @@
             </div>
         </div>
     </div>
+</div>
 </div>
 @endsection

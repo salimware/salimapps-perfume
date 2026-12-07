@@ -11,9 +11,11 @@ use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Services\PurchasingService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\View\View;
 use Throwable;
 
@@ -84,6 +86,7 @@ class PurchaseOrderController extends Controller
 
         $data = [];
         foreach ($rows as $row) {
+            $publicId = $this->publicId((int) $row->id);
             $data[] = [
                 'id' => $row->id,
                 'po_no' => $row->po_no,
@@ -92,8 +95,8 @@ class PurchaseOrderController extends Controller
                 'supplier_name' => $row->supplier_name,
                 'grand_total' => 'Rp ' . number_format((float) $row->grand_total, 0, ',', '.'),
                 'status' => $row->status,
-                'detail_url' => route('purchasing.order.show', ['id' => $row->id]),
-                'print_url' => route('purchasing.order.print', ['id' => $row->id]),
+                'detail_url' => route('purchasing.order.show', ['id' => $publicId]),
+                'print_url' => route('purchasing.order.print', ['id' => $publicId]),
                 'receive_url' => route('purchasing.receipt.add', ['purchaseOrderId' => $row->id]),
             ];
         }
@@ -175,7 +178,7 @@ class PurchaseOrderController extends Controller
                 'success' => __('perfume.success_po_created'),
                 'po_id' => $po->id,
                 'po_no' => $po->po_no,
-                'print_url' => route('purchasing.order.print', ['id' => $po->id]),
+                'print_url' => route('purchasing.order.print', ['id' => $this->publicId((int) $po->id)]),
                 'redirect_url' => route('purchasing.orders'),
             ]);
         } catch (Throwable $e) {
@@ -183,9 +186,34 @@ class PurchaseOrderController extends Controller
         }
     }
 
-    public function show(int $id): View
+    private function publicId(int $id): string
     {
-        $po = PurchaseOrder::with(['supplier', 'items.product', 'items.unit', 'goodsReceipts.items', 'creator'])->findOrFail($id);
+        return Crypt::encryptString((string) $id);
+    }
+
+    private function resolveId(?string $token): int
+    {
+        if ($token === null || $token === '') {
+            throw (new ModelNotFoundException())->setModel(PurchaseOrder::class);
+        }
+
+        try {
+            $plainId = Crypt::decryptString(urldecode($token));
+        } catch (Throwable) {
+            throw (new ModelNotFoundException())->setModel(PurchaseOrder::class);
+        }
+
+        if (!ctype_digit($plainId) || (int) $plainId < 1) {
+            throw (new ModelNotFoundException())->setModel(PurchaseOrder::class);
+        }
+
+        return (int) $plainId;
+    }
+
+    public function show(string $id): View
+    {
+        $po = PurchaseOrder::with(['supplier', 'items.product', 'items.unit', 'goodsReceipts.items', 'creator'])->findOrFail($this->resolveId($id));
+        $publicId = $this->publicId((int) $po->id);
 
         return view('backend.perfume.purchasing.po.show', [
             'title' => "Rincian Purchase Order #{$po->po_no}",
@@ -196,12 +224,13 @@ class PurchaseOrderController extends Controller
                 ['name' => $po->po_no, 'url' => '#'],
             ],
             'po' => $po,
+            'publicId' => $publicId,
         ]);
     }
 
-    public function print(int $id): View
+    public function print(string $id): View
     {
-        $po = PurchaseOrder::with(['supplier', 'items.product', 'items.unit', 'creator'])->findOrFail($id);
+        $po = PurchaseOrder::with(['supplier', 'items.product', 'items.unit', 'creator'])->findOrFail($this->resolveId($id));
         $company = Config::getConfig('web_name') ?: 'Salim Perfume Official';
         $address = Config::getConfig('address') ?: 'Pusat Grosir & Retail Parfum';
         $phone = Config::getConfig('phone') ?: '0812-3456-7890';
