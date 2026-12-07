@@ -118,6 +118,14 @@
     #table-grn-items tbody tr:hover { background: #f8fafc; }
     #table-grn-items .form-control, #table-grn-items .input-group-text { min-height: 34px; border-color: #cbd5e1; font-size: 12px; }
     #table-grn-items .input-group-text { color: #64748b; }
+    #table-grn-items .condition-select {
+        appearance: none; -webkit-appearance: none; -moz-appearance: none;
+        padding-right: 28px !important; cursor: pointer;
+        background-color: #fff !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+        background-position: right 9px center !important; background-repeat: no-repeat !important;
+        background-size: 12px 12px !important;
+    }
     #table-grn-items .bootstrap-select > .dropdown-toggle {
         min-height: 34px; padding: 5px 8px; border: 1px solid #cbd5e1;
         border-radius: 6px; background: #fff; color: #1e293b; font-size: 12px;
@@ -311,7 +319,7 @@
                                                     </div>
                                                 </td>
                                                 <td>
-                                                    <select name="items[{{ $idx }}][condition]" class="form-control form-control-sm font-11">
+                                                    <select name="items[{{ $idx }}][condition]" class="form-control form-control-sm font-11 condition-select">
                                                         <option value="good">Segel Utuh / Baik</option>
                                                         <option value="damaged">Penyok / Rusak</option>
                                                         <option value="seal_broken">Segel Terbuka</option>
@@ -407,7 +415,7 @@ $(document).ready(function() {
                     </div>
                 </td>
                 <td>
-                    <select name="items[${lineIndex}][condition]" class="form-control form-control-sm font-11">
+                    <select name="items[${lineIndex}][condition]" class="form-control form-control-sm font-11 condition-select">
                         <option value="good">Segel Utuh / Baik</option>
                         <option value="damaged">Penyok / Rusak</option>
                         <option value="seal_broken">Segel Terbuka</option>
