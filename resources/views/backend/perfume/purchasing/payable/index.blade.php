@@ -46,6 +46,18 @@
     .payables-card { overflow: hidden; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 3px 10px rgba(15, 23, 42, .06); }
     .payables-card > .card-header { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
     .payables-card .card-title { color: #1e293b; font-size: 14px; }
+    .payables-toolbar {
+        padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 10px;
+        background: #f8fafc;
+    }
+    .payables-toolbar label { display: block; min-height: 18px; margin-bottom: 4px; color: #64748b; font-size: 11.5px; font-weight: 700; }
+    .payables-toolbar .bootstrap-select > .dropdown-toggle {
+        display: flex; align-items: center; justify-content: space-between; min-height: 38px;
+        padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 6px;
+        background: #fff; color: #1e293b; font-size: 13px;
+    }
+    .payables-toolbar .filter-heading { color: #334155; font-size: 13px; font-weight: 700; }
+    .payables-toolbar .btn-reset-filter { min-height: 36px; border-radius: 7px; }
     .payables-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
     .payables-actions .btn {
         display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
@@ -222,6 +234,39 @@
             </div>
         </div>
         <div class="card-body">
+            <div class="payables-toolbar mb-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap mb-2" style="gap: 8px;">
+                    <div class="filter-heading"><i class="fas fa-sliders-h text-primary me-1"></i> Filter Hutang</div>
+                    <button type="button" id="button-reset-payables-filter" class="btn btn-outline-secondary btn-sm btn-reset-filter">
+                        <i class="fas fa-rotate-left me-1"></i> Reset Filter
+                    </button>
+                </div>
+                <div class="row align-items-end">
+                    <div class="col-md-4 col-sm-6 mb-2 mb-md-0">
+                        <label for="filter-payable-supplier">Supplier</label>
+                        <select id="filter-payable-supplier" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" title="Semua Supplier">
+                            <option value="">Semua Supplier</option>
+                            @foreach($suppliers as $sup)
+                                <option value="{{ $sup['supplier_id'] }}">{{ $sup['supplier_name'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-4 col-sm-6 mb-2 mb-md-0">
+                        <label for="filter-payable-aging">Status Aging</label>
+                        <select id="filter-payable-aging" class="selectpicker form-control" data-width="100%" title="Semua Status Aging">
+                            <option value="">Semua Status Aging</option>
+                            <option value="current">Belum Jatuh Tempo (Lancar)</option>
+                            <option value="1_30">Menunggak 1 - 30 Hari</option>
+                            <option value="31_60">Menunggak 31 - 60 Hari</option>
+                            <option value="over_60">Menunggak &gt; 60 Hari</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 col-sm-12 text-muted font-12 mb-2 mb-md-0">
+                        <i class="fas fa-info-circle me-1 text-primary"></i>
+                        Filter aging berdasarkan saldo hutang supplier saat ini.
+                    </div>
+                </div>
+            </div>
             <div class="table-responsive">
                 <table class="table table-hover table-striped w-100" id="table-payables">
                     <thead>
@@ -239,7 +284,12 @@
                     </thead>
                     <tbody>
                         @forelse($suppliers as $sup)
-                            <tr>
+                            <tr class="payable-row"
+                                data-supplier-id="{{ $sup['supplier_id'] }}"
+                                data-aging-current="{{ (float) $sup['current'] }}"
+                                data-aging-1-30="{{ (float) $sup['bracket_1_30'] }}"
+                                data-aging-31-60="{{ (float) $sup['bracket_31_60'] }}"
+                                data-aging-over-60="{{ (float) $sup['bracket_over_60'] }}">
                                 <td><code>{{ $sup['supplier_code'] }}</code></td>
                                 <td>
                                     <strong><a href="{{ route('purchasing.payable.supplier', ['supplierToken' => $sup['supplier_token']]) }}">{{ $sup['supplier_name'] }}</a></strong>
@@ -274,7 +324,29 @@
 @push('scripts')
 <script>
 $(document).ready(function() {
-    $('#table-payables').DataTable({
+    $('.payables-toolbar .selectpicker').selectpicker();
+
+    $.fn.dataTable.ext.search.push(function(settings, searchData, index) {
+        if (settings.nTable.id !== 'table-payables') return true;
+
+        const supplier = String($('#filter-payable-supplier').val() || '');
+        const aging = String($('#filter-payable-aging').val() || '');
+        const row = settings.aoData[index]?.nTr;
+        if (!row) return true;
+
+        if (supplier && String($(row).data('supplier-id')) !== supplier) {
+            return false;
+        }
+
+        if (aging) {
+            const agingValue = parseFloat($(row).attr('data-aging-' + aging.replace('_', '-'))) || 0;
+            if (agingValue <= 0) return false;
+        }
+
+        return true;
+    });
+
+    const table = $('#table-payables').DataTable({
         pageLength: 25,
         order: [[7, 'desc']],
         columns: [
@@ -295,6 +367,17 @@ $(document).ready(function() {
             emptyTable: "{{ __('perfume.text_no_payables_data') }}",
             paginate: { first: "«", previous: "‹", next: "›", last: "»" }
         }
+    });
+
+    $('#filter-payable-supplier, #filter-payable-aging').on('changed.bs.select', function() {
+        table.draw();
+    });
+
+    $('#button-reset-payables-filter').on('click', function() {
+        $('#filter-payable-supplier, #filter-payable-aging')
+            .val('')
+            .selectpicker('refresh');
+        table.draw();
     });
 });
 </script>
