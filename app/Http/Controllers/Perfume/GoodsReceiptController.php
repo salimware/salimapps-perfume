@@ -13,9 +13,11 @@ use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Services\PurchasingService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\View\View;
 use Throwable;
 
@@ -107,8 +109,8 @@ class GoodsReceiptController extends Controller
                 'remaining' => 'Rp ' . number_format($rem, 0, ',', '.'),
                 'payment_status' => $row->payment_status,
                 'status' => $row->status,
-                'detail_url' => route('purchasing.receipt.show', ['id' => $row->id]),
-                'print_url' => route('purchasing.receipt.print', ['id' => $row->id]),
+                'detail_url' => route('purchasing.receipt.show', ['id' => $this->publicId((int) $row->id)]),
+                'print_url' => route('purchasing.receipt.print', ['id' => $this->publicId((int) $row->id)]),
             ];
         }
 
@@ -224,7 +226,7 @@ class GoodsReceiptController extends Controller
                 'success' => __('perfume.success_grn_created'),
                 'grn_id' => $grn->id,
                 'grn_no' => $grn->grn_no,
-                'print_url' => route('purchasing.receipt.print', ['id' => $grn->id]),
+                'print_url' => route('purchasing.receipt.print', ['id' => $this->publicId((int) $grn->id)]),
                 'redirect_url' => route('purchasing.receipts'),
             ]);
         } catch (Throwable $e) {
@@ -232,9 +234,33 @@ class GoodsReceiptController extends Controller
         }
     }
 
-    public function show(int $id): View
+    private function publicId(int $id): string
     {
-        $grn = GoodsReceipt::with(['supplier', 'purchaseOrder', 'items.product', 'items.unit', 'payablePayments.creator', 'receiver'])->findOrFail($id);
+        return Crypt::encryptString((string) $id);
+    }
+
+    private function resolveId(string $token): int
+    {
+        if ($token === '') {
+            throw (new ModelNotFoundException())->setModel(GoodsReceipt::class);
+        }
+
+        try {
+            $plainId = Crypt::decryptString(urldecode($token));
+        } catch (Throwable) {
+            throw (new ModelNotFoundException())->setModel(GoodsReceipt::class);
+        }
+
+        if (!ctype_digit($plainId) || (int) $plainId < 1) {
+            throw (new ModelNotFoundException())->setModel(GoodsReceipt::class);
+        }
+
+        return (int) $plainId;
+    }
+
+    public function show(string $id): View
+    {
+        $grn = GoodsReceipt::with(['supplier', 'purchaseOrder', 'items.product', 'items.unit', 'payablePayments.creator', 'receiver'])->findOrFail($this->resolveId($id));
 
         return view('backend.perfume.purchasing.grn.show', [
             'title' => "Rincian Bukti Penerimaan Barang #{$grn->grn_no}",
@@ -245,12 +271,13 @@ class GoodsReceiptController extends Controller
                 ['name' => $grn->grn_no, 'url' => '#'],
             ],
             'grn' => $grn,
+            'publicId' => $this->publicId((int) $grn->id),
         ]);
     }
 
-    public function print(int $id): View
+    public function print(string $id): View
     {
-        $grn = GoodsReceipt::with(['supplier', 'purchaseOrder', 'items.product', 'items.unit', 'receiver'])->findOrFail($id);
+        $grn = GoodsReceipt::with(['supplier', 'purchaseOrder', 'items.product', 'items.unit', 'receiver'])->findOrFail($this->resolveId($id));
         $company = Config::getConfig('web_name') ?: 'Salim Perfume Official';
         $address = Config::getConfig('address') ?: 'Pusat Grosir & Retail Parfum';
         $phone = Config::getConfig('phone') ?: '0812-3456-7890';

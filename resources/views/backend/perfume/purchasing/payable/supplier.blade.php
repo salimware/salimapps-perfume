@@ -207,7 +207,7 @@
                     <tbody>
                         @forelse($summary['open_receipts'] as $inv)
                             <tr>
-                                <td><strong><a href="{{ route('purchasing.receipt.show', ['id' => $inv['id']]) }}">{{ $inv['grn_no'] }}</a></strong></td>
+                                <td><strong><a href="{{ route('purchasing.receipt.show', ['id' => Crypt::encryptString((string) $inv['id'])]) }}">{{ $inv['grn_no'] }}</a></strong></td>
                                 <td>
                                     SJ: {{ $inv['supplier_delivery_note'] ?: '-' }}<br>
                                     <span class="text-muted font-10">Inv: {{ $inv['supplier_invoice_no'] ?: '-' }}</span>

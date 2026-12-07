@@ -301,7 +301,7 @@
                             <tbody>
                                 @forelse($po->goodsReceipts as $grn)
                                     <tr>
-                                        <td><strong><a href="{{ route('purchasing.receipt.show', ['id' => $grn->id]) }}">{{ $grn->grn_no }}</a></strong></td>
+                                        <td><strong><a href="{{ route('purchasing.receipt.show', ['id' => Crypt::encryptString((string) $grn->id)]) }}">{{ $grn->grn_no }}</a></strong></td>
                                         <td>{{ $grn->receipt_date ? $grn->receipt_date->format('d/m/Y') : '-' }}</td>
                                         <td>{{ $grn->supplier_delivery_note ?: '-' }}</td>
                                         <td class="text-right font-weight-bold">Rp {{ number_format((float) $grn->invoice_amount, 0, ',', '.') }}</td>
@@ -315,8 +315,8 @@
                                             @endif
                                         </td>
                                         <td class="text-center">
-                                            <a href="{{ route('purchasing.receipt.show', ['id' => $grn->id]) }}" class="btn btn-outline-info btn-sm py-0 px-2" title="Lihat"><i class="fas fa-eye"></i></a>
-                                            <a href="{{ route('purchasing.receipt.print', ['id' => $grn->id]) }}" target="_blank" class="btn btn-outline-primary btn-sm py-0 px-2" title="Cetak"><i class="fas fa-print"></i></a>
+                                            <a href="{{ route('purchasing.receipt.show', ['id' => Crypt::encryptString((string) $grn->id)]) }}" class="btn btn-outline-info btn-sm py-0 px-2" title="Lihat"><i class="fas fa-eye"></i></a>
+                                            <a href="{{ route('purchasing.receipt.print', ['id' => Crypt::encryptString((string) $grn->id)]) }}" target="_blank" class="btn btn-outline-primary btn-sm py-0 px-2" title="Cetak"><i class="fas fa-print"></i></a>
                                         </td>
                                     </tr>
                                 @empty

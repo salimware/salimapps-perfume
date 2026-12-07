@@ -491,8 +491,8 @@ class PurchasingSprint5Test extends TestCase
             route('purchasing.order.print', ['id' => Crypt::encryptString((string) $po->id)]),
             route('purchasing.receipts'),
             route('purchasing.receipt.add', ['purchaseOrderId' => $po->id]),
-            route('purchasing.receipt.show', ['id' => $grn->id]),
-            route('purchasing.receipt.print', ['id' => $grn->id]),
+            route('purchasing.receipt.show', ['id' => Crypt::encryptString((string) $grn->id)]),
+            route('purchasing.receipt.print', ['id' => Crypt::encryptString((string) $grn->id)]),
             route('purchasing.payables'),
             route('purchasing.payable.supplier', [
                 'supplierToken' => Crypt::encryptString((string) $supplier->id),
@@ -520,6 +520,16 @@ class PurchasingSprint5Test extends TestCase
         $this->actingAs($admin['user'])
             ->withSession($admin['session'])
             ->get(route('purchasing.payable.supplier', ['supplierToken' => $supplier->id]))
+            ->assertNotFound();
+
+        $this->actingAs($admin['user'])
+            ->withSession($admin['session'])
+            ->get(route('purchasing.receipt.show', ['id' => $grn->id]))
+            ->assertNotFound();
+
+        $this->actingAs($admin['user'])
+            ->withSession($admin['session'])
+            ->get(route('purchasing.receipt.print', ['id' => $grn->id]))
             ->assertNotFound();
     }
 }
