@@ -379,7 +379,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-light border" data-dismiss="modal"><i class="fas fa-times me-1"></i> {{ __('perfume.button_cancel') }}</button>
+                    <button type="button" class="btn btn-light border" id="btn-cancel-payment" data-dismiss="modal"><i class="fas fa-times me-1"></i> {{ __('perfume.button_cancel') }}</button>
                     <button type="submit" class="btn btn-success" id="btn-submit-payment"><i class="fas fa-save me-1"></i> {{ __('perfume.button_save_payment') }}</button>
                 </div>
             </form>
@@ -391,6 +391,11 @@
 @push('scripts')
 <script>
 $(document).ready(function() {
+    $('#modal-pay-invoice [data-dismiss="modal"]').on('click', function(e) {
+        e.preventDefault();
+        $('#modal-pay-invoice').modal('hide');
+    });
+
     const payableDatePickerIcons = {
         time: 'fa fa-clock',
         date: 'fa fa-calendar',
