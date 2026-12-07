@@ -40,6 +40,8 @@ class PurchaseOrderController extends Controller
     {
         $status = $request->input('status', 'all');
         $search = trim((string) $request->input('search.value', ''));
+        $startDate = trim((string) $request->input('start_date', ''));
+        $endDate = trim((string) $request->input('end_date', ''));
         $start = max(0, (int) $request->input('start', 0));
         $length = max(1, min(100, (int) $request->input('length', 10)));
 
@@ -53,6 +55,14 @@ class PurchaseOrderController extends Controller
 
         if ($status !== 'all' && $status !== '') {
             $query->where('purchase_orders.status', $status);
+        }
+
+        if ($this->isValidDateFilter($startDate)) {
+            $query->whereDate('purchase_orders.po_date', '>=', $startDate);
+        }
+
+        if ($this->isValidDateFilter($endDate)) {
+            $query->whereDate('purchase_orders.po_date', '<=', $endDate);
         }
 
         $recordsTotal = (clone $query)->count();
@@ -94,6 +104,17 @@ class PurchaseOrderController extends Controller
             'recordsFiltered' => $recordsFiltered,
             'data' => $data,
         ]);
+    }
+
+    private function isValidDateFilter(string $date): bool
+    {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return false;
+        }
+
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+
+        return $parsed !== false && $parsed->format('Y-m-d') === $date;
     }
 
     public function getMetrics(): JsonResponse

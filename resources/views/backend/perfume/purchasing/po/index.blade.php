@@ -47,6 +47,10 @@
     .po-search .input-group:focus-within .form-control,
     .po-search .input-group:focus-within .btn { border-color: #6366f1; }
     .po-search #button-clear-po-search { border-color: #cbd5e1; border-radius: 0 6px 6px 0; background: #fff; color: #64748b; }
+    .po-date-filter .input-group-text { min-width: 38px; justify-content: center; border-color: #cbd5e1; background: #fff; color: #64748b; }
+    .po-date-filter .form-control { min-height: 38px; border-color: #cbd5e1; font-size: 13.5px; }
+    .po-date-filter .form-control:focus { border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2); }
+    .bootstrap-datetimepicker-widget { z-index: 1060 !important; }
     #table-po_filter { display: none !important; }
     #table-po_length label { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 10px; color: #475569; font-size: 13px; }
     #table-po_filter input { min-height: 34px; margin-left: 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
@@ -139,7 +143,7 @@
                     </div>
                 </div>
                 <div class="row align-items-end">
-                    <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-lg-0">
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                         <label for="filter-status" class="small font-weight-bold text-muted mb-1">Status PO</label>
                         <select id="filter-status" class="form-control po-filter w-100">
                             <option value="all">Semua Status</option>
@@ -149,7 +153,21 @@
                             <option value="cancelled">Dibatalkan</option>
                         </select>
                     </div>
-                    <div class="col-lg-9 col-md-8 col-sm-6">
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
+                        <label for="input-po-start-date" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_start_date') }}</label>
+                        <div class="input-group po-date-filter" id="dtp-po-start-date" data-target-input="nearest">
+                            <input type="text" id="input-po-start-date" class="form-control datetimepicker-input" data-target="#dtp-po-start-date" placeholder="YYYY-MM-DD" autocomplete="off">
+                            <div class="input-group-text cursor-pointer" data-target="#dtp-po-start-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
+                        <label for="input-po-end-date" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_end_date') }}</label>
+                        <div class="input-group po-date-filter" id="dtp-po-end-date" data-target-input="nearest">
+                            <input type="text" id="input-po-end-date" class="form-control datetimepicker-input" data-target="#dtp-po-end-date" placeholder="YYYY-MM-DD" autocomplete="off">
+                            <div class="input-group-text cursor-pointer" data-target="#dtp-po-end-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-12 col-sm-12">
                         <label for="input-po-search" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_search') }}</label>
                         <div class="po-search">
                             <div class="input-group">
@@ -195,6 +213,8 @@ $(document).ready(function() {
             url: '{{ route("purchasing.orders.datatables") }}',
             data: function(d) {
                 d.status = $('#filter-status').val();
+                d.start_date = $('#input-po-start-date').val();
+                d.end_date = $('#input-po-end-date').val();
                 d.search.value = $('#input-po-search').val();
             }
         },
@@ -270,6 +290,31 @@ $(document).ready(function() {
         table.ajax.reload();
     });
 
+    const poDatePickerIcons = {
+        time: 'fa fa-clock',
+        date: 'fa fa-calendar',
+        up: 'fa fa-chevron-up',
+        down: 'fa fa-chevron-down',
+        previous: 'fa fa-chevron-left',
+        next: 'fa fa-chevron-right',
+        today: 'fa fa-calendar-check',
+        clear: 'fa fa-trash',
+        close: 'fa fa-times'
+    };
+
+    $('#dtp-po-start-date, #dtp-po-end-date').datetimepicker({
+        format: 'YYYY-MM-DD',
+        allowInputToggle: true,
+        icons: poDatePickerIcons,
+        buttons: {
+            showToday: true,
+            showClear: true,
+            showClose: true
+        }
+    }).on('change.datetimepicker', function() {
+        table.ajax.reload();
+    });
+
     let searchTimer;
     $('#input-po-search').on('keyup input', function() {
         clearTimeout(searchTimer);
@@ -287,6 +332,7 @@ $(document).ready(function() {
     $('#button-reset-po-filter').on('click', function() {
         $('#input-po-search').val('');
         $('#filter-status').val('all');
+        $('#dtp-po-start-date, #dtp-po-end-date').datetimepicker('clear');
         table.ajax.reload();
     });
 
