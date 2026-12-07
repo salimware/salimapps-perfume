@@ -310,37 +310,11 @@
                     </div>
                     <div class="card-footer p-3">
                         <div class="row">
-                            <div class="col-md-6">
-                                <div class="bg-white p-3 summary-box mb-2 font-12">
-                                    <div class="form-group mb-2">
-                                        <label class="font-weight-bold font-12">Pembayaran Langsung / Uang Muka (DP):</label>
-                                         <input type="number" name="paid_amount" id="input-paid-amount" class="form-control form-control-sm text-right font-weight-bold text-success font-14 numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off">
-                                    </div>
-                                    <div class="row g-2">
-                                        <div class="col-6">
-                                            <label class="font-11">Metode Bayar:</label>
-                                            <select name="payment_method" class="form-control form-control-sm font-11">
-                                                <option value="transfer">Transfer Bank</option>
-                                                <option value="cash">Tunai / Kas Kecil</option>
-                                                <option value="giro">Cek / Giro</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-6">
-                                            <label class="font-11">No. Bukti / Slip:</label>
-                                            <input type="text" name="payment_reference" class="form-control form-control-sm font-11" placeholder="Ref transfer">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
+                            <div class="col-md-6 ml-auto">
                                 <table class="table table-sm table-borderless summary-table mb-3">
                                     <tr class="border-top">
                                         <td class="font-weight-bold font-13">TOTAL TAGIHAN FAKTUR:</td>
                                         <td class="text-right font-weight-bold font-15 text-primary" id="display-total-invoice">Rp 0</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="text-muted">Dibayar Saat Ini:</td>
-                                        <td class="text-right font-weight-bold text-success" id="display-paid-amount">Rp 0</td>
                                     </tr>
                                     <tr class="border-top">
                                         <td class="font-weight-bold font-13 text-danger">SISA HUTANG (TEMPO):</td>
@@ -547,17 +521,11 @@ $(document).ready(function() {
             totalInvoice += (qty * cost);
         });
 
-        let paid = parseFloat($('#input-paid-amount').val()) || 0;
-        let unpaid = Math.max(0, totalInvoice - paid);
+        let unpaid = totalInvoice;
 
         $('#display-total-invoice').text(formatRupiah(totalInvoice));
-        $('#display-paid-amount').text(formatRupiah(paid));
         $('#display-unpaid-amount').text(formatRupiah(unpaid));
     }
-
-    $('#input-paid-amount').on('input', function() {
-        calculateTotals();
-    });
 
     // Supplier auto due date
     $('#select-supplier, #input-receipt-date').on('change changed.bs.select', function() {

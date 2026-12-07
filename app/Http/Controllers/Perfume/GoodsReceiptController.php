@@ -195,7 +195,8 @@ class GoodsReceiptController extends Controller
         $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
 
         try {
-            $grn = $this->purchasingService->createGoodsReceipt($request->all(), $userId);
+            $payload = $request->except(['paid_amount', 'payment_method', 'payment_reference']);
+            $grn = $this->purchasingService->createGoodsReceipt($payload, $userId);
 
             ActivityLog::record(
                 'create',
