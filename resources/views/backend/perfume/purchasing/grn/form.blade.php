@@ -30,6 +30,12 @@
     .grn-entry-page .entry-card .form-control:focus {
         border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .16);
     }
+    .grn-entry-page .grn-date-picker .input-group-text {
+        min-width: 38px; justify-content: center; border-color: #cbd5e1;
+        background: #fff; color: #64748b;
+    }
+    .grn-entry-page .grn-date-picker .form-control { min-height: 36px; }
+    .bootstrap-datetimepicker-widget { z-index: 1060 !important; }
     .grn-entry-page .bootstrap-select { width: 100% !important; }
     .grn-entry-page .bootstrap-select > .dropdown-toggle {
         min-height: 36px; padding: 7px 12px; border: 1px solid #cbd5e1;
@@ -204,7 +210,10 @@
 
                         <div class="form-group mb-2">
                             <label class="font-weight-bold">Tanggal Terima Fisik <span class="text-danger">*</span></label>
-                            <input type="date" name="receipt_date" id="input-receipt-date" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
+                            <div class="input-group date grn-date-picker" id="dtp-receipt-date" data-target-input="nearest">
+                                <input type="text" name="receipt_date" id="input-receipt-date" class="form-control datetimepicker-input" data-target="#dtp-receipt-date" value="{{ date('Y-m-d') }}" autocomplete="off" required>
+                                <div class="input-group-text cursor-pointer" data-target="#dtp-receipt-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
+                            </div>
                         </div>
 
                         <div class="form-group mb-2">
@@ -219,7 +228,10 @@
 
                         <div class="form-group mb-2">
                             <label class="font-weight-bold">Jatuh Tempo Hutang (Tempo)</label>
-                            <input type="date" name="due_date" id="input-due-date" class="form-control form-control-sm">
+                            <div class="input-group date grn-date-picker" id="dtp-due-date" data-target-input="nearest">
+                                <input type="text" name="due_date" id="input-due-date" class="form-control datetimepicker-input" data-target="#dtp-due-date" placeholder="YYYY-MM-DD" autocomplete="off">
+                                <div class="input-group-text cursor-pointer" data-target="#dtp-due-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
+                            </div>
                             <small class="text-muted font-11">Otomatis terisi sesuai termin tempo supplier.</small>
                         </div>
 
@@ -468,6 +480,33 @@ $(document).ready(function() {
 
     $(document).on('wheel', '.numeric-only, input[type="number"]', function() {
         $(this).trigger('blur');
+    });
+
+    const datePickerIcons = {
+        time: 'fa fa-clock',
+        date: 'fa fa-calendar',
+        up: 'fa fa-chevron-up',
+        down: 'fa fa-chevron-down',
+        previous: 'fa fa-chevron-left',
+        next: 'fa fa-chevron-right',
+        today: 'fa fa-calendar-check',
+        clear: 'fa fa-trash',
+        close: 'fa fa-times'
+    };
+
+    $('#dtp-receipt-date').datetimepicker({
+        format: 'YYYY-MM-DD',
+        allowInputToggle: true,
+        icons: datePickerIcons,
+        buttons: { showToday: true, showClear: true, showClose: true }
+    });
+
+    $('#dtp-due-date').datetimepicker({
+        format: 'YYYY-MM-DD',
+        allowInputToggle: true,
+        useCurrent: false,
+        icons: datePickerIcons,
+        buttons: { showToday: true, showClear: true, showClose: true }
     });
 
     $('#btn-add-line').on('click', function() {
