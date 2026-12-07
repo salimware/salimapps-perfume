@@ -236,11 +236,11 @@
                                     <div class="font-11 text-muted">{{ __('perfume.text_supplier_term_line', ['term' => $sup['payment_terms_days'] > 0 ? $sup['payment_terms_days'] . ' ' . __('perfume.text_days_suffix') : 'COD', 'phone' => $sup['phone'] ?: '-']) }}</div>
                                 </td>
                                 <td>{{ $sup['bank_info'] ?: '-' }}</td>
-                                <td class="text-right">{{ $sup['current'] > 0 ? 'Rp ' . number_format($sup['current'], 0, ',', '.') : '-' }}</td>
-                                <td class="text-right text-warning font-weight-bold">{{ $sup['bracket_1_30'] > 0 ? 'Rp ' . number_format($sup['bracket_1_30'], 0, ',', '.') : '-' }}</td>
-                                <td class="text-right text-danger font-weight-bold">{{ $sup['bracket_31_60'] > 0 ? 'Rp ' . number_format($sup['bracket_31_60'], 0, ',', '.') : '-' }}</td>
-                                <td class="text-right font-weight-bold">{{ $sup['bracket_over_60'] > 0 ? 'Rp ' . number_format($sup['bracket_over_60'], 0, ',', '.') : '-' }}</td>
-                                <td class="text-right font-weight-bold text-primary font-14">
+                                <td class="text-right" data-order="{{ (float) $sup['current'] }}">{{ $sup['current'] > 0 ? 'Rp ' . number_format($sup['current'], 0, ',', '.') : '-' }}</td>
+                                <td class="text-right text-warning font-weight-bold" data-order="{{ (float) $sup['bracket_1_30'] }}">{{ $sup['bracket_1_30'] > 0 ? 'Rp ' . number_format($sup['bracket_1_30'], 0, ',', '.') : '-' }}</td>
+                                <td class="text-right text-danger font-weight-bold" data-order="{{ (float) $sup['bracket_31_60'] }}">{{ $sup['bracket_31_60'] > 0 ? 'Rp ' . number_format($sup['bracket_31_60'], 0, ',', '.') : '-' }}</td>
+                                <td class="text-right font-weight-bold" data-order="{{ (float) $sup['bracket_over_60'] }}">{{ $sup['bracket_over_60'] > 0 ? 'Rp ' . number_format($sup['bracket_over_60'], 0, ',', '.') : '-' }}</td>
+                                <td class="text-right font-weight-bold text-primary font-14" data-order="{{ (float) $sup['total_payable'] }}">
                                     Rp {{ number_format($sup['total_payable'], 0, ',', '.') }}
                                     <div class="font-10 text-muted">({{ __('perfume.text_receipts_count', ['count' => $sup['receipts_count']]) }})</div>
                                 </td>
@@ -268,6 +268,11 @@
 $(document).ready(function() {
     $('#table-payables').DataTable({
         pageLength: 25,
+        order: [[7, 'desc']],
+        orderDataType: 'data',
+        columnDefs: [
+            { targets: [2, 8], orderable: false }
+        ],
         dom: '<"d-flex justify-content-between align-items-center flex-wrap mb-3"lf>rt<"row align-items-center mt-2"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7 d-flex justify-content-end"p>>',
         language: {
             search: "",
