@@ -45,6 +45,17 @@
     #table-po-items tbody tr:hover { background: #f8fafc; }
     #table-po-items .form-control { min-height: 36px; font-size: 13px; }
     #table-po-items .input-group-text { min-height: 36px; border-color: #cbd5e1; font-size: 12px; }
+    #table-po-items .btn-remove-line {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 30px; height: 30px; padding: 0; border: 1px solid transparent;
+        border-radius: 6px; color: #dc2626; font-size: 13px;
+    }
+    #table-po-items .btn-remove-line:hover {
+        border-color: #fecaca; background: #fef2f2; color: #b91c1c;
+    }
+    #table-po-items .btn-remove-line:focus {
+        outline: none; border-color: #fca5a5; box-shadow: 0 0 0 .15rem rgba(239, 68, 68, .15);
+    }
     #table-po-items .bootstrap-select { width: 100% !important; }
     #table-po-items .bootstrap-select > .dropdown-toggle {
         min-height: 36px; padding: 7px 10px; border: 1px solid #cbd5e1;
@@ -315,7 +326,9 @@ $(document).ready(function() {
                 </td>
                 <td class="text-right align-middle font-weight-bold line-subtotal">Rp 0</td>
                 <td class="text-center align-middle">
-                    <button type="button" class="btn btn-link text-danger p-0 btn-remove-line" title="Hapus Baris">&times;</button>
+                    <button type="button" class="btn btn-remove-line" title="Hapus Baris" aria-label="Hapus Baris">
+                        <i class="fa fa-trash-alt"></i>
+                    </button>
                 </td>
             </tr>
         `;
