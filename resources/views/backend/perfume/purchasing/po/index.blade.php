@@ -33,6 +33,18 @@
     .po-table-card .table tbody tr:hover { background: #f8fafc; }
     .po-table-card .badge { padding: 5px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
     .po-filter { min-height: 36px; border-color: #cbd5e1; border-radius: 6px; font-size: 13px; }
+    .po-toolbar { padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; }
+    .po-toolbar-title { color: #334155; font-size: 13px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+    .po-search .input-group-text { border-color: #cbd5e1; border-right: 0; border-radius: 6px 0 0 6px; background: #fff; color: #64748b; }
+    .po-search .form-control { min-height: 38px; border-color: #cbd5e1; border-left: 0; font-size: 13.5px; }
+    .po-search .form-control:focus { border-color: #cbd5e1; box-shadow: none; }
+    .po-search .input-group:focus-within { border-radius: 6px; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2); }
+    .po-search .input-group:focus-within .input-group-text,
+    .po-search .input-group:focus-within .form-control,
+    .po-search .input-group:focus-within .btn { border-color: #6366f1; }
+    .po-search #button-clear-po-search { border-color: #cbd5e1; border-radius: 0 6px 6px 0; background: #fff; color: #64748b; }
+    #table-po_filter { display: none !important; }
+    #table-po_length label { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 10px; color: #475569; font-size: 13px; }
     .po-table-card .btn-group .btn { min-width: 30px; }
     #table-po_filter input { min-height: 34px; margin-left: 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
     #table-po_length select { min-height: 34px; margin: 0 5px; border: 1px solid #cbd5e1; border-radius: 6px; }
@@ -41,8 +53,7 @@
         .po-metric-card .metric-icon { flex-basis: 40px; width: 40px; height: 40px; margin-right: 10px; font-size: 17px; }
         .po-metric-card .metric-value { font-size: 16px; }
         .po-metric-card .metric-value.currency { font-size: 13px; }
-        #table-po_filter { margin-top: 8px; text-align: left; }
-        #table-po_filter input { width: 170px; }
+        .po-toolbar { padding: 12px; }
     }
 </style>
 @endpush
@@ -110,17 +121,41 @@
     <div class="card po-table-card">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center" style="gap: 8px;">
             <h5 class="card-title font-weight-bold mb-0"><i class="fas fa-file-invoice-dollar me-1"></i> Daftar Purchase Order (PO) Supplier</h5>
-            <div class="d-flex align-items-center gap-2">
-                <select id="filter-status" class="form-control po-filter" style="width: 170px;">
-                    <option value="all">Semua Status</option>
-                    <option value="submitted">Diajukan</option>
-                    <option value="partial_received">Diterima Sebagian</option>
-                    <option value="received">Selesai Diterima</option>
-                    <option value="cancelled">Dibatalkan</option>
-                </select>
-            </div>
         </div>
-        <div class="card-body p-0">
+        <div class="card-body">
+            <div class="po-toolbar mb-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap mb-2" style="gap: 8px;">
+                    <div class="po-toolbar-title"><i class="fas fa-sliders text-primary me-1"></i> Filter Purchase Order</div>
+                    <div class="d-flex align-items-center" style="gap: 10px;">
+                        <span class="small text-muted"><i class="fas fa-database me-1"></i><span id="po-result-count">0</span> data</span>
+                        <button type="button" id="button-reset-po-filter" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-rotate-left me-1"></i> {{ __('perfume.text_reset_filter') }}
+                        </button>
+                    </div>
+                </div>
+                <div class="row align-items-end">
+                    <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-lg-0">
+                        <label for="filter-status" class="small font-weight-bold text-muted mb-1">Status PO</label>
+                        <select id="filter-status" class="form-control po-filter w-100">
+                            <option value="all">Semua Status</option>
+                            <option value="submitted">Diajukan</option>
+                            <option value="partial_received">Diterima Sebagian</option>
+                            <option value="received">Selesai Diterima</option>
+                            <option value="cancelled">Dibatalkan</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-9 col-md-8 col-sm-6">
+                        <label for="input-po-search" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_search') }}</label>
+                        <div class="po-search">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                <input type="text" id="input-po-search" class="form-control" autocomplete="off" placeholder="Cari No PO / Supplier...">
+                                <button type="button" id="button-clear-po-search" class="btn btn-outline-secondary" title="{{ __('perfume.text_clear_search') }}"><i class="fas fa-times"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <div class="table-responsive">
                 <table class="table table-hover table-striped w-100" id="table-po">
                     <thead>
@@ -150,10 +185,12 @@ $(document).ready(function() {
     let table = $('#table-po').DataTable({
         processing: true,
         serverSide: true,
+        dom: '<"d-flex justify-content-between align-items-center flex-wrap mb-2"l>rt<"row align-items-center mt-3"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7 d-flex justify-content-end"p>>',
         ajax: {
             url: '{{ route("purchasing.orders.datatables") }}',
             data: function(d) {
                 d.status = $('#filter-status').val();
+                d.search.value = $('#input-po-search').val();
             }
         },
         columns: [
@@ -211,15 +248,40 @@ $(document).ready(function() {
         order: [[0, 'desc']],
         pageLength: 10,
         language: {
-            search: "_INPUT_",
-            searchPlaceholder: "Cari No PO / Supplier...",
+            lengthMenu: "Tampilkan _MENU_ PO",
+            info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ PO",
+            infoEmpty: "Menampilkan 0 PO",
             processing: "<i class='fa fa-spinner fa-spin'></i> Memuat data...",
             emptyTable: "Belum ada pesanan pembelian (PO).",
+            zeroRecords: "PO tidak ditemukan.",
             paginate: { first: "«", previous: "‹", next: "›", last: "»" }
+        },
+        drawCallback: function(settings) {
+            $('#po-result-count').text((settings._iRecordsDisplay || 0).toLocaleString('id-ID'));
         }
     });
 
     $('#filter-status').on('change', function() {
+        table.ajax.reload();
+    });
+
+    let searchTimer;
+    $('#input-po-search').on('keyup input', function() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function() {
+            table.ajax.reload();
+        }, 350);
+    });
+
+    $('#button-clear-po-search').on('click', function() {
+        if ($('#input-po-search').val() === '') return;
+        $('#input-po-search').val('').trigger('focus');
+        table.ajax.reload();
+    });
+
+    $('#button-reset-po-filter').on('click', function() {
+        $('#input-po-search').val('');
+        $('#filter-status').val('all');
         table.ajax.reload();
     });
 
