@@ -77,6 +77,8 @@ class WholesaleOrderController extends Controller
         $search = trim((string) $request->input('search.value', ''));
         $statusFilter = trim((string) $request->input('status', ''));
         $paymentFilter = trim((string) $request->input('payment_status', ''));
+        $startDate = trim((string) $request->input('start_date', ''));
+        $endDate = trim((string) $request->input('end_date', ''));
 
         $orderColumnIndex = (int) $request->input('order.0.column', 0);
         $orderDir = strtolower((string) $request->input('order.0.dir', 'desc')) === 'asc' ? 'asc' : 'desc';
@@ -107,6 +109,14 @@ class WholesaleOrderController extends Controller
 
         if ($paymentFilter !== '' && $paymentFilter !== 'all') {
             $base->where('sales_orders.payment_status', $paymentFilter);
+        }
+
+        if ($this->isValidDateFilter($startDate)) {
+            $base->whereDate('sales_orders.order_date', '>=', $startDate);
+        }
+
+        if ($this->isValidDateFilter($endDate)) {
+            $base->whereDate('sales_orders.order_date', '<=', $endDate);
         }
 
         if ($search !== '') {
@@ -169,6 +179,17 @@ class WholesaleOrderController extends Controller
             'recordsFiltered' => $filteredCount,
             'data' => $data,
         ]);
+    }
+
+    private function isValidDateFilter(string $date): bool
+    {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return false;
+        }
+
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+
+        return $parsed !== false && $parsed->format('Y-m-d') === $date;
     }
 
     public function getMetrics(): JsonResponse

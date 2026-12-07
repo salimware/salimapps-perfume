@@ -11,6 +11,8 @@ return [
     'text_detail' => 'Details',
     'text_filter' => 'Filter Data',
     'text_search' => 'Search...',
+    'text_start_date' => 'Start Date',
+    'text_end_date' => 'End Date',
     'text_action' => 'Action',
     'text_active' => 'Active',
     'text_inactive' => 'Inactive',

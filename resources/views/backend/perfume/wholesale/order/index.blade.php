@@ -187,6 +187,23 @@
         background: #fff;
         color: #64748b;
     }
+    .orders-date-filter .input-group-text {
+        min-width: 38px;
+        justify-content: center;
+        border-color: #cbd5e1;
+        background: #fff;
+        color: #64748b;
+    }
+    .orders-date-filter .form-control {
+        min-height: 38px;
+        border-color: #cbd5e1;
+        font-size: 13.5px;
+    }
+    .orders-date-filter .form-control:focus {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2);
+    }
+    .bootstrap-datetimepicker-widget { z-index: 1060 !important; }
     #table-wholesale-orders_filter {
         display: none !important;
     }
@@ -390,7 +407,7 @@
                     </div>
                 </div>
                 <div class="row align-items-end">
-                    <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-md-0">
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                         <label for="filter-status" class="small font-weight-bold text-muted mb-1">{{ __('perfume.label_order_status') }}</label>
                         <select id="filter-status" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all_status') }}">
                     <option value="all">{{ __('perfume.text_all_status') }}</option>
@@ -400,7 +417,7 @@
                     <option value="void">{{ __('perfume.text_status_cancelled') }}</option>
                         </select>
                     </div>
-                    <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-md-0">
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                         <label for="filter-payment" class="small font-weight-bold text-muted mb-1">{{ __('perfume.label_payment_status') }}</label>
                         <select id="filter-payment" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all_payments') }}">
                     <option value="all">{{ __('perfume.text_all_payments') }}</option>
@@ -409,7 +426,21 @@
                     <option value="paid">{{ __('perfume.text_payment_paid') }}</option>
                         </select>
                     </div>
-                    <div class="col-lg-6 col-md-4 col-sm-12">
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
+                        <label for="input-start-date" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_start_date') }}</label>
+                        <div class="input-group orders-date-filter" id="dtp-start-date" data-target-input="nearest">
+                            <input type="text" id="input-start-date" class="form-control datetimepicker-input" data-target="#dtp-start-date" placeholder="YYYY-MM-DD" autocomplete="off">
+                            <div class="input-group-text cursor-pointer" data-target="#dtp-start-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
+                        <label for="input-end-date" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_end_date') }}</label>
+                        <div class="input-group orders-date-filter" id="dtp-end-date" data-target-input="nearest">
+                            <input type="text" id="input-end-date" class="form-control datetimepicker-input" data-target="#dtp-end-date" placeholder="YYYY-MM-DD" autocomplete="off">
+                            <div class="input-group-text cursor-pointer" data-target="#dtp-end-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6 col-md-12 col-sm-12">
                         <label for="input-search" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_search') }}</label>
                         <div class="orders-search">
                             <div class="input-group">
@@ -458,6 +489,8 @@ $(document).ready(function() {
             data: function(d) {
                 d.status = $('#filter-status').val();
                 d.payment_status = $('#filter-payment').val();
+                d.start_date = $('#input-start-date').val();
+                d.end_date = $('#input-end-date').val();
                 d.search.value = $('#input-search').val();
             }
         },
@@ -557,6 +590,31 @@ $(document).ready(function() {
         table.ajax.reload();
     });
 
+    const datePickerIcons = {
+        time: 'fa fa-clock',
+        date: 'fa fa-calendar',
+        up: 'fa fa-chevron-up',
+        down: 'fa fa-chevron-down',
+        previous: 'fa fa-chevron-left',
+        next: 'fa fa-chevron-right',
+        today: 'fa fa-calendar-check',
+        clear: 'fa fa-trash',
+        close: 'fa fa-times'
+    };
+
+    $('#dtp-start-date, #dtp-end-date').datetimepicker({
+        format: 'YYYY-MM-DD',
+        allowInputToggle: true,
+        icons: datePickerIcons,
+        buttons: {
+            showToday: true,
+            showClear: true,
+            showClose: true
+        }
+    }).on('change.datetimepicker', function() {
+        table.ajax.reload();
+    });
+
     let searchTimer;
     $('#input-search').on('keyup input', function() {
         clearTimeout(searchTimer);
@@ -575,6 +633,7 @@ $(document).ready(function() {
         $('#input-search').val('');
         $('#filter-status').val('all').selectpicker('refresh');
         $('#filter-payment').val('all').selectpicker('refresh');
+        $('#dtp-start-date, #dtp-end-date').datetimepicker('clear');
         table.ajax.reload();
     });
 

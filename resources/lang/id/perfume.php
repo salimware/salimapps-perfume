@@ -11,6 +11,8 @@ return [
     'text_detail' => 'Rincian Data',
     'text_filter' => 'Filter Data',
     'text_search' => 'Pencarian...',
+    'text_start_date' => 'Tanggal Awal',
+    'text_end_date' => 'Tanggal Akhir',
     'text_action' => 'Aksi',
     'text_active' => 'Aktif',
     'text_inactive' => 'Nonaktif',
