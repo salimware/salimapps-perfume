@@ -32,6 +32,11 @@
     .grn-page .grn-card .card-title { color: #1e293b; font-size: 15px; }
     .grn-toolbar { padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; }
     .grn-toolbar-title { color: #334155; font-size: 13px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+    #selected-period-info {
+        display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px;
+        border: 1px solid #c7d2fe; border-radius: 999px; background: #eef2ff;
+        color: #4338ca; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    }
     .grn-toolbar .row > [class*="col-"] > label { display: block; min-height: 18px; line-height: 18px; }
     .grn-toolbar .bootstrap-select > .dropdown-toggle {
         display: flex; align-items: center; justify-content: space-between; min-height: 38px;
@@ -178,6 +183,7 @@
                 <div class="d-flex justify-content-between align-items-center flex-wrap mb-2" style="gap: 8px;">
                     <div class="grn-toolbar-title"><i class="fas fa-sliders text-primary me-1"></i> Filter GRN</div>
                     <div class="d-flex align-items-center" style="gap: 10px;">
+                        <span id="selected-period-info"><i class="fas fa-calendar-day"></i><span></span></span>
                         <span class="small text-muted"><i class="fas fa-database me-1"></i><span id="search-result-count">0</span> data</span>
                         <button type="button" id="button-reset-filter" class="btn btn-outline-secondary btn-sm">
                             <i class="fas fa-rotate-left me-1"></i> {{ __('perfume.text_reset_filter') }}
@@ -373,8 +379,39 @@ $(document).ready(function() {
         format: 'YYYY-MM-DD',
         useCurrent: false
     }).on('change.datetimepicker', function() {
+        if ($('#filter-date-range').val() === 'custom') {
+            updateSelectedPeriod('custom');
+        }
         table.ajax.reload();
     });
+
+    function updateSelectedPeriod(range) {
+        const today = moment().startOf('day');
+        let label = '';
+
+        if (range === 'custom') {
+            const startValue = $('#input-start-date').val();
+            const endValue = $('#input-end-date').val();
+            const start = moment(startValue, 'YYYY-MM-DD', true);
+            const end = moment(endValue, 'YYYY-MM-DD', true);
+
+            label = start.isValid() && end.isValid()
+                ? `${start.format('DD/MM/YYYY')} s/d ${end.format('DD/MM/YYYY')}`
+                : 'Pilih tanggal';
+        } else if (range === 'week') {
+            label = `${today.clone().subtract(6, 'days').format('DD/MM/YYYY')} s/d ${today.format('DD/MM/YYYY')}`;
+        } else if (range === 'month') {
+            label = `${today.clone().subtract(1, 'month').format('DD/MM/YYYY')} s/d ${today.format('DD/MM/YYYY')}`;
+        } else {
+            label = `Hari Ini (${today.format('DD/MM/YYYY')})`;
+        }
+
+        if (range === 'week') label = `Seminggu Terakhir (${label})`;
+        if (range === 'month') label = `Sebulan Terakhir (${label})`;
+        if (range === 'custom') label = `Custom (${label})`;
+
+        $('#selected-period-info > span').text(`Periode: ${label}`);
+    }
 
     function applyDateRange(range, reload = true) {
         const end = moment().startOf('day');
@@ -393,6 +430,8 @@ $(document).ready(function() {
             $('#dtp-start-date').datetimepicker('date', start);
             $('#dtp-end-date').datetimepicker('date', end);
         }
+
+        updateSelectedPeriod(range);
 
         if (reload) table.ajax.reload();
     }
