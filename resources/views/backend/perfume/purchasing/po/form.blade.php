@@ -593,7 +593,11 @@ $(document).ready(function() {
         $.get('{{ route("purchasing.order.low_stock") }}', function(res) {
             $btn.prop('disabled', false).html('<i class="fas fa-exclamation-triangle me-1"></i> Muat Barang Stok Menipis');
             if (!res.products || res.products.length === 0) {
-                swal('Stok Aman', 'Saat ini tidak ada produk yang berada di bawah batas minimum stok.', 'info');
+                Swal.fire({
+                    title: 'Stok Aman',
+                    text: 'Saat ini tidak ada produk yang berada di bawah batas minimum stok.',
+                    icon: 'info'
+                });
                 return;
             }
 
@@ -604,10 +608,18 @@ $(document).ready(function() {
             });
 
             calculateTotals();
-            swal('Berhasil Dimuat!', `${res.products.length} produk stok menipis telah dimasukkan ke daftar PO.`, 'success');
+            Swal.fire({
+                title: 'Berhasil Dimuat!',
+                text: `${res.products.length} produk stok menipis telah dimasukkan ke daftar PO.`,
+                icon: 'success'
+            });
         }).fail(function() {
             $btn.prop('disabled', false).html('<i class="fas fa-exclamation-triangle me-1"></i> Muat Barang Stok Menipis');
-            swal('Gagal', 'Tidak dapat memuat data low stock.', 'error');
+            Swal.fire({
+                title: 'Gagal',
+                text: 'Tidak dapat memuat data low stock.',
+                icon: 'error'
+            });
         });
     });
 
@@ -622,16 +634,17 @@ $(document).ready(function() {
             type: 'POST',
             data: $(this).serialize(),
             success: function(res) {
-                swal({
+                Swal.fire({
                     title: 'Purchase Order Berhasil Diterbitkan!',
                     text: `No. PO: ${res.po_no}`,
                     icon: 'success',
-                    buttons: {
-                        list: { text: 'Ke Daftar PO', value: 'list' },
-                        print: { text: 'Cetak PO A4', value: 'print' }
-                    }
-                }).then(function(val) {
-                    if (val === 'print') {
+                    showDenyButton: true,
+                    confirmButtonText: 'Ke Daftar PO',
+                    denyButtonText: 'Cetak PO A4',
+                    confirmButtonColor: '#198754',
+                    denyButtonColor: '#0d6efd'
+                }).then(function(result) {
+                    if (result.isDenied) {
                         window.open(res.print_url, '_blank');
                     }
                     window.location.href = res.redirect_url;
@@ -639,7 +652,11 @@ $(document).ready(function() {
             },
             error: function(xhr) {
                 $btn.prop('disabled', false).html('<i class="fas fa-paper-plane me-1"></i> Terbitkan Purchase Order');
-                swal('Gagal Menerbitkan PO', xhr.responseJSON?.error || 'Gagal menyimpan purchase order.', 'error');
+                Swal.fire({
+                    title: 'Gagal Menerbitkan PO',
+                    text: xhr.responseJSON?.error || 'Gagal menyimpan purchase order.',
+                    icon: 'error'
+                });
             }
         });
     });
