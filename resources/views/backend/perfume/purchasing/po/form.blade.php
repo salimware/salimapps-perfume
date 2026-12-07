@@ -49,7 +49,8 @@
     .po-entry-page .summary-table { font-size: 13px; }
     .po-entry-page .summary-table td { padding: 7px 4px; vertical-align: middle; }
     .po-entry-page .form-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-    .po-entry-page .form-actions .btn { padding: 9px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 600; }
+    .po-entry-page .form-actions .btn { min-height: 38px; padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; }
+    #btn-add-line { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; }
     .po-entry-page .grand-total { color: #4f46e5; font-size: 17px; }
     .bootstrap-datetimepicker-widget { z-index: 1060 !important; }
     @media (max-width: 575.98px) {
@@ -130,12 +131,18 @@
 
                         <div class="form-group mb-2">
                             <label class="font-weight-bold">Tanggal PO <span class="text-danger">*</span></label>
-                            <input type="date" name="po_date" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
+                            <div class="input-group date" id="dtp-po-date" data-target-input="nearest">
+                                <input type="text" name="po_date" id="input-po-date" class="form-control datetimepicker-input" data-target="#dtp-po-date" value="{{ date('Y-m-d') }}" autocomplete="off" required>
+                                <div class="input-group-text cursor-pointer" data-target="#dtp-po-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
+                            </div>
                         </div>
 
                         <div class="form-group mb-2">
                             <label class="font-weight-bold">Estimasi Barang Tiba (Est. Delivery)</label>
-                            <input type="date" name="expected_delivery_date" class="form-control form-control-sm">
+                            <div class="input-group date" id="dtp-expected-delivery-date" data-target-input="nearest">
+                                <input type="text" name="expected_delivery_date" id="input-expected-delivery-date" class="form-control datetimepicker-input" data-target="#dtp-expected-delivery-date" placeholder="YYYY-MM-DD" autocomplete="off">
+                                <div class="input-group-text cursor-pointer" data-target="#dtp-expected-delivery-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
+                            </div>
                         </div>
 
                         <div class="form-group mb-0">
@@ -203,19 +210,19 @@
                                     <tr>
                                         <td class="text-muted">Diskon PO (Rp):</td>
                                         <td class="text-right" style="width: 140px;">
-                                            <input type="number" name="discount_amount" id="input-discount" class="form-control form-control-sm text-right py-0" value="0" min="0">
+                        <input type="number" name="discount_amount" id="input-discount" class="form-control form-control-sm text-right py-0 numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off">
                                         </td>
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Pajak / PPN (Rp):</td>
                                         <td class="text-right" style="width: 140px;">
-                                            <input type="number" name="tax_amount" id="input-tax" class="form-control form-control-sm text-right py-0" value="0" min="0">
+                        <input type="number" name="tax_amount" id="input-tax" class="form-control form-control-sm text-right py-0 numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off">
                                         </td>
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Ongkos Kirim:</td>
                                         <td class="text-right" style="width: 140px;">
-                                            <input type="number" name="shipping_cost" id="input-shipping" class="form-control form-control-sm text-right py-0" value="0" min="0">
+                        <input type="number" name="shipping_cost" id="input-shipping" class="form-control form-control-sm text-right py-0 numeric-only" value="0" min="0" step="any" inputmode="decimal" autocomplete="off">
                                         </td>
                                     </tr>
                                     <tr class="border-top">
@@ -268,12 +275,12 @@ $(document).ready(function() {
                 <td class="text-center align-middle font-11 text-muted stock-display">-</td>
                 <td>
                     <div class="input-group input-group-sm">
-                        <input type="number" name="items[${lineIndex}][quantity]" class="form-control text-center input-qty" value="${qty}" min="0.1" step="any" required>
+                        <input type="number" name="items[${lineIndex}][quantity]" class="form-control text-center input-qty numeric-only" value="${qty}" min="0.1" step="any" inputmode="decimal" autocomplete="off" required>
                         <span class="input-group-text unit-symbol bg-light py-0">pcs</span>
                     </div>
                 </td>
                 <td>
-                    <input type="number" name="items[${lineIndex}][unit_cost]" class="form-control form-control-sm text-right input-cost" value="${cost !== null ? cost : 0}" min="0" step="any" required>
+                    <input type="number" name="items[${lineIndex}][unit_cost]" class="form-control text-right input-cost numeric-only" value="${cost !== null ? cost : 0}" min="0" step="any" inputmode="decimal" autocomplete="off" required>
                 </td>
                 <td class="text-right align-middle font-weight-bold line-subtotal">Rp 0</td>
                 <td class="text-center align-middle">
@@ -297,6 +304,82 @@ $(document).ready(function() {
 
     // Add initial line
     addLine();
+
+    // Kunci input angka: hanya digit dan satu titik desimal, mengikuti form SO.
+    function sanitizeNumericValue(raw) {
+        let cleaned = String(raw || '').replace(/,/g, '.').replace(/[^0-9.]/g, '');
+        const firstDot = cleaned.indexOf('.');
+        if (firstDot !== -1) {
+            cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+        }
+        return cleaned;
+    }
+
+    $(document).on('keydown', '.numeric-only, input[type="number"]', function(e) {
+        if (
+            e.ctrlKey || e.metaKey || e.altKey ||
+            ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+        ) {
+            return;
+        }
+        if (e.key === '.' || e.key === ',') {
+            if (String($(this).val() || '').includes('.')) e.preventDefault();
+            return;
+        }
+        if (!/^[0-9]$/.test(e.key)) e.preventDefault();
+    });
+
+    $(document).on('input', '.numeric-only, input[type="number"]', function() {
+        const raw = String($(this).val() || '');
+        const sanitized = sanitizeNumericValue(raw);
+        if (raw !== sanitized) $(this).val(sanitized);
+    });
+
+    $(document).on('paste', '.numeric-only, input[type="number"]', function(e) {
+        const clipboard = (e.originalEvent || e).clipboardData;
+        if (!clipboard) return;
+        e.preventDefault();
+        const el = this;
+        const start = el.selectionStart ?? 0;
+        const end = el.selectionEnd ?? 0;
+        const current = String(el.value || '');
+        $(el).val(sanitizeNumericValue(current.slice(0, start) + clipboard.getData('text') + current.slice(end))).trigger('input');
+    });
+
+    $(document).on('drop', '.numeric-only, input[type="number"]', function(e) {
+        e.preventDefault();
+    });
+
+    $(document).on('wheel', '.numeric-only, input[type="number"]', function() {
+        $(this).trigger('blur');
+    });
+
+    const datePickerIcons = {
+        time: 'fa fa-clock',
+        date: 'fa fa-calendar',
+        up: 'fa fa-chevron-up',
+        down: 'fa fa-chevron-down',
+        previous: 'fa fa-chevron-left',
+        next: 'fa fa-chevron-right',
+        today: 'fa fa-calendar-check',
+        clear: 'fa fa-trash',
+        close: 'fa fa-times'
+    };
+
+    $('#dtp-po-date').datetimepicker({
+        format: 'YYYY-MM-DD',
+        allowInputToggle: true,
+        icons: datePickerIcons,
+        buttons: { showToday: true, showClear: true, showClose: true }
+    });
+
+    $('#dtp-expected-delivery-date').datetimepicker({
+        format: 'YYYY-MM-DD',
+        allowInputToggle: true,
+        useCurrent: false,
+        icons: datePickerIcons,
+        buttons: { showToday: true, showClear: true, showClose: true }
+    });
 
     $('#btn-add-line').on('click', function() {
         addLine();
