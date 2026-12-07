@@ -197,7 +197,7 @@
                             <div class="input-group-text cursor-pointer" data-target="#dtp-po-end-date" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
                         </div>
                     </div>
-                    <div class="col-lg-3 col-md-12 col-sm-12">
+                    <div class="col-lg-3 col-md-12 col-sm-12 mb-2">
                         <label for="input-po-search" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_search') }}</label>
                         <div class="po-search">
                             <div class="input-group">
