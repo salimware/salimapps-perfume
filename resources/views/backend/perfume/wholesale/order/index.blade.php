@@ -419,27 +419,6 @@
                             <option value="custom">Pilih Tanggal</option>
                         </select>
                     </div>
-                </div>
-                <div class="row align-items-end">
-                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
-                        <label for="filter-status" class="small font-weight-bold text-muted mb-1">{{ __('perfume.label_order_status') }}</label>
-                        <select id="filter-status" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all_status') }}">
-                    <option value="all">{{ __('perfume.text_all_status') }}</option>
-                    <option value="confirmed">{{ __('perfume.text_status_confirmed') }}</option>
-                    <option value="shipped">{{ __('perfume.text_status_shipped') }}</option>
-                    <option value="completed">{{ __('perfume.text_status_completed') }}</option>
-                    <option value="void">{{ __('perfume.text_status_cancelled') }}</option>
-                        </select>
-                    </div>
-                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
-                        <label for="filter-payment" class="small font-weight-bold text-muted mb-1">{{ __('perfume.label_payment_status') }}</label>
-                        <select id="filter-payment" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all_payments') }}">
-                    <option value="all">{{ __('perfume.text_all_payments') }}</option>
-                    <option value="unpaid">{{ __('perfume.text_payment_unpaid') }}</option>
-                    <option value="partial">{{ __('perfume.text_payment_partial') }}</option>
-                    <option value="paid">{{ __('perfume.text_payment_paid') }}</option>
-                        </select>
-                    </div>
                     <div class="col-lg-3 col-md-6 col-sm-6 mb-2 so-custom-date-field">
                         <label for="input-start-date" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_start_date') }}</label>
                         <div class="input-group orders-date-filter" id="dtp-start-date" data-target-input="nearest">
@@ -456,6 +435,25 @@
                     </div>
                 </div>
                 <div class="row align-items-end">
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
+                        <label for="filter-status" class="small font-weight-bold text-muted mb-1">{{ __('perfume.label_order_status') }}</label>
+                        <select id="filter-status" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all_status') }}">
+                            <option value="all">{{ __('perfume.text_all_status') }}</option>
+                            <option value="confirmed">{{ __('perfume.text_status_confirmed') }}</option>
+                            <option value="shipped">{{ __('perfume.text_status_shipped') }}</option>
+                            <option value="completed">{{ __('perfume.text_status_completed') }}</option>
+                            <option value="void">{{ __('perfume.text_status_cancelled') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
+                        <label for="filter-payment" class="small font-weight-bold text-muted mb-1">{{ __('perfume.label_payment_status') }}</label>
+                        <select id="filter-payment" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all_payments') }}">
+                            <option value="all">{{ __('perfume.text_all_payments') }}</option>
+                            <option value="unpaid">{{ __('perfume.text_payment_unpaid') }}</option>
+                            <option value="partial">{{ __('perfume.text_payment_partial') }}</option>
+                            <option value="paid">{{ __('perfume.text_payment_paid') }}</option>
+                        </select>
+                    </div>
                     <div class="col-lg-6 col-md-12 col-sm-12 mb-2">
                         <label for="input-search" class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_search') }}</label>
                         <div class="orders-search">
