@@ -39,6 +39,23 @@
     .po-table-card .btn-group .btn { min-width: 30px; height: 30px; padding: 4px 7px; }
     .po-toolbar { padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; }
     .po-toolbar-title { color: #334155; font-size: 13px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+    .po-toolbar .bootstrap-select > .dropdown-toggle {
+        min-height: 38px; padding: 7px 12px; border: 1px solid #cbd5e1;
+        border-radius: 6px; background: #fff; color: #1e293b; font-size: 13.5px;
+        display: flex; align-items: center; justify-content: space-between;
+    }
+    .po-toolbar .bootstrap-select > .dropdown-toggle:focus,
+    .po-toolbar .bootstrap-select.show > .dropdown-toggle {
+        border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2);
+        outline: none !important;
+    }
+    .po-toolbar .bootstrap-select .dropdown-menu {
+        z-index: 1060; border: 1px solid #e2e8f0; border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, .12); font-size: 13px;
+    }
+    .po-toolbar .bootstrap-select .dropdown-menu li a.dropdown-item { padding: 7px 12px; }
+    .po-toolbar .bootstrap-select .dropdown-menu li.selected a { background: #eef2ff; color: #4338ca; }
+    .po-toolbar .bootstrap-select.form-control { height: auto; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
     .po-search .input-group-text { border-color: #cbd5e1; border-right: 0; border-radius: 6px 0 0 6px; background: #fff; color: #64748b; }
     .po-search .form-control { min-height: 38px; border-color: #cbd5e1; border-left: 0; font-size: 13.5px; }
     .po-search .form-control:focus { border-color: #cbd5e1; box-shadow: none; }
@@ -145,7 +162,7 @@
                 <div class="row align-items-end">
                     <div class="col-lg-3 col-md-6 col-sm-6 mb-2">
                         <label for="filter-status" class="small font-weight-bold text-muted mb-1">Status PO</label>
-                        <select id="filter-status" class="form-control po-filter w-100">
+                        <select id="filter-status" class="selectpicker form-control po-filter w-100" data-width="100%" data-container="body">
                             <option value="all">Semua Status</option>
                             <option value="submitted">Diajukan</option>
                             <option value="partial_received">Diterima Sebagian</option>
@@ -286,7 +303,9 @@ $(document).ready(function() {
         }
     });
 
-    $('#filter-status').on('change', function() {
+    $('.selectpicker').selectpicker();
+
+    $('#filter-status').on('changed.bs.select', function() {
         table.ajax.reload();
     });
 
@@ -331,7 +350,7 @@ $(document).ready(function() {
 
     $('#button-reset-po-filter').on('click', function() {
         $('#input-po-search').val('');
-        $('#filter-status').val('all');
+        $('#filter-status').val('all').selectpicker('refresh');
         $('#dtp-po-start-date, #dtp-po-end-date').datetimepicker('clear');
         table.ajax.reload();
     });
