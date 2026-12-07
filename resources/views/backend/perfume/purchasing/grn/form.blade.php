@@ -67,6 +67,34 @@
     .grn-entry-page .bootstrap-select .dropdown-menu button.close:focus {
         outline: none; box-shadow: 0 0 0 .15rem rgba(220, 38, 38, .2);
     }
+    body > .bootstrap-select .dropdown-menu .inner .close,
+    body > .bootstrap-select .dropdown-menu button.close {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 24px; height: 24px; margin: 2px 0 0; padding: 0;
+        border: 0; border-radius: 50%; background: transparent;
+        color: #94a3b8; font-size: 16px; font-weight: 400; line-height: 1;
+        opacity: 1; text-shadow: none; box-shadow: none;
+        transition: background-color .15s ease, color .15s ease;
+    }
+    body > .bootstrap-select .dropdown-menu .inner .close:hover,
+    body > .bootstrap-select .dropdown-menu button.close:hover {
+        background: #fee2e2; color: #dc2626; opacity: 1;
+    }
+    body > .bootstrap-select .dropdown-menu .inner .close:focus,
+    body > .bootstrap-select .dropdown-menu button.close:focus {
+        outline: none; box-shadow: 0 0 0 .15rem rgba(220, 38, 38, .2);
+    }
+    body .bootstrap-select .dropdown-menu button.close {
+        display: inline-flex !important; align-items: center; justify-content: center;
+        width: 24px !important; height: 24px !important; margin: 2px 0 0 !important;
+        padding: 0 !important; border: 0 !important; border-radius: 50% !important;
+        background: transparent !important; color: #94a3b8 !important;
+        font-size: 16px !important; font-weight: 400; line-height: 1 !important;
+        opacity: 1 !important; text-shadow: none; box-shadow: none;
+    }
+    body .bootstrap-select .dropdown-menu button.close:hover {
+        background: #fee2e2 !important; color: #dc2626 !important;
+    }
     .grn-entry-page textarea.form-control { min-height: auto; resize: vertical; }
     .grn-entry-page .supplier-link {
         border-color: #c7d2fe !important; border-radius: 7px; background: #eef2ff !important;
