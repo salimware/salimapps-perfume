@@ -132,6 +132,13 @@
         display: flex; align-items: center; gap: 8px;
     }
     #table-po-items .bootstrap-select.form-control { height: auto; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+    #table-po-items .locked-product-field {
+        display: flex; align-items: center; gap: 5px; width: 100%; min-height: 34px;
+        padding: 5px 8px; overflow: hidden; border: 1px solid #cbd5e1;
+        border-radius: 6px; background: #f1f5f9; color: #64748b;
+        font-size: 12px; line-height: 1.35; white-space: nowrap;
+    }
+    #table-po-items .locked-product-field span { overflow: hidden; text-overflow: ellipsis; }
     .po-entry-page .card-footer { border-top: 1px solid #e2e8f0; background: #f8fafc; }
     .po-entry-page .summary-table { font-size: 13px; }
     .po-entry-page .summary-table td { padding: 7px 4px; vertical-align: middle; }
@@ -363,6 +370,7 @@
 <script>
 $(document).ready(function() {
     let productsCatalog = @json($products);
+    const isEditMode = @json(isset($po));
     let existingItems = @json($existingItemsPayload);
     let lineIndex = 0;
 
@@ -374,7 +382,7 @@ $(document).ready(function() {
         return $('<div>').text(value == null ? '' : String(value)).html();
     }
 
-    function addLine(productId = null, qty = 1, cost = null) {
+    function addLine(productId = null, qty = 1, cost = null, locked = false) {
         let optionsHtml = '<option value="" data-content="<i class=\'fa fa-box-open text-muted me-1\'></i> Pilih Produk">-- Pilih Produk --</option>';
         $.each(productsCatalog, function(_, p) {
             let sel = (productId && p.id == productId) ? 'selected' : '';
@@ -384,21 +392,36 @@ $(document).ready(function() {
             optionsHtml += `<option value="${p.id}" data-cost="${p.cost_price}" data-stock="${p.stock_quantity}" data-unit="${escapeHtml(unit)}" data-content="<i class='fa fa-box text-primary me-1'></i> ${productName} <small class='text-muted'>(${productCode})</small>" ${sel}>${productName} (${productCode})</option>`;
         });
 
+        const lockedProduct = locked
+            ? productsCatalog.find(function(p) { return Number(p.id) === Number(productId); })
+            : null;
+        const productLabel = lockedProduct
+            ? `${escapeHtml(lockedProduct.name)} (${escapeHtml(lockedProduct.product_code)})`
+            : '';
+        const productField = locked
+            ? `<div class="locked-product-field" title="Produk terkunci saat edit">
+                    <i class="fa fa-box text-primary"></i>
+                    <span>${productLabel}</span>
+                    <i class="fa fa-lock text-muted ms-auto"></i>
+                    <input type="hidden" name="items[${lineIndex}][product_id]" value="${productId}">
+               </div>`
+            : `<select name="items[${lineIndex}][product_id]"
+                    class="selectpicker form-control form-control-sm select-product"
+                    data-width="100%"
+                    data-live-search="true"
+                    data-size="8"
+                    data-live-search-placeholder="Cari produk..."
+                    data-header="Pilih Produk"
+                    data-container="body"
+                    title="-- Pilih Produk --"
+                    required>
+                ${optionsHtml}
+               </select>`;
+
         let rowHtml = `
             <tr class="item-row" data-index="${lineIndex}">
                 <td>
-                        <select name="items[${lineIndex}][product_id]"
-                                class="selectpicker form-control form-control-sm select-product"
-                                data-width="100%"
-                                data-live-search="true"
-                                data-size="8"
-                                data-live-search-placeholder="Cari produk..."
-                                data-header="Pilih Produk"
-                                data-container="body"
-                                title="-- Pilih Produk --"
-                                required>
-                            ${optionsHtml}
-                        </select>
+                    ${productField}
                 </td>
                 <td class="text-center align-middle font-11 text-muted stock-display">-</td>
                 <td>
@@ -424,7 +447,14 @@ $(document).ready(function() {
         let $newRow = $(`#tbody-po-items tr[data-index="${lineIndex}"]`);
         $newRow.find('.selectpicker').selectpicker();
         if (productId) {
-            $newRow.find('.select-product').val(String(productId)).trigger('changed.bs.select');
+            if (!locked) {
+                $newRow.find('.select-product').val(String(productId)).trigger('changed.bs.select');
+            } else if (lockedProduct) {
+                const unit = lockedProduct.base_unit ? lockedProduct.base_unit.symbol : 'pcs';
+                $newRow.find('.stock-display').text(`${lockedProduct.stock_quantity || 0} ${unit}`);
+                $newRow.find('.unit-symbol').text(unit);
+                calculateRow($newRow);
+            }
             if (cost !== null) {
                 $newRow.find('.input-cost').val(cost);
             }
@@ -437,7 +467,7 @@ $(document).ready(function() {
     $('#select-supplier').selectpicker();
     if (existingItems.length > 0) {
         $.each(existingItems, function(_, item) {
-            addLine(item.product_id, item.quantity, item.unit_cost);
+            addLine(item.product_id, item.quantity, item.unit_cost, isEditMode);
         });
     } else {
         addLine();
