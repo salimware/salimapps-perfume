@@ -25,6 +25,16 @@
     .po-hero .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
     .po-hero .hero-status { position: relative; z-index: 1; }
     .po-hero .hero-status .badge { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .po-hero .hero-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+    .po-hero .hero-actions .btn {
+        display: inline-flex; align-items: center; gap: 6px; min-height: 38px;
+        padding: 9px 16px; border-radius: 8px; font-size: 13.5px;
+        font-weight: 600; line-height: 1.2; white-space: nowrap;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, .1);
+    }
+    .po-hero .hero-actions .btn:hover {
+        transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, .16);
+    }
     .po-detail-card { overflow: hidden; margin-bottom: 16px; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 3px 10px rgba(15, 23, 42, .06); }
     .po-detail-card .card-header { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
     .po-detail-card .card-header h6 { margin: 0; color: #1e293b; font-size: 13px; font-weight: 700; }
@@ -78,7 +88,7 @@
                         <span><i class="fas fa-truck"></i>{{ $po->supplier->name }}</span>
                     </div>
                 </div>
-                <div class="hero-status d-flex align-items-center flex-wrap hero-actions" style="gap: 8px;">
+                <div class="hero-status hero-actions">
                     @if($po->status === 'submitted')
                         <span class="badge badge-warning text-dark">Diajukan</span>
                     @elseif($po->status === 'partial_received')
@@ -88,6 +98,9 @@
                     @else
                         <span class="badge badge-danger">Dibatalkan</span>
                     @endif
+                    <a href="{{ route('purchasing.orders') }}" class="btn btn-light border">
+                        <i class="fas fa-arrow-left"></i> Kembali
+                    </a>
                     @if($po->status === 'submitted')
                         <a href="{{ route('purchasing.order.edit', ['id' => $publicId]) }}" class="btn btn-outline-warning btn-sm font-weight-bold">
                             <i class="fas fa-pen me-1"></i> Edit PO
