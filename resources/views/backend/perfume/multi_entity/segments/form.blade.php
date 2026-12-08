@@ -47,7 +47,7 @@
             <div class="row">
               <div class="col-md-6 mb-3">
                 <label class="font-weight-bold">{{ __('perfume.text_segment_type') }} <span class="text-danger">*</span></label>
-                <select id="input-type" name="type" class="form-control">
+                <select id="input-type" name="type" class="selectpicker form-control" data-width="100%" data-container="body">
                   @foreach ($types as $type)
                     <option value="{{ $type }}" {{ $data['type'] === $type ? 'selected' : '' }}>{{ $type }}</option>
                   @endforeach
@@ -56,23 +56,19 @@
               </div>
               <div class="col-md-3 mb-3">
                 <label class="font-weight-bold">{{ __('perfume.text_segment_default_discount') }}</label>
-                <input type="number" step="0.01" min="0" max="100" name="default_discount" class="form-control" value="{{ $data['default_discount'] }}">
+                <input type="number" step="0.01" min="0" max="100" name="default_discount" class="form-control" value="{{ $data['default_discount'] }}" inputmode="decimal" pattern="\d*(\.\d{0,2})?" title="0.00 - 100.00">
               </div>
               <div class="col-md-3 mb-3">
                 <label class="font-weight-bold">{{ __('perfume.text_segment_sort_order') }}</label>
-                <input type="number" min="0" name="sort_order" class="form-control" value="{{ $data['sort_order'] }}">
+                <input type="number" min="0" name="sort_order" class="form-control" value="{{ $data['sort_order'] }}" inputmode="numeric" pattern="\d*" title="Angka positif">
               </div>
             </div>
 
             <div class="form-group mb-4">
               <label class="font-weight-bold d-block">{{ __('perfume.text_status') }}</label>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="is_active" id="status-1" value="1" {{ $data['is_active'] == 1 ? 'checked' : '' }}>
-                <label class="form-check-label" for="status-1">{{ __('perfume.text_active') }}</label>
-              </div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="is_active" id="status-0" value="0" {{ $data['is_active'] == 0 ? 'checked' : '' }}>
-                <label class="form-check-label" for="status-0">{{ __('perfume.text_inactive') }}</label>
+              <div class="form-check form-switch ps-0 m-0">
+                <input type="hidden" name="is_active" value="0">
+                <input class="form-check-input ms-0" type="checkbox" role="switch" name="is_active" value="1" id="input-is-active" {{ $data['is_active'] == 1 ? 'checked' : '' }} style="width: 2.5em; height: 1.35em; cursor: pointer;">
               </div>
             </div>
 
@@ -90,6 +86,37 @@
 @push('scripts')
 <script type="text/javascript">
 $(document).ready(function () {
+  // Inisialisasi semua select dengan bootstrap-select
+  $('#form-segment .selectpicker').selectpicker();
+
+  // Kunci input numerik hanya untuk angka & titik desimal
+  $('input[type="number"]').on('keypress input', function (e) {
+    const allowed = /[\d.]/;
+    const key = e.key || String.fromCharCode(e.charCode);
+    if (!allowed.test(key)) {
+      e.preventDefault();
+      return false;
+    }
+    // Cegah lebih dari satu titik desimal
+    if (key === '.') {
+      const val = $(this).val();
+      if (val && val.indexOf('.') !== -1) {
+        e.preventDefault();
+        return false;
+      }
+    }
+  });
+
+  // Cek apakah Swal tersedia (SweetAlert2), fallback ke alert()
+  const showAlert = (title, text, icon, thenFn) => {
+    if (typeof Swal !== 'undefined' && Swal.fire) {
+      Swal.fire({ icon: icon, title: title, text: text }).then(thenFn);
+      return;
+    }
+    alert(title + '\n' + text);
+    if (thenFn) thenFn();
+  };
+
   $('#form-segment').on('submit', function (e) {
     e.preventDefault();
     $('.is-invalid').removeClass('is-invalid');
@@ -102,12 +129,12 @@ $(document).ready(function () {
       success: function (res) {
         if (res.error && Object.keys(res.error).length) {
           $.each(res.error, function (field, msg) { $('#input-' + field).addClass('is-invalid'); $('#error-' + field).text(msg); });
-          if (res.error.general) swal('{{ __('perfume.text_warning') }}', res.error.general, 'warning');
+          if (res.error.general) showAlert('{{ __('perfume.text_warning') }}', res.error.general, 'warning', null);
         } else if (res.success) {
-          swal('{{ __('perfume.text_success') }}', res.success, 'success').then(function () { window.location.href = res.redirect; });
+          showAlert('{{ __('perfume.text_success') }}', res.success, 'success', function () { window.location.href = res.redirect; });
         }
       },
-      error: function () { swal('{{ __('perfume.text_error') }}', '{{ __('perfume.text_general_error') }}', 'error'); },
+      error: function () { showAlert('{{ __('perfume.text_error') }}', '{{ __('perfume.text_general_error') }}', 'error', null); },
       complete: function () { btn.prop('disabled', false).html('<i class="fa fa-save me-1"></i> {{ __('perfume.text_save_segment') }}'); }
     });
   });
