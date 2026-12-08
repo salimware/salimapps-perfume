@@ -243,7 +243,9 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 	});
 
 	// Perfume Purchasing, Supplier, GRN, HPP Moving Average, & Hutang Dagang
-	Route::middleware('permission:menu-purchasing|menu-inventory')->group(function () {
+	// Pengadaan hanya untuk gudang/owner: sengaja TIDAK memakai `menu-inventory`
+	// agar staf outlet tidak dapat mengakses master supplier, PO/GRN, dan hutang dagang.
+	Route::middleware('permission:menu-purchasing')->group(function () {
 		// Supplier Management
 		Route::get('/admin/purchasing/suppliers', [SupplierController::class, 'index'])->name('purchasing.suppliers');
 		Route::get('/admin/purchasing/suppliers/datatables', [SupplierController::class, 'getSuppliers'])->name('purchasing.suppliers.datatables');

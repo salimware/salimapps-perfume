@@ -264,9 +264,16 @@ class PurchaseOrderController extends Controller
         return (int) $plainId;
     }
 
-    public function show(string $id): View
+    public function show(string $id): View|RedirectResponse
     {
         $po = PurchaseOrder::with(['supplier', 'items.product', 'items.unit', 'goodsReceipts.items', 'creator'])->findOrFail($this->resolveId($id));
+
+        try {
+            $this->locations->assertLocationAccess($po->location_id);
+        } catch (RuntimeException $e) {
+            return redirect()->route('purchasing.orders')->with('error', $e->getMessage());
+        }
+
         $publicId = $this->publicId((int) $po->id);
 
         return view('backend.perfume.purchasing.po.show', [
@@ -282,9 +289,16 @@ class PurchaseOrderController extends Controller
         ]);
     }
 
-    public function print(string $id): View
+    public function print(string $id): View|RedirectResponse
     {
         $po = PurchaseOrder::with(['supplier', 'items.product', 'items.unit', 'creator'])->findOrFail($this->resolveId($id));
+
+        try {
+            $this->locations->assertLocationAccess($po->location_id);
+        } catch (RuntimeException $e) {
+            return redirect()->route('purchasing.orders')->with('error', $e->getMessage());
+        }
+
         $company = Config::getConfig('web_name') ?: 'Salim Perfume Official';
         $address = Config::getConfig('address') ?: 'Pusat Grosir & Retail Parfum';
         $phone = Config::getConfig('phone') ?: '0812-3456-7890';
@@ -324,7 +338,14 @@ class PurchaseOrderController extends Controller
 
     public function getLowStockSuggestions(): JsonResponse
     {
-        $products = $this->purchasingService->getLowStockSuggestions();
+        try {
+            $products = $this->purchasingService->getLowStockSuggestions();
+        } catch (RuntimeException $e) {
+            // Outlet tidak boleh melihat saran restock gudang; kembalikan daftar kosong
+            // agar UI tetap stabil (bukan halaman error 500).
+            return response()->json(['products' => [], 'message' => $e->getMessage()]);
+        }
+
         return response()->json(['products' => $products]);
     }
 }

@@ -13,6 +13,11 @@ use RuntimeException;
 
 class PayableService
 {
+    public function __construct(
+        private readonly LocationContext $locations,
+    ) {
+    }
+
     /**
      * Mencatat pembayaran hutang dagang atas faktur penerimaan barang (GRN).
      *
@@ -39,6 +44,11 @@ class PayableService
             if (!$grn) {
                 throw new RuntimeException('Faktur penerimaan barang tidak ditemukan.');
             }
+
+            // Guard gudang: hutang dagang milik entitas gudang, bukan outlet.
+            $this->locations->assertWarehouseAccess(
+                $grn->location_id !== null ? (int) $grn->location_id : null
+            );
 
             if ($grn->status === GoodsReceipt::STATUS_CANCELLED) {
                 throw new RuntimeException('Tidak dapat mencatat pembayaran pada penerimaan yang telah dibatalkan.');
@@ -97,6 +107,7 @@ class PayableService
             ->with('supplier')
             ->where('status', '!=', GoodsReceipt::STATUS_CANCELLED)
             ->whereIn('payment_status', [GoodsReceipt::PAYMENT_UNPAID, GoodsReceipt::PAYMENT_PARTIAL])
+            ->tap(fn ($q) => $this->locations->scope($q))
             ->get();
 
         $summary = [
@@ -174,11 +185,13 @@ class PayableService
             ->where('supplier_id', $supplierId)
             ->where('status', '!=', GoodsReceipt::STATUS_CANCELLED)
             ->whereIn('payment_status', [GoodsReceipt::PAYMENT_UNPAID, GoodsReceipt::PAYMENT_PARTIAL])
+            ->tap(fn ($q) => $this->locations->scope($q))
             ->orderBy('due_date', 'asc')
             ->get();
 
         $allReceipts = GoodsReceipt::query()
             ->where('supplier_id', $supplierId)
+            ->tap(fn ($q) => $this->locations->scope($q))
             ->orderBy('receipt_date', 'desc')
             ->take(20)
             ->get();
@@ -186,6 +199,9 @@ class PayableService
         $payments = PayablePayment::query()
             ->with('goodsReceipt')
             ->where('supplier_id', $supplierId)
+            ->whereIn('goods_receipt_id', GoodsReceipt::query()
+                ->select('id')
+                ->tap(fn ($q) => $this->locations->scope($q)))
             ->orderBy('payment_date', 'desc')
             ->take(20)
             ->get();

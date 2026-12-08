@@ -7,23 +7,34 @@ namespace App\Http\Controllers\Perfume;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Supplier;
+use App\Services\LocationContext;
 use App\Services\PayableService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\View\View;
+use RuntimeException;
 use Throwable;
 
 class PayableController extends Controller
 {
     public function __construct(
-        private readonly PayableService $payableService
+        private readonly PayableService $payableService,
+        private readonly LocationContext $locations,
     ) {}
 
-    public function index(): View
+    public function index(): View|RedirectResponse
     {
+        // Hutang dagang hanya untuk gudang/owner, bukan outlet.
+        try {
+            $this->locations->assertWarehouseAccess();
+        } catch (RuntimeException $e) {
+            return redirect()->route('dashboard.index')->with('error', $e->getMessage());
+        }
+
         $agingData = $this->payableService->getAgingReport();
         $agingData['suppliers'] = array_map(function (array $supplier): array {
             $supplier['supplier_token'] = Crypt::encryptString((string) $supplier['supplier_id']);
@@ -43,8 +54,15 @@ class PayableController extends Controller
         ]);
     }
 
-    public function supplier(string $supplierToken): View
+    public function supplier(string $supplierToken): View|RedirectResponse
     {
+        // Buku pembantu hutang hanya untuk gudang/owner.
+        try {
+            $this->locations->assertWarehouseAccess();
+        } catch (RuntimeException $e) {
+            return redirect()->route('dashboard.index')->with('error', $e->getMessage());
+        }
+
         try {
             $plainId = Crypt::decryptString(urldecode($supplierToken));
         } catch (Throwable) {

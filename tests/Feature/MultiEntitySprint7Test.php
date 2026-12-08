@@ -6,11 +6,13 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\CustomerSegment;
+use App\Models\GoodsReceipt;
 use App\Models\InterEntityPayment;
 use App\Models\Location;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\ProductStock;
+use App\Models\PurchaseOrder;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderItem;
 use App\Models\StockLedger;
@@ -59,8 +61,31 @@ class MultiEntitySprint7Test extends TestCase
     /** @var list<int> */
     private array $supplierIds = [];
 
+    /** @var list<int> */
+    private array $poIds = [];
+
+    /** @var list<int> */
+    private array $grnIds = [];
+
     protected function tearDown(): void
     {
+        if ($this->grnIds !== []) {
+            \App\Models\PayablePayment::query()->whereIn('goods_receipt_id', $this->grnIds)->delete();
+            \App\Models\GoodsReceiptItem::query()->whereIn('goods_receipt_id', $this->grnIds)->delete();
+            \App\Models\StockLedger::query()
+                ->where('reference_type', \App\Services\InventoryService::REF_PURCHASE_RECEIVE)
+                ->whereIn('reference_id', $this->grnIds)
+                ->delete();
+            \App\Models\GoodsReceipt::query()->whereIn('id', $this->grnIds)->delete();
+            $this->grnIds = [];
+        }
+
+        if ($this->poIds !== []) {
+            \App\Models\PurchaseOrderItem::query()->whereIn('purchase_order_id', $this->poIds)->delete();
+            \App\Models\PurchaseOrder::query()->whereIn('id', $this->poIds)->delete();
+            $this->poIds = [];
+        }
+
         if ($this->userIds !== []) {
             User::query()->whereIn('user_id', $this->userIds)->delete();
             $this->userIds = [];
@@ -305,9 +330,11 @@ class MultiEntitySprint7Test extends TestCase
         $outlet = $this->makeOutlet();
         $product = $this->makeProduct(30.0, 40000.0, 90000.0);
 
+        // Pembatalan hanya boleh untuk faktur yang belum menerima pembayaran/kliring.
         $order = app(InternalSaleService::class)->create([
             'buyer_location_id' => $outlet->id,
             'items' => [['product_id' => $product->id, 'quantity' => 5, 'unit_price' => 50000]],
+            'settlement_status' => SalesOrder::SETTLEMENT_UNPAID,
             'fulfill' => true,
         ], (int) $user->user_id);
         $this->orderIds[] = (int) $order->id;
@@ -951,7 +978,8 @@ class MultiEntitySprint7Test extends TestCase
             $this->assertStringContainsString('hanya dapat dilakukan pada lokasi gudang', $e->getMessage());
         }
 
-        // 3. Halaman form PO/GRN dialihkan untuk user outlet.
+        // 3. Halaman form PO/GRN tidak dapat diakses outlet karena menu purchasing
+        //    sengaja tidak diberikan ke grup outlet (ditolak di middleware permission).
         $session = [
             'user' => array_merge($outletUser->toArray(), [
                 'user_group' => [
@@ -960,6 +988,22 @@ class MultiEntitySprint7Test extends TestCase
                 ],
             ]),
         ];
+
+        $this->actingAs($outletUser)->withSession($session)
+            ->get(route('purchasing.order.add'))
+            ->assertRedirect(route('error.denied'));
+
+        $this->actingAs($outletUser)->withSession($session)
+            ->get(route('purchasing.receipt.add'))
+            ->assertRedirect(route('error.denied'));
+
+        // 3b. Bahkan bila outlet diberi menu-purchasing, guard gudang tetap menolak
+        //     dan mengalihkan form ke halaman daftar (bukan error 500).
+        //     Permission diubah di DB karena RefreshSessionMiddleware memuat ulang
+        //     grup pengguna dari database pada setiap request.
+        \App\Models\UserGroup::query()
+            ->whereKey((int) $outletUser->user_group_id)
+            ->update(['permissions' => json_encode(['menu-inventory', 'menu-purchasing'])]);
 
         $this->actingAs($outletUser)->withSession($session)
             ->get(route('purchasing.order.add'))
@@ -1123,5 +1167,173 @@ class MultiEntitySprint7Test extends TestCase
         $this->assertNotNull($row);
         $this->assertStringContainsString('Belum Lunas', (string) $row['settlement_badge']);
         $this->assertStringContainsString('50.000', (string) $row['settlement_badge']);
+    }
+
+    /**
+     * Regresi P4: outlet tidak boleh mengubah dokumen gudang (PO/GRN) maupun
+     * melihat dokumen yang bukan milik lokasinya.
+     */
+    public function test_outlet_cannot_cancel_or_view_warehouse_purchasing_documents(): void
+    {
+        $admin = $this->admin();
+        $outlet = $this->makeOutlet();
+        $outletUser = $this->outletUser($outlet);
+        $supplier = $this->makeSupplier();
+        $product = $this->makeProduct(0.0, 40000.0, 90000.0);
+
+        $this->actingAs($admin);
+        $purchasing = app(PurchasingService::class);
+
+        // PO tanpa penerimaan, khusus untuk menguji pembatalan.
+        $po = $purchasing->createPurchaseOrder([
+            'supplier_id' => $supplier->id,
+            'po_date' => now()->toDateString(),
+            'items' => [['product_id' => $product->id, 'quantity' => 5, 'unit_cost' => 40000.0]],
+        ], (int) $admin->user_id);
+        $this->poIds[] = (int) $po->id;
+
+        // PO terpisah untuk menghasilkan GRN (agar GRN punya referensi PO yang valid).
+        $poForGrn = $purchasing->createPurchaseOrder([
+            'supplier_id' => $supplier->id,
+            'po_date' => now()->toDateString(),
+            'items' => [['product_id' => $product->id, 'quantity' => 5, 'unit_cost' => 40000.0]],
+        ], (int) $admin->user_id);
+        $this->poIds[] = (int) $poForGrn->id;
+
+        $grn = $purchasing->createGoodsReceipt([
+            'purchase_order_id' => (int) $poForGrn->id,
+            'supplier_id' => $supplier->id,
+            'receipt_date' => now()->toDateString(),
+            'items' => [['product_id' => $product->id, 'quantity' => 5, 'unit_cost' => 40000.0]],
+        ], (int) $admin->user_id);
+        $this->grnIds[] = (int) $grn->id;
+
+        $warehouseId = (int) Location::defaultWarehouseId();
+        $stockAfterGrn = (float) ProductStock::query()
+            ->where('product_id', $product->id)
+            ->where('location_id', $warehouseId)
+            ->value('quantity');
+        $this->assertSame(5.0, $stockAfterGrn);
+
+        // Permission dinaikkan di DB (RefreshSessionMiddleware memuat ulang grup dari DB)
+        // agar tes benar-benar menguji guard service, bukan middleware permission.
+        \App\Models\UserGroup::query()
+            ->whereKey((int) $outletUser->user_group_id)
+            ->update(['permissions' => json_encode(['menu-inventory', 'menu-purchasing'])]);
+
+        $session = ['user' => $outletUser->toArray()];
+
+        // 1. Pembatalan PO gudang ditolak & status tidak berubah.
+        $cancelPo = $this->actingAs($outletUser)->withSession($session)
+            ->postJson(route('purchasing.order.cancel'), [
+                'po_id' => (int) $po->id,
+                'reason' => 'Percobaan batal dari outlet',
+            ]);
+
+        $cancelPo->assertStatus(422);
+        // Ditolak bisa lewat guard lokasi ("tidak memiliki akses") atau guard gudang
+        // ("hanya dapat dilakukan pada lokasi gudang") — keduanya sah.
+        $cancelErrorMessage = (string) $cancelPo->json('error');
+        $this->assertTrue(
+            str_contains($cancelErrorMessage, 'hanya dapat dilakukan pada lokasi gudang')
+            || str_contains($cancelErrorMessage, 'tidak memiliki akses'),
+            'Pesan penolakan tidak sesuai: ' . $cancelErrorMessage
+        );
+
+        $poStatusBefore = $po->refresh()->status;
+        $this->assertSame(PurchaseOrder::STATUS_SUBMITTED, $poStatusBefore);
+
+        // 2. Pembatalan GRN gudang ditolak & stok gudang tidak berubah.
+        $this->actingAs($outletUser)->withSession($session)
+            ->postJson(route('purchasing.receipt.cancel'), [
+                'grn_id' => (int) $grn->id,
+                'reason' => 'Percobaan batal GRN dari outlet',
+            ])
+            ->assertStatus(422);
+
+        $this->assertNotSame(GoodsReceipt::STATUS_CANCELLED, $grn->refresh()->status);
+        $this->assertSame(
+            $stockAfterGrn,
+            (float) ProductStock::query()
+                ->where('product_id', $product->id)
+                ->where('location_id', $warehouseId)
+                ->value('quantity')
+        );
+
+        // 3. Outlet tidak dapat membuka rincian / cetak PO & GRN gudang:
+        //    dialihkan kembali ke daftar dengan pesan error, bukan menampilkan data.
+        $poToken = Crypt::encryptString((string) $po->id);
+        $grnToken = Crypt::encryptString((string) $grn->id);
+
+        foreach ([
+            route('purchasing.order.show', ['id' => $poToken]),
+            route('purchasing.order.print', ['id' => $poToken]),
+        ] as $url) {
+            $this->actingAs($outletUser)->withSession($session)->get($url)
+                ->assertRedirect(route('purchasing.orders'));
+        }
+
+        foreach ([
+            route('purchasing.receipt.show', ['id' => $grnToken]),
+            route('purchasing.receipt.print', ['id' => $grnToken]),
+        ] as $url) {
+            $this->actingAs($outletUser)->withSession($session)->get($url)
+                ->assertRedirect(route('purchasing.receipts'));
+        }
+
+        // 4. Endpoint saran restock tidak lagi menghasilkan error 500 untuk outlet.
+        $this->actingAs($outletUser)->withSession($session)
+            ->get(route('purchasing.order.low_stock'))
+            ->assertOk()
+            ->assertJsonPath('products', []);
+    }
+
+    /**
+     * Regresi P4: faktur internal yang sudah menerima kliring tidak boleh dibatalkan
+     * (mencegah pembayaran yatim dan piutang yang hilang dari laporan).
+     */
+    public function test_internal_sale_with_payment_cannot_be_voided(): void
+    {
+        $admin = $this->admin();
+        $outlet = $this->makeOutlet();
+        $product = $this->makeProduct(50.0, 40000.0, 90000.0);
+
+        $order = app(InternalSaleService::class)->create([
+            'buyer_location_id' => $outlet->id,
+            'items' => [['product_id' => $product->id, 'quantity' => 2, 'unit_price' => 50000]],
+            'tax_rate' => 0,
+            'settlement_status' => SalesOrder::SETTLEMENT_UNPAID,
+            'fulfill' => true,
+        ], (int) $admin->user_id);
+        $this->orderIds[] = (int) $order->id;
+
+        $settlement = app(InterEntitySettlementService::class);
+        $settlement->recordPayment([
+            'sales_order_id' => (int) $order->id,
+            'amount' => 40000.0,
+            'payment_method' => InterEntityPayment::METHOD_CLEARING,
+        ], (int) $admin->user_id);
+
+        try {
+            app(InternalSaleService::class)->void($order, 'Percobaan batal setelah kliring', (int) $admin->user_id);
+            $this->fail('Faktur internal yang sudah dibayar seharusnya tidak dapat dibatalkan.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('sudah menerima pembayaran', $e->getMessage());
+        }
+
+        $order->refresh();
+        $this->assertNotSame(SalesOrder::STATUS_VOID, $order->status);
+        $this->assertSame(40000.0, (float) $order->paid_amount);
+        $this->assertSame(60000.0, $settlement->outletBalance((int) $outlet->id));
+        $this->assertSame(1, InterEntityPayment::query()->where('sales_order_id', $order->id)->count());
+
+        // Stok outlet tetap utuh (transfer tidak dibalik).
+        $this->assertSame(
+            2.0,
+            (float) ProductStock::query()
+                ->where('product_id', $product->id)
+                ->where('location_id', $outlet->id)
+                ->value('quantity')
+        );
     }
 }

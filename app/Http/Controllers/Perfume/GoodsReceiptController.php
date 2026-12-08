@@ -275,9 +275,15 @@ class GoodsReceiptController extends Controller
         return (int) $plainId;
     }
 
-    public function show(string $id): View
+    public function show(string $id): View|RedirectResponse
     {
         $grn = GoodsReceipt::with(['supplier', 'purchaseOrder', 'items.product', 'items.unit', 'payablePayments.creator', 'receiver'])->findOrFail($this->resolveId($id));
+
+        try {
+            $this->locations->assertLocationAccess($grn->location_id);
+        } catch (RuntimeException $e) {
+            return redirect()->route('purchasing.receipts')->with('error', $e->getMessage());
+        }
 
         return view('backend.perfume.purchasing.grn.show', [
             'title' => "Rincian Bukti Penerimaan Barang #{$grn->grn_no}",
@@ -292,9 +298,16 @@ class GoodsReceiptController extends Controller
         ]);
     }
 
-    public function print(string $id): View
+    public function print(string $id): View|RedirectResponse
     {
         $grn = GoodsReceipt::with(['supplier', 'purchaseOrder', 'items.product', 'items.unit', 'receiver'])->findOrFail($this->resolveId($id));
+
+        try {
+            $this->locations->assertLocationAccess($grn->location_id);
+        } catch (RuntimeException $e) {
+            return redirect()->route('purchasing.receipts')->with('error', $e->getMessage());
+        }
+
         $company = Config::getConfig('web_name') ?: 'Salim Perfume Official';
         $address = Config::getConfig('address') ?: 'Pusat Grosir & Retail Parfum';
         $phone = Config::getConfig('phone') ?: '0812-3456-7890';

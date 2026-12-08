@@ -215,6 +215,21 @@ class InternalSaleService
                 throw new RuntimeException("Penjualan internal {$order->order_no} sudah dibatalkan.");
             }
 
+            // Faktur yang sudah menerima kliring/pelunasan tidak boleh dibatalkan:
+            // pembatalan akan meninggalkan pembayaran yatim dan menghapus piutang
+            // yang sebenarnya masih harus diselesaikan.
+            $paidAmount = (float) $order->paid_amount;
+            $hasPayments = $paidAmount > 0.0
+                || $order->interEntityPayments()->exists();
+
+            if ($hasPayments) {
+                throw new RuntimeException(
+                    "Penjualan internal {$order->order_no} sudah menerima pembayaran/kliring "
+                    . "(Rp " . number_format($paidAmount, 0, ',', '.') . "). "
+                    . 'Batalkan pembayaran terlebih dahulu atau gunakan retur, bukan pembatalan dokumen.'
+                );
+            }
+
             foreach ($order->stockTransfer as $transfer) {
                 if ($transfer->status === StockTransfer::STATUS_RECEIVED) {
                     $this->inventory->reverseReference(

@@ -249,6 +249,9 @@ class PurchasingService
                 throw new RuntimeException('Purchase order tidak ditemukan.');
             }
 
+            // Guard gudang: pembatalan PO hanya boleh dilakukan pada lokasi gudang.
+            $this->locations->assertWarehouseAccess((int) $po->location_id);
+
             if ($po->status === PurchaseOrder::STATUS_CANCELLED) {
                 throw new RuntimeException('Purchase order sudah berstatus dibatalkan.');
             }
@@ -558,6 +561,11 @@ class PurchasingService
             if (!$grn) {
                 throw new RuntimeException('Bukti penerimaan barang tidak ditemukan.');
             }
+
+            // Guard gudang: pembatalan GRN mengembalikan stok gudang, bukan outlet.
+            $this->locations->assertWarehouseAccess(
+                $grn->location_id !== null ? (int) $grn->location_id : null
+            );
 
             if ($grn->status === GoodsReceipt::STATUS_CANCELLED) {
                 throw new RuntimeException('Penerimaan barang sudah dibatalkan sebelumnya.');
