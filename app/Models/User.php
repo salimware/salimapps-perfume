@@ -59,6 +59,7 @@ class User extends Authenticatable
             'users.email',
             'users.phone',
             'user_groups.user_group_name',
+            'locations.name',
             'users.status',
             'users.user_id',
         ];
@@ -66,7 +67,8 @@ class User extends Authenticatable
 
         $query = DB::table('users')
             ->leftJoin('user_groups', 'users.user_group_id', '=', 'user_groups.user_group_id')
-            ->select('users.*', 'user_groups.user_group_name');
+            ->leftJoin('locations', 'users.location_id', '=', 'locations.id')
+            ->select('users.*', 'user_groups.user_group_name', 'locations.name as location_name');
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
@@ -74,7 +76,8 @@ class User extends Authenticatable
                   ->orWhere('users.full_name', 'like', "%{$search}%")
                   ->orWhere('users.email', 'like', "%{$search}%")
                   ->orWhere('users.phone', 'like', "%{$search}%")
-                  ->orWhere('user_groups.user_group_name', 'like', "%{$search}%");
+                  ->orWhere('user_groups.user_group_name', 'like', "%{$search}%")
+                  ->orWhere('locations.name', 'like', "%{$search}%");
             });
         }
 
@@ -138,8 +141,8 @@ class User extends Authenticatable
     public function hasGlobalLocationAccess(): bool
     {
         $role = strtolower((string) $this->role);
-        $groupId = (int) ($this->user_group_id ?? 0);
 
-        return $groupId === 1 || in_array($role, ['admin', 'owner', 'superadmin'], true);
+        // Pengguna yang ditautkan ke lokasi hanya global bila role-nya memang lintas lokasi.
+        return in_array($role, ['admin', 'owner', 'superadmin'], true);
     }
 }

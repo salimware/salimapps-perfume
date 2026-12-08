@@ -48,11 +48,19 @@ class MultiEntitySprint7Test extends TestCase
     /** @var list<int> */
     private array $userIds = [];
 
+    /** @var list<int> */
+    private array $userGroupIds = [];
+
     protected function tearDown(): void
     {
         if ($this->userIds !== []) {
             User::query()->whereIn('user_id', $this->userIds)->delete();
             $this->userIds = [];
+        }
+
+        if ($this->userGroupIds !== []) {
+            \App\Models\UserGroup::query()->whereIn('user_group_id', $this->userGroupIds)->delete();
+            $this->userGroupIds = [];
         }
 
         if ($this->orderIds !== []) {
@@ -78,6 +86,17 @@ class MultiEntitySprint7Test extends TestCase
         }
 
         if ($this->locationIds !== []) {
+            $transferIds = StockTransfer::query()
+                ->whereIn('to_location_id', $this->locationIds)
+                ->orWhereIn('from_location_id', $this->locationIds)
+                ->pluck('id')
+                ->all();
+
+            if ($transferIds !== []) {
+                StockTransferItem::query()->whereIn('stock_transfer_id', $transferIds)->delete();
+                StockTransfer::query()->whereIn('id', $transferIds)->delete();
+            }
+
             Location::query()->whereIn('id', $this->locationIds)->delete();
             $this->locationIds = [];
         }
@@ -331,12 +350,24 @@ class MultiEntitySprint7Test extends TestCase
 
     private function outletUser(Location $location): User
     {
+        $group = \App\Models\UserGroup::query()->create([
+            'user_group_name' => 'Test Outlet ' . strtolower(Str::random(6)),
+            'permissions' => json_encode([
+                'menu-dashboard',
+                'menu-pos',
+                'menu-inventory',
+                'menu-stock-ledger',
+                'menu-stock-transfers',
+            ]),
+        ]);
+        $this->userGroupIds[] = (int) $group->user_group_id;
+
         $user = User::query()->create([
             'user_name' => 'outlet-' . strtolower(Str::random(8)),
             'full_name' => 'Outlet User Test',
             'email' => strtolower(Str::random(8)) . '@example.test',
             'password' => bcrypt('secret'),
-            'user_group_id' => 2,
+            'user_group_id' => (int) $group->user_group_id,
             'location_id' => (int) $location->id,
             'role' => 'staff',
             'status' => 1,
@@ -456,6 +487,125 @@ class MultiEntitySprint7Test extends TestCase
         $this->assertSame($transfersBefore, StockTransfer::query()->where('to_location_id', $outlet->id)->count());
         $this->assertSame(5.0, (float) $product->refresh()->stock_quantity);
         $this->assertFalse(ProductStock::query()->where('product_id', $product->id)->where('location_id', $outlet->id)->exists());
+    }
+
+    public function test_outlet_user_can_request_and_receive_stock_but_cannot_approve(): void
+    {
+        $admin = $this->admin();
+        $outlet = $this->makeOutlet();
+        $product = $this->makeProduct(40.0, 40000.0, 90000.0);
+        $user = $this->outletUser($outlet);
+
+        $this->actingAs($user);
+
+        $transfer = app(StockTransferService::class)->createOutletRequest([
+            'to_location_id' => $outlet->id,
+            'notes' => 'Permintaan outlet',
+            'items' => [['product_id' => $product->id, 'quantity' => 5]],
+        ], (int) $user->user_id);
+
+        $this->assertSame(Location::defaultWarehouseId(), (int) $transfer->from_location_id);
+        $this->assertSame((int) $outlet->id, (int) $transfer->to_location_id);
+        $this->assertSame(StockTransfer::STATUS_DRAFT, $transfer->status);
+
+        $transfer = app(StockTransferService::class)->submit($transfer, (int) $user->user_id);
+        $this->assertSame(StockTransfer::STATUS_SUBMITTED, $transfer->status);
+
+        try {
+            app(StockTransferService::class)->approve($transfer, (int) $user->user_id);
+            $this->fail('Outlet seharusnya tidak dapat menyetujui permintaannya sendiri.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('tidak memiliki akses', $e->getMessage());
+        }
+
+        $this->actingAs($admin);
+        $transfer = app(StockTransferService::class)->approve($transfer, (int) $admin->user_id);
+        $transfer = app(StockTransferService::class)->ship($transfer, (int) $admin->user_id);
+        $this->assertSame(StockTransfer::STATUS_IN_TRANSIT, $transfer->status);
+
+        $this->actingAs($user);
+        $transfer = app(StockTransferService::class)->receive($transfer, (int) $user->user_id);
+        $this->assertSame(StockTransfer::STATUS_RECEIVED, $transfer->status);
+        $this->assertSame(5.0, (float) ProductStock::query()->where('product_id', $product->id)->where('location_id', $outlet->id)->value('quantity'));
+        $this->assertSame(35.0, (float) ProductStock::query()->where('product_id', $product->id)->where('location_id', Location::defaultWarehouseId())->value('quantity'));
+    }
+
+    public function test_admin_can_assign_user_to_outlet_with_staff_role(): void
+    {
+        $admin = $this->admin();
+        $outlet = $this->makeOutlet();
+        $session = ['user' => $admin->toArray()];
+
+        $payload = [
+            'user_name' => 'outlet-staff-' . strtolower(Str::random(6)),
+            'full_name' => 'Staff Outlet Test',
+            'email' => strtolower(Str::random(8)) . '@example.test',
+            'phone' => '081200000000',
+            'user_group_id' => 1,
+            'location_id' => (int) $outlet->id,
+            'role' => 'staff',
+            'status' => 1,
+            'password' => 'rahasia123',
+            'confirm' => 'rahasia123',
+        ];
+
+        $response = $this->actingAs($admin)->withSession($session)->post(route('users.save'), $payload);
+        $response->assertOk()->assertJson(['status' => 'success']);
+
+        $user = User::query()->where('user_name', $payload['user_name'])->firstOrFail();
+        $this->userIds[] = (int) $user->user_id;
+
+        $this->assertSame((int) $outlet->id, (int) $user->location_id);
+        $this->assertSame('staff', $user->role);
+
+        $invalid = $this->actingAs($admin)->withSession($session)->post(route('users.save'), array_merge($payload, [
+            'user_name' => $invalidName = 'outlet-admin-' . strtolower(Str::random(6)),
+            'email' => strtolower(Str::random(8)) . '@example.test',
+            'role' => 'admin',
+        ]));
+        $invalid->assertOk()->assertJsonPath('status', 'error');
+        $this->assertArrayHasKey('role', $invalid->json('error'));
+        $this->assertNull(User::query()->where('user_name', $invalidName)->first());
+
+        $created = User::query()->where('user_name', $payload['user_name'])->first();
+        $this->assertSame('staff', $created->role);
+    }
+
+    public function test_outlet_user_http_flow_respects_menu_permissions(): void
+    {
+        $outlet = $this->makeOutlet();
+        $product = $this->makeProduct(25.0, 40000.0, 90000.0);
+        $user = $this->outletUser($outlet);
+
+        $session = [
+            'user' => array_merge($user->toArray(), [
+                'user_group' => [
+                    'user_group_id' => (int) $user->user_group_id,
+                    'permissions' => json_encode(['menu-stock-transfers', 'menu-pos']),
+                ],
+            ]),
+        ];
+
+        $first = $this->actingAs($user)->withSession($session)->get(route('stock-transfers'));
+        $first->assertOk();
+        $this->actingAs($user)->withSession($session)->get(route('stock-transfers.add'))->assertOk();
+
+        // Outlet tidak boleh membuka master price list / penjualan internal.
+        $this->actingAs($user)->withSession($session)->get(route('price-lists'))->assertRedirect(route('error.denied'));
+        $this->actingAs($user)->withSession($session)->get(route('internal-sales'))->assertRedirect(route('error.denied'));
+
+        $response = $this->actingAs($user)->withSession($session)->post(route('stock-transfers.save'), [
+            'request_date' => now()->toDateString(),
+            'notes' => 'Permintaan via HTTP',
+            'product_id' => [$product->id],
+            'quantity' => [3],
+        ]);
+        $response->assertOk()->assertJsonStructure(['success', 'redirect']);
+
+        $transfer = StockTransfer::query()->where('to_location_id', $outlet->id)->latest('id')->firstOrFail();
+        $this->assertSame(Location::defaultWarehouseId(), (int) $transfer->from_location_id);
+        $this->assertSame(StockTransfer::STATUS_DRAFT, $transfer->status);
+        $this->assertSame(3.0, (float) $transfer->items->first()->qty_requested);
     }
 
     public function test_multi_entity_admin_pages_are_accessible(): void

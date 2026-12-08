@@ -189,7 +189,7 @@
               </div>
 
               {{-- Grup Pengguna / Otoritas --}}
-              <div class="form-group mb-0">
+              <div class="form-group mb-3">
                 <label class="control-label fw-bold font-14 mb-1" for="input-usergroup">
                   {{ __('user.entry_group') }} <span class="text-danger">*</span>
                 </label>
@@ -207,6 +207,48 @@
                   </select>
                 </div>
                 <small class="text-muted mt-1 d-block">Menentukan hak akses menu dan operasional di sistem.</small>
+              </div>
+
+              {{-- Penautan Lokasi & Role Akses --}}
+              <div class="row">
+                <div class="col-md-7 col-12 mb-3">
+                  <div class="form-group mb-0">
+                    <label class="control-label fw-bold font-14 mb-1" for="input-location-id">
+                      Lokasi Operasional
+                    </label>
+                    <div class="input-group-icon">
+                      <div class="input-icon">
+                        <i class="fa-solid fa-location-dot font-16 text-muted"></i>
+                      </div>
+                      <select name="location_id" id="input-location-id" class="form-select">
+                        <option value="">— Lintas lokasi (Owner/Admin) —</option>
+                        @foreach ($data['locations'] as $location)
+                          <option value="{{ $location->id }}" {{ (string) $data['location_id'] === (string) $location->id ? 'selected="selected"' : '' }}>
+                            {{ $location->name }} ({{ $location->type === 'warehouse' ? 'Gudang' : 'Outlet' }})
+                          </option>
+                        @endforeach
+                      </select>
+                    </div>
+                    <small class="text-muted mt-1 d-block">User yang ditautkan ke lokasi hanya dapat mengakses stok &amp; transaksi lokasi tersebut.</small>
+                  </div>
+                </div>
+                <div class="col-md-5 col-12 mb-3">
+                  <div class="form-group mb-0">
+                    <label class="control-label fw-bold font-14 mb-1" for="input-role">
+                      Role Akses
+                    </label>
+                    <div class="input-group-icon">
+                      <div class="input-icon">
+                        <i class="fa-solid fa-user-shield font-16 text-muted"></i>
+                      </div>
+                      <select name="role" id="input-role" class="form-select">
+                        <option value="admin" {{ $data['role'] === 'admin' ? 'selected="selected"' : '' }}>Admin (lintas lokasi)</option>
+                        <option value="staff" {{ $data['role'] === 'staff' ? 'selected="selected"' : '' }}>Staff (terikat lokasi)</option>
+                      </select>
+                    </div>
+                    <small class="text-muted mt-1 d-block">Role admin melihat konsolidasi seluruh lokasi.</small>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -403,6 +445,18 @@ $(document).ready(function() {
       $('#display-usergroup').html('<i class="fa-solid fa-shield-halved me-1"></i> ' + text);
     } else {
       $('#display-usergroup').html('<i class="fa-solid fa-shield-halved me-1"></i> Belum Ditentukan');
+    }
+  });
+
+  // Lokasi operasional & role akses harus konsisten
+  $('#input-location-id').on('change', function() {
+    if ($(this).val()) {
+      $('#input-role').val('staff');
+    }
+  });
+  $('#input-role').on('change', function() {
+    if ($(this).val() === 'admin') {
+      $('#input-location-id').val('');
     }
   });
 

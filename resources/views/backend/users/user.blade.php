@@ -164,6 +164,7 @@
                     <th>{{ __('user.column_email') }}</th>
                     <th>{{ __('user.column_phone') }}</th>
                     <th>{{ __('user.column_usergroup') }}</th>
+                    <th>{{ __('perfume.text_location') }}</th>
                     <th style="width: 90px;" class="text-center">{{ __('user.column_status') }}</th>
                     <th style="width: 100px;" class="text-center">{{ __('user.column_action') }}</th>
                   </tr>
@@ -268,6 +269,16 @@ $(document).ready(function() {
         className: 'align-middle',
         render: function(data, type, row) {
           return '<span class="badge bg-secondary px-2 py-1"><i class="fa-solid fa-shield-halved me-1"></i>' + escapeHtml(data) + '</span>';
+        }
+      },
+      {
+        data: 'location_name',
+        className: 'align-middle',
+        render: function(data, type, row) {
+          if (!data) {
+            return '<span class="badge bg-light text-dark border px-2 py-1"><i class="fa-solid fa-globe me-1"></i>Lintas lokasi (' + escapeHtml(row.role || 'admin') + ')</span>';
+          }
+          return '<span class="badge bg-info text-white px-2 py-1"><i class="fa-solid fa-location-dot me-1"></i>' + escapeHtml(data) + '</span>';
         }
       },
       {

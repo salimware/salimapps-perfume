@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\UserGroup;
+use App\Models\Location;
 use App\Models\ActivityLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -71,6 +72,8 @@ class UserController extends Controller
                 'email'           => $user->email,
                 'phone'           => $user->phone ?? '',
                 'user_group_name' => $user->user_group_name ?? '-',
+                'location_name'   => $user->location_name ?? null,
+                'role'            => $user->role ?? 'admin',
                 'status'          => (int) $user->status,
                 'edit'            => route('users.edit') . '?primary_key=' . urlencode($encId),
             ];
@@ -129,6 +132,8 @@ class UserController extends Controller
             $data['email']         = $user->email;
             $data['phone']         = $user->phone;
             $data['user_group_id'] = $user->user_group_id;
+            $data['location_id']   = $user->location_id;
+            $data['role']          = $user->role ?: ($user->location_id ? 'staff' : 'admin');
             $data['status']        = (int) $user->status;
             $data['image']         = $this->cleanImagePath($user->image) ?? '';
             $data['thumb']         = $this->resolveImageUrl($user->image, $placeholder);
@@ -138,12 +143,15 @@ class UserController extends Controller
             $data['email']         = "";
             $data['phone']         = "";
             $data['user_group_id'] = 0;
+            $data['location_id']   = null;
+            $data['role']          = 'admin';
             $data['status']        = 1;
             $data['image']         = "";
             $data['thumb']         = $placeholder;
         }
 
         $data['usergroups']  = UserGroup::orderBy('user_group_name', 'asc')->get();
+        $data['locations']   = Location::query()->where('is_active', true)->orderBy('type')->orderBy('name')->get();
         $data['placeholder'] = $placeholder;
 
         return view('backend.users.user_form', [
@@ -252,6 +260,32 @@ class UserController extends Controller
             $json['error']['status'] = __('user.cant_deactivate_self');
         }
 
+        // Penautan lokasi operasional & peran akses (hanya dikirim dari form admin user)
+        if ($request->has('location_id')) {
+            $locationId = $request->filled('location_id') ? (int) $request->input('location_id') : null;
+            if ($locationId !== null && !Location::query()->whereKey($locationId)->exists()) {
+                $json['error']['location_id'] = 'Lokasi operasional tidak valid.';
+            }
+        } elseif ($existingUser) {
+            $locationId = $existingUser->location_id ? (int) $existingUser->location_id : null;
+        } else {
+            $locationId = null;
+        }
+
+        if ($request->has('role')) {
+            $role = in_array($request->input('role'), ['admin', 'staff'], true)
+                ? (string) $request->input('role')
+                : 'staff';
+        } elseif ($existingUser) {
+            $role = $existingUser->role ?: 'admin';
+        } else {
+            $role = $locationId ? 'staff' : 'admin';
+        }
+
+        if ($locationId !== null && $role === 'admin') {
+            $json['error']['role'] = 'Role admin bersifat lintas lokasi. Pilih role staff untuk pengguna yang ditautkan ke lokasi.';
+        }
+
         if (!empty($json['error'])) {
             $json['status'] = 'error';
             $json['message'] = __('user.msg_warning');
@@ -267,8 +301,9 @@ class UserController extends Controller
                 'email'         => $email,
                 'phone'         => $request->input('phone'),
                 'user_group_id' => $userGroupId,
+                'location_id'   => $locationId,
+                'role'          => $role,
                 'status'        => $status,
-                'role'          => 'admin',
                 'image'         => $cleanImage,
                 'password'      => Hash::make($password),
             ]);
@@ -285,6 +320,8 @@ class UserController extends Controller
                 'email'         => $email,
                 'phone'         => $request->input('phone'),
                 'user_group_id' => $userGroupId,
+                'location_id'   => $locationId,
+                'role'          => $role,
                 'status'        => $status,
                 'image'         => $cleanImage,
             ];

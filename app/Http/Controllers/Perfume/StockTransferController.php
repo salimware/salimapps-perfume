@@ -31,7 +31,10 @@ class StockTransferController extends Controller
             'subtitle' => __('perfume.text_stock_transfer_list'),
             'breadcrumbs' => $this->breadcrumbs(__('perfume.text_stock_transfers')),
             'metrics' => $this->metrics(),
-            'outlets' => Location::query()->active()->outlets()->orderBy('name')->get(),
+            'isOutletUser' => $this->locations->isOutletUser(),
+            'outlets' => Location::query()->active()->outlets()
+                ->when($this->locations->isOutletUser(), fn ($q) => $q->whereKey($this->locations->locationId()))
+                ->orderBy('name')->get(),
         ]);
     }
 
@@ -124,9 +127,12 @@ class StockTransferController extends Controller
 
         return view('backend.perfume.multi_entity.stock_transfers.form', [
             'title' => __('perfume.text_stock_transfers'),
-            'subtitle' => __('perfume.text_stock_transfer_add'),
+            'subtitle' => $this->locations->isOutletUser()
+                ? __('perfume.text_stock_transfer_request')
+                : __('perfume.text_stock_transfer_add'),
             'breadcrumbs' => $this->breadcrumbs(__('perfume.text_stock_transfer_add')),
             'fromLocation' => Location::query()->find($fromId),
+            'isOutletUser' => $this->locations->isOutletUser(),
             'outlets' => Location::query()->active()->outlets()
                 ->when($this->locations->isOutletUser(), fn ($q) => $q->whereKey($this->locations->locationId()))
                 ->orderBy('name')->get(),
@@ -138,8 +144,11 @@ class StockTransferController extends Controller
     public function save(Request $request): JsonResponse
     {
         $json = ['error' => []];
+        $isOutletUser = $this->locations->isOutletUser();
 
-        $toId = (int) $request->input('to_location_id', 0);
+        $toId = $isOutletUser
+            ? (int) $this->locations->locationId()
+            : (int) $request->input('to_location_id', 0);
         if ($toId <= 0) {
             $json['error']['to_location_id'] = 'Outlet tujuan wajib dipilih.';
         }
@@ -163,7 +172,7 @@ class StockTransferController extends Controller
         if ($json['error'] === []) {
             try {
                 $payload = [
-                    'from_location_id' => $this->locations->isOutletUser() ? null : $this->locations->locationId(),
+                    'from_location_id' => $isOutletUser ? null : $this->locations->locationId(),
                     'to_location_id' => $toId,
                     'request_date' => $request->input('request_date', now()->toDateString()),
                     'notes' => $request->input('notes'),
@@ -172,13 +181,20 @@ class StockTransferController extends Controller
 
                 $userId = (int) (auth()->id() ?? 0) ?: null;
 
-                $transfer = filter_var($request->input('complete', false), FILTER_VALIDATE_BOOLEAN)
-                    ? $this->transfers->createAndComplete($payload, $userId)
-                    : $this->transfers->create($payload, $userId);
+                if ($isOutletUser) {
+                    // Outlet hanya boleh membuat permintaan; gudang yang menyetujui & mengirim.
+                    $transfer = $this->transfers->createOutletRequest($payload, $userId);
+                } elseif (filter_var($request->input('complete', false), FILTER_VALIDATE_BOOLEAN)) {
+                    $transfer = $this->transfers->createAndComplete($payload, $userId);
+                } else {
+                    $transfer = $this->transfers->create($payload, $userId);
+                }
 
                 ActivityLog::record('create', 'stock_transfer', "Membuat transfer stok {$transfer->transfer_no}", null, $transfer->toArray());
 
-                $json['success'] = __('perfume.success_save');
+                $json['success'] = $isOutletUser
+                    ? 'Permintaan barang berhasil dibuat dan menunggu persetujuan gudang.'
+                    : __('perfume.success_save');
                 $json['redirect'] = route('stock-transfers.show', ['primary_key' => Crypt::encryptString((string) $transfer->id)]);
             } catch (\Throwable $e) {
                 $json['error']['general'] = $e->getMessage();
@@ -208,6 +224,7 @@ class StockTransferController extends Controller
             $userId = (int) (auth()->id() ?? 0) ?: null;
 
             $transfer = match ($action) {
+                'submit' => $this->transfers->submit($transfer, $userId),
                 'approve' => $this->transfers->approve($transfer, $userId),
                 'ship' => $this->transfers->ship($transfer, $userId),
                 'receive' => $this->transfers->receive($transfer, $userId),

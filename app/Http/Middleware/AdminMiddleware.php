@@ -13,7 +13,11 @@ class AdminMiddleware
 	        return redirect('/login')->with('error', 'Anda belum login.');
 	    }
 
-	    if (Auth::user()->role !== 'admin') {
+	    // Panel admin dipakai juga oleh staf outlet (scoped per lokasi) dan gudang.
+	    // Pembatasan menu/route tetap dilakukan oleh middleware permission.
+	    $allowedRoles = ['admin', 'owner', 'superadmin', 'staff'];
+
+	    if (!in_array((string) Auth::user()->role, $allowedRoles, true)) {
 	        return redirect('/')->with('error', 'Anda tidak memiliki akses admin.');
 	    }
 

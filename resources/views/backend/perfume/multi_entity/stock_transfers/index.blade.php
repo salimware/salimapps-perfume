@@ -39,7 +39,7 @@
       <div class="ibox-head">
         <div class="ibox-title">{{ $subtitle }}</div>
         <div class="ibox-tools">
-          <a href="{{ route('stock-transfers.add') }}" class="btn btn-primary"><i class="fa fa-plus"></i> {{ __('perfume.text_stock_transfer_add') }}</a>
+          <a href="{{ route('stock-transfers.add') }}" class="btn btn-primary"><i class="fa fa-plus"></i> {{ !empty($isOutletUser) ? __('perfume.text_stock_transfer_request') : __('perfume.text_stock_transfer_add') }}</a>
         </div>
       </div>
       <div class="ibox-body">

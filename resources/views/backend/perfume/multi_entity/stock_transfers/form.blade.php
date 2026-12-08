@@ -35,10 +35,10 @@
               </div>
               <div class="col-md-4 mb-3">
                 <label class="font-weight-bold">{{ __('perfume.text_outlet_destination') }} <span class="text-danger">*</span></label>
-                <select id="input-to_location_id" name="to_location_id" class="form-control" required>
+                <select id="input-to_location_id" name="to_location_id" class="form-control" required @if (!empty($isOutletUser)) disabled @endif>
                   <option value="">- Pilih Outlet -</option>
                   @foreach ($outlets as $outlet)
-                    <option value="{{ $outlet->id }}">{{ $outlet->name }} ({{ $outlet->code }})</option>
+                    <option value="{{ $outlet->id }}" @if (!empty($isOutletUser) && (int) $outlet->id === (int) ($outlets->first()->id ?? 0)) selected @endif>{{ $outlet->name }} ({{ $outlet->code }})</option>
                   @endforeach
                 </select>
                 <div class="invalid-feedback" id="error-to_location_id"></div>
@@ -71,10 +71,19 @@
               <textarea name="notes" rows="2" class="form-control"></textarea>
             </div>
 
-            <div class="form-check mb-3">
-              <input class="form-check-input" type="checkbox" id="input-complete" name="complete" value="1">
-              <label class="form-check-label" for="input-complete">{{ __('perfume.text_complete_now') }}</label>
-            </div>
+            @unless (!empty($isOutletUser))
+              <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="input-complete" name="complete" value="1">
+                <label class="form-check-label" for="input-complete">{{ __('perfume.text_complete_now') }}</label>
+              </div>
+            @endunless
+
+            @if (!empty($isOutletUser))
+              <div class="alert alert-info py-2 small mb-3">
+                <i class="fa fa-info-circle me-1"></i>
+                Permintaan akan diteruskan ke gudang pusat untuk disetujui dan dikirim. Stok outlet bertambah setelah barang diterima.
+              </div>
+            @endif
 
             <div class="invalid-feedback d-block mb-2" id="error-general"></div>
 

@@ -26,19 +26,30 @@
         'in_transit' => 'Dalam Perjalanan', 'received' => 'Diterima', 'cancelled' => 'Dibatalkan',
       ];
     @endphp
+    @php
+      $isOutletUser = app(\App\Services\LocationContext::class)->isOutletUser();
+      $canSubmit = $transfer->status === 'draft';
+      $canApprove = !$isOutletUser && in_array($transfer->status, ['draft', 'submitted'], true);
+      $canShip = !$isOutletUser && in_array($transfer->status, ['draft', 'submitted', 'approved'], true);
+      $canReceive = $transfer->status === 'in_transit';
+      $canCancel = !in_array($transfer->status, ['received', 'cancelled'], true);
+    @endphp
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap" style="gap:8px;">
       <a href="{{ route('stock-transfers') }}" class="btn btn-secondary"><i class="fa fa-arrow-left"></i> {{ __('perfume.text_back') }}</a>
       <div>
-        @if (in_array($transfer->status, ['draft', 'submitted'], true))
+        @if ($canSubmit)
+          <button type="button" class="btn btn-info btn-action" data-action="submit"><i class="fa fa-paper-plane"></i> {{ __('perfume.text_transfer_submit') }}</button>
+        @endif
+        @if ($canApprove)
           <button type="button" class="btn btn-info btn-action" data-action="approve"><i class="fa fa-check"></i> {{ __('perfume.text_transfer_approve') }}</button>
         @endif
-        @if (in_array($transfer->status, ['draft', 'submitted', 'approved'], true))
+        @if ($canShip)
           <button type="button" class="btn btn-warning btn-action" data-action="ship"><i class="fa fa-truck"></i> {{ __('perfume.text_transfer_ship') }}</button>
         @endif
-        @if ($transfer->status === 'in_transit')
+        @if ($canReceive)
           <button type="button" class="btn btn-success btn-action" data-action="receive"><i class="fa fa-box-open"></i> {{ __('perfume.text_transfer_receive') }}</button>
         @endif
-        @if (!in_array($transfer->status, ['received', 'cancelled'], true))
+        @if ($canCancel)
           <button type="button" class="btn btn-danger btn-action" data-action="cancel"><i class="fa fa-ban"></i> {{ __('perfume.text_transfer_cancel') }}</button>
         @endif
       </div>
@@ -124,7 +135,7 @@ $(document).ready(function () {
 
   $('.btn-action').on('click', function () {
     const action = $(this).data('action');
-    const labels = { approve: 'menyetujui', ship: 'mengirim', receive: 'menerima', cancel: 'membatalkan' };
+    const labels = { submit: 'mengajukan', approve: 'menyetujui', ship: 'mengirim', receive: 'menerima', cancel: 'membatalkan' };
 
     swal({
       title: 'Konfirmasi',

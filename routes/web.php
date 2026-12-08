@@ -282,9 +282,8 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/purchasing/payables/pay', [PayableController::class, 'pay'])->name('purchasing.payable.pay');
 	});
 
-	// Perfume Multi-Entity: Lokasi, Segmen Pelanggan, Price List, Penjualan Internal & Transfer Stok
-	Route::middleware('permission:menu-multi-entity|menu-inventory|menu-wholesale')->group(function () {
-		// Lokasi (Gudang & Outlet)
+	// Perfume Multi-Entity: master lokasi/segmen/price list (hanya gudang & owner)
+	Route::middleware('permission:menu-locations|menu-multi-entity')->group(function () {
 		Route::get('/admin/multi-entity/locations', [LocationController::class, 'index'])->name('locations');
 		Route::get('/admin/multi-entity/locations/datatables', [LocationController::class, 'getLocations'])->name('locations.datatables');
 		Route::get('/admin/multi-entity/locations/metrics', [LocationController::class, 'getMetrics'])->name('locations.metrics');
@@ -293,8 +292,9 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/multi-entity/locations/save', [LocationController::class, 'save'])->name('locations.save');
 		Route::post('/admin/multi-entity/locations/delete', [LocationController::class, 'delete'])->name('locations.delete');
 		Route::post('/admin/multi-entity/locations/toggle-status', [LocationController::class, 'toggleStatus'])->name('locations.toggle.status');
+	});
 
-		// Segmen Pelanggan
+	Route::middleware('permission:menu-customer-segments|menu-multi-entity')->group(function () {
 		Route::get('/admin/multi-entity/customer-segments', [CustomerSegmentController::class, 'index'])->name('customer-segments');
 		Route::get('/admin/multi-entity/customer-segments/datatables', [CustomerSegmentController::class, 'getSegments'])->name('customer-segments.datatables');
 		Route::get('/admin/multi-entity/customer-segments/metrics', [CustomerSegmentController::class, 'getMetrics'])->name('customer-segments.metrics');
@@ -303,8 +303,9 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/multi-entity/customer-segments/save', [CustomerSegmentController::class, 'save'])->name('customer-segments.save');
 		Route::post('/admin/multi-entity/customer-segments/delete', [CustomerSegmentController::class, 'delete'])->name('customer-segments.delete');
 		Route::post('/admin/multi-entity/customer-segments/toggle-status', [CustomerSegmentController::class, 'toggleStatus'])->name('customer-segments.toggle.status');
+	});
 
-		// Price List per Segmen / Lokasi
+	Route::middleware('permission:menu-price-lists|menu-multi-entity')->group(function () {
 		Route::get('/admin/multi-entity/price-lists', [PriceListController::class, 'index'])->name('price-lists');
 		Route::get('/admin/multi-entity/price-lists/datatables', [PriceListController::class, 'getPriceLists'])->name('price-lists.datatables');
 		Route::get('/admin/multi-entity/price-lists/metrics', [PriceListController::class, 'getMetrics'])->name('price-lists.metrics');
@@ -313,8 +314,10 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/multi-entity/price-lists/save', [PriceListController::class, 'save'])->name('price-lists.save');
 		Route::post('/admin/multi-entity/price-lists/delete', [PriceListController::class, 'delete'])->name('price-lists.delete');
 		Route::post('/admin/multi-entity/price-lists/toggle-status', [PriceListController::class, 'toggleStatus'])->name('price-lists.toggle.status');
+	});
 
-		// Penjualan Internal Gudang -> Outlet
+	// Penjualan Internal Gudang -> Outlet (gudang/owner)
+	Route::middleware('permission:menu-internal-sales|menu-multi-entity')->group(function () {
 		Route::get('/admin/multi-entity/internal-sales', [InternalSaleController::class, 'index'])->name('internal-sales');
 		Route::get('/admin/multi-entity/internal-sales/datatables', [InternalSaleController::class, 'getSales'])->name('internal-sales.datatables');
 		Route::get('/admin/multi-entity/internal-sales/metrics', [InternalSaleController::class, 'getMetrics'])->name('internal-sales.metrics');
@@ -323,8 +326,10 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/multi-entity/internal-sales/save', [InternalSaleController::class, 'save'])->name('internal-sales.save');
 		Route::get('/admin/multi-entity/internal-sales/invoice', [InternalSaleController::class, 'invoice'])->name('internal-sales.invoice');
 		Route::post('/admin/multi-entity/internal-sales/void', [InternalSaleController::class, 'void'])->name('internal-sales.void');
+	});
 
-		// Transfer Stok Antar Lokasi
+	// Transfer Stok & permintaan barang outlet
+	Route::middleware('permission:menu-stock-transfers|menu-multi-entity|menu-inventory')->group(function () {
 		Route::get('/admin/multi-entity/stock-transfers', [StockTransferController::class, 'index'])->name('stock-transfers');
 		Route::get('/admin/multi-entity/stock-transfers/datatables', [StockTransferController::class, 'getTransfers'])->name('stock-transfers.datatables');
 		Route::get('/admin/multi-entity/stock-transfers/metrics', [StockTransferController::class, 'getMetrics'])->name('stock-transfers.metrics');
