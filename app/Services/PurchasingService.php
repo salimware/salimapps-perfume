@@ -22,7 +22,8 @@ use RuntimeException;
 class PurchasingService
 {
     public function __construct(
-        private readonly InventoryService $inventory
+        private readonly InventoryService $inventory,
+        private readonly LocationContext $locations,
     ) {}
 
     /**
@@ -58,6 +59,11 @@ class PurchasingService
         }
 
         return DB::transaction(function () use ($data, $supplier, $userId): PurchaseOrder {
+            // Guard gudang: pembelian ke supplier hanya boleh dari lokasi gudang.
+            $locationId = $this->locations->assertWarehouseAccess(
+                !empty($data['location_id']) ? (int) $data['location_id'] : null
+            );
+
             $poNo = $this->generatePoNo();
             $poDate = !empty($data['po_date']) ? Carbon::parse($data['po_date']) : Carbon::today();
             $expectedDelivery = !empty($data['expected_delivery_date']) ? Carbon::parse($data['expected_delivery_date']) : null;
@@ -122,7 +128,7 @@ class PurchasingService
             $po = PurchaseOrder::create([
                 'po_no' => $poNo,
                 'supplier_id' => $supplier->id,
-                'location_id' => !empty($data['location_id']) ? (int) $data['location_id'] : Location::defaultWarehouseId(),
+                'location_id' => $locationId,
                 'po_date' => $poDate,
                 'expected_delivery_date' => $expectedDelivery,
                 'status' => PurchaseOrder::STATUS_SUBMITTED,
@@ -148,6 +154,9 @@ class PurchasingService
     {
         return DB::transaction(function () use ($po, $data): PurchaseOrder {
             $po = PurchaseOrder::query()->lockForUpdate()->findOrFail($po->id);
+
+            // Guard gudang: PO hanya boleh diubah pada lokasi gudang.
+            $this->locations->assertWarehouseAccess((int) $po->location_id);
 
             if ($po->status !== PurchaseOrder::STATUS_SUBMITTED || $po->goodsReceipts()->exists()) {
                 throw new RuntimeException('Purchase order yang sudah diproses penerimaan barang tidak dapat diedit.');
@@ -305,6 +314,14 @@ class PurchasingService
                 throw new RuntimeException('Purchase order referensi tidak ditemukan.');
             }
 
+            // Guard gudang: penerimaan barang dari supplier hanya boleh di lokasi gudang.
+            // Lokasi efektif mengikuti lokasi PO bila ada.
+            $locationId = $this->locations->assertWarehouseAccess(
+                $po?->location_id !== null
+                    ? (int) $po->location_id
+                    : (!empty($data['location_id']) ? (int) $data['location_id'] : null)
+            );
+
             if ($po && !in_array($po->status, [PurchaseOrder::STATUS_SUBMITTED, PurchaseOrder::STATUS_PARTIAL], true)) {
                 throw new RuntimeException('Purchase order tidak dapat digunakan untuk penerimaan barang.');
             }
@@ -412,9 +429,6 @@ class PurchasingService
             } elseif ($paidAmount > 0) {
                 $paymentStatus = GoodsReceipt::PAYMENT_PARTIAL;
             }
-
-            $locationId = (int) ($po?->location_id
-                ?? (!empty($data['location_id']) ? $data['location_id'] : Location::defaultWarehouseId()));
 
             // 2. Buat header GRN
             $grn = GoodsReceipt::create([
@@ -597,14 +611,13 @@ class PurchasingService
     /**
      * Mengambil rekomendasi barang yang perlu di-restock (stok <= batas minimum).
      */
-    public function getLowStockSuggestions(): Collection
+    public function getLowStockSuggestions(?int $locationId = null): Collection
     {
-        return Product::query()
-            ->with(['baseUnit', 'brand', 'productUnits.unit'])
-            ->where('is_active', true)
-            ->whereColumn('stock_quantity', '<=', 'min_stock_alert')
-            ->orderBy('stock_quantity', 'asc')
-            ->get();
+        // Saran restock selalu dihitung pada stok gudang (bukan stok outlet).
+        $locationId = $locationId ?? $this->locations->assertWarehouseAccess();
+
+        return $this->inventory->getLowStockProducts(50, $locationId)
+            ->load(['baseUnit', 'brand', 'productUnits.unit']);
     }
 
     public function generatePoNo(): string

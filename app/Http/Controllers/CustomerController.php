@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use App\Models\Customer;
+use App\Models\CustomerSegment;
 use App\Models\ActivityLog;
 
 class CustomerController extends Controller
@@ -73,6 +74,7 @@ class CustomerController extends Controller
                 'clean_phone'   => $cleanPhone,
                 'wa_url'        => $waUrl,
                 'email'         => e($customer->email ?? '-'),
+                'segment_name'  => e((string) ($customer->segment_name ?? '-')),
                 'status'        => (int) ($customer->status ?? 1),
                 'created_at'    => $customer->created_at ? date('d M Y, H:i', strtotime($customer->created_at)) : '-',
                 'edit'          => route('customers.edit', ['primary_key' => Crypt::encryptString((string) $customer->customer_id)]),
@@ -125,6 +127,12 @@ class CustomerController extends Controller
 
         $placeholder = Storage::url('uploads/images/no-image.png');
 
+        $segments = CustomerSegment::query()
+            ->active()
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'code', 'name', 'type']);
+
         if (!empty($customer)) {
             $data['customer_name'] = $customer->customer_name;
             $data['address']       = $customer->address;
@@ -133,6 +141,8 @@ class CustomerController extends Controller
             $data['image']         = $customer->image;
             $data['thumb']         = !empty($customer->image) && Storage::disk('public')->exists($customer->image) ? Storage::url($customer->image) : $placeholder;
             $data['status']        = (int) ($customer->status ?? 1);
+            $data['customer_type'] = (string) ($customer->customer_type ?? '');
+            $data['segment_id']    = $customer->segment_id ? (int) $customer->segment_id : null;
         } else {
             $data['customer_name'] = "";
             $data['address']       = "";
@@ -141,6 +151,8 @@ class CustomerController extends Controller
             $data['image']         = "";
             $data['thumb']         = $placeholder;
             $data['status']        = 1;
+            $data['customer_type'] = "";
+            $data['segment_id']    = null;
         }
 
         $data['placeholder'] = $placeholder;
@@ -149,7 +161,8 @@ class CustomerController extends Controller
             'title'       => __('customer.text_customer'),
             'subtitle'    => $subtitle,
             'breadcrumbs' => $breadcrumbs,
-            'data'        => $data
+            'data'        => $data,
+            'segments'    => $segments,
         ]);
     }
 
@@ -177,10 +190,35 @@ class CustomerController extends Controller
 
         $userId = Auth::id() ?? session('user.user_id') ?? 1;
         $status = $request->has('status') ? (int) $request->input('status') : 1;
+        $customerType = trim((string) $request->input('customer_type', ''));
+
+        // Resolusi segment: pilihan eksplisit, atau default dari tipe pelanggan lama.
+        $segmentRequested = $request->filled('segment_id') || $customerType !== '';
+        $segmentId = $request->filled('segment_id') ? (int) $request->input('segment_id') : 0;
+        if ($segmentId > 0 && !CustomerSegment::query()->whereKey($segmentId)->where('is_active', true)->exists()) {
+            $segmentId = 0;
+        }
+        if ($segmentId <= 0 && $customerType !== '') {
+            $typeMap = [
+                'internal_outlet' => CustomerSegment::TYPE_INTERNAL_OUTLET,
+                'grosir'          => CustomerSegment::TYPE_WHOLESALE,
+                'wholesale'       => CustomerSegment::TYPE_WHOLESALE,
+                'reseller'        => CustomerSegment::TYPE_RESELLER,
+                'distributor'     => CustomerSegment::TYPE_DISTRIBUTOR,
+                'retail'          => CustomerSegment::TYPE_RETAIL,
+            ];
+            $type = $typeMap[strtolower($customerType)] ?? null;
+            if ($type) {
+                $segmentId = (int) (CustomerSegment::idForType($type) ?? 0);
+            }
+        }
+        $segmentId = $segmentId > 0 ? $segmentId : null;
 
         if (empty($request->input('primary_key'))) {
             $customer = Customer::create([
                 'customer_name' => $name,
+                'customer_type' => $customerType !== '' ? $customerType : 'retail',
+                'segment_id'    => $segmentId,
                 'address'       => $request->input('address'),
                 'image'         => $request->input('image'),
                 'phone'         => $request->input('phone'),
@@ -201,7 +239,8 @@ class CustomerController extends Controller
                 return response()->json(['status' => 'error', 'message' => 'ID pelanggan tidak valid'], 400);
             }
 
-            Customer::where('customer_id', $id)->update([
+            $existing = Customer::query()->where('customer_id', $id)->first();
+            $update = [
                 'customer_name' => $name,
                 'address'       => $request->input('address'),
                 'image'         => $request->input('image'),
@@ -209,7 +248,21 @@ class CustomerController extends Controller
                 'email'         => $email,
                 'status'        => $status,
                 'user_id'       => $userId
-            ]);
+            ];
+
+            // Segmen hanya ditimpa bila request secara eksplisit mengirim pilihan/tipe.
+            if ($segmentRequested) {
+                $update['segment_id'] = $segmentId;
+            }
+
+            // Jangan menimpa tipe pelanggan lama bila request tidak mengirimkannya.
+            if ($customerType !== '') {
+                $update['customer_type'] = $customerType;
+            } elseif (!$existing || (string) ($existing->customer_type ?? '') === '') {
+                $update['customer_type'] = 'retail';
+            }
+
+            Customer::where('customer_id', $id)->update($update);
 
             ActivityLog::record('update', 'customer', 'Memperbarui data pelanggan "' . $name . '"', [
                 'id' => $id
@@ -337,6 +390,7 @@ class CustomerController extends Controller
             fputcsv($handle, [
                 'ID',
                 __('customer.column_name'),
+                'Segmen Pelanggan',
                 __('customer.column_email'),
                 __('customer.column_phone'),
                 __('customer.entry_address'),
@@ -348,6 +402,7 @@ class CustomerController extends Controller
                 fputcsv($handle, [
                     $c->customer_id,
                     $c->customer_name,
+                    $c->segment?->name ?: '-',
                     $c->email ?: '-',
                     $c->phone ?: '-',
                     $c->address ?: '-',

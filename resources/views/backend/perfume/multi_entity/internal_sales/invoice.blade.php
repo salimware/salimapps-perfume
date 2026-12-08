@@ -114,6 +114,93 @@
         @if ($order->notes)
           <div class="mt-3"><strong>Catatan:</strong> {{ $order->notes }}</div>
         @endif
+
+        {{-- Penyelesaian piutang antar-entitas (internal sale unpaid) --}}
+        @php($remaining = max(0.0, round((float) $order->grand_total - (float) $order->paid_amount, 2)))
+        @php($isSettled = $order->settlement_status === \App\Models\SalesOrder::SETTLEMENT_PAID)
+        @if ($payments->isNotEmpty() || !$isSettled)
+          @if ($order->status !== \App\Models\SalesOrder::STATUS_VOID)
+          <div class="mt-4">
+            <h6 class="font-weight-bold">Penyelesaian Piutang Internal (Gudang → Outlet)</h6>
+            <div class="row">
+              <div class="col-md-6">
+                <div class="table-responsive">
+                  <table class="table table-sm table-bordered">
+                    <thead><tr><th>No. Pembayaran</th><th>Tanggal</th><th>Metode</th><th class="text-end">Nominal</th></tr></thead>
+                    <tbody>
+                      @forelse ($payments as $payment)
+                        <tr>
+                          <td>
+                            {{ $payment->payment_no }}
+                            @if ($payment->reference_no)
+                              <div class="small text-muted">{{ $payment->reference_no }}</div>
+                            @endif
+                          </td>
+                          <td>{{ $payment->payment_date?->format('d M Y') ?? '-' }}</td>
+                          <td>{{ \App\Models\InterEntityPayment::METHODS[$payment->payment_method] ?? $payment->payment_method }}</td>
+                          <td class="text-end">Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}</td>
+                        </tr>
+                      @empty
+                        <tr><td colspan="4" class="text-center text-muted">Belum ada pembayaran.</td></tr>
+                      @endforelse
+                    </tbody>
+                  </table>
+                </div>
+                <div class="d-flex justify-content-between px-2">
+                  <span class="font-weight-bold">{{ $isSettled ? 'Status' : 'Sisa Tagihan' }}:</span>
+                  @if ($isSettled)
+                    <span class="font-weight-bold text-success">Lunas / Kliring Internal</span>
+                  @else
+                    <span class="font-weight-bold text-danger">Rp {{ number_format($remaining, 0, ',', '.') }}</span>
+                  @endif
+                </div>
+              </div>
+              <div class="col-md-6">
+                @if ($isSettled)
+                  <div class="alert alert-success mb-0">
+                    <i class="fa fa-check-circle me-1"></i>
+                    Piutang internal untuk faktur ini sudah lunas.
+                  </div>
+                @elseif (!$isOutletUser)
+                  <div class="card border">
+                    <div class="card-body">
+                      <h6 class="mb-2">Catat Pelunasan</h6>
+                      <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Nominal (Rp)</label>
+                        <input type="number" id="iep-amount" class="form-control" min="0" step="any" value="{{ $remaining }}">
+                      </div>
+                      <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Metode</label>
+                        <select id="iep-method" class="form-control">
+                          @foreach (\App\Models\InterEntityPayment::METHODS as $value => $label)
+                            <option value="{{ $value }}">{{ $label }}</option>
+                          @endforeach
+                        </select>
+                      </div>
+                      <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Referensi (opsional)</label>
+                        <input type="text" id="iep-reference" class="form-control" placeholder="No. transfer / bukti kliring">
+                      </div>
+                      <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Catatan (opsional)</label>
+                        <textarea id="iep-notes" class="form-control" rows="2"></textarea>
+                      </div>
+                      <button type="button" id="button-pay" class="btn btn-success btn-block w-100">
+                        <i class="fa fa-check me-1"></i> Catat Pelunasan
+                      </button>
+                    </div>
+                  </div>
+                @else
+                  <div class="alert alert-info mb-0">
+                    <i class="fa fa-info-circle me-1"></i>
+                    Pelunasan piutang internal dicatat oleh gudang pusat.
+                  </div>
+                @endif
+              </div>
+            </div>
+          </div>
+          @endif
+        @endif
       </div>
     </div>
   </div>
@@ -124,6 +211,37 @@
 <script type="text/javascript">
 $(document).ready(function () {
   const token = $('meta[name="csrf-token"]').attr('content');
+
+  $('#button-pay').on('click', function () {
+    const $btn = $(this);
+    const amount = parseFloat($('#iep-amount').val()) || 0;
+    if (amount <= 0) {
+      swal('Perhatian', 'Nominal pelunasan harus lebih besar dari 0.', 'warning');
+      return;
+    }
+
+    $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan...');
+    $.post("{{ route('internal-sales.pay') }}", {
+      _token: token,
+      primary_key: "{{ \Illuminate\Support\Facades\Crypt::encryptString((string) $order->id) }}",
+      amount: amount,
+      payment_method: $('#iep-method').val(),
+      payment_date: "{{ now()->toDateString() }}",
+      reference_no: $('#iep-reference').val(),
+      notes: $('#iep-notes').val()
+    }).done(function (res) {
+      if (res.success) {
+        swal('Berhasil!', res.success, 'success').then(function () { window.location.reload(); });
+      } else {
+        swal('Gagal', res.error || 'Terjadi kesalahan.', 'error');
+        $btn.prop('disabled', false).html('<i class="fa fa-check me-1"></i> Catat Pelunasan');
+      }
+    }).fail(function (xhr) {
+      const msg = xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Gagal mencatat pelunasan.';
+      swal('Gagal', msg, 'error');
+      $btn.prop('disabled', false).html('<i class="fa fa-check me-1"></i> Catat Pelunasan');
+    });
+  });
 
   $('#button-void').on('click', function () {
     swal({

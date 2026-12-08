@@ -116,6 +116,11 @@ class SalesOrder extends Model
         return $this->hasMany(ReceivablePayment::class, 'sales_order_id');
     }
 
+    public function interEntityPayments(): HasMany
+    {
+        return $this->hasMany(InterEntityPayment::class, 'sales_order_id');
+    }
+
     public function getRemainingBalanceAttribute(): float
     {
         return max(0.0, round((float) $this->grand_total - (float) $this->paid_amount, 2));

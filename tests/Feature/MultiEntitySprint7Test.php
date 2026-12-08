@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\CustomerSegment;
+use App\Models\InterEntityPayment;
 use App\Models\Location;
 use App\Models\PriceList;
 use App\Models\Product;
@@ -15,14 +16,18 @@ use App\Models\SalesOrderItem;
 use App\Models\StockLedger;
 use App\Models\StockTransfer;
 use App\Models\StockTransferItem;
+use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\InterEntitySettlementService;
 use App\Services\InternalSaleService;
 use App\Services\LocationContext;
 use App\Services\PricingService;
+use App\Services\PurchasingService;
 use App\Services\ReportService;
 use App\Services\StockTransferService;
 use App\Services\WholesaleService;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -51,6 +56,9 @@ class MultiEntitySprint7Test extends TestCase
     /** @var list<int> */
     private array $userGroupIds = [];
 
+    /** @var list<int> */
+    private array $supplierIds = [];
+
     protected function tearDown(): void
     {
         if ($this->userIds !== []) {
@@ -64,6 +72,7 @@ class MultiEntitySprint7Test extends TestCase
         }
 
         if ($this->orderIds !== []) {
+            InterEntityPayment::query()->whereIn('sales_order_id', $this->orderIds)->delete();
             StockTransfer::query()->whereIn('internal_sale_id', $this->orderIds)->delete();
             StockTransferItem::query()->whereIn('product_id', $this->productIds)->delete();
             SalesOrderItem::query()->whereIn('sales_order_id', $this->orderIds)->delete();
@@ -104,6 +113,15 @@ class MultiEntitySprint7Test extends TestCase
         if ($this->customerIds !== []) {
             Customer::query()->whereIn('customer_id', $this->customerIds)->delete();
             $this->customerIds = [];
+        }
+
+        if ($this->supplierIds !== []) {
+            \App\Models\PurchaseOrderItem::query()
+                ->whereIn('purchase_order_id', \App\Models\PurchaseOrder::query()->whereIn('supplier_id', $this->supplierIds)->pluck('id')->all())
+                ->delete();
+            \App\Models\PurchaseOrder::query()->whereIn('supplier_id', $this->supplierIds)->delete();
+            Supplier::query()->whereIn('id', $this->supplierIds)->delete();
+            $this->supplierIds = [];
         }
 
         parent::tearDown();
@@ -161,6 +179,28 @@ class MultiEntitySprint7Test extends TestCase
         $this->productIds[] = (int) $product->id;
 
         return $product;
+    }
+
+    private function makeSupplier(array $attributes = []): Supplier
+    {
+        $code = 'TEST-SUP-' . strtoupper(Str::random(6));
+
+        $supplier = Supplier::query()->create(array_merge([
+            'supplier_code' => $code,
+            'name' => 'Supplier ' . $code,
+            'category' => 'importer',
+            'contact_person' => 'Bpk. Test',
+            'phone' => '0811' . random_int(100000, 999999),
+            'email' => strtolower($code) . '@supplier.test',
+            'address' => 'Jl. Pergudangan Test',
+            'payment_terms_days' => 30,
+            'current_debt' => 0.0,
+            'is_active' => true,
+        ], $attributes));
+
+        $this->supplierIds[] = (int) $supplier->id;
+
+        return $supplier;
     }
 
     private function makeCustomer(array $attributes = []): Customer
@@ -801,5 +841,287 @@ class MultiEntitySprint7Test extends TestCase
         $adjJson = $this->actingAs($user)->withSession($session)->get(route('inventory.adjustments.datatables'))
             ->assertOk()->json();
         $this->assertArrayHasKey('data', $adjJson);
+    }
+
+    public function test_customer_segment_mapping_is_saved_and_defaulted_from_customer_type(): void
+    {
+        $admin = $this->admin();
+        $session = ['user' => $admin->toArray()];
+        $wholesaleSegmentId = CustomerSegment::idForType(CustomerSegment::TYPE_WHOLESALE);
+        $this->assertNotNull($wholesaleSegmentId);
+
+        // 1. Segmen eksplisit tersimpan apa adanya.
+        $this->actingAs($admin)->withSession($session)->postJson(route('customers.save'), [
+            'customer_name' => 'Pelanggan Segmen Eksplisit',
+            'customer_type' => 'grosir',
+            'segment_id' => $wholesaleSegmentId,
+            'phone' => '081200000001',
+            'status' => 1,
+        ])->assertOk()->assertJsonPath('status', 'success');
+
+        $explicit = Customer::query()->where('customer_name', 'Pelanggan Segmen Eksplisit')->firstOrFail();
+        $this->customerIds[] = (int) $explicit->customer_id;
+        $this->assertSame((int) $wholesaleSegmentId, (int) $explicit->segment_id);
+
+        // 2. Segmen kosong -> default dari tipe pelanggan lama.
+        $this->actingAs($admin)->withSession($session)->postJson(route('customers.save'), [
+            'customer_name' => 'Pelanggan Segmen Default',
+            'customer_type' => 'reseller',
+            'phone' => '081200000002',
+            'status' => 1,
+        ])->assertOk()->assertJsonPath('status', 'success');
+
+        $defaulted = Customer::query()->where('customer_name', 'Pelanggan Segmen Default')->firstOrFail();
+        $this->customerIds[] = (int) $defaulted->customer_id;
+        $this->assertSame(
+            (int) CustomerSegment::idForType(CustomerSegment::TYPE_RESELLER),
+            (int) $defaulted->segment_id
+        );
+
+        // 3. Datatable pelanggan memuat kolom segmen.
+        $json = $this->actingAs($admin)->withSession($session)
+            ->get(route('customers.datatables') . '?search=Pelanggan Segmen Eksplisit&length=10')
+            ->assertOk()->json();
+
+        $this->assertArrayHasKey('data', $json);
+        $this->assertNotCount(0, $json['data']);
+        $this->assertArrayHasKey('segment_name', $json['data'][0]);
+        $this->assertNotSame('-', $json['data'][0]['segment_name']);
+
+        // 4. Update tanpa mengirim segmen/tipe tidak menghapus data lama.
+        $this->actingAs($admin)->withSession($session)->postJson(route('customers.save'), [
+            'primary_key' => Crypt::encryptString((string) $explicit->customer_id),
+            'customer_name' => 'Pelanggan Segmen Eksplisit Diubah',
+            'phone' => '081200000003',
+            'status' => 1,
+        ])->assertOk()->assertJsonPath('status', 'success');
+
+        $explicit->refresh();
+        $this->assertSame('Pelanggan Segmen Eksplisit Diubah', $explicit->customer_name);
+        $this->assertSame((int) $wholesaleSegmentId, (int) $explicit->segment_id);
+        $this->assertSame('grosir', (string) $explicit->customer_type);
+    }
+
+    public function test_purchase_orders_and_goods_receipts_are_restricted_to_warehouse_locations(): void
+    {
+        $outlet = $this->makeOutlet();
+        $outletUser = $this->outletUser($outlet);
+        $supplier = $this->makeSupplier();
+        $product = $this->makeProduct(10.0, 40000.0, 90000.0);
+
+        $this->actingAs($outletUser);
+
+        /** @var PurchasingService $purchasing */
+        $purchasing = app(PurchasingService::class);
+
+        // 1. Outlet tidak boleh membuat PO ke supplier.
+        try {
+            $purchasing->createPurchaseOrder([
+                'supplier_id' => $supplier->id,
+                'location_id' => $outlet->id,
+                'po_date' => now()->toDateString(),
+                'items' => [
+                    ['product_id' => $product->id, 'quantity' => 1, 'unit_cost' => 40000.0],
+                ],
+            ], (int) $outletUser->user_id);
+
+            $this->fail('PO dari lokasi outlet seharusnya ditolak.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('hanya dapat dilakukan pada lokasi gudang', $e->getMessage());
+        }
+
+        $this->assertSame(
+            0,
+            \App\Models\PurchaseOrder::query()->where('supplier_id', $supplier->id)->count()
+        );
+
+        // 2. Outlet juga tidak boleh membuat GRN.
+        try {
+            $purchasing->createGoodsReceipt([
+                'supplier_id' => $supplier->id,
+                'location_id' => $outlet->id,
+                'receipt_date' => now()->toDateString(),
+                'items' => [
+                    ['product_id' => $product->id, 'quantity' => 1, 'unit_cost' => 40000.0],
+                ],
+            ], (int) $outletUser->user_id);
+
+            $this->fail('GRN dari lokasi outlet seharusnya ditolak.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('hanya dapat dilakukan pada lokasi gudang', $e->getMessage());
+        }
+
+        // 3. Halaman form PO/GRN dialihkan untuk user outlet.
+        $session = [
+            'user' => array_merge($outletUser->toArray(), [
+                'user_group' => [
+                    'user_group_id' => (int) $outletUser->user_group_id,
+                    'permissions' => json_encode(['menu-inventory']),
+                ],
+            ]),
+        ];
+
+        $this->actingAs($outletUser)->withSession($session)
+            ->get(route('purchasing.order.add'))
+            ->assertRedirect(route('purchasing.orders'));
+
+        $this->actingAs($outletUser)->withSession($session)
+            ->get(route('purchasing.receipt.add'))
+            ->assertRedirect(route('purchasing.receipts'));
+
+        // 4. User global (admin) tetap bisa membuat PO di gudang default.
+        $admin = $this->admin();
+        $this->actingAs($admin);
+        $po = app(PurchasingService::class)->createPurchaseOrder([
+            'supplier_id' => $supplier->id,
+            'po_date' => now()->toDateString(),
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 1, 'unit_cost' => 40000.0],
+            ],
+        ], (int) $admin->user_id);
+
+        $this->assertSame((int) Location::defaultWarehouseId(), (int) $po->location_id);
+    }
+
+    public function test_internal_sale_unpaid_settlement_progresses_to_paid(): void
+    {
+        $admin = $this->admin();
+        $outlet = $this->makeOutlet();
+        $product = $this->makeProduct(100.0, 40000.0, 90000.0);
+
+        $order = app(InternalSaleService::class)->create([
+            'buyer_location_id' => $outlet->id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 2, 'unit_price' => 50000],
+            ],
+            'tax_rate' => 0,
+            'settlement_status' => SalesOrder::SETTLEMENT_UNPAID,
+            'fulfill' => true,
+        ], (int) $admin->user_id);
+        $this->orderIds[] = (int) $order->id;
+
+        $this->assertSame(SalesOrder::SETTLEMENT_UNPAID, $order->settlement_status);
+        $this->assertSame(SalesOrder::PAYMENT_UNPAID, $order->payment_status);
+        $this->assertSame(0.0, (float) $order->paid_amount);
+        $this->assertSame(100000.0, (float) $order->grand_total);
+
+        /** @var InterEntitySettlementService $settlement */
+        $settlement = app(InterEntitySettlementService::class);
+        $this->assertSame(100000.0, $settlement->outletBalance((int) $outlet->id));
+
+        // 1. Kliring sebagian -> status partial, settlement tetap unpaid.
+        $first = $settlement->recordPayment([
+            'sales_order_id' => (int) $order->id,
+            'amount' => 40000.0,
+            'payment_method' => InterEntityPayment::METHOD_CLEARING,
+            'reference_no' => 'KLIRING-1',
+        ], (int) $admin->user_id);
+
+        $order->refresh();
+        $this->assertSame(40000.0, (float) $order->paid_amount);
+        $this->assertSame(SalesOrder::PAYMENT_PARTIAL, $order->payment_status);
+        $this->assertSame(SalesOrder::SETTLEMENT_UNPAID, $order->settlement_status);
+        $this->assertSame(60000.0, $settlement->outletBalance((int) $outlet->id));
+        $this->assertSame((int) Location::defaultWarehouseId(), (int) $first->receiver_location_id);
+        $this->assertSame((int) $outlet->id, (int) $first->payer_location_id);
+        $this->assertStringStartsWith('IEP-', (string) $first->payment_no);
+
+        // 2. Nominal melebihi sisa tagihan ditolak.
+        try {
+            $settlement->recordPayment([
+                'sales_order_id' => (int) $order->id,
+                'amount' => 70000.0,
+            ], (int) $admin->user_id);
+
+            $this->fail('Pembayaran melebihi sisa tagihan seharusnya ditolak.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('melebihi sisa tagihan', $e->getMessage());
+        }
+
+        // 3. Pelunasan sisa lewat endpoint web (route internal-sales.pay) -> paid.
+        $session = ['user' => $admin->toArray()];
+        $this->actingAs($admin)->withSession($session)->postJson(route('internal-sales.pay'), [
+            'primary_key' => Crypt::encryptString((string) $order->id),
+            'amount' => 60000.0,
+            'payment_method' => InterEntityPayment::METHOD_TRANSFER,
+            'payment_date' => now()->toDateString(),
+        ])->assertOk()->assertJsonStructure(['success', 'payment_no']);
+
+        $order->refresh();
+        $this->assertSame(100000.0, (float) $order->paid_amount);
+        $this->assertSame(SalesOrder::PAYMENT_PAID, $order->payment_status);
+        $this->assertSame(SalesOrder::SETTLEMENT_PAID, $order->settlement_status);
+        $this->assertSame(0.0, $settlement->outletBalance((int) $outlet->id));
+        $this->assertSame(0.0, $settlement->warehouseBalance((int) Location::defaultWarehouseId()));
+        $this->assertSame(2, InterEntityPayment::query()->where('sales_order_id', $order->id)->count());
+
+        // 4. Faktur lunas tidak dapat menerima pembayaran lagi.
+        try {
+            $settlement->recordPayment([
+                'sales_order_id' => (int) $order->id,
+                'amount' => 1000.0,
+            ], (int) $admin->user_id);
+
+            $this->fail('Faktur lunas seharusnya menolak pembayaran baru.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('sudah lunas', $e->getMessage());
+        }
+
+        // 5. Riwayat kliring tetap tampil pada faktur yang sudah lunas.
+        $paidHtml = $this->actingAs($admin)->withSession($session)
+            ->get(route('internal-sales.invoice', ['primary_key' => Crypt::encryptString((string) $order->id)]))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('Penyelesaian Piutang Internal', $paidHtml);
+        $this->assertStringContainsString('Lunas / Kliring Internal', $paidHtml);
+        $this->assertStringNotContainsString('id="button-pay"', $paidHtml);
+        $this->assertStringContainsString('KLIRING-1', $paidHtml);
+    }
+
+    public function test_internal_sale_invoice_shows_settlement_panel_for_unpaid_order(): void
+    {
+        $admin = $this->admin();
+        $outlet = $this->makeOutlet();
+        $product = $this->makeProduct(50.0, 40000.0, 90000.0);
+
+        $order = app(InternalSaleService::class)->create([
+            'buyer_location_id' => $outlet->id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 1, 'unit_price' => 75000],
+            ],
+            'tax_rate' => 0,
+            'settlement_status' => SalesOrder::SETTLEMENT_UNPAID,
+            'fulfill' => true,
+        ], (int) $admin->user_id);
+        $this->orderIds[] = (int) $order->id;
+
+        app(InterEntitySettlementService::class)->recordPayment([
+            'sales_order_id' => (int) $order->id,
+            'amount' => 25000.0,
+            'payment_method' => InterEntityPayment::METHOD_CLEARING,
+        ], (int) $admin->user_id);
+
+        $session = ['user' => $admin->toArray()];
+        $html = $this->actingAs($admin)->withSession($session)
+            ->get(route('internal-sales.invoice', ['primary_key' => Crypt::encryptString((string) $order->id)]))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('Penyelesaian Piutang Internal', $html);
+        $this->assertStringContainsString('Sisa Tagihan', $html);
+        $this->assertStringContainsString('50.000', $html);
+        $this->assertStringContainsString('id="button-pay"', $html);
+        $this->assertStringContainsString('id="iep-amount"', $html);
+
+        // Datatable internal sales menampilkan sisa tagihan pada badge settlement.
+        $json = $this->actingAs($admin)->withSession($session)
+            ->get(route('internal-sales.datatables') . '?length=100')
+            ->assertOk()->json();
+
+        $row = collect($json['data'])->firstWhere('id', (int) $order->id);
+        $this->assertNotNull($row);
+        $this->assertStringContainsString('Belum Lunas', (string) $row['settlement_badge']);
+        $this->assertStringContainsString('50.000', (string) $row['settlement_badge']);
     }
 }

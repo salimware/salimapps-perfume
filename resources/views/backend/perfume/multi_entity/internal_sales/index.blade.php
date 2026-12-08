@@ -30,6 +30,9 @@
       <div class="col-lg-3 col-md-6 mb-3"><div class="ibox bg-warning color-white widget-stat mb-0"><div class="ibox-body">
         <h2 class="m-b-5 font-strong" id="metric-unpaid">{{ $metrics['unpaid'] ?? 0 }}</h2><div>{{ __('perfume.metric_internal_unpaid') }}</div><i class="fa fa-clock widget-stat-icon"></i>
       </div></div></div>
+      <div class="col-lg-3 col-md-6 mb-3"><div class="ibox bg-danger color-white widget-stat mb-0"><div class="ibox-body">
+        <h2 class="m-b-5 font-strong" id="metric-receivable">Rp {{ number_format($metrics['receivable'] ?? 0, 0, ',', '.') }}</h2><div>{{ __('perfume.metric_internal_receivable') }}</div><i class="fa fa-hand-holding-dollar widget-stat-icon"></i>
+      </div></div></div>
       <div class="col-lg-3 col-md-6 mb-3"><div class="ibox bg-info color-white widget-stat mb-0"><div class="ibox-body">
         <h2 class="m-b-5 font-strong" id="metric-outlets">{{ $metrics['outlets'] ?? 0 }}</h2><div>{{ __('perfume.metric_outlet_count') }}</div><i class="fa fa-store widget-stat-icon"></i>
       </div></div></div>
@@ -115,6 +118,7 @@ $(document).ready(function () {
       $('#metric-count').text(data.count);
       $('#metric-value').text('Rp ' + Number(data.total_value).toLocaleString('id-ID'));
       $('#metric-unpaid').text(data.unpaid);
+      $('#metric-receivable').text('Rp ' + Number(data.receivable || 0).toLocaleString('id-ID'));
       $('#metric-outlets').text(data.outlets);
     });
   }

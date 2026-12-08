@@ -11,20 +11,24 @@ use App\Models\GoodsReceipt;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
+use App\Services\LocationContext;
 use App\Services\PurchasingService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\View\View;
+use RuntimeException;
 use Throwable;
 
 class GoodsReceiptController extends Controller
 {
     public function __construct(
-        private readonly PurchasingService $purchasingService
+        private readonly PurchasingService $purchasingService,
+        private readonly LocationContext $locations,
     ) {}
 
     public function index(): View
@@ -58,6 +62,8 @@ class GoodsReceiptController extends Controller
                 'suppliers.name as supplier_name',
                 'purchase_orders.po_no',
             ]);
+
+        $this->locations->scope($query, 'goods_receipts.location_id');
 
         if ($status !== 'all' && $status !== '') {
             $query->where('goods_receipts.status', $status);
@@ -141,27 +147,38 @@ class GoodsReceiptController extends Controller
     private function calculateMetrics(): array
     {
         $today = Carbon::today();
-        $totalDebt = (float) GoodsReceipt::where('status', '!=', GoodsReceipt::STATUS_CANCELLED)
+
+        $base = GoodsReceipt::query();
+        $this->locations->scope($base);
+
+        $totalDebt = (float) (clone $base)->where('status', '!=', GoodsReceipt::STATUS_CANCELLED)
             ->whereIn('payment_status', [GoodsReceipt::PAYMENT_UNPAID, GoodsReceipt::PAYMENT_PARTIAL])
             ->selectRaw('SUM(invoice_amount - paid_amount) as total')
             ->value('total') ?? 0.0;
 
-        $overdueQuery = GoodsReceipt::where('status', '!=', GoodsReceipt::STATUS_CANCELLED)
+        $overdueQuery = (clone $base)->where('status', '!=', GoodsReceipt::STATUS_CANCELLED)
             ->whereIn('payment_status', [GoodsReceipt::PAYMENT_UNPAID, GoodsReceipt::PAYMENT_PARTIAL])
             ->whereNotNull('due_date')
             ->where('due_date', '<', $today);
 
         return [
-            'total_receipts' => GoodsReceipt::count(),
-            'total_invoice_amount' => (float) GoodsReceipt::where('status', '!=', GoodsReceipt::STATUS_CANCELLED)->sum('invoice_amount'),
+            'total_receipts' => (clone $base)->count(),
+            'total_invoice_amount' => (float) (clone $base)->where('status', '!=', GoodsReceipt::STATUS_CANCELLED)->sum('invoice_amount'),
             'total_payables' => $totalDebt,
             'overdue_count' => (clone $overdueQuery)->count(),
             'overdue_amount' => (float) (clone $overdueQuery)->selectRaw('SUM(invoice_amount - paid_amount) as total')->value('total') ?? 0.0,
         ];
     }
 
-    public function showForm(?int $purchaseOrderId = null): View
+    public function showForm(?int $purchaseOrderId = null): View|RedirectResponse
     {
+        // Guard gudang: penerimaan barang hanya untuk user gudang/global (bukan outlet).
+        try {
+            $this->locations->assertWarehouseAccess();
+        } catch (RuntimeException $e) {
+            return redirect()->route('purchasing.receipts')->with('error', $e->getMessage());
+        }
+
         $suppliers = Supplier::query()
             ->where('is_active', true)
             ->orderBy('name')

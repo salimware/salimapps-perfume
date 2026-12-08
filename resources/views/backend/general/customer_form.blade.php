@@ -66,6 +66,28 @@
                         </div>
                       </div>
 
+                      {{-- Segmen Pelanggan --}}
+                      <div class="form-group mb-3">
+                        <label class="control-label fw-bold font-14 mb-1" for="input-segment">
+                          {{ __('customer.entry_segment') }}
+                        </label>
+                        <div class="input-group-icon">
+                          <div class="input-icon">
+                            <i class="fa-solid fa-layer-group font-16 text-primary"></i>
+                          </div>
+                          <select name="segment_id" id="input-segment" class="form-control">
+                            <option value="">-- {{ __('customer.entry_segment') }} (Otomatis dari Tipe) --</option>
+                            @foreach ($segments as $segment)
+                              <option value="{{ $segment->id }}" {{ !empty($data['segment_id']) && (int) $data['segment_id'] === (int) $segment->id ? 'selected' : '' }}>
+                                {{ $segment->name }} ({{ strtoupper($segment->code) }})
+                              </option>
+                            @endforeach
+                          </select>
+                        </div>
+                        <small class="text-muted mt-1 d-block">{{ __('customer.help_segment') }}</small>
+                      </div>
+                      <input type="hidden" name="customer_type" value="{{ $data['customer_type'] }}">
+
                       {{-- Email & Phone Side-by-Side on Desktop --}}
                       <div class="row">
                         <div class="col-md-6 col-12 mb-3">

@@ -9,9 +9,9 @@
 | Atribut Dokumen | Rincian |
 | :--- | :--- |
 | **Nama Proyek** | SalimApps Perfume (Toko & Grosir Parfum ERP/POS) |
-| **Versi Dokumen** | 1.7.1-proposal (Revisi keputusan: Penjualan Internal, Segment & Price List, PPN Internal 0%) |
+| **Versi Dokumen** | 1.8.0 (Implementasi Sprint 7: Multi-Entitas, Segmen & Price List, Guard Gudang, Piutang Antar-Entitas) |
 | **Penyusun** | Senior Software Architect / Tech Lead (15+ YOE) & SalimApps Engineering |
-| **Status Dokumen** | Proposal — Keputusan utama sudah disetujui, menunggu persetujuan eksekusi Sprint 7 |
+| **Status Dokumen** | Implementasi — Sprint 7 Prioritas 1–3 selesai & terverifikasi (139 tests / 1768 assertions) |
 | **Target Runtime** | PHP `8.5.x` (64-bit NTS) via Laragon (`D:\laragon\bin\php\php-8.5.12-nts-Win32-vs17-x64`) |
 | **Framework Engine** | Laravel `13.x` Slim Skeleton (`bootstrap/app.php`) |
 | **Database Server** | MySQL / MariaDB (InnoDB, `utf8mb4_unicode_ci`, Prefix: `sws_`) |
@@ -177,7 +177,7 @@ mindmap
       Katalog Aroma Interaktif
       Fragrance Wheel Filter
       Order direct via WhatsApp
-    8. Multi-Entitas & Outlet (Usulan)
+    8. Multi-Entitas & Outlet (Terimplementasi)
       Gudang Pusat & Cabang
       Stok per Lokasi
       Transfer Barang
@@ -377,9 +377,9 @@ pie title Kontribusi Penjualan Fragrance Family (Contoh Laporan)
 
 ---
 
-#### 4.8 Modul 8: Multi-Entitas Gudang Pusat & Jaringan Outlet (Usulan v1.7.1)
+#### 4.8 Modul 8: Multi-Entitas Gudang Pusat & Jaringan Outlet (Terimplementasi v1.8.0)
 
-> **Status: USULAN — revisi keputusan Product Owner sudah dimasukkan. Belum diimplementasikan.** Modul ini memperluas modul 1–7 yang sudah berjalan, bukan menggantikannya.
+> **Status: TERIMPLEMENTASI (Sprint 7 Prioritas 1–3 selesai & terverifikasi).** Modul ini memperluas modul 1–7 yang sudah berjalan, bukan menggantikannya.
 
 ##### 4.8.1 Master Entitas & Lokasi
 - CRUD `locations`: tipe `warehouse` / `outlet`, kode unik, nama, alamat, telepon, kota, penanggung jawab, dan status aktif.
@@ -648,7 +648,7 @@ gantt
     Purchasing, Supplier & HPP Auto     :s5, after s4, 4d
     section Sprint 6
     Laporan Finansial & Web Katalog     :s6, after s5, 5d
-    section Sprint 7 (Usulan)
+    section Sprint 7 (Selesai)
     Multi-Entitas Gudang & Outlet       :s7, after s6, 7d
 ```
 
@@ -660,7 +660,7 @@ gantt
 | **Sprint 4: Grosir B2B & Piutang** | Modul Sales Order grosir, surat jalan (DO), faktur komersial A4/A5, termin tempo piutang, dan kartu piutang reseller. | Penjualan partai besar/kalengan berjalan dengan kontrol plafon kredit piutang. |
 | **Sprint 5: Purchasing & Supplier** | Modul Purchase Order, Penerimaan Barang (GRN), pencatatan hutang dagang, dan update HPP otomatis. | Stok kaleng dan botol dapat di-restock dari supplier dengan perhitungan HPP akurat. |
 | **Sprint 6: Laporan & Katalog Publik** | Dashboard laba rugi, laporan aroma terlaris (*fast-moving*), arus kas, serta pembaruan katalog publik aroma parfum + WhatsApp order. | Pemilik toko memiliki laporan keuangan lengkap, dan pelanggan online dapat memesan via web. |
-| **Sprint 7: Multi-Entitas Gudang & Outlet (Usulan)** | Master `locations`, master `customer_segments` & `price_lists`, stok per lokasi (`product_stocks`), penjualan internal gudang &rarr; outlet + faktur pajak internal (PPN default 0%), pemenuhan via stock transfer, RBAC per lokasi, outlet retail-only, serta laporan konsolidasi vs per outlet. | Gudang menjadi pusat pengadaan, distribusi, dan penetapan harga per segmen; outlet beroperasi retail dengan stok dan kas yang terisolasi. |
+| **Sprint 7: Multi-Entitas Gudang & Outlet (Selesai)** | Master `locations`, master `customer_segments` & `price_lists`, stok per lokasi (`product_stocks`), penjualan internal gudang &rarr; outlet + faktur pajak internal (PPN default 0%), pemenuhan via stock transfer, RBAC per lokasi, outlet retail-only, laporan konsolidasi vs per outlet, pemetaan segmen pelanggan, guard gudang PO/GRN, serta piutang/hutang antar-entitas. | Gudang menjadi pusat pengadaan, distribusi, dan penetapan harga per segmen; outlet beroperasi retail dengan stok dan kas yang terisolasi. |
 
 ---
 
@@ -861,8 +861,21 @@ Setiap penambahan, perubahan, atau refactor pada sistem **wajib** dicatat di bag
 | **Dampak & Risiko** | Perubahan menyentuh inti `InventoryService`, `SalesService`, `WholesaleService`, dan seluruh modul transaksi; wajib migrasi data bertahap, *feature flag* lokasi tunggal, dan pengujian regresi penuh sebelum rilis. |
 | **Sisa Keputusan** | Menetapkan tanggal mulai / prioritas eksekusi Sprint 7 setelah proposal ini disetujui. |
 
+#### Implementasi Sprint 7 — Multi-Entitas Gudang Pusat & Jaringan Outlet (v1.8.0)
+**Tanggal:** 2026-12-09 · **Status:** IMPLEMENTASI SELESAI (Prioritas 1–3) · **Commit:** `e2f1290`, `3bf3994`, `30c0a77`, + commit Prioritas 3
+
+| Kategori | Perubahan |
+| :--- | :--- |
+| **Prioritas 1 — Fondasi Multi-Entitas** | Migrasi `2026_12_08_000001_create_multi_entity_tables.php` & seeder baseline: master `locations`, `customer_segments`, `price_lists`, `price_list_items`, `product_stocks`, `stock_transfers`, `stock_transfer_items`, plus kolom lokasi/segmen pada `users`, `customers`, `purchase_orders`, `goods_receipts`, `stock_adjustments`, `sales_orders`. **Baru** `App\Services\LocationContext` (scoping query & guard `assertWarehouseAccess()` / `assertOutletAccess()`), `PricingService` (resolusi harga per segmen/lokasi/min_qty), `InternalSaleService` (faktur internal + faktur pajak internal PPN default 0% + transfer stok atomik), `StockTransferService` (ajukan → setujui → kirim → terima). RBAC per lokasi: role *Manajer Gudang Pusat*, *Kepala Outlet*, *Kasir Outlet* (retail-only). |
+| **Prioritas 2 — Penyesuaian Stok, Kartu Stok & Laporan per Lokasi** | `InventoryService` menjadi *location-aware* (`product_stocks` per lokasi, ledger wajib `location_id`). Modul Penyesuaian Stok menerima `location_id` dan men-scope datatable per lokasi. Kartu Stok & laporan (Laba Rugi, Aroma Terlaris, Arus Kas, Audit Mutasi Stok) mendapat filter lokasi: user global dapat memilih **Semua Lokasi (Konsolidasi)**, user outlet otomatis ter-scope ke lokasinya. Eliminasi transaksi internal pada laporan konsolidasi laba rugi. |
+| **Prioritas 3 — Segmen Pelanggan, Guard Gudang PO/GRN & Piutang Antar-Entitas** | **(a) Segment mapping:** `CustomerController::showForm()` mengirim master segmen aktif; form pelanggan menampilkan dropdown **Segmen Pelanggan** dengan fallback otomatis dari `customer_type` (`internal_outlet`/`grosir`/`reseller`/`distributor`/`retail`); kolom **Segmen** ditambahkan pada datatable, pencarian, dan ekspor CSV pelanggan. **(b) Guard gudang:** `PurchasingService::createPurchaseOrder()`, `updatePurchaseOrder()`, dan `createGoodsReceipt()` memanggil `LocationContext::assertWarehouseAccess()` sehingga **outlet tidak dapat membuat PO/GRN ke supplier**; GRN memvalidasi lokasi efektif PO. Form PO menampilkan pilihan **Gudang Penerima**; `PurchaseOrderController` & `GoodsReceiptController` men-scope datatable serta metrik per lokasi dan mengalihkan user outlet dari form PO/GRN; saran restock (`getLowStockSuggestions()`) kini dihitung dari stok gudang, bukan stok konsolidasi. **(c) Piutang/hutang antar-entitas:** migrasi baru `2026_12_09_000001_create_inter_entity_payments_table.php` (`inter_entity_payments`: `payment_no`, `sales_order_id`, `receiver_location_id` (gudang/kreditur), `payer_location_id` (outlet/debitur), `payment_date`, `amount`, `payment_method`, `reference_no`, `notes`, `created_by`). **Baru** `App\Models\InterEntityPayment` dan `App\Services\InterEntitySettlementService` (`recordPayment()`, `outletBalance()`, `warehouseBalance()`): pencatatan kliring/pelunasan bertahap menaikkan `sales_orders.paid_amount` dan menggeser `payment_status` `unpaid` → `partial` → `paid` serta `settlement_status` `unpaid` → `paid`. Route baru `POST /admin/multi-entity/internal-sales/pay` (`internal-sales.pay`); halaman faktur internal menampilkan panel **Penyelesaian Piutang Internal** (riwayat pembayaran, sisa tagihan, form catat pelunasan — hanya untuk user gudang/owner), badge sisa tagihan pada datatable, dan kartu metrik **Piutang Internal (Gudang → Outlet)**. |
+| **Test** | `tests/Feature/MultiEntitySprint7Test.php` diperluas menjadi **24 kasus / 204 assertions**, mencakup: penjualan internal + faktur pajak default 0%, harga per segmen, retail-only, isolasi stok antar-outlet, transfer atomik & rollback, eliminasi laba internal pada laporan konsolidasi, RBAC per lokasi, penyesuaian stok & kartu stok per lokasi, **pemetaan segmen pelanggan (eksplisit & fallback tipe)**, **penolakan PO/GRN dari lokasi outlet + redirect form**, dan **settlement internal `unpaid` → `partial` → `paid`** (termasuk penolakan nominal melebihi sisa tagihan dan faktur yang sudah lunas). **Total full test suite: 139 passed (1768 assertions).** |
+| **Catatan Operasional** | Restock outlet **wajib** melalui penjualan internal gudang → outlet (bukan PO/GRN ke supplier). Penyelesaian internal default `paid` via kliring internal; pilih `unpaid` bila outlet belum menyelesaikan kewajiban sehingga tercatat sebagai piutang gudang / hutang outlet dan dapat dicicil melalui panel settlement. |
+
 ---
 
 *Dokumen versi 1.6.1 — Seluruh Sprint pengembangan (Sprint 1–6), peningkatan Master Produk (`item_class` & Komponen HPP Reusable), serta Snapshot HPP Historis `sales_order_items` telah terverifikasi secara menyeluruh dengan pengujian otomatis (105 passed / 1501 assertions).*
 
-*Usulan versi 1.7.1-proposal — Konsep Multi-Entitas Gudang Pusat & Jaringan Outlet telah direvisi sesuai keputusan Product Owner (penjualan internal, segment & price list, outlet retail-only, faktur pajak internal default 0%). Belum ada perubahan kode, migrasi, atau pengujian yang dijalankan untuk usulan ini.*
+*Usulan versi 1.7.1-proposal — Konsep Multi-Entitas Gudang Pusat & Jaringan Outlet telah direvisi sesuai keputusan Product Owner (penjualan internal, segment & price list, outlet retail-only, faktur pajak internal default 0%).*
+
+*Versi 1.8.0 — Sprint 7 Multi-Entitas **selesai diimplementasikan** (Prioritas 1–3): master lokasi/segmen/price list, stok per lokasi, penjualan internal + faktur pajak internal default 0%, transfer stok atomik, RBAC & scoping per lokasi, pemetaan segmen pelanggan, guard gudang pada PO/GRN (outlet hanya restock via penjualan internal), serta mekanisme piutang/hutang antar-entitas dengan pencatatan kliring bertahap. Seluruh pengujian otomatis lulus: **139 tests / 1768 assertions**.*

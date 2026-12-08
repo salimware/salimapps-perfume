@@ -7,9 +7,11 @@ namespace App\Http\Controllers\Perfume;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\CustomerSegment;
+use App\Models\InterEntityPayment;
 use App\Models\Location;
 use App\Models\Product;
 use App\Models\SalesOrder;
+use App\Services\InterEntitySettlementService;
 use App\Services\InternalSaleService;
 use App\Services\LocationContext;
 use App\Services\PricingService;
@@ -80,7 +82,7 @@ class InternalSaleController extends Controller
 
             $settlementBadge = $order->settlement_status === SalesOrder::SETTLEMENT_PAID
                 ? '<span class="badge badge-success">Lunas / Kliring</span>'
-                : '<span class="badge badge-warning">Belum Lunas</span>';
+                : '<span class="badge badge-warning">Belum Lunas<br><small>Rp ' . number_format(max(0.0, (float) $order->grand_total - (float) $order->paid_amount), 0, ',', '.') . '</small></span>';
 
             return [
                 'id' => (int) $order->id,
@@ -217,7 +219,42 @@ class InternalSaleController extends Controller
             'subtitle' => 'Faktur Penjualan Internal ' . $order->order_no,
             'breadcrumbs' => $this->breadcrumbs(__('perfume.text_internal_sale_invoice')),
             'order' => $order,
+            'isOutletUser' => $this->locations->isOutletUser(),
+            'payments' => $order->interEntityPayments()
+                ->with(['receiver', 'payer', 'creator'])
+                ->orderByDesc('payment_date')
+                ->orderByDesc('id')
+                ->get(),
         ]);
+    }
+
+    public function pay(Request $request): JsonResponse
+    {
+        try {
+            $order = $this->resolveOrder($request);
+            if ($this->locations->isOutletUser()) {
+                throw new \RuntimeException('Pencatatan pelunasan piutang internal hanya dapat dilakukan gudang.');
+            }
+
+            $payment = app(InterEntitySettlementService::class)->recordPayment([
+                'sales_order_id' => (int) $order->id,
+                'amount' => (float) $request->input('amount', 0),
+                'payment_method' => (string) $request->input('payment_method', InterEntityPayment::METHOD_CLEARING),
+                'payment_date' => (string) $request->input('payment_date', now()->toDateString()),
+                'reference_no' => $request->input('reference_no'),
+                'notes' => $request->input('notes'),
+            ], (int) (auth()->id() ?? 0) ?: null);
+
+            ActivityLog::record('payment', 'internal_sale', "Mencatat pelunasan internal {$order->order_no} sebesar Rp " . number_format((float) $payment->amount, 0, ',', '.'));
+
+            return response()->json([
+                'success' => 'Pelunasan piutang internal berhasil dicatat.',
+                'metrics' => $this->metrics(),
+                'payment_no' => $payment->payment_no,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
     }
 
     public function void(Request $request): JsonResponse
@@ -285,10 +322,16 @@ class InternalSaleController extends Controller
 
         $total = (float) (clone $query)->sum('grand_total');
 
+        $receivable = (float) (clone $query)
+            ->where('settlement_status', SalesOrder::SETTLEMENT_UNPAID)
+            ->selectRaw('COALESCE(SUM(grand_total - paid_amount), 0) as balance')
+            ->value('balance');
+
         return [
             'count' => (clone $query)->count(),
             'total_value' => round($total, 2),
             'unpaid' => (clone $query)->where('settlement_status', SalesOrder::SETTLEMENT_UNPAID)->count(),
+            'receivable' => round($receivable, 2),
             'outlets' => (int) DB::table('locations')->where('type', Location::TYPE_OUTLET)->where('is_active', true)->count(),
         ];
     }

@@ -799,6 +799,7 @@ return [
     'metric_internal_sales' => 'Faktur Internal',
     'metric_internal_value' => 'Nilai Penjualan Internal',
     'metric_internal_unpaid' => 'Internal Belum Lunas',
+    'metric_internal_receivable' => 'Piutang Internal (Gudang → Outlet)',
     'metric_outlet_count' => 'Outlet Terdaftar',
     'metric_transfers' => 'Total Transfer',
     'metric_in_transit' => 'Dalam Perjalanan',

@@ -131,6 +131,7 @@ class Customer extends Model
             'customers.customer_name',
             'customers.email',
             'customers.phone',
+            'customer_segments.name',
             'customers.status',
             'customers.created_at',
         ];
@@ -140,7 +141,8 @@ class Customer extends Model
 
         $query = DB::table('customers')
             ->leftJoin('users', 'users.user_id', '=', 'customers.user_id')
-            ->select('customers.*', 'users.full_name as author_name');
+            ->leftJoin('customer_segments', 'customer_segments.id', '=', 'customers.segment_id')
+            ->select('customers.*', 'users.full_name as author_name', 'customer_segments.name as segment_name');
 
         if ($filter === 1) {
             $query->where('customers.status', 1);
@@ -154,6 +156,7 @@ class Customer extends Model
                   ->orWhere('customers.phone', 'like', "%{$search}%")
                   ->orWhere('customers.email', 'like', "%{$search}%")
                   ->orWhere('customers.address', 'like', "%{$search}%")
+                  ->orWhere('customer_segments.name', 'like', "%{$search}%")
                   ->orWhere('users.full_name', 'like', "%{$search}%");
             });
         }

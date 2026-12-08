@@ -325,6 +325,7 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::get('/admin/multi-entity/internal-sales/prices', [InternalSaleController::class, 'prices'])->name('internal-sales.prices');
 		Route::post('/admin/multi-entity/internal-sales/save', [InternalSaleController::class, 'save'])->name('internal-sales.save');
 		Route::get('/admin/multi-entity/internal-sales/invoice', [InternalSaleController::class, 'invoice'])->name('internal-sales.invoice');
+		Route::post('/admin/multi-entity/internal-sales/pay', [InternalSaleController::class, 'pay'])->name('internal-sales.pay');
 		Route::post('/admin/multi-entity/internal-sales/void', [InternalSaleController::class, 'void'])->name('internal-sales.void');
 	});
 

@@ -207,6 +207,28 @@
                     </div>
                     <div class="card-body font-12">
                         <div class="form-group mb-2">
+                            <label class="font-weight-bold">Gudang Penerima <span class="text-danger">*</span></label>
+                            <select id="select-warehouse" name="location_id"
+                                    class="selectpicker form-control form-control-sm"
+                                    data-width="100%"
+                                    data-live-search="true"
+                                    data-size="8"
+                                    data-live-search-placeholder="Cari gudang..."
+                                    data-header="Pilih Gudang"
+                                    title="-- Pilih Gudang --"
+                                    required>
+                                <option value="" data-content="<i class='fa fa-warehouse text-muted me-1'></i> -- Pilih Gudang --">-- Pilih Gudang --</option>
+                                @foreach($warehouses as $w)
+                                    <option value="{{ $w->id }}"
+                                        {{ (isset($po) && (int) $po->location_id === (int) $w->id) || (!isset($po) && (int) $warehouseId === (int) $w->id) ? 'selected' : '' }}
+                                        data-content="<i class='fa fa-warehouse text-primary me-1'></i> {{ e($w->name) }} <small class='text-muted'>[{{ strtoupper($w->code) }}]</small>">
+                                        {{ $w->name }} [{{ strtoupper($w->code) }}]
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="form-group mb-2">
                             <label class="font-weight-bold">Pilih Pemasok <span class="text-danger">*</span></label>
                             <select id="select-supplier" name="supplier_id"
                                     class="selectpicker form-control form-control-sm"

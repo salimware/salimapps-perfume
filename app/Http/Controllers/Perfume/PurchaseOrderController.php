@@ -10,6 +10,7 @@ use App\Models\Config;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
+use App\Services\LocationContext;
 use App\Services\PurchasingService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -18,12 +19,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\View\View;
+use RuntimeException;
 use Throwable;
 
 class PurchaseOrderController extends Controller
 {
     public function __construct(
-        private readonly PurchasingService $purchasingService
+        private readonly PurchasingService $purchasingService,
+        private readonly LocationContext $locations,
     ) {}
 
     public function index(): View
@@ -55,6 +58,8 @@ class PurchaseOrderController extends Controller
                 'suppliers.name as supplier_name',
                 'suppliers.phone as supplier_phone',
             ]);
+
+        $this->locations->scope($query, 'purchase_orders.location_id');
 
         if ($status !== 'all' && $status !== '') {
             $query->where('purchase_orders.status', $status);
@@ -130,16 +135,26 @@ class PurchaseOrderController extends Controller
 
     private function calculateMetrics(): array
     {
+        $base = PurchaseOrder::query();
+        $this->locations->scope($base);
+
         return [
-            'total_po' => PurchaseOrder::count(),
-            'total_amount' => (float) PurchaseOrder::where('status', '!=', PurchaseOrder::STATUS_CANCELLED)->sum('grand_total'),
-            'submitted_count' => PurchaseOrder::where('status', PurchaseOrder::STATUS_SUBMITTED)->count(),
-            'received_count' => PurchaseOrder::where('status', PurchaseOrder::STATUS_RECEIVED)->count(),
+            'total_po' => (clone $base)->count(),
+            'total_amount' => (float) (clone $base)->where('status', '!=', PurchaseOrder::STATUS_CANCELLED)->sum('grand_total'),
+            'submitted_count' => (clone $base)->where('status', PurchaseOrder::STATUS_SUBMITTED)->count(),
+            'received_count' => (clone $base)->where('status', PurchaseOrder::STATUS_RECEIVED)->count(),
         ];
     }
 
     public function showForm(?string $id = null): View|RedirectResponse
     {
+        // Guard gudang: form PO hanya untuk user gudang/global (bukan outlet).
+        try {
+            $warehouseId = $this->locations->assertWarehouseAccess();
+        } catch (RuntimeException $e) {
+            return redirect()->route('purchasing.orders')->with('error', $e->getMessage());
+        }
+
         $po = null;
         $publicId = null;
         if ($id !== null) {
@@ -163,6 +178,8 @@ class PurchaseOrderController extends Controller
             ->orderBy('name')
             ->get(['id', 'product_code', 'name', 'type', 'cost_price', 'stock_quantity', 'min_stock_alert', 'base_unit_id']);
 
+        $warehouses = \App\Models\Location::query()->active()->warehouses()->orderBy('name')->get(['id', 'code', 'name']);
+
         return view('backend.perfume.purchasing.po.form', [
             'title' => $po ? 'Edit Purchase Order' : __('perfume.text_add_po'),
             'breadcrumbs' => [
@@ -176,6 +193,8 @@ class PurchaseOrderController extends Controller
             'products' => $products,
             'po' => $po,
             'publicId' => $publicId,
+            'warehouses' => $warehouses,
+            'warehouseId' => $warehouseId,
         ]);
     }
 

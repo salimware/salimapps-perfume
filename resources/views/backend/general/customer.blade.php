@@ -306,6 +306,7 @@
                     </th>
                     <th width="50" class="text-center">{{ __('customer.column_image') }}</th>
                     <th>{{ __('customer.column_name') }}</th>
+                    <th>{{ __('customer.column_segment') }}</th>
                     <th>{{ __('customer.column_email') }}</th>
                     <th>{{ __('customer.column_phone') }}</th>
                     <th width="110" class="text-center">{{ __('customer.column_status') }}</th>
@@ -367,6 +368,15 @@ $(document).ready(function() {
         className: 'align-middle',
         render: function(data, type, row) {
           return '<a href="' + row.edit + '" class="font-weight-bold text-dark text-decoration-none">' + escapeHtml(data) + '</a>';
+        }
+      },
+      {
+        data: 'segment_name',
+        name: 'customer_segments.name',
+        className: 'align-middle',
+        render: function(data, type, row) {
+          if (!data || data === '-') return '<span class="text-muted">-</span>';
+          return '<span class="badge bg-primary-subtle text-primary-emphasis">' + escapeHtml(data) + '</span>';
         }
       },
       {
