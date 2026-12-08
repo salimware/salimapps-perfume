@@ -176,15 +176,22 @@ $(document).ready(function () {
     }
   });
 
+  // Cek apakah Swal tersedia (SweetAlert2), fallback ke alert()
+  const showAlert = (title, text, icon, thenFn) => {
+    if (typeof Swal !== 'undefined' && Swal.fire) {
+      Swal.fire({ icon: icon, title: title, text: text }).then(thenFn);
+      return;
+    }
+    alert(title + '\n' + text);
+    if (thenFn) thenFn();
+  };
+
   $('#form-location').on('submit', function (e) {
     e.preventDefault();
     $('.is-invalid').removeClass('is-invalid');
     $('.invalid-feedback').text('');
     const btn = $('#button-submit');
     btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> {{ __('perfume.text_saving') }}');
-
-    // Cek apakah swal tersedia (SweetAlert2) atau pakai fallback alert()
-    const showSwal = typeof swal !== 'undefined' ? swal : (title, text, type) => alert(`${title}\n${text}`);
 
     $.ajax({
       url: $(this).attr('action'),
@@ -197,14 +204,14 @@ $(document).ready(function () {
             $('#input-' + field).addClass('is-invalid');
             $('#error-' + field).text(msg);
           });
-          if (res.error.general) showSwal('{{ __('perfume.text_warning') }}', res.error.general, 'warning');
+          if (res.error.general) showAlert('{{ __('perfume.text_warning') }}', res.error.general, 'warning', null);
         } else if (res.success) {
-          showSwal('{{ __('perfume.text_success') }}', res.success, 'success').then ? 
-            showSwal('{{ __('perfume.text_success') }}', res.success, 'success').then(function () { window.location.href = res.redirect; }) :
+          showAlert('{{ __('perfume.text_success') }}', res.success, 'success', function () {
             window.location.href = res.redirect;
+          });
         }
       },
-      error: function () { showSwal('{{ __('perfume.text_error') }}', '{{ __('perfume.text_general_error') }}', 'error'); },
+      error: function () { showAlert('{{ __('perfume.text_error') }}', '{{ __('perfume.text_general_error') }}', 'error', null); },
       complete: function () { btn.prop('disabled', false).html('<i class="fa fa-save me-1"></i> {{ __('perfume.text_save_location') }}'); }
     });
   });
