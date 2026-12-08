@@ -1117,8 +1117,8 @@ class MultiEntitySprint7Test extends TestCase
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString('Penyelesaian Piutang Internal', $paidHtml);
-        $this->assertStringContainsString('Lunas / Kliring Internal', $paidHtml);
+        $this->assertStringContainsString(__('perfume.text_internal_receivable_settlement'), $paidHtml);
+        $this->assertStringContainsString(__('perfume.text_settled_clearing'), $paidHtml);
         $this->assertStringNotContainsString('id="button-pay"', $paidHtml);
         $this->assertStringContainsString('KLIRING-1', $paidHtml);
     }
@@ -1152,8 +1152,8 @@ class MultiEntitySprint7Test extends TestCase
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString('Penyelesaian Piutang Internal', $html);
-        $this->assertStringContainsString('Sisa Tagihan', $html);
+        $this->assertStringContainsString(__('perfume.text_internal_receivable_settlement'), $html);
+        $this->assertStringContainsString(__('perfume.text_internal_sale_remaining_label'), $html);
         $this->assertStringContainsString('50.000', $html);
         $this->assertStringContainsString('id="button-pay"', $html);
         $this->assertStringContainsString('id="iep-amount"', $html);

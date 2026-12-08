@@ -40,7 +40,7 @@
         <div class="ibox-title">{{ $subtitle }}</div>
         <div class="ibox-tools">
           <a href="{{ route('price-lists.add') }}" class="btn btn-primary"><i class="fa fa-plus"></i> {{ __('perfume.text_price_list_add') }}</a>
-          <button type="button" id="button-delete" class="btn btn-danger"><i class="fa fa-trash"></i> Hapus</button>
+          <button type="button" id="button-delete" class="btn btn-danger"><i class="fa fa-trash"></i> {{ __('perfume.text_delete') }}</button>
         </div>
       </div>
       <div class="ibox-body">
@@ -55,8 +55,8 @@
             </select>
           </div>
           <div class="col-lg-8 col-md-7">
-            <label class="small font-weight-bold text-muted mb-1">Pencarian</label>
-            <input type="text" id="input-search" class="form-control" placeholder="Cari kode atau nama price list..." autocomplete="off">
+            <label class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_search') }}</label>
+            <input type="text" id="input-search" class="form-control" placeholder="{{ __('perfume.text_search_price_list_placeholder') }}" autocomplete="off">
           </div>
         </div></div>
 
@@ -64,9 +64,9 @@
           <table id="table-price-lists" class="table table-striped table-bordered table-hover w-100">
             <thead><tr>
               <th width="30" class="text-center"><input type="checkbox" id="check-all" class="form-check-input"></th>
-              <th>Kode</th><th>Nama</th><th>Segmen</th><th>Lokasi</th>
-              <th class="text-center">Item</th><th class="text-center">Berlaku</th>
-              <th class="text-center">Status</th><th class="text-center">Aksi</th>
+              <th>{{ __('perfume.text_code') }}</th><th>{{ __('perfume.text_name') }}</th><th>{{ __('perfume.text_customer_segment') }}</th><th>{{ __('perfume.text_location') }}</th>
+              <th class="text-center">{{ __('perfume.text_items') }}</th><th class="text-center">{{ __('perfume.text_effective') }}</th>
+              <th class="text-center">{{ __('perfume.text_status') }}</th><th class="text-center">{{ __('perfume.text_action') }}</th>
             </tr></thead>
             <tbody></tbody>
           </table>
@@ -102,15 +102,15 @@ $(document).ready(function () {
       { data: 'is_active', className: 'text-center align-middle',
         render: function (data, type, row) {
           const cls = data ? 'btn-success' : 'btn-secondary';
-          return '<button type="button" class="btn btn-xs ' + cls + ' btn-toggle-status" data-key="' + row.primary_key + '">' + (data ? 'Aktif' : 'Nonaktif') + '</button>';
+          return '<button type="button" class="btn btn-xs ' + cls + ' btn-toggle-status" data-key="' + row.primary_key + '">' + (data ? '{{ __('perfume.text_active') }}' : '{{ __('perfume.text_inactive') }}') + '</button>';
         } },
       { data: 'edit_url', orderable: false, searchable: false, className: 'text-center align-middle',
-        render: function (data) { return '<a href="' + data + '" class="btn btn-sm btn-outline-primary py-1 px-2"><i class="fa fa-pencil"></i> Ubah</a>'; } }
+        render: function (data) { return '<a href="' + data + '" class="btn btn-sm btn-outline-primary py-1 px-2"><i class="fa fa-pencil"></i> {{ __('perfume.text_edit') }}</a>'; } }
     ],
     language: {
-      processing: 'Memuat data...', emptyTable: 'Belum ada price list.',
-      info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data', zeroRecords: 'Tidak ada price list yang cocok.',
-      lengthMenu: 'Tampilkan _MENU_ data', paginate: { first: 'Awal', previous: '&laquo;', next: '&raquo;', last: 'Akhir' }
+      processing: '{{ __('perfume.text_loading') }}', emptyTable: '{{ __('perfume.text_price_lists_empty') }}',
+      info: '{{ __('perfume.text_showing_range_generic') }}', zeroRecords: '{{ __('perfume.text_price_lists_no_match') }}',
+      lengthMenu: '{{ __('perfume.text_show_menu_items') }}', paginate: { first: '{{ __('perfume.text_first') }}', previous: '&laquo;', next: '&raquo;', last: '{{ __('perfume.text_last') }}' }
     }
   });
 
@@ -125,24 +125,24 @@ $(document).ready(function () {
     $.post("{{ route('price-lists.toggle.status') }}", { _token: token, primary_key: btn.data('key') })
       .done(function (res) {
         if (res.success) { table.ajax.reload(null, false); refreshMetrics(); }
-        else swal('Gagal', res.error || 'Terjadi kesalahan.', 'error');
+        else swal('{{ __('perfume.text_failed') }}', res.error || '{{ __('perfume.text_general_error') }}', 'error');
       })
-      .fail(function () { swal('Error', 'Gagal menghubungi server.', 'error'); })
+      .fail(function () { swal('{{ __('perfume.text_error') }}', '{{ __('perfume.text_failed_server') }}', 'error'); })
       .always(function () { btn.prop('disabled', false); });
   });
 
   $('#button-delete').on('click', function () {
     const selected = $('.item-check:checked').map(function () { return $(this).val(); }).get();
-    if (!selected.length) { swal('Pemberitahuan', 'Pilih price list yang ingin dihapus.', 'info'); return; }
-    swal({ title: 'Hapus Price List Terpilih?', text: 'Price list yang sudah dipakai transaksi akan dilewati.', type: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Ya, Hapus!', cancelButtonText: 'Batal' })
+    if (!selected.length) { swal('{{ __('perfume.text_notification') }}', '{{ __('perfume.text_select_price_list_to_delete') }}', 'info'); return; }
+    swal({ title: '{{ __('perfume.text_delete_price_list_confirm') }}', text: '{{ __('perfume.text_delete_price_list_note') }}', type: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: '{{ __('perfume.text_yes_delete') }}', cancelButtonText: '{{ __('perfume.text_cancel') }}' })
       .then(function (result) {
         if (!result.value) return;
         $.post("{{ route('price-lists.delete') }}", { _token: token, selected: selected })
           .done(function (res) {
-            if (res.success) { swal('Berhasil!', res.success, 'success'); table.ajax.reload(null, false); refreshMetrics(); }
-            else swal('Gagal', res.error || 'Terjadi kesalahan.', 'error');
+            if (res.success) { swal('{{ __('perfume.text_success') }}', res.success, 'success'); table.ajax.reload(null, false); refreshMetrics(); }
+            else swal('{{ __('perfume.text_failed') }}', res.error || '{{ __('perfume.text_general_error') }}', 'error');
           })
-          .fail(function () { swal('Error', 'Gagal menghapus data.', 'error'); });
+          .fail(function () { swal('{{ __('perfume.text_error') }}', '{{ __('perfume.text_failed_to_delete') }}', 'error'); });
       });
   });
 

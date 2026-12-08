@@ -33,17 +33,17 @@
     </div>
 
     @if ($order->status === \App\Models\SalesOrder::STATUS_VOID)
-      <div class="alert alert-danger"><i class="fa fa-ban me-1"></i> Dokumen ini telah dibatalkan. Alasan: {{ $order->void_reason }}</div>
+      <div class="alert alert-danger"><i class="fa fa-ban me-1"></i> {{ __('perfume.text_document_voided') }}: {{ $order->void_reason }}</div>
     @endif
 
     <div class="ibox">
       <div class="ibox-body">
         <div class="row mb-4">
           <div class="col-md-6">
-            <h4 class="mb-1">FAKTUR PENJUALAN INTERNAL</h4>
-            <div class="text-muted">No. {{ $order->order_no }}</div>
+            <h4 class="mb-1">{{ __('perfume.text_internal_sale_invoices') }}</h4>
+            <div class="text-muted">{{ __('perfume.text_invoice_no') }}: {{ $order->order_no }}</div>
             <div class="text-muted">Tanggal: {{ $order->order_date?->format('d M Y') }}</div>
-            <div class="text-muted">Faktur Pajak: {{ $order->tax_invoice_no ?? '-' }}</div>
+            <div class="text-muted">{{ __('perfume.text_tax_invoice') }}: {{ $order->tax_invoice_no ?? '-' }}</div>
           </div>
           <div class="col-md-6 text-md-end">
             <div><strong>Dari:</strong> {{ $order->location?->name ?? '-' }}</div>
@@ -59,7 +59,7 @@
           <table class="table table-bordered">
             <thead><tr>
               <th>Produk</th><th class="text-center">Qty</th><th class="text-end">Harga</th>
-              <th class="text-end">Diskon</th><th class="text-end">Subtotal</th>
+              <th class="text-end">{{ __('perfume.text_discount') }}</th><th class="text-end">{{ __('perfume.text_subtotal') }}</th>
             </tr></thead>
             <tbody>
               @forelse ($order->items as $item)
@@ -83,20 +83,20 @@
         <div class="row justify-content-end">
           <div class="col-md-5">
             <table class="table table-sm table-borderless">
-              <tr><td>Subtotal</td><td class="text-end">Rp {{ number_format((float) $order->subtotal, 0, ',', '.') }}</td></tr>
-              <tr><td>Diskon</td><td class="text-end">Rp {{ number_format((float) $order->discount_amount, 0, ',', '.') }}</td></tr>
-              <tr><td>PPN ({{ number_format((float) $order->tax_rate, 2, ',', '.') }}%)</td><td class="text-end">Rp {{ number_format((float) $order->tax_amount, 0, ',', '.') }}</td></tr>
-              <tr><td>Biaya Kirim</td><td class="text-end">Rp {{ number_format((float) $order->shipping_cost, 0, ',', '.') }}</td></tr>
-              <tr class="border-top"><th>Grand Total</th><th class="text-end">Rp {{ number_format((float) $order->grand_total, 0, ',', '.') }}</th></tr>
+              <tr><td>{{ __('perfume.text_subtotal') }}</td><td class="text-end">Rp {{ number_format((float) $order->subtotal, 0, ',', '.') }}</td></tr>
+              <tr><td>{{ __('perfume.text_discount') }}</td><td class="text-end">Rp {{ number_format((float) $order->discount_amount, 0, ',', '.') }}</td></tr>
+              <tr><td>{{ __('perfume.text_ppn') }} ({{ number_format((float) $order->tax_rate, 2, ',', '.') }}%)</td><td class="text-end">Rp {{ number_format((float) $order->tax_amount, 0, ',', '.') }}</td></tr>
+              <tr><td>{{ __('perfume.text_shipping_cost') }}</td><td class="text-end">Rp {{ number_format((float) $order->shipping_cost, 0, ',', '.') }}</td></tr>
+              <tr class="border-top"><th>{{ __('perfume.text_grand_total') }}</th><th class="text-end">Rp {{ number_format((float) $order->grand_total, 0, ',', '.') }}</th></tr>
             </table>
           </div>
         </div>
 
         @if ($order->stockTransfer->isNotEmpty())
-          <h6 class="mt-4">Dokumen Transfer Stok</h6>
+          <h6 class="mt-4">{{ __('perfume.text_transfer_document') }}</h6>
           <div class="table-responsive">
             <table class="table table-sm table-bordered">
-              <thead><tr><th>No. Transfer</th><th>Status</th><th class="text-end">Nilai</th></tr></thead>
+              <thead><tr><th>{{ __('perfume.text_transfer_no') }}</th><th>{{ __('perfume.text_status') }}</th><th class="text-end">{{ __('perfume.text_value') }}</th></tr></thead>
               <tbody>
                 @foreach ($order->stockTransfer as $transfer)
                   <tr>
@@ -111,7 +111,7 @@
         @endif
 
         @if ($order->notes)
-          <div class="mt-3"><strong>Catatan:</strong> {{ $order->notes }}</div>
+          <div class="mt-3"><strong>{{ __('perfume.text_notes') }}:</strong> {{ $order->notes }}</div>
         @endif
 
         {{-- Penyelesaian piutang antar-entitas (internal sale unpaid) --}}
@@ -120,12 +120,12 @@
         @if ($payments->isNotEmpty() || !$isSettled)
           @if ($order->status !== \App\Models\SalesOrder::STATUS_VOID)
           <div class="mt-4">
-            <h6 class="font-weight-bold">Penyelesaian Piutang Internal (Gudang → Outlet)</h6>
+            <h6 class="font-weight-bold">{{ __('perfume.text_internal_receivable_settlement') }}</h6>
             <div class="row">
               <div class="col-md-6">
                 <div class="table-responsive">
                   <table class="table table-sm table-bordered">
-                    <thead><tr><th>No. Pembayaran</th><th>Tanggal</th><th>Metode</th><th class="text-end">Nominal</th></tr></thead>
+                    <thead><tr><th>{{ __('perfume.text_payment_no') }}</th><th>{{ __('perfume.text_date') }}</th><th>{{ __('perfume.text_payment_method') }}</th><th class="text-end">{{ __('perfume.text_payment_amount') }}</th></tr></thead>
                     <tbody>
                       @forelse ($payments as $payment)
                         <tr>
@@ -140,15 +140,15 @@
                           <td class="text-end">Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}</td>
                         </tr>
                       @empty
-                        <tr><td colspan="4" class="text-center text-muted">Belum ada pembayaran.</td></tr>
+                        <tr><td colspan="4" class="text-center text-muted">{{ __('perfume.text_no_payments') }}</td></tr>
                       @endforelse
                     </tbody>
                   </table>
                 </div>
                 <div class="d-flex justify-content-between px-2">
-                  <span class="font-weight-bold">{{ $isSettled ? 'Status' : 'Sisa Tagihan' }}:</span>
+                  <span class="font-weight-bold">{{ $isSettled ? __('perfume.text_status') : __('perfume.text_internal_sale_remaining_label') }}:</span>
                   @if ($isSettled)
-                    <span class="font-weight-bold text-success">Lunas / Kliring Internal</span>
+                    <span class="font-weight-bold text-success">{{ __('perfume.text_settled_clearing') }}</span>
                   @else
                     <span class="font-weight-bold text-danger">Rp {{ number_format($remaining, 0, ',', '.') }}</span>
                   @endif
@@ -158,18 +158,18 @@
                 @if ($isSettled)
                   <div class="alert alert-success mb-0">
                     <i class="fa fa-check-circle me-1"></i>
-                    Piutang internal untuk faktur ini sudah lunas.
+                    {{ __('perfume.text_internal_sale_settled_info') }}
                   </div>
                 @elseif (!$isOutletUser)
                   <div class="card border">
                     <div class="card-body">
-                      <h6 class="mb-2">Catat Pelunasan</h6>
+                      <h6 class="mb-2">{{ __('perfume.text_internal_sale_payment_form_title') }}</h6>
                       <div class="form-group mb-2">
-                        <label class="small font-weight-bold mb-1">Nominal (Rp)</label>
+                        <label class="small font-weight-bold mb-1">{{ __('perfume.text_payment_amount') }}</label>
                         <input type="number" id="iep-amount" class="form-control" min="0" step="any" value="{{ $remaining }}">
                       </div>
                       <div class="form-group mb-2">
-                        <label class="small font-weight-bold mb-1">Metode</label>
+                        <label class="small font-weight-bold mb-1">{{ __('perfume.text_internal_sale_payment_method') }}</label>
                         <select id="iep-method" class="form-control">
                           @foreach (\App\Models\InterEntityPayment::METHODS as $value => $label)
                             <option value="{{ $value }}">{{ $label }}</option>
@@ -177,22 +177,22 @@
                         </select>
                       </div>
                       <div class="form-group mb-2">
-                        <label class="small font-weight-bold mb-1">Referensi (opsional)</label>
-                        <input type="text" id="iep-reference" class="form-control" placeholder="No. transfer / bukti kliring">
+                        <label class="small font-weight-bold mb-1">{{ __('perfume.text_internal_sale_payment_reference') }}</label>
+                        <input type="text" id="iep-reference" class="form-control" placeholder="{{ __('perfume.text_internal_sale_payment_reference_placeholder') }}">
                       </div>
                       <div class="form-group mb-2">
-                        <label class="small font-weight-bold mb-1">Catatan (opsional)</label>
+                        <label class="small font-weight-bold mb-1">{{ __('perfume.text_internal_sale_payment_notes') }}</label>
                         <textarea id="iep-notes" class="form-control" rows="2"></textarea>
                       </div>
                       <button type="button" id="button-pay" class="btn btn-success btn-block w-100">
-                        <i class="fa fa-check me-1"></i> Catat Pelunasan
+                        <i class="fa fa-check me-1"></i> {{ __('perfume.text_internal_sale_payment_button') }}
                       </button>
                     </div>
                   </div>
                 @else
                   <div class="alert alert-info mb-0">
                     <i class="fa fa-info-circle me-1"></i>
-                    Pelunasan piutang internal dicatat oleh gudang pusat.
+                    {{ __('perfume.text_internal_sale_unpaid_info') }}
                   </div>
                 @endif
               </div>
@@ -215,11 +215,11 @@ $(document).ready(function () {
     const $btn = $(this);
     const amount = parseFloat($('#iep-amount').val()) || 0;
     if (amount <= 0) {
-      swal('Perhatian', 'Nominal pelunasan harus lebih besar dari 0.', 'warning');
+      swal('{{ __('perfume.text_warning') }}', '{{ __('perfume.text_payment_amount_required') }}', 'warning');
       return;
     }
 
-    $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan...');
+    $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> {{ __('perfume.text_saving') }}');
     $.post("{{ route('internal-sales.pay') }}", {
       _token: token,
       primary_key: "{{ \Illuminate\Support\Facades\Crypt::encryptString((string) $order->id) }}",
@@ -230,28 +230,28 @@ $(document).ready(function () {
       notes: $('#iep-notes').val()
     }).done(function (res) {
       if (res.success) {
-        swal('Berhasil!', res.success, 'success').then(function () { window.location.reload(); });
+        swal('{{ __('perfume.text_success') }}', res.success, 'success').then(function () { window.location.reload(); });
       } else {
-        swal('Gagal', res.error || 'Terjadi kesalahan.', 'error');
-        $btn.prop('disabled', false).html('<i class="fa fa-check me-1"></i> Catat Pelunasan');
+        swal('{{ __('perfume.text_failed') }}', res.error || '{{ __('perfume.text_general_error') }}', 'error');
+        $btn.prop('disabled', false).html('<i class="fa fa-check me-1"></i> {{ __('perfume.text_internal_sale_payment_button') }}');
       }
     }).fail(function (xhr) {
-      const msg = xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Gagal mencatat pelunasan.';
-      swal('Gagal', msg, 'error');
-      $btn.prop('disabled', false).html('<i class="fa fa-check me-1"></i> Catat Pelunasan');
+      const msg = xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : '{{ __('perfume.text_internal_sale_payment_failed') }}';
+      swal('{{ __('perfume.text_failed') }}', msg, 'error');
+      $btn.prop('disabled', false).html('<i class="fa fa-check me-1"></i> {{ __('perfume.text_internal_sale_payment_button') }}');
     });
   });
 
   $('#button-void').on('click', function () {
     swal({
-      title: 'Batalkan Penjualan Internal?',
-      text: 'Stok yang sudah berpindah akan dikembalikan melalui mutasi reversal.',
+      title: '{{ __('perfume.text_internal_sale_void_confirm_title') }}',
+      text: '{{ __('perfume.text_internal_sale_void_confirm_desc') }}',
       input: 'text',
       showCancelButton: true,
       confirmButtonColor: '#d33',
-      confirmButtonText: 'Ya, Batalkan',
-      cancelButtonText: 'Batal',
-      inputPlaceholder: 'Tulis alasan pembatalan...'
+      confirmButtonText: '{{ __('perfume.text_internal_sale_yes_cancel') }}',
+      cancelButtonText: '{{ __('perfume.text_cancel') }}',
+      inputPlaceholder: '{{ __('perfume.text_internal_sale_void_reason_placeholder') }}'
     }).then(function (result) {
       if (!result.value) return;
       $.post("{{ route('internal-sales.void') }}", {
@@ -260,13 +260,13 @@ $(document).ready(function () {
         reason: result.value
       }).done(function (res) {
         if (res.success) {
-          swal('Berhasil!', res.success, 'success').then(function () { window.location.reload(); });
+          swal('{{ __('perfume.text_success') }}', res.success, 'success').then(function () { window.location.reload(); });
         } else {
-          swal('Gagal', res.error || 'Terjadi kesalahan.', 'error');
+          swal('{{ __('perfume.text_failed') }}', res.error || '{{ __('perfume.text_general_error') }}', 'error');
         }
       }).fail(function (xhr) {
-        const msg = xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Gagal membatalkan dokumen.';
-        swal('Gagal', msg, 'error');
+        const msg = xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : '{{ __('perfume.text_internal_sale_void_failed') }}';
+        swal('{{ __('perfume.text_failed') }}', msg, 'error');
       });
     });
   });

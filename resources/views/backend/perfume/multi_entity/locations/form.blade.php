@@ -38,12 +38,12 @@
 
               <div class="row">
                 <div class="col-md-4 mb-3">
-                  <label class="font-weight-bold">Kode Lokasi <span class="text-danger">*</span></label>
+                  <label class="font-weight-bold">{{ __('perfume.text_location_code') }} <span class="text-danger">*</span></label>
                   <input type="text" id="input-code" name="code" class="form-control" value="{{ $data['code'] }}" placeholder="GD-01 / OTL-01" required autofocus>
                   <div class="invalid-feedback" id="error-code"></div>
                 </div>
                 <div class="col-md-8 mb-3">
-                  <label class="font-weight-bold">Nama Lokasi <span class="text-danger">*</span></label>
+                  <label class="font-weight-bold">{{ __('perfume.text_location_name') }} <span class="text-danger">*</span></label>
                   <input type="text" id="input-name" name="name" class="form-control" value="{{ $data['name'] }}" placeholder="Gudang Pusat / Outlet Cabang" required>
                   <div class="invalid-feedback" id="error-name"></div>
                 </div>
@@ -51,7 +51,7 @@
 
               <div class="row">
                 <div class="col-md-4 mb-3">
-                  <label class="font-weight-bold">Tipe <span class="text-danger">*</span></label>
+                  <label class="font-weight-bold">{{ __('perfume.text_type') }} <span class="text-danger">*</span></label>
                   <select id="input-type" name="type" class="form-control">
                     <option value="warehouse" {{ $data['type'] === 'warehouse' ? 'selected' : '' }}>{{ __('perfume.text_warehouse') }}</option>
                     <option value="outlet" {{ $data['type'] === 'outlet' ? 'selected' : '' }}>{{ __('perfume.text_outlet') }}</option>
@@ -59,9 +59,9 @@
                   <div class="invalid-feedback" id="error-type"></div>
                 </div>
                 <div class="col-md-4 mb-3">
-                  <label class="font-weight-bold">Parent Lokasi</label>
+                  <label class="font-weight-bold">{{ __('perfume.text_parent_location') }}</label>
                   <select name="parent_location_id" class="form-control">
-                    <option value="">- Tidak ada -</option>
+                    <option value="">{{ __('perfume.text_none') }}</option>
                     @foreach ($parents as $parent)
                       <option value="{{ $parent->id }}" {{ (string) $data['parent_location_id'] === (string) $parent->id ? 'selected' : '' }}>{{ $parent->name }}</option>
                     @endforeach
@@ -70,7 +70,7 @@
                 <div class="col-md-4 mb-3">
                   <label class="font-weight-bold">{{ __('perfume.text_customer_segment') }}</label>
                   <select name="segment_id" class="form-control">
-                    <option value="">- Default -</option>
+                    <option value="">{{ __('perfume.text_select') }}</option>
                     @foreach ($segments as $segment)
                       <option value="{{ $segment->id }}" {{ (string) $data['segment_id'] === (string) $segment->id ? 'selected' : '' }}>{{ $segment->name }} ({{ $segment->type }})</option>
                     @endforeach
@@ -80,25 +80,25 @@
 
               <div class="row">
                 <div class="col-md-6 mb-3">
-                  <label class="font-weight-bold">Alamat</label>
+                  <label class="font-weight-bold">{{ __('perfume.text_address') }}</label>
                   <textarea name="address" rows="2" class="form-control">{{ $data['address'] }}</textarea>
                 </div>
                 <div class="col-md-3 mb-3">
-                  <label class="font-weight-bold">Kota</label>
+                  <label class="font-weight-bold">{{ __('perfume.text_city') }}</label>
                   <input type="text" name="city" class="form-control" value="{{ $data['city'] }}">
                 </div>
                 <div class="col-md-3 mb-3">
-                  <label class="font-weight-bold">Telepon</label>
+                  <label class="font-weight-bold">{{ __('perfume.text_phone') }}</label>
                   <input type="text" name="phone" class="form-control" value="{{ $data['phone'] }}">
                 </div>
               </div>
 
               <div class="row">
                 <div class="col-md-3 mb-3">
-                  <label class="font-weight-bold">Mode Pajak</label>
+                  <label class="font-weight-bold">{{ __('perfume.text_tax_mode') }}</label>
                   <select name="tax_mode" class="form-control">
-                    <option value="non_tax" {{ $data['tax_mode'] === 'non_tax' ? 'selected' : '' }}>Non Pajak</option>
-                    <option value="tax" {{ $data['tax_mode'] === 'tax' ? 'selected' : '' }}>Pajak</option>
+                    <option value="non_tax" {{ $data['tax_mode'] === 'non_tax' ? 'selected' : '' }}>{{ __('perfume.text_non_tax') }}</option>
+                    <option value="tax" {{ $data['tax_mode'] === 'tax' ? 'selected' : '' }}>{{ __('perfume.text_tax') }}</option>
                   </select>
                 </div>
                 <div class="col-md-3 mb-3">
@@ -106,11 +106,11 @@
                   <input type="number" step="0.01" min="0" max="100" name="default_tax_rate" class="form-control" value="{{ $data['default_tax_rate'] }}">
                 </div>
                 <div class="col-md-3 mb-3">
-                  <label class="font-weight-bold">Tanggal Buka</label>
+                  <label class="font-weight-bold">{{ __('perfume.text_opened_date') }}</label>
                   <input type="date" name="opened_at" class="form-control" value="{{ $data['opened_at'] }}">
                 </div>
                 <div class="col-md-3 mb-3">
-                  <label class="font-weight-bold d-block">Status</label>
+                  <label class="font-weight-bold d-block">{{ __('perfume.text_status') }}</label>
                   <div class="form-check form-check-inline">
                     <input class="form-check-input" type="radio" name="is_active" id="status-1" value="1" {{ $data['is_active'] == 1 ? 'checked' : '' }}>
                     <label class="form-check-label" for="status-1">{{ __('perfume.text_active') }}</label>
@@ -123,12 +123,12 @@
               </div>
 
               <div class="form-group mb-4">
-                <label class="font-weight-bold">Footer Nota</label>
+                <label class="font-weight-bold">{{ __('perfume.text_receipt_footer') }}</label>
                 <input type="text" name="receipt_footer" class="form-control" value="{{ $data['receipt_footer'] }}" placeholder="Terima kasih telah berbelanja">
               </div>
 
               <div class="form-group text-end pt-3 border-top">
-                <button type="submit" id="button-submit" class="btn btn-primary px-4"><i class="fa fa-save me-1"></i> Simpan Lokasi</button>
+                <button type="submit" id="button-submit" class="btn btn-primary px-4"><i class="fa fa-save me-1"></i> {{ __('perfume.text_save_location') }}</button>
               </div>
             </form>
           </div>
@@ -147,7 +147,7 @@ $(document).ready(function () {
     $('.is-invalid').removeClass('is-invalid');
     $('.invalid-feedback').text('');
     const btn = $('#button-submit');
-    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan...');
+    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> {{ __('perfume.text_saving') }}');
 
     $.ajax({
       url: $(this).attr('action'),
@@ -165,8 +165,8 @@ $(document).ready(function () {
           swal('Berhasil!', res.success, 'success').then(function () { window.location.href = res.redirect; });
         }
       },
-      error: function () { swal('Error', 'Terjadi kesalahan sistem saat menyimpan data.', 'error'); },
-      complete: function () { btn.prop('disabled', false).html('<i class="fa fa-save me-1"></i> Simpan Lokasi'); }
+      error: function () { swal('{{ __('perfume.text_error') }}', '{{ __('perfume.text_general_error') }}', 'error'); },
+      complete: function () { btn.prop('disabled', false).html('<i class="fa fa-save me-1"></i> {{ __('perfume.text_save_location') }}'); }
     });
   });
 });

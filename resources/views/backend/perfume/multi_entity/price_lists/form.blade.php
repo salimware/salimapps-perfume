@@ -34,12 +34,12 @@
 
             <div class="row">
               <div class="col-md-4 mb-3">
-                <label class="font-weight-bold">Kode <span class="text-danger">*</span></label>
+                <label class="font-weight-bold">{{ __('perfume.text_code') }} <span class="text-danger">*</span></label>
                 <input type="text" id="input-code" name="code" class="form-control" value="{{ $data['code'] }}" placeholder="PL-GROSIR" required autofocus>
                 <div class="invalid-feedback" id="error-code"></div>
               </div>
               <div class="col-md-8 mb-3">
-                <label class="font-weight-bold">Nama Price List <span class="text-danger">*</span></label>
+                <label class="font-weight-bold">{{ __('perfume.text_price_list_name') }} <span class="text-danger">*</span></label>
                 <input type="text" id="input-name" name="name" class="form-control" value="{{ $data['name'] }}" placeholder="Price List Grosir B2B" required>
                 <div class="invalid-feedback" id="error-name"></div>
               </div>
@@ -49,7 +49,7 @@
               <div class="col-md-4 mb-3">
                 <label class="font-weight-bold">{{ __('perfume.text_customer_segment') }} <span class="text-danger">*</span></label>
                 <select id="input-segment_id" name="segment_id" class="form-control">
-                  <option value="">- Pilih Segmen -</option>
+                  <option value="">{{ __('perfume.text_select_segment') }}</option>
                   @foreach ($segments as $segment)
                     <option value="{{ $segment->id }}" {{ (string) $data['segment_id'] === (string) $segment->id ? 'selected' : '' }}>{{ $segment->name }} ({{ $segment->type }})</option>
                   @endforeach
@@ -59,14 +59,14 @@
               <div class="col-md-4 mb-3">
                 <label class="font-weight-bold">{{ __('perfume.text_location') }}</label>
                 <select name="location_id" class="form-control">
-                  <option value="">Semua Lokasi</option>
+                  <option value="">{{ __('perfume.text_all_locations') }}</option>
                   @foreach ($locations as $location)
                     <option value="{{ $location->id }}" {{ (string) $data['location_id'] === (string) $location->id ? 'selected' : '' }}>{{ $location->name }}</option>
                   @endforeach
                 </select>
               </div>
               <div class="col-md-4 mb-3">
-                <label class="font-weight-bold d-block">Status</label>
+                <label class="font-weight-bold d-block">{{ __('perfume.text_status') }}</label>
                 <div class="form-check form-check-inline">
                   <input class="form-check-input" type="radio" name="is_active" id="status-1" value="1" {{ $data['is_active'] == 1 ? 'checked' : '' }}>
                   <label class="form-check-label" for="status-1">{{ __('perfume.text_active') }}</label>
@@ -80,11 +80,11 @@
 
             <div class="row">
               <div class="col-md-6 mb-3">
-                <label class="font-weight-bold">Berlaku Dari</label>
+                <label class="font-weight-bold">{{ __('perfume.text_price_list_effective_from') }}</label>
                 <input type="date" name="valid_from" class="form-control" value="{{ $data['valid_from'] }}">
               </div>
               <div class="col-md-6 mb-3">
-                <label class="font-weight-bold">Berlaku Sampai</label>
+                <label class="font-weight-bold">{{ __('perfume.text_price_list_effective_until') }}</label>
                 <input type="date" name="valid_to" class="form-control" value="{{ $data['valid_to'] }}">
               </div>
             </div>
@@ -98,18 +98,18 @@
             <div class="table-responsive">
               <table class="table table-bordered" id="table-items">
                 <thead><tr>
-                  <th>Produk</th>
-                  <th width="120">Min. Qty</th>
-                  <th width="160">Harga Satuan</th>
-                  <th width="130">Diskon (%)</th>
-                  <th width="70" class="text-center">Aksi</th>
+                  <th>{{ __('perfume.text_product') }}</th>
+                  <th width="120">{{ __('perfume.text_price_list_min_qty') }}</th>
+                  <th width="160">{{ __('perfume.text_unit_price') }}</th>
+                  <th width="130">{{ __('perfume.text_price_list_discount') }}</th>
+                  <th width="70" class="text-center">{{ __('perfume.text_action') }}</th>
                 </tr></thead>
                 <tbody></tbody>
               </table>
             </div>
 
             <div class="form-group text-end pt-3 border-top mt-3">
-              <button type="submit" id="button-submit" class="btn btn-primary px-4"><i class="fa fa-save me-1"></i> Simpan Price List</button>
+              <button type="submit" id="button-submit" class="btn btn-primary px-4"><i class="fa fa-save me-1"></i> {{ __('perfume.text_save_price_list') }}</button>
             </div>
           </form>
         </div>
@@ -145,7 +145,7 @@ $(document).ready(function () {
   const existing = @json($itemsJson);
 
   function productOptions(selected) {
-    return '<option value="">- Pilih Produk -</option>' + products.map(function (p) {
+    return '<option value="">{{ __('perfume.text_select') }}</option>' + products.map(function (p) {
       return '<option value="' + p.id + '" data-retail="' + p.retail + '"' + (String(selected) === String(p.id) ? ' selected' : '') + '>' + p.label + '</option>';
     }).join('');
   }
@@ -198,7 +198,7 @@ $(document).ready(function () {
     $('#items-json').val(JSON.stringify(items));
 
     const btn = $('#button-submit');
-    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan...');
+    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> {{ __('perfume.text_saving') }}');
 
     $.ajax({
       url: $(this).attr('action'), type: 'POST', data: $(this).serialize(), dataType: 'json',
@@ -209,13 +209,13 @@ $(document).ready(function () {
             if ($input.length) { $input.addClass('is-invalid'); $('#error-' + field).text(msg); }
             else { $('#error-' + field).text(msg).addClass('d-block'); }
           });
-          if (res.error.general) swal('Peringatan', res.error.general, 'warning');
+          if (res.error.general) swal('{{ __('perfume.text_warning') }}', res.error.general, 'warning');
         } else if (res.success) {
-          swal('Berhasil!', res.success, 'success').then(function () { window.location.href = res.redirect; });
+          swal('{{ __('perfume.text_success') }}', res.success, 'success').then(function () { window.location.href = res.redirect; });
         }
       },
-      error: function () { swal('Error', 'Terjadi kesalahan sistem saat menyimpan data.', 'error'); },
-      complete: function () { btn.prop('disabled', false).html('<i class="fa fa-save me-1"></i> Simpan Price List'); }
+      error: function () { swal('{{ __('perfume.text_error') }}', '{{ __('perfume.text_general_error') }}', 'error'); },
+      complete: function () { btn.prop('disabled', false).html('<i class="fa fa-save me-1"></i> {{ __('perfume.text_save_price_list') }}'); }
     });
   });
 });

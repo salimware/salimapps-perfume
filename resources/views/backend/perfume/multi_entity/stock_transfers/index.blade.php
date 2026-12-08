@@ -45,15 +45,15 @@
       <div class="ibox-body">
         <div class="filter-toolbar mb-3 p-3 rounded bg-light border"><div class="row align-items-end">
           <div class="col-lg-3 col-md-4 mb-2 mb-md-0">
-            <label class="small font-weight-bold text-muted mb-1">Status</label>
+            <label class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_status') }}</label>
             <select id="input-status" class="form-control">
               <option value="all">{{ __('perfume.text_all') }}</option>
-              <option value="draft">Draft</option>
-              <option value="submitted">Diajukan</option>
-              <option value="approved">Disetujui</option>
-              <option value="in_transit">Dalam Perjalanan</option>
-              <option value="received">Diterima</option>
-              <option value="cancelled">Dibatalkan</option>
+              <option value="draft">{{ __('perfume.text_stock_transfer_status_draft') }}</option>
+              <option value="submitted">{{ __('perfume.text_stock_transfer_status_submitted') }}</option>
+              <option value="approved">{{ __('perfume.text_stock_transfer_status_approved') }}</option>
+              <option value="in_transit">{{ __('perfume.text_stock_transfer_status_in_transit') }}</option>
+              <option value="received">{{ __('perfume.text_stock_transfer_status_received') }}</option>
+              <option value="cancelled">{{ __('perfume.text_stock_transfer_status_cancelled') }}</option>
             </select>
           </div>
           <div class="col-lg-3 col-md-4 mb-2 mb-md-0">
@@ -66,17 +66,17 @@
             </select>
           </div>
           <div class="col-lg-6 col-md-4">
-            <label class="small font-weight-bold text-muted mb-1">Pencarian</label>
-            <input type="text" id="input-search" class="form-control" placeholder="Cari nomor transfer atau catatan..." autocomplete="off">
+            <label class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_search') }}</label>
+            <input type="text" id="input-search" class="form-control" placeholder="{{ __('perfume.text_search_transfer_placeholder') }}" autocomplete="off">
           </div>
         </div></div>
 
         <div class="table-responsive">
           <table id="table-transfers" class="table table-striped table-bordered table-hover w-100">
             <thead><tr>
-              <th>No. Transfer</th><th>Tanggal</th><th>Dari</th><th>Ke</th>
-              <th>Penjualan Internal</th><th class="text-end">Nilai</th>
-              <th class="text-center">Status</th><th class="text-center">Aksi</th>
+              <th>{{ __('perfume.text_transfer_no') }}</th><th>{{ __('perfume.text_date') }}</th><th>{{ __('perfume.text_stock_transfer_from') }}</th><th>{{ __('perfume.text_stock_transfer_to') }}</th>
+              <th>{{ __('perfume.text_internal_sales_ref') }}</th><th class="text-end">{{ __('perfume.text_value') }}</th>
+              <th class="text-center">{{ __('perfume.text_status') }}</th><th class="text-center">{{ __('perfume.text_action') }}</th>
             </tr></thead>
             <tbody></tbody>
           </table>
@@ -106,12 +106,12 @@ $(document).ready(function () {
       { data: 'total_value', className: 'text-end align-middle' },
       { data: 'status_badge', orderable: false, className: 'text-center align-middle' },
       { data: 'show_url', orderable: false, searchable: false, className: 'text-center align-middle',
-        render: function (data) { return '<a href="' + data + '" class="btn btn-sm btn-outline-primary py-1 px-2"><i class="fa fa-eye"></i> Detail</a>'; } }
+        render: function (data) { return '<a href="' + data + '" class="btn btn-sm btn-outline-primary py-1 px-2"><i class="fa fa-eye"></i> {{ __('perfume.text_detail') }}</a>'; } }
     ],
     language: {
-      processing: 'Memuat data...', emptyTable: 'Belum ada transfer stok.',
-      info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data', zeroRecords: 'Tidak ada transfer yang cocok.',
-      lengthMenu: 'Tampilkan _MENU_ data', paginate: { first: 'Awal', previous: '&laquo;', next: '&raquo;', last: 'Akhir' }
+      processing: '{{ __('perfume.text_loading') }}', emptyTable: '{{ __('perfume.text_stock_transfers_empty') }}',
+      info: '{{ __('perfume.text_showing_range_generic') }}', zeroRecords: '{{ __('perfume.text_stock_transfers_no_match') }}',
+      lengthMenu: '{{ __('perfume.text_show_menu_items') }}', paginate: { first: '{{ __('perfume.text_first') }}', previous: '&laquo;', next: '&raquo;', last: '{{ __('perfume.text_last') }}' }
     }
   });
 

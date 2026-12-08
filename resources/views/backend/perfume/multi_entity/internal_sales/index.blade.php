@@ -62,18 +62,18 @@
             </div>
           @endunless
           <div class="{{ $isOutletUser ? 'col-12' : 'col-lg-8 col-md-7' }}">
-            <label class="small font-weight-bold text-muted mb-1">Pencarian</label>
-            <input type="text" id="input-search" class="form-control" placeholder="Cari no. faktur, outlet, atau faktur pajak..." autocomplete="off">
+            <label class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_search') }}</label>
+            <input type="text" id="input-search" class="form-control" placeholder="{{ __('perfume.text_search_internal_sale_placeholder') }}" autocomplete="off">
           </div>
         </div></div>
 
         <div class="table-responsive">
           <table id="table-internal-sales" class="table table-striped table-bordered table-hover w-100">
             <thead><tr>
-              <th>No. Faktur</th><th>Tanggal</th><th>Gudang</th><th>Outlet</th>
-              <th>Faktur Pajak</th><th class="text-center">PPN</th>
-              <th class="text-end">Grand Total</th><th class="text-center">Settlement</th>
-              <th class="text-center">Status</th><th class="text-center">Aksi</th>
+              <th>{{ __('perfume.text_invoice_no') }}</th><th>{{ __('perfume.text_date') }}</th><th>{{ __('perfume.text_warehouse') }}</th><th>{{ __('perfume.text_outlet') }}</th>
+              <th>{{ __('perfume.text_tax_invoice') }}</th><th class="text-center">{{ __('perfume.text_ppn') }}</th>
+              <th class="text-end">{{ __('perfume.text_grand_total') }}</th><th class="text-center">{{ __('perfume.text_settlement') }}</th>
+              <th class="text-center">{{ __('perfume.text_status') }}</th><th class="text-center">{{ __('perfume.text_action') }}</th>
             </tr></thead>
             <tbody></tbody>
           </table>
@@ -105,12 +105,12 @@ $(document).ready(function () {
       { data: 'settlement_badge', orderable: false, className: 'text-center align-middle' },
       { data: 'status_badge', orderable: false, className: 'text-center align-middle' },
       { data: 'invoice_url', orderable: false, searchable: false, className: 'text-center align-middle',
-        render: function (data) { return '<a href="' + data + '" class="btn btn-sm btn-outline-primary py-1 px-2"><i class="fa fa-eye"></i> Faktur</a>'; } }
+        render: function (data) { return '<a href="' + data + '" class="btn btn-sm btn-outline-primary py-1 px-2"><i class="fa fa-eye"></i> {{ __('perfume.text_invoice') }}</a>'; } }
     ],
     language: {
-      processing: 'Memuat data...', emptyTable: 'Belum ada penjualan internal.',
-      info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data', zeroRecords: 'Tidak ada faktur yang cocok.',
-      lengthMenu: 'Tampilkan _MENU_ data', paginate: { first: 'Awal', previous: '&laquo;', next: '&raquo;', last: 'Akhir' }
+      processing: '{{ __('perfume.text_loading') }}', emptyTable: '{{ __('perfume.text_internal_sales_empty') }}',
+      info: '{{ __('perfume.text_showing_range_generic') }}', zeroRecords: '{{ __('perfume.text_internal_sales_no_match') }}',
+      lengthMenu: '{{ __('perfume.text_show_menu_items') }}', paginate: { first: '{{ __('perfume.text_first') }}', previous: '&laquo;', next: '&raquo;', last: '{{ __('perfume.text_last') }}' }
     }
   });
 

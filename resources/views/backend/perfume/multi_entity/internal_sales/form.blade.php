@@ -37,7 +37,7 @@
                 <div class="col-md-7 mb-3">
                   <label class="font-weight-bold">{{ __('perfume.text_outlet_destination') }} <span class="text-danger">*</span></label>
                   <select id="input-buyer_location_id" name="buyer_location_id" class="form-control" required>
-                    <option value="">- Pilih Outlet -</option>
+                    <option value="">{{ __('perfume.text_select_outlet') }}</option>
                     @foreach ($outlets as $outlet)
                       <option value="{{ $outlet->id }}">{{ $outlet->name }} ({{ $outlet->code }})</option>
                     @endforeach
@@ -57,10 +57,10 @@
               <div class="table-responsive">
                 <table class="table table-bordered" id="table-items">
                   <thead><tr>
-                    <th>Produk</th><th width="110">{{ __('perfume.text_quantity') }}</th>
+                    <th>{{ __('perfume.text_product') }}</th><th width="110">{{ __('perfume.text_quantity') }}</th>
                     <th width="160">{{ __('perfume.text_unit_price') }}</th>
                     <th width="150" class="text-end">{{ __('perfume.text_subtotal') }}</th>
-                    <th width="60" class="text-center">Aksi</th>
+                    <th width="60" class="text-center">{{ __('perfume.text_action') }}</th>
                   </tr></thead>
                   <tbody></tbody>
                 </table>
@@ -71,19 +71,19 @@
 
         <div class="col-lg-4">
           <div class="ibox">
-            <div class="ibox-head"><div class="ibox-title">Ringkasan & Pajak</div></div>
+            <div class="ibox-head"><div class="ibox-title">{{ __('perfume.text_summary_tax') }}</div></div>
             <div class="ibox-body">
               <div class="form-group mb-3">
-                <label class="font-weight-bold">Diskon Faktur (Rp)</label>
+                <label class="font-weight-bold">{{ __('perfume.text_invoice_discount') }}</label>
                 <input type="number" step="0.01" min="0" id="input-discount_amount" name="discount_amount" class="form-control" value="0">
               </div>
               <div class="form-group mb-3">
                 <label class="font-weight-bold">{{ __('perfume.text_tax_rate') }} (%)</label>
                 <input type="number" step="0.01" min="0" max="100" id="input-tax_rate" name="tax_rate" class="form-control" value="{{ $taxRate }}">
-                <small class="text-muted">Default 0% untuk penjualan internal.</small>
+                <small class="text-muted">{{ __('perfume.text_internal_tax_default') }}</small>
               </div>
               <div class="form-group mb-3">
-                <label class="font-weight-bold">Biaya Kirim (Rp)</label>
+                <label class="font-weight-bold">{{ __('perfume.text_shipping_cost') }}</label>
                 <input type="number" step="0.01" min="0" id="input-shipping_cost" name="shipping_cost" class="form-control" value="0">
               </div>
               <div class="form-group mb-3">
@@ -98,16 +98,16 @@
                 <label class="form-check-label" for="input-fulfill">{{ __('perfume.text_fulfill_now') }}</label>
               </div>
               <div class="form-group mb-3">
-                <label class="font-weight-bold">Catatan</label>
+                <label class="font-weight-bold">{{ __('perfume.text_notes') }}</label>
                 <textarea name="notes" rows="2" class="form-control"></textarea>
               </div>
 
               <table class="table table-sm table-borderless mb-3">
-                <tr><td>Subtotal</td><td class="text-end" id="summary-subtotal">Rp 0</td></tr>
-                <tr><td>Diskon</td><td class="text-end" id="summary-discount">Rp 0</td></tr>
-                <tr><td>PPN</td><td class="text-end" id="summary-tax">Rp 0</td></tr>
-                <tr><td>Biaya Kirim</td><td class="text-end" id="summary-shipping">Rp 0</td></tr>
-                <tr class="border-top"><th>Grand Total</th><th class="text-end" id="summary-grand">Rp 0</th></tr>
+                <tr><td>{{ __('perfume.text_subtotal') }}</td><td class="text-end" id="summary-subtotal">Rp 0</td></tr>
+                <tr><td>{{ __('perfume.text_discount') }}</td><td class="text-end" id="summary-discount">Rp 0</td></tr>
+                <tr><td>{{ __('perfume.text_ppn') }}</td><td class="text-end" id="summary-tax">Rp 0</td></tr>
+                <tr><td>{{ __('perfume.text_shipping_cost') }}</td><td class="text-end" id="summary-shipping">Rp 0</td></tr>
+                <tr class="border-top"><th>{{ __('perfume.text_grand_total') }}</th><th class="text-end" id="summary-grand">Rp 0</th></tr>
               </table>
 
               <div class="invalid-feedback d-block mb-2" id="error-general"></div>
@@ -138,7 +138,7 @@ $(document).ready(function () {
   let priceMap = {};
 
   function productOptions(selected) {
-    return '<option value="">- Pilih Produk -</option>' + products.map(function (p) {
+    return '<option value="">{{ __('perfume.text_select') }}</option>' + products.map(function (p) {
       return '<option value="' + p.id + '" data-cost="' + p.cost + '"' + (String(selected) === String(p.id) ? ' selected' : '') + '>' + p.label + '</option>';
     }).join('');
   }
@@ -225,7 +225,7 @@ $(document).ready(function () {
 
     if (!$('#input-buyer_location_id').val()) {
       $('#input-buyer_location_id').addClass('is-invalid');
-      $('#error-buyer_location_id').text('Outlet tujuan wajib dipilih.');
+      $('#error-buyer_location_id').text('{{ __('perfume.text_outlet_destination_required') }}');
       return;
     }
 
@@ -239,7 +239,7 @@ $(document).ready(function () {
     }
 
     const btn = $('#button-submit');
-    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan...');
+    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> {{ __('perfume.text_saving') }}');
 
     $.ajax({
       url: $(this).attr('action'), type: 'POST', data: $(this).serialize(), dataType: 'json',
@@ -250,14 +250,14 @@ $(document).ready(function () {
             if (field === 'general') { $('#error-general').text(msg); }
             else { $input.addClass('is-invalid'); $('#error-' + field).text(msg); }
           });
-          if (res.error.general) swal('Peringatan', res.error.general, 'warning');
+          if (res.error.general) swal('{{ __('perfume.text_warning') }}', res.error.general, 'warning');
         } else if (res.success) {
-          swal('Berhasil!', res.success, 'success').then(function () { window.location.href = res.redirect; });
+          swal('{{ __('perfume.text_success') }}', res.success, 'success').then(function () { window.location.href = res.redirect; });
         }
       },
       error: function (xhr) {
-        const msg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Terjadi kesalahan sistem saat menyimpan data.';
-        swal('Error', msg, 'error');
+        const msg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : '{{ __('perfume.text_general_error') }}';
+        swal('{{ __('perfume.text_error') }}', msg, 'error');
       },
       complete: function () { btn.prop('disabled', false).html('<i class="fa fa-save me-1"></i> {{ __('perfume.text_save_internal_sale') }}'); }
     });

@@ -36,7 +36,7 @@
               <div class="col-md-4 mb-3">
                 <label class="font-weight-bold">{{ __('perfume.text_outlet_destination') }} <span class="text-danger">*</span></label>
                 <select id="input-to_location_id" name="to_location_id" class="form-control" required @if (!empty($isOutletUser)) disabled @endif>
-                  <option value="">- Pilih Outlet -</option>
+                  <option value="">{{ __('perfume.text_select_outlet') }}</option>
                   @foreach ($outlets as $outlet)
                     <option value="{{ $outlet->id }}" @if (!empty($isOutletUser) && (int) $outlet->id === (int) ($outlets->first()->id ?? 0)) selected @endif>{{ $outlet->name }} ({{ $outlet->code }})</option>
                   @endforeach
@@ -44,7 +44,7 @@
                 <div class="invalid-feedback" id="error-to_location_id"></div>
               </div>
               <div class="col-md-4 mb-3">
-                <label class="font-weight-bold">Tanggal Permintaan</label>
+                <label class="font-weight-bold">{{ __('perfume.text_transfer_request_date_label') }}</label>
                 <input type="date" name="request_date" class="form-control" value="{{ now()->toDateString() }}">
               </div>
             </div>
@@ -58,16 +58,16 @@
             <div class="table-responsive">
               <table class="table table-bordered" id="table-items">
                 <thead><tr>
-                  <th>Produk</th><th width="130">{{ __('perfume.text_quantity') }}</th>
+                  <th>{{ __('perfume.text_product') }}</th><th width="130">{{ __('perfume.text_quantity') }}</th>
                   <th width="160" class="text-center">{{ __('perfume.text_available_stock') }}</th>
-                  <th width="60" class="text-center">Aksi</th>
+                  <th width="60" class="text-center">{{ __('perfume.text_action') }}</th>
                 </tr></thead>
                 <tbody></tbody>
               </table>
             </div>
 
             <div class="form-group mt-3">
-              <label class="font-weight-bold">Catatan</label>
+              <label class="font-weight-bold">{{ __('perfume.text_transfer_notes_label') }}</label>
               <textarea name="notes" rows="2" class="form-control"></textarea>
             </div>
 
@@ -81,7 +81,7 @@
             @if (!empty($isOutletUser))
               <div class="alert alert-info py-2 small mb-3">
                 <i class="fa fa-info-circle me-1"></i>
-                Permintaan akan diteruskan ke gudang pusat untuk disetujui dan dikirim. Stok outlet bertambah setelah barang diterima.
+                {{ __('perfume.text_transfer_outlet_info') }}
               </div>
             @endif
 
@@ -114,7 +114,7 @@ $(document).ready(function () {
   const stocks = @json($stocks);
 
   function productOptions() {
-    return '<option value="">- Pilih Produk -</option>' + products.map(function (p) {
+    return '<option value="">{{ __('perfume.text_select') }}</option>' + products.map(function (p) {
       return '<option value="' + p.id + '">' + p.label + '</option>';
     }).join('');
   }
@@ -148,7 +148,7 @@ $(document).ready(function () {
 
     if (!$('#input-to_location_id').val()) {
       $('#input-to_location_id').addClass('is-invalid');
-      $('#error-to_location_id').text('Outlet tujuan wajib dipilih.');
+      $('#error-to_location_id').text('{{ __('perfume.text_outlet_destination_required') }}');
       return;
     }
 
@@ -157,12 +157,12 @@ $(document).ready(function () {
       if ($(this).find('.product-select').val() && Number($(this).find('.qty').val() || 0) > 0) hasItem = true;
     });
     if (!hasItem) {
-      $('#error-items').text('Minimal satu item produk dengan kuantitas valid wajib diisi.');
+      $('#error-items').text('{{ __('perfume.text_items_required') }}');
       return;
     }
 
     const btn = $('#button-submit');
-    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan...');
+    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> {{ __('perfume.text_saving') }}');
 
     $.ajax({
       url: $(this).attr('action'), type: 'POST', data: $(this).serialize(), dataType: 'json',
@@ -172,14 +172,14 @@ $(document).ready(function () {
             if (field === 'general') { $('#error-general').text(msg); }
             else { $('#input-' + field).addClass('is-invalid'); $('#error-' + field).text(msg); }
           });
-          if (res.error.general) swal('Peringatan', res.error.general, 'warning');
+          if (res.error.general) swal('{{ __('perfume.text_warning') }}', res.error.general, 'warning');
         } else if (res.success) {
-          swal('Berhasil!', res.success, 'success').then(function () { window.location.href = res.redirect; });
+          swal('{{ __('perfume.text_success') }}', res.success, 'success').then(function () { window.location.href = res.redirect; });
         }
       },
       error: function (xhr) {
-        const msg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Terjadi kesalahan sistem saat menyimpan data.';
-        swal('Error', msg, 'error');
+        const msg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : '{{ __('perfume.text_general_error') }}';
+        swal('{{ __('perfume.text_error') }}', msg, 'error');
       },
       complete: function () { btn.prop('disabled', false).html('<i class="fa fa-save me-1"></i> {{ __('perfume.text_save_transfer') }}'); }
     });

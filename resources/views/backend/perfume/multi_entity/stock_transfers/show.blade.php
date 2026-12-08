@@ -22,10 +22,14 @@
   <div class="page-content fade-in-up">
     @php
       $statusLabels = [
-        'draft' => 'Draft', 'submitted' => 'Diajukan', 'approved' => 'Disetujui',
-        'in_transit' => 'Dalam Perjalanan', 'received' => 'Diterima', 'cancelled' => 'Dibatalkan',
+        'draft' => __('perfume.text_stock_transfer_status_draft'),
+        'submitted' => __('perfume.text_stock_transfer_status_submitted'),
+        'approved' => __('perfume.text_stock_transfer_status_approved'),
+        'in_transit' => __('perfume.text_stock_transfer_status_in_transit'),
+        'received' => __('perfume.text_stock_transfer_status_received'),
+        'cancelled' => __('perfume.text_stock_transfer_status_cancelled'),
       ];
-    @endphp
+@endphp
     @php
       $isOutletUser = app(\App\Services\LocationContext::class)->isOutletUser();
       $canSubmit = $transfer->status === 'draft';
@@ -58,35 +62,35 @@
     <div class="row">
       <div class="col-lg-8">
         <div class="ibox">
-          <div class="ibox-head"><div class="ibox-title">Detail Transfer {{ $transfer->transfer_no }}</div>
+          <div class="ibox-head"><div class="ibox-title">{{ __('perfume.text_stock_transfer_detail_title') }} {{ $transfer->transfer_no }}</div>
             <div class="ibox-tools"><span class="badge badge-primary">{{ $statusLabels[$transfer->status] ?? $transfer->status }}</span></div>
           </div>
           <div class="ibox-body">
             <div class="row mb-3">
               <div class="col-md-6">
-                <div><strong>Dari:</strong> {{ $transfer->fromLocation?->name ?? '-' }}</div>
-                <div><strong>Ke:</strong> {{ $transfer->toLocation?->name ?? '-' }}</div>
-                <div><strong>Tanggal:</strong> {{ $transfer->request_date?->format('d M Y') ?? '-' }}</div>
+                <div><strong>{{ __('perfume.text_stock_transfer_from') }}:</strong> {{ $transfer->fromLocation?->name ?? '-' }}</div>
+                <div><strong>{{ __('perfume.text_stock_transfer_to') }}:</strong> {{ $transfer->toLocation?->name ?? '-' }}</div>
+                <div><strong>{{ __('perfume.text_date') }}:</strong> {{ $transfer->request_date?->format('d M Y') ?? '-' }}</div>
               </div>
               <div class="col-md-6 text-md-end">
-                <div><strong>Penjualan Internal:</strong> {{ $transfer->internalSale?->order_no ?? '-' }}</div>
-                <div><strong>Diminta oleh:</strong> {{ $transfer->requester?->name ?? '-' }}</div>
-                <div><strong>Nilai:</strong> Rp {{ number_format((float) $transfer->total_value, 0, ',', '.') }}</div>
+                <div><strong>{{ __('perfume.text_internal_sales_ref') }}:</strong> {{ $transfer->internalSale?->order_no ?? '-' }}</div>
+                <div><strong>{{ __('perfume.text_requested_by') }}:</strong> {{ $transfer->requester?->name ?? '-' }}</div>
+                <div><strong>{{ __('perfume.text_value') }}:</strong> Rp {{ number_format((float) $transfer->total_value, 0, ',', '.') }}</div>
               </div>
             </div>
 
             <div class="table-responsive">
               <table class="table table-bordered">
                 <thead><tr>
-                  <th>Produk</th><th class="text-center">Diminta</th><th class="text-center">Disetujui</th>
-                  <th class="text-center">Dikirim</th><th class="text-center">Diterima</th>
-                  <th class="text-end">Harga</th><th class="text-end">Subtotal</th>
+                  <th>{{ __('perfume.text_product') }}</th><th class="text-center">{{ __('perfume.text_stock_transfer_qty_requested') }}</th><th class="text-center">{{ __('perfume.text_stock_transfer_qty_approved') }}</th>
+                  <th class="text-center">{{ __('perfume.text_stock_transfer_qty_shipped') }}</th><th class="text-center">{{ __('perfume.text_stock_transfer_qty_received') }}</th>
+                  <th class="text-end">{{ __('perfume.text_transfer_price') }}</th><th class="text-end">{{ __('perfume.text_transfer_subtotal') }}</th>
                 </tr></thead>
                 <tbody>
                   @forelse ($transfer->items as $item)
                     <tr>
                       <td>
-                        <div class="font-weight-bold">{{ $item->product?->name ?? 'Produk #' . $item->product_id }}</div>
+                        <div class="font-weight-bold">{{ $item->product?->name ?? __('perfume.text_product_no', ['id' => $item->product_id]) }}</div>
                         <div class="small text-muted">{{ $item->product?->product_code }}</div>
                       </td>
                       <td class="text-center">{{ rtrim(rtrim(number_format((float) $item->qty_requested, 4, ',', '.'), '0'), ',') }}</td>
@@ -104,7 +108,7 @@
             </div>
 
             @if ($transfer->notes)
-              <div class="mt-3"><strong>Catatan:</strong> {{ $transfer->notes }}</div>
+              <div class="mt-3"><strong>{{ __('perfume.text_transfer_notes_label') }}:</strong> {{ $transfer->notes }}</div>
             @endif
           </div>
         </div>
@@ -112,14 +116,14 @@
 
       <div class="col-lg-4">
         <div class="ibox">
-          <div class="ibox-head"><div class="ibox-title">Riwayat Status</div></div>
+          <div class="ibox-head"><div class="ibox-title">{{ __('perfume.text_stock_transfer_history') }}</div></div>
           <div class="ibox-body">
             <table class="table table-sm table-borderless">
-              <tr><td>Disetujui</td><td class="text-end">{{ $transfer->approved_date?->format('d M Y') ?? '-' }}</td></tr>
-              <tr><td>Dikirim</td><td class="text-end">{{ $transfer->shipped_date?->format('d M Y') ?? '-' }}</td></tr>
-              <tr><td>Diterima</td><td class="text-end">{{ $transfer->received_date?->format('d M Y') ?? '-' }}</td></tr>
+              <tr><td>{{ __('perfume.text_stock_transfer_status_approved') }}</td><td class="text-end">{{ $transfer->approved_date?->format('d M Y') ?? '-' }}</td></tr>
+              <tr><td>{{ __('perfume.text_stock_transfer_qty_shipped') }}</td><td class="text-end">{{ $transfer->shipped_date?->format('d M Y') ?? '-' }}</td></tr>
+              <tr><td>{{ __('perfume.text_stock_transfer_status_received') }}</td><td class="text-end">{{ $transfer->received_date?->format('d M Y') ?? '-' }}</td></tr>
             </table>
-            <p class="small text-muted mb-0">Mutasi stok dicatat append-only pada kartu stok. Stok outlet tidak dapat menjadi negatif.</p>
+            <p class="small text-muted mb-0">{{ __('perfume.text_stock_transfer_append_only_note') }}</p>
           </div>
         </div>
       </div>
@@ -135,15 +139,15 @@ $(document).ready(function () {
 
   $('.btn-action').on('click', function () {
     const action = $(this).data('action');
-    const labels = { submit: 'mengajukan', approve: 'menyetujui', ship: 'mengirim', receive: 'menerima', cancel: 'membatalkan' };
+    const labels = { submit: '{{ __('perfume.text_transfer_submit') }}', approve: '{{ __('perfume.text_transfer_approve') }}', ship: '{{ __('perfume.text_transfer_ship') }}', receive: '{{ __('perfume.text_transfer_receive') }}', cancel: '{{ __('perfume.text_transfer_cancel') }}' };
 
     swal({
-      title: 'Konfirmasi',
-      text: 'Anda yakin ingin ' + (labels[action] || action) + ' transfer ini?',
+      title: '{{ __('perfume.text_confirm') }}',
+      text: '{{ __('perfume.text_transfer_confirm_prefix') }} ' + (labels[action] || action) + ' ' + '{{ __('perfume.text_transfer_confirm_suffix') }}',
       type: 'warning',
       showCancelButton: true,
-      confirmButtonText: 'Ya, Lanjutkan',
-      cancelButtonText: 'Batal'
+      confirmButtonText: '{{ __('perfume.text_yes_proceed') }}',
+      cancelButtonText: '{{ __('perfume.text_cancel') }}'
     }).then(function (result) {
       if (!result.value) return;
       $.post("{{ route('stock-transfers.action') }}", {
@@ -152,13 +156,13 @@ $(document).ready(function () {
         action: action
       }).done(function (res) {
         if (res.success) {
-          swal('Berhasil!', res.success, 'success').then(function () { window.location.reload(); });
+          swal('{{ __('perfume.text_success') }}', res.success, 'success').then(function () { window.location.reload(); });
         } else {
-          swal('Gagal', res.error || 'Terjadi kesalahan.', 'error');
+          swal('{{ __('perfume.text_failed') }}', res.error || '{{ __('perfume.text_general_error') }}', 'error');
         }
       }).fail(function (xhr) {
-        const msg = xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Gagal memproses transfer.';
-        swal('Gagal', msg, 'error');
+        const msg = xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : '{{ __('perfume.text_transfer_failed') }}';
+        swal('{{ __('perfume.text_failed') }}', msg, 'error');
       });
     });
   });
