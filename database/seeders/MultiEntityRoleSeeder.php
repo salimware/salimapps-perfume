@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\DB;
  * Grup pengguna operasional gudang & outlet dengan hak akses terbatas.
  *
  * - Manajer Gudang Pusat: pengadaan, master multi-entitas, penjualan internal, transfer.
- * - Kepala Outlet: POS, stok outlet, permintaan/transfer barang, laporan outlet.
+ * - Kepala Outlet: POS, stok outlet, permintaan/transfer barang, laporan outlet, dan
+ *   pembacaan faktur penjualan internal miliknya (read-only).
  * - Kasir Outlet: hanya POS (retail).
  *
  * Grup dibuat idempoten berdasarkan nama sehingga aman dijalankan berulang.
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\DB;
  * Catatan keamanan (P5): master lokasi/segmen/price list dan penjualan internal
  * TIDAK lagi dapat diakses lewat `menu-multi-entity`. Setiap modul memakai
  * permission-nya sendiri agar id menu induk tidak menjadi jalan masuk universal.
+ * Outlet memakai `menu-internal-sale-invoices` (baca saja) dan tidak memiliki
+ * `menu-internal-sales` (terbit/pelunasan/batal).
  */
 class MultiEntityRoleSeeder extends Seeder
 {
@@ -51,6 +54,8 @@ class MultiEntityRoleSeeder extends Seeder
                 'menu-stock-ledger',
                 'menu-stock-adjustment',
                 'menu-stock-transfers',
+                // Baca faktur penjualan internal milik outlet sendiri (read-only).
+                'menu-internal-sale-invoices',
                 'menu-reports',
                 'menu-report-profit-loss',
                 'menu-report-best-sellers',

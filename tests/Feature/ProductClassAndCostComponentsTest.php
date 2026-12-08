@@ -42,6 +42,9 @@ class ProductClassAndCostComponentsTest extends TestCase
         if (!empty($this->createdProductIds)) {
             StockLedger::whereIn('product_id', $this->createdProductIds)->delete();
             ProductCostComponent::whereIn('product_id', $this->createdProductIds)->delete();
+            // Saldo stok per lokasi wajib ikut dibersihkan: tanpa ini baris
+            // product_stocks menjadi yatim dan mengotori rekonsiliasi stok dev.
+            DB::table('product_stocks')->whereIn('product_id', $this->createdProductIds)->delete();
             Product::whereIn('id', $this->createdProductIds)->delete();
         }
 

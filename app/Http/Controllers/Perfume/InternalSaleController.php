@@ -15,10 +15,14 @@ use App\Services\InterEntitySettlementService;
 use App\Services\InternalSaleService;
 use App\Services\LocationContext;
 use App\Services\PricingService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
+use Throwable;
 
 class InternalSaleController extends Controller
 {
@@ -27,6 +31,35 @@ class InternalSaleController extends Controller
         private readonly LocationContext $locations,
         private readonly PricingService $pricing,
     ) {
+    }
+
+    /**
+     * Jalur tulis penjualan internal (terbit, pelunasan, batal) hanya untuk gudang.
+     *
+     * Middleware permission sudah memisahkan route baca vs tulis; guard ini adalah
+     * lapis kedua agar outlet tidak pernah bisa menerbitkan/mengubah dokumen
+     * meskipun permission-nya salah dikonfigurasi.
+     */
+    private function denyNonWarehouse(): ?RedirectResponse
+    {
+        try {
+            $this->locations->assertWarehouseAccess();
+        } catch (RuntimeException $e) {
+            return redirect()->route('dashboard.index')->with('error', $e->getMessage());
+        }
+
+        return null;
+    }
+
+    private function denyNonWarehouseJson(): ?JsonResponse
+    {
+        try {
+            $this->locations->assertWarehouseAccess();
+        } catch (RuntimeException $e) {
+            return response()->json(['error' => $e->getMessage()], 403);
+        }
+
+        return null;
     }
 
     public function index()
@@ -38,6 +71,7 @@ class InternalSaleController extends Controller
             'metrics' => $this->metrics(),
             'outlets' => Location::query()->active()->outlets()->orderBy('name')->get(),
             'warehouses' => Location::query()->active()->warehouses()->orderBy('name')->get(),
+            'isOutletUser' => $this->locations->isOutletUser(),
         ]);
     }
 
@@ -111,6 +145,10 @@ class InternalSaleController extends Controller
 
     public function showForm(Request $request)
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $warehouseId = $this->locations->isOutletUser()
             ? Location::defaultWarehouseId()
             : $this->locations->locationId();
@@ -132,6 +170,10 @@ class InternalSaleController extends Controller
      */
     public function prices(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouseJson()) {
+            return $denied;
+        }
+
         $outletId = (int) $request->input('buyer_location_id', 0);
         $segmentId = CustomerSegment::idForType(CustomerSegment::TYPE_INTERNAL_OUTLET);
 
@@ -154,6 +196,10 @@ class InternalSaleController extends Controller
 
     public function save(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouseJson()) {
+            return $denied;
+        }
+
         $json = ['error' => []];
 
         $outletId = (int) $request->input('buyer_location_id', 0);
@@ -212,7 +258,14 @@ class InternalSaleController extends Controller
 
     public function invoice(Request $request)
     {
-        $order = $this->resolveOrder($request);
+        try {
+            $order = $this->resolveOrder($request);
+        } catch (ModelNotFoundException) {
+            return redirect()->route('internal-sales')->with('error', 'Faktur penjualan internal tidak ditemukan.');
+        } catch (Throwable $e) {
+            // Token tidak valid atau faktur milik entitas lain: jangan bocorkan detail.
+            return redirect()->route('internal-sales')->with('error', 'Anda tidak memiliki akses ke dokumen ini.');
+        }
 
         return view('backend.perfume.multi_entity.internal_sales.invoice', [
             'title' => __('perfume.text_internal_sale_invoice'),
@@ -230,10 +283,14 @@ class InternalSaleController extends Controller
 
     public function pay(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouseJson()) {
+            return $denied;
+        }
+
         try {
             $order = $this->resolveOrder($request);
             if ($this->locations->isOutletUser()) {
-                throw new \RuntimeException('Pencatatan pelunasan piutang internal hanya dapat dilakukan gudang.');
+                throw new RuntimeException('Pencatatan pelunasan piutang internal hanya dapat dilakukan gudang.');
             }
 
             $payment = app(InterEntitySettlementService::class)->recordPayment([
@@ -259,15 +316,19 @@ class InternalSaleController extends Controller
 
     public function void(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouseJson()) {
+            return $denied;
+        }
+
         try {
             $order = $this->resolveOrder($request);
             if ($this->locations->isOutletUser()) {
-                throw new \RuntimeException('Pembatalan penjualan internal hanya dapat dilakukan gudang.');
+                throw new RuntimeException('Pembatalan penjualan internal hanya dapat dilakukan gudang.');
             }
 
             $reason = trim((string) $request->input('reason', ''));
             if ($reason === '') {
-                throw new \RuntimeException('Alasan pembatalan wajib diisi.');
+                throw new RuntimeException('Alasan pembatalan wajib diisi.');
             }
 
             $this->internalSales->void($order, $reason);

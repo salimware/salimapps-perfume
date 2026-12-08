@@ -20,6 +20,7 @@ use App\Services\FormulationService;
 use App\Services\ReportService;
 use App\Services\SalesService;
 use App\Services\WholesaleService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -56,6 +57,9 @@ class SalesOrderCostSnapshotTest extends TestCase
         if ($this->createdProductIds !== []) {
             StockLedger::whereIn('product_id', $this->createdProductIds)->delete();
             ProductCostComponent::whereIn('product_id', $this->createdProductIds)->delete();
+            // Saldo stok per lokasi wajib ikut dibersihkan: tanpa ini baris
+            // product_stocks menjadi yatim dan mengotori rekonsiliasi stok dev.
+            DB::table('product_stocks')->whereIn('product_id', $this->createdProductIds)->delete();
             Product::whereIn('id', $this->createdProductIds)->delete();
         }
 

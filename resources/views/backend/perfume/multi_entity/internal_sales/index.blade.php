@@ -42,21 +42,26 @@
       <div class="ibox-head">
         <div class="ibox-title">{{ $subtitle }}</div>
         <div class="ibox-tools">
-          <a href="{{ route('internal-sales.add') }}" class="btn btn-primary"><i class="fa fa-plus"></i> {{ __('perfume.text_internal_sale_add') }}</a>
+          {{-- Outlet hanya membaca faktur internal miliknya; penerbitan wewenang gudang. --}}
+          @unless ($isOutletUser)
+            <a href="{{ route('internal-sales.add') }}" class="btn btn-primary"><i class="fa fa-plus"></i> {{ __('perfume.text_internal_sale_add') }}</a>
+          @endunless
         </div>
       </div>
       <div class="ibox-body">
         <div class="filter-toolbar mb-3 p-3 rounded bg-light border"><div class="row align-items-end">
-          <div class="col-lg-4 col-md-5 mb-2 mb-md-0">
-            <label class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_outlet_destination') }}</label>
-            <select id="input-outlet" class="form-control">
-              <option value="">{{ __('perfume.text_all') }}</option>
-              @foreach ($outlets as $outlet)
-                <option value="{{ $outlet->id }}">{{ $outlet->name }}</option>
-              @endforeach
-            </select>
-          </div>
-          <div class="col-lg-8 col-md-7">
+          @unless ($isOutletUser)
+            <div class="col-lg-4 col-md-5 mb-2 mb-md-0">
+              <label class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_outlet_destination') }}</label>
+              <select id="input-outlet" class="form-control">
+                <option value="">{{ __('perfume.text_all') }}</option>
+                @foreach ($outlets as $outlet)
+                  <option value="{{ $outlet->id }}">{{ $outlet->name }}</option>
+                @endforeach
+              </select>
+            </div>
+          @endunless
+          <div class="{{ $isOutletUser ? 'col-12' : 'col-lg-8 col-md-7' }}">
             <label class="small font-weight-bold text-muted mb-1">Pencarian</label>
             <input type="text" id="input-search" class="form-control" placeholder="Cari no. faktur, outlet, atau faktur pajak..." autocomplete="off">
           </div>

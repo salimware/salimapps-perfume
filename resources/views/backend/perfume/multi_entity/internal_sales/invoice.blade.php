@@ -20,7 +20,6 @@
   </div>
 
   <div class="page-content fade-in-up">
-    @php($isOutletUser = app(\App\Services\LocationContext::class)->isOutletUser())
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap" style="gap:8px;">
       <div>
         <a href="{{ route('internal-sales') }}" class="btn btn-secondary"><i class="fa fa-arrow-left"></i> {{ __('perfume.text_back') }}</a>

@@ -323,18 +323,26 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/multi-entity/price-lists/toggle-status', [PriceListController::class, 'toggleStatus'])->name('price-lists.toggle.status');
 	});
 
-	// Penjualan Internal Gudang -> Outlet (gudang/owner).
-	// Sengaja TIDAK memakai `menu-multi-entity`/`menu-inventory`: penerbitan faktur,
-	// pelunasan kliring, dan pembatalan adalah wewenang gudang. Guard di controller
-	// (`isOutletUser()`) tetap dipertahankan sebagai lapis kedua.
-	Route::middleware('permission:menu-internal-sales')->group(function () {
+	// Penjualan Internal Gudang -> Outlet — BACA.
+	// Outlet berhak melihat daftar faktur internal dan mencetak dokumen tagihannya
+	// sendiri (controller membatasi query ke `buyer_location_id` miliknya) melalui
+	// permission khusus `menu-internal-sale-invoices` yang bersifat read-only.
+	// `menu-inventory` sengaja TIDAK dipakai sebagai alternatif agar pola OR yang
+	// menjadi akar celah P5 tidak terulang.
+	Route::middleware('permission:menu-internal-sales|menu-internal-sale-invoices')->group(function () {
 		Route::get('/admin/multi-entity/internal-sales', [InternalSaleController::class, 'index'])->name('internal-sales');
 		Route::get('/admin/multi-entity/internal-sales/datatables', [InternalSaleController::class, 'getSales'])->name('internal-sales.datatables');
 		Route::get('/admin/multi-entity/internal-sales/metrics', [InternalSaleController::class, 'getMetrics'])->name('internal-sales.metrics');
+		Route::get('/admin/multi-entity/internal-sales/invoice', [InternalSaleController::class, 'invoice'])->name('internal-sales.invoice');
+	});
+
+	// Penjualan Internal Gudang -> Outlet — TULIS (gudang/owner saja).
+	// Penerbitan faktur, pelunasan kliring, dan pembatalan adalah wewenang gudang.
+	// Guard `assertWarehouseAccess()` di controller dipertahankan sebagai lapis kedua.
+	Route::middleware('permission:menu-internal-sales')->group(function () {
 		Route::get('/admin/multi-entity/internal-sales/add', [InternalSaleController::class, 'showForm'])->name('internal-sales.add');
 		Route::get('/admin/multi-entity/internal-sales/prices', [InternalSaleController::class, 'prices'])->name('internal-sales.prices');
 		Route::post('/admin/multi-entity/internal-sales/save', [InternalSaleController::class, 'save'])->name('internal-sales.save');
-		Route::get('/admin/multi-entity/internal-sales/invoice', [InternalSaleController::class, 'invoice'])->name('internal-sales.invoice');
 		Route::post('/admin/multi-entity/internal-sales/pay', [InternalSaleController::class, 'pay'])->name('internal-sales.pay');
 		Route::post('/admin/multi-entity/internal-sales/void', [InternalSaleController::class, 'void'])->name('internal-sales.void');
 	});

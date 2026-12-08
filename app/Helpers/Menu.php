@@ -240,6 +240,8 @@ class Menu {
 	        'name'      => __('sidebar.text_internal_sales'),
 	        'permission'=> 'access_multi_entity',
 	        'href'      => route('internal-sales'),
+	        // Outlet hanya boleh membaca faktur internal miliknya (read-only).
+	        'also_visible_with' => ['menu-internal-sale-invoices'],
 	        'children'  => []
 	    ];
 
@@ -536,13 +538,36 @@ class Menu {
 		                $menu['children'] = $filteredChildren;
 		                $filteredMenus[] = $menu;
 		            }
-		        } elseif (in_array($menu['id'], $permissions) || ($menu['id'] === 'menu-category' && in_array('menu-post', $permissions))) {
+		        } elseif (self::menuMatchesPermission($menu, $permissions)) {
 		            $filteredMenus[] = $menu;
 		        }
 		    }
 		}
 
 	    return $filteredMenus;
+	}
+
+	/**
+	 * Cek apakah sebuah menu boleh tampil untuk daftar permission user.
+	 *
+	 * Menu dapat mendeklarasikan `also_visible_with` berisi permission alternatif
+	 * (mis. `menu-internal-sale-invoices` untuk outlet yang hanya boleh membaca
+	 * faktur internal miliknya). Permission alternatif ini HANYA untuk tampilan
+	 * sidebar; otorisasi route tetap memakai middleware `permission:`.
+	 */
+	private static function menuMatchesPermission(array $menu, array $permissions): bool
+	{
+	    if (in_array($menu['id'], $permissions, true)) {
+	        return true;
+	    }
+
+	    foreach ((array) ($menu['also_visible_with'] ?? []) as $alternative) {
+	        if (in_array($alternative, $permissions, true)) {
+	            return true;
+	        }
+	    }
+
+	    return $menu['id'] === 'menu-category' && in_array('menu-post', $permissions, true);
 	}
 
 

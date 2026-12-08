@@ -12,6 +12,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Services\FormulationService;
 use App\Services\InventoryService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\TestCase;
@@ -34,6 +35,9 @@ class InventoryEngineTest extends TestCase
 
             StockAdjustmentItem::query()->whereIn('product_id', $this->createdProductIds)->delete();
             StockAdjustment::query()->whereIn('id', $adjustmentIds)->delete();
+            // Saldo stok per lokasi wajib ikut dibersihkan: tanpa ini baris
+            // product_stocks menjadi yatim dan mengotori rekonsiliasi stok dev.
+            DB::table('product_stocks')->whereIn('product_id', $this->createdProductIds)->delete();
             Product::query()->whereIn('id', $this->createdProductIds)->delete();
 
             $this->createdProductIds = [];

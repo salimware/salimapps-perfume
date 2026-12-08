@@ -1666,4 +1666,210 @@ class MultiEntitySprint7Test extends TestCase
         $this->assertStringNotContainsString('id="menu-locations"', $html);
         $this->assertStringNotContainsString('id="menu-price-lists"', $html);
     }
+
+    /**
+     * Regresi P5 lanjutan: outlet boleh MEMBACA faktur penjualan internal miliknya
+     * (read-only) tetapi tetap tidak boleh menerbitkan, melunasi, atau membatalkan.
+     */
+    public function test_outlet_can_read_own_internal_sales_but_cannot_write(): void
+    {
+        $outlet = $this->makeOutlet();
+        $otherOutlet = $this->makeOutlet();
+        $outletUser = $this->outletUser($outlet);
+        $product = $this->makeProduct(100.0, 40000.0, 90000.0);
+        $admin = $this->admin();
+
+        \App\Models\UserGroup::query()
+            ->whereKey((int) $outletUser->user_group_id)
+            ->update([
+                'permissions' => json_encode([
+                    'menu-dashboard',
+                    'menu-pos',
+                    'menu-inventory',
+                    'menu-stock-transfers',
+                    'menu-internal-sale-invoices',
+                ]),
+            ]);
+
+        // Dua faktur internal: satu untuk outlet ini, satu untuk outlet lain.
+        $ownOrder = app(InternalSaleService::class)->create([
+            'buyer_location_id' => $outlet->id,
+            'items' => [['product_id' => $product->id, 'quantity' => 2, 'unit_price' => 50000]],
+            'tax_rate' => 0,
+            'settlement_status' => SalesOrder::SETTLEMENT_UNPAID,
+            'fulfill' => true,
+        ], (int) $admin->user_id);
+        $this->orderIds[] = (int) $ownOrder->id;
+
+        $foreignOrder = app(InternalSaleService::class)->create([
+            'buyer_location_id' => $otherOutlet->id,
+            'items' => [['product_id' => $product->id, 'quantity' => 1, 'unit_price' => 50000]],
+            'tax_rate' => 0,
+            'settlement_status' => SalesOrder::SETTLEMENT_UNPAID,
+            'fulfill' => true,
+        ], (int) $admin->user_id);
+        $this->orderIds[] = (int) $foreignOrder->id;
+
+        $session = ['user' => $outletUser->toArray()];
+
+        // 1. Halaman daftar & faktur miliknya dapat dibuka.
+        $indexResponse = $this->actingAs($outletUser)->withSession($session)->get(route('internal-sales'));
+        $indexResponse->assertOk();
+
+        $html = $indexResponse->getContent();
+        // Menu faktur internal tampil lewat permission baca, tanpa master multi-entitas.
+        $this->assertStringContainsString('id="menu-internal-sales"', $html);
+        $this->assertStringNotContainsString('id="menu-locations"', $html);
+        // Tombol "Tambah" (terbit faktur) tidak dirender untuk outlet.
+        $this->assertStringNotContainsString(route('internal-sales.add'), $html);
+
+        $this->actingAs($outletUser)->withSession($session)
+            ->get(route('internal-sales.invoice', ['primary_key' => Crypt::encryptString((string) $ownOrder->id)]))
+            ->assertOk();
+
+        // 2. Datatables hanya berisi faktur outlet sendiri.
+        $response = $this->actingAs($outletUser)->withSession($session)
+            ->getJson(route('internal-sales.datatables'))
+            ->assertOk();
+
+        $ids = array_column($response->json('data'), 'id');
+        $this->assertContains((int) $ownOrder->id, $ids);
+        $this->assertNotContains((int) $foreignOrder->id, $ids);
+
+        // 3. Faktur outlet lain tidak dapat dibuka (dialihkan, bukan 500 / bocor).
+        $this->actingAs($outletUser)->withSession($session)
+            ->get(route('internal-sales.invoice', ['primary_key' => Crypt::encryptString((string) $foreignOrder->id)]))
+            ->assertRedirect(route('internal-sales'));
+
+        // 4. Jalur tulis ditolak middleware permission (redirect ke halaman ditolak).
+        $this->actingAs($outletUser)->withSession($session)->get(route('internal-sales.add'))
+            ->assertRedirect(route('error.denied'));
+
+        $this->actingAs($outletUser)->withSession($session)
+            ->postJson(route('internal-sales.save'), [
+                'buyer_location_id' => $outlet->id,
+                'product_id' => [$product->id],
+                'quantity' => [1],
+                'unit_price' => [50000],
+            ])
+            ->assertRedirect(route('error.denied'));
+
+        $this->actingAs($outletUser)->withSession($session)
+            ->postJson(route('internal-sales.pay'), [
+                'primary_key' => Crypt::encryptString((string) $ownOrder->id),
+                'amount' => 10000,
+            ])
+            ->assertRedirect(route('error.denied'));
+
+        $this->actingAs($outletUser)->withSession($session)
+            ->postJson(route('internal-sales.void'), [
+                'primary_key' => Crypt::encryptString((string) $ownOrder->id),
+                'reason' => 'Percobaan outlet',
+            ])
+            ->assertRedirect(route('error.denied'));
+
+        // 5. Tidak ada dokumen baru, tidak ada pelunasan, dan faktur tidak dibatalkan.
+        $this->assertSame(2, SalesOrder::query()
+            ->where('order_type', SalesOrder::TYPE_INTERNAL_SALE)
+            ->whereIn('id', [(int) $ownOrder->id, (int) $foreignOrder->id])
+            ->count());
+        $this->assertSame(0, InterEntityPayment::query()->where('sales_order_id', (int) $ownOrder->id)->count());
+        $this->assertSame(SalesOrder::SETTLEMENT_UNPAID, $ownOrder->refresh()->settlement_status);
+        $this->assertNotSame(SalesOrder::STATUS_VOID, $ownOrder->status);
+    }
+
+    /**
+     * Regresi P5 lanjutan: guard gudang di controller penjualan internal tetap
+     * menolak outlet walau permission tulis sengaja diberikan (defense in depth).
+     */
+    public function test_internal_sale_write_guard_blocks_outlet_even_with_permission(): void
+    {
+        $outlet = $this->makeOutlet();
+        $outletUser = $this->outletUser($outlet);
+        $product = $this->makeProduct(100.0, 40000.0, 90000.0);
+
+        \App\Models\UserGroup::query()
+            ->whereKey((int) $outletUser->user_group_id)
+            ->update([
+                'permissions' => json_encode([
+                    'menu-dashboard',
+                    'menu-pos',
+                    'menu-inventory',
+                    'menu-internal-sales',
+                ]),
+            ]);
+
+        $session = ['user' => $outletUser->toArray()];
+
+        $ordersBefore = SalesOrder::query()->where('order_type', SalesOrder::TYPE_INTERNAL_SALE)->count();
+
+        // Halaman form dialihkan ke dashboard dengan pesan error.
+        $this->actingAs($outletUser)->withSession($session)->get(route('internal-sales.add'))
+            ->assertRedirect(route('dashboard.index'));
+
+        // Endpoint tulis mengembalikan 403 dan tidak membuat dokumen.
+        $this->actingAs($outletUser)->withSession($session)
+            ->postJson(route('internal-sales.save'), [
+                'buyer_location_id' => $outlet->id,
+                'product_id' => [$product->id],
+                'quantity' => [1],
+                'unit_price' => [50000],
+            ])
+            ->assertStatus(403);
+
+        $this->assertSame(
+            $ordersBefore,
+            SalesOrder::query()->where('order_type', SalesOrder::TYPE_INTERNAL_SALE)->count()
+        );
+    }
+
+    /**
+     * Regresi P5 lanjutan: admin/gudang tetap dapat menerbitkan penjualan internal
+     * dan melihat semua faktur (jalur baca & tulis tidak ikut rusak).
+     */
+    public function test_admin_can_still_use_internal_sale_read_and_write_routes(): void
+    {
+        $outlet = $this->makeOutlet();
+        $product = $this->makeProduct(100.0, 40000.0, 90000.0);
+        $admin = $this->admin();
+        $session = ['user' => $admin->toArray()];
+
+        $this->actingAs($admin)->withSession($session)->get(route('internal-sales'))->assertOk();
+        $this->actingAs($admin)->withSession($session)->get(route('internal-sales.add'))->assertOk();
+
+        $this->actingAs($admin)->withSession($session)
+            ->postJson(route('internal-sales.save'), [
+                'buyer_location_id' => $outlet->id,
+                'product_id' => [$product->id],
+                'quantity' => [3],
+                'unit_price' => [50000],
+                'tax_rate' => 0,
+                'settlement_status' => SalesOrder::SETTLEMENT_UNPAID,
+            ])
+            ->assertOk()
+            ->assertJsonStructure(['success', 'redirect']);
+
+        $order = SalesOrder::query()
+            ->where('order_type', SalesOrder::TYPE_INTERNAL_SALE)
+            ->where('buyer_location_id', $outlet->id)
+            ->latest('id')
+            ->first();
+
+        $this->assertNotNull($order);
+        $this->orderIds[] = (int) $order->id;
+
+        // Pelunasan kliring oleh gudang tetap berjalan.
+        $this->actingAs($admin)->withSession($session)
+            ->postJson(route('internal-sales.pay'), [
+                'primary_key' => Crypt::encryptString((string) $order->id),
+                'amount' => (float) $order->grand_total,
+                'payment_method' => InterEntityPayment::METHOD_CLEARING,
+            ])
+            ->assertOk();
+
+        $this->assertSame(
+            SalesOrder::SETTLEMENT_PAID,
+            $order->refresh()->settlement_status
+        );
+    }
 }

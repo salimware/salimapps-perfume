@@ -9,9 +9,9 @@
 | Atribut Dokumen | Rincian |
 | :--- | :--- |
 | **Nama Proyek** | SalimApps Perfume (Toko & Grosir Parfum ERP/POS) |
-| **Versi Dokumen** | 1.8.2 (Sprint 7 P1–P3 + Hardening P4 & P5: Otorisasi Multi-Entitas) |
+| **Versi Dokumen** | 1.8.3 (Sprint 7 P1–P3 + Hardening P4 & P5: Otorisasi Multi-Entitas) |
 | **Penyusun** | Senior Software Architect / Tech Lead (15+ YOE) & SalimApps Engineering |
-| **Status Dokumen** | Implementasi — Sprint 7 Prioritas 1–5 selesai & terverifikasi (147 tests / 1854 assertions) |
+| **Status Dokumen** | Implementasi — Sprint 7 Prioritas 1–5 selesai & terverifikasi (150 tests / 1888 assertions) |
 | **Target Runtime** | PHP `8.5.x` (64-bit NTS) via Laragon (`D:\laragon\bin\php\php-8.5.12-nts-Win32-vs17-x64`) |
 | **Framework Engine** | Laravel `13.x` Slim Skeleton (`bootstrap/app.php`) |
 | **Database Server** | MySQL / MariaDB (InnoDB, `utf8mb4_unicode_ci`, Prefix: `sws_`) |
@@ -377,7 +377,7 @@ pie title Kontribusi Penjualan Fragrance Family (Contoh Laporan)
 
 ---
 
-#### 4.8 Modul 8: Multi-Entitas Gudang Pusat & Jaringan Outlet (Terimplementasi v1.8.2)
+#### 4.8 Modul 8: Multi-Entitas Gudang Pusat & Jaringan Outlet (Terimplementasi v1.8.3)
 
 > **Status: TERIMPLEMENTASI (Sprint 7 Prioritas 1–5 selesai & terverifikasi).** Modul ini memperluas modul 1–7 yang sudah berjalan, bukan menggantikannya.
 
@@ -463,6 +463,7 @@ Harga tidak lagi hanya mengandalkan `product_tier_prices`; diusulkan master harg
 - User outlet tidak dapat mengakses menu PO/GRN supplier, master price list, atau data outlet lain.
 - **Master lintas entitas diproteksi ganda:** guard `LocationContext::assertMasterDataAccess()` di controller + permission spesifik (`menu-locations`, `menu-customer-segments`, `menu-price-lists`). Id menu induk (`menu-multi-entity`) **tidak** boleh dipakai sebagai alternatif pada middleware route.
 - **Kanal grosir B2B khusus gudang:** route `wholesale.*` hanya memakai `menu-wholesale` (bukan `menu-inventory`), dan `WholesaleOrderController`/`ReceivableController`/`DeliveryOrderController` memanggil `assertWarehouseAccess()` sebagai lapis kedua.
+- **Penjualan internal dipisah baca/tulis:** outlet memegang `menu-internal-sale-invoices` (baca & cetak faktur miliknya, scoped `buyer_location_id`), sedangkan `menu-internal-sales` (terbit, pelunasan kliring, pembatalan) hanya untuk gudang/owner dengan guard `assertWarehouseAccess()` sebagai lapis kedua.
 - Migrasi data lama: seluruh stok & transaksi eksisting di-backfill ke `location_id` gudang pusat default dan `segment_id` retail/internal yang sesuai.
 
 ---
@@ -905,6 +906,22 @@ Audit lanjutan menemukan pola yang sama seperti P4 pada **master multi-entitas**
 | **Test** | `tests/Feature/MultiEntitySprint7Test.php` diperluas menjadi **32 kasus / 290 assertions**: penolakan outlet menulis master lokasi/segmen/price list (termasuk saat permission master sengaja diberikan), penolakan route master tanpa permission spesifik, penolakan outlet membuka modul grosir B2B & piutang, guard gudang pada controller grosir, serta verifikasi menu Transfer Stok tetap tampil di sidebar outlet. **Total full test suite: 147 passed (1854 assertions).** |
 | **Catatan Deploy** | Jalankan `php artisan migrate` (migrasi permission) dan `php artisan db:seed --class=MultiEntityRoleSeeder` (idempoten) setelah deploy. Grup "Kepala Outlet" yang sudah ada akan kehilangan akses master — ini memang perilaku yang diinginkan. |
 
+#### Hardening Prioritas 5 (lanjutan) — Pemisahan Route Penjualan Internal: Baca vs Tulis (v1.8.3)
+**Tanggal:** 2026-12-09 · **Status:** SELESAI & TERVERIFIKASI
+
+Setelah P5, outlet kehilangan **seluruh** akses ke modul penjualan internal, termasuk kemampuan melihat dan mencetak faktur tagihannya sendiri. Ini menimbulkan masalah operasional: outlet tidak dapat memverifikasi jumlah tagihan antar-entitas yang harus dibayar/dikliringkan. Route kini dipisah menurut sifat operasinya.
+
+| Kategori | Perubahan |
+| :--- | :--- |
+| **Penting — Permission baca khusus** | Permission baru `menu-internal-sale-invoices` bersifat **read-only**: hanya membuka `internal-sales`, `internal-sales.datatables`, `internal-sales.metrics`, dan `internal-sales.invoice`. Route tulis (`add`, `prices`, `save`, `pay`, `void`) tetap eksklusif `menu-internal-sales` (gudang/owner). Alternatif OR sengaja **tidak** memakai `menu-inventory` agar pola yang menjadi akar celah P5 tidak terulang. |
+| **Penting — Scoping data outlet** | `InternalSaleController` sudah membatasi `index`/`getSales`/`metrics` ke `buyer_location_id` milik user outlet, dan `resolveOrder()` menolak dokumen milik outlet lain. Faktur entitas lain kini dialihkan ke daftar dengan pesan error (bukan 500 atau kebocoran data). |
+| **Penting — Guard gudang jalur tulis** | `showForm`, `prices`, `save`, `pay`, dan `void` memanggil `assertWarehouseAccess()` sebagai lapis kedua: halaman dialihkan ke dashboard, endpoint JSON mengembalikan **403**. Bila permission tulis keliru diberikan ke outlet, outlet tetap tidak dapat menerbitkan/melunasi/membatalkan dokumen. |
+| **Minor — UI outlet read-only** | `internal_sales/index.blade.php` menyembunyikan tombol "Tambah" dan filter outlet untuk user outlet; `invoice.blade.php` tidak merender tombol batal maupun form pelunasan (outlet hanya melihat status tagihan & rincian pembayaran). |
+| **Minor — Sidebar** | `Menu::filterMenuByPermission()` mendukung kunci `also_visible_with`, sehingga item `menu-internal-sales` tetap tampil bagi grup yang hanya memiliki `menu-internal-sale-invoices`. Kunci ini **hanya** memengaruhi tampilan sidebar; otorisasi route tetap di middleware `permission:`. |
+| **Seeder & migrasi** | `MultiEntityRoleSeeder` menambahkan `menu-internal-sale-invoices` ke peran **Kepala Outlet**. Migrasi `2026_12_09_000003_add_internal_sale_invoice_read_permission.php` memberikan permission tersebut kepada grup outlet eksisting (memiliki `menu-pos` **dan** tidak memiliki `menu-purchasing`), sehingga tidak ada grup gudang yang ikut terpengaruh. |
+| **Test** | Tambahan **3 kasus / 31 assertions**: outlet membaca faktur miliknya (200) dan hanya melihat fakturnya di datatables, faktur outlet lain dialihkan, seluruh jalur tulis ditolak tanpa efek samping (tanpa dokumen/pelunasan baru), guard gudang menolak walau permission tulis diberikan, serta admin tetap dapat menerbitkan & melunasi. **Total full test suite: 150 passed (1888 assertions).** |
+| **Higiene Tes — Stok Yatim** | Ditemukan 793 baris `product_stocks` yatim (product sudah dihapus) akibat `tearDown` pada 6 kelas tes lama (`WholesaleSprint4Test`, `PurchasingSprint5Test`, `PosTerminalSprint3Test`, `InventoryEngineTest`, `SalesOrderCostSnapshotTest`, `ProductClassAndCostComponentsTest`) yang menghapus `products` tanpa membersihkan `product_stocks`. DB dev jadi tidak seimbang (118.237 vs 74.100). Kini setiap `tearDown` ikut menghapus `product_stocks`; data yatim dibersihkan dan rekonsiliasi kembali **74.100 = 74.100** dengan **0 baris yatim** bahkan setelah full suite dijalankan berulang. |
+
 ---
 
 *Dokumen versi 1.6.1 — Seluruh Sprint pengembangan (Sprint 1–6), peningkatan Master Produk (`item_class` & Komponen HPP Reusable), serta Snapshot HPP Historis `sales_order_items` telah terverifikasi secara menyeluruh dengan pengujian otomatis (105 passed / 1501 assertions).*
@@ -916,3 +933,5 @@ Audit lanjutan menemukan pola yang sama seperti P4 pada **master multi-entitas**
 *Versi 1.8.1 — **Hardening Prioritas 4**: guard gudang diperluas ke pembatalan PO/GRN, pembatalan faktur internal berbayar diblokir, permission pengadaan dipisahkan dari `menu-inventory`, serta scoping lokasi diterapkan pada rincian/cetak PO-GRN dan modul hutang dagang. Seluruh pengujian otomatis lulus: **141 tests / 1795 assertions**.*
 
 *Versi 1.8.2 — **Hardening Prioritas 5**: master multi-entitas (lokasi, segmen pelanggan, price list) diproteksi `assertMasterDataAccess()` dan permission-nya dipisahkan dari `menu-multi-entity`; kanal grosir B2B, surat jalan, dan piutang pelanggan ditutup untuk outlet (retail-only) beserta guard gudang di controller; menu Transfer Stok diangkat menjadi menu tersendiri agar outlet tetap dapat mengajukan permintaan barang; seeder peran & migrasi permission diperbarui. Seluruh pengujian otomatis lulus: **147 tests / 1854 assertions**.*
+
+*Versi 1.8.3 — **Pemisahan route penjualan internal (baca vs tulis)**: permission read-only `menu-internal-sale-invoices` memungkinkan outlet melihat dan mencetak faktur tagihannya sendiri (scoped `buyer_location_id`), sementara penerbitan, pelunasan kliring, dan pembatalan tetap eksklusif `menu-internal-sales` dengan guard `assertWarehouseAccess()` sebagai lapis kedua. Sidebar mendukung `also_visible_with`, dan migrasi `2026_12_09_000003` memberikan permission baca ke grup outlet eksisting. Seluruh pengujian otomatis lulus: **150 tests / 1888 assertions**.*
