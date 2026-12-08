@@ -9,9 +9,9 @@
 | Atribut Dokumen | Rincian |
 | :--- | :--- |
 | **Nama Proyek** | SalimApps Perfume (Toko & Grosir Parfum ERP/POS) |
-| **Versi Dokumen** | 1.8.1 (Sprint 7 P1–P3 + Hardening P4: Otorisasi & Integritas Multi-Entitas) |
+| **Versi Dokumen** | 1.8.2 (Sprint 7 P1–P3 + Hardening P4 & P5: Otorisasi Multi-Entitas) |
 | **Penyusun** | Senior Software Architect / Tech Lead (15+ YOE) & SalimApps Engineering |
-| **Status Dokumen** | Implementasi — Sprint 7 Prioritas 1–4 selesai & terverifikasi (141 tests / 1795 assertions) |
+| **Status Dokumen** | Implementasi — Sprint 7 Prioritas 1–5 selesai & terverifikasi (147 tests / 1854 assertions) |
 | **Target Runtime** | PHP `8.5.x` (64-bit NTS) via Laragon (`D:\laragon\bin\php\php-8.5.12-nts-Win32-vs17-x64`) |
 | **Framework Engine** | Laravel `13.x` Slim Skeleton (`bootstrap/app.php`) |
 | **Database Server** | MySQL / MariaDB (InnoDB, `utf8mb4_unicode_ci`, Prefix: `sws_`) |
@@ -377,9 +377,9 @@ pie title Kontribusi Penjualan Fragrance Family (Contoh Laporan)
 
 ---
 
-#### 4.8 Modul 8: Multi-Entitas Gudang Pusat & Jaringan Outlet (Terimplementasi v1.8.0)
+#### 4.8 Modul 8: Multi-Entitas Gudang Pusat & Jaringan Outlet (Terimplementasi v1.8.2)
 
-> **Status: TERIMPLEMENTASI (Sprint 7 Prioritas 1–3 selesai & terverifikasi).** Modul ini memperluas modul 1–7 yang sudah berjalan, bukan menggantikannya.
+> **Status: TERIMPLEMENTASI (Sprint 7 Prioritas 1–5 selesai & terverifikasi).** Modul ini memperluas modul 1–7 yang sudah berjalan, bukan menggantikannya.
 
 ##### 4.8.1 Master Entitas & Lokasi
 - CRUD `locations`: tipe `warehouse` / `outlet`, kode unik, nama, alamat, telepon, kota, penanggung jawab, dan status aktif.
@@ -461,6 +461,8 @@ Harga tidak lagi hanya mengandalkan `product_tier_prices`; diusulkan master harg
 - **Outlet retail-only:** outlet tidak dapat membuat SO grosir, mengakses price list grosir/reseller, atau mengubah kanal penjualan menjadi B2B.
 - **Faktur pajak internal default 0%:** transaksi internal tetap membuat dokumen pajak internal, tetapi `tax_rate` awal adalah 0% dan hanya dapat diubah oleh role berwenang.
 - User outlet tidak dapat mengakses menu PO/GRN supplier, master price list, atau data outlet lain.
+- **Master lintas entitas diproteksi ganda:** guard `LocationContext::assertMasterDataAccess()` di controller + permission spesifik (`menu-locations`, `menu-customer-segments`, `menu-price-lists`). Id menu induk (`menu-multi-entity`) **tidak** boleh dipakai sebagai alternatif pada middleware route.
+- **Kanal grosir B2B khusus gudang:** route `wholesale.*` hanya memakai `menu-wholesale` (bukan `menu-inventory`), dan `WholesaleOrderController`/`ReceivableController`/`DeliveryOrderController` memanggil `assertWarehouseAccess()` sebagai lapis kedua.
 - Migrasi data lama: seluruh stok & transaksi eksisting di-backfill ke `location_id` gudang pusat default dan `segment_id` retail/internal yang sesuai.
 
 ---
@@ -660,7 +662,7 @@ gantt
 | **Sprint 4: Grosir B2B & Piutang** | Modul Sales Order grosir, surat jalan (DO), faktur komersial A4/A5, termin tempo piutang, dan kartu piutang reseller. | Penjualan partai besar/kalengan berjalan dengan kontrol plafon kredit piutang. |
 | **Sprint 5: Purchasing & Supplier** | Modul Purchase Order, Penerimaan Barang (GRN), pencatatan hutang dagang, dan update HPP otomatis. | Stok kaleng dan botol dapat di-restock dari supplier dengan perhitungan HPP akurat. |
 | **Sprint 6: Laporan & Katalog Publik** | Dashboard laba rugi, laporan aroma terlaris (*fast-moving*), arus kas, serta pembaruan katalog publik aroma parfum + WhatsApp order. | Pemilik toko memiliki laporan keuangan lengkap, dan pelanggan online dapat memesan via web. |
-| **Sprint 7: Multi-Entitas Gudang & Outlet (Selesai)** | Master `locations`, master `customer_segments` & `price_lists`, stok per lokasi (`product_stocks`), penjualan internal gudang &rarr; outlet + faktur pajak internal (PPN default 0%), pemenuhan via stock transfer, RBAC per lokasi, outlet retail-only, laporan konsolidasi vs per outlet, pemetaan segmen pelanggan, guard gudang PO/GRN, serta piutang/hutang antar-entitas. | Gudang menjadi pusat pengadaan, distribusi, dan penetapan harga per segmen; outlet beroperasi retail dengan stok dan kas yang terisolasi. |
+| **Sprint 7: Multi-Entitas Gudang & Outlet (Selesai)** | Master `locations`, master `customer_segments` & `price_lists`, stok per lokasi (`product_stocks`), penjualan internal gudang &rarr; outlet + faktur pajak internal (PPN default 0%), pemenuhan via stock transfer, RBAC per lokasi, outlet retail-only, laporan konsolidasi vs per outlet, pemetaan segmen pelanggan, guard gudang PO/GRN, piutang/hutang antar-entitas, serta **hardening P4–P5** (guard pembatalan dokumen, pemisahan permission master & kanal grosir, scoping baca PO/GRN/hutang dagang). | Gudang menjadi pusat pengadaan, distribusi, dan penetapan harga per segmen; outlet beroperasi retail dengan stok dan kas yang terisolasi serta tidak dapat menembus master data maupun kanal B2B. |
 
 ---
 
@@ -886,6 +888,23 @@ Hasil audit pasca-P3 menemukan bahwa guard gudang hanya terpasang pada jalur *tu
 | **Penting — Scoping hutang dagang** | `PayableService` menyuntikkan `LocationContext`; `getAgingReport()` dan `getSupplierPayableSummary()` (open receipts, riwayat GRN, riwayat pembayaran) ter-scope per lokasi, dan `recordPayment()` menolak pembayaran hutang di luar lokasi gudang. `PayableController` mengalihkan outlet dari halaman hutang dengan pesan error. |
 | **Minor — Endpoint saran restock** | `PurchaseOrderController::getLowStockSuggestions()` menangkap `RuntimeException` dan mengembalikan `{"products": []}` + pesan, sehingga user outlet tidak lagi menerima halaman error 500. |
 
+#### Hardening Prioritas 5 — Otorisasi Master & Kanal Retail-Only (v1.8.2)
+**Tanggal:** 2026-12-09 · **Status:** SELESAI & TERVERIFIKASI
+
+Audit lanjutan menemukan pola yang sama seperti P4 pada **master multi-entitas** dan **kanal grosir**: permission `menu-multi-entity` dan `menu-inventory` dipakai sebagai alternatif (OR) pada route, sehingga outlet dapat menembus modul yang seharusnya khusus gudang.
+
+| Kategori | Perubahan |
+| :--- | :--- |
+| **Kritis — Outlet dapat menulis master lintas entitas** | `LocationController`, `CustomerSegmentController`, dan `PriceListController` tidak menyuntikkan `LocationContext` sama sekali. Terbukti lewat probe: outlet berhasil `POST locations.save` (200) dan `customer-segments.save` (200), serta lolos validasi otorisasi pada `price-lists.save`. Kini ketiga controller menyuntikkan `LocationContext` dan memanggil guard baru **`LocationContext::assertMasterDataAccess()`** pada `index`, `showForm`, `save`, `delete`, `toggleStatus`, `getMetrics`, serta endpoint datatables. Halaman dialihkan ke dashboard dengan pesan error; endpoint JSON mengembalikan **403**. |
+| **Kritis — Pemisahan permission master** | Route master diubah dari `permission:menu-locations\|menu-multi-entity` menjadi `permission:menu-locations` (idem untuk `menu-customer-segments` dan `menu-price-lists`). Id menu induk tidak lagi menjadi jalan masuk universal. |
+| **Kritis — Kanal grosir B2B terbuka untuk outlet** | Grup route `wholesale.*` diubah dari `permission:menu-wholesale\|menu-inventory` menjadi `permission:menu-wholesale`. Terbukti lewat probe: outlet (memiliki `menu-inventory`) dapat membuka daftar SO grosir, form SO baru, dan **piutang pelanggan** (semua 200) — melanggar aturan *outlet retail-only* (§4.8.7). |
+| **Penting — Guard gudang di controller grosir** | `WholesaleOrderController`, `ReceivableController`, dan `DeliveryOrderController` menyuntikkan `LocationContext` dan memanggil `assertWarehouseAccess()` pada seluruh aksi baca/tulis. Ini lapis kedua: bila outlet keliru diberi `menu-wholesale`, halaman dialihkan ke dashboard dan endpoint JSON mengembalikan 403 — bukan menampilkan data. |
+| **Penting — Penjualan internal khusus gudang** | Grup route `internal-sales.*` diubah dari `permission:menu-internal-sales\|menu-multi-entity` menjadi `permission:menu-internal-sales`. Penerbitan faktur, pelunasan kliring, dan pembatalan tetap wewenang gudang; guard `isOutletUser()` di controller dipertahankan sebagai lapis kedua. |
+| **Penting — Menu Transfer Stok tetap tersedia untuk outlet** | `menu-stock-transfers` dipindah dari anak `menu-multi-entity` menjadi menu tingkat atas di `app/Helpers/Menu.php`, agar outlet tetap dapat mengajukan permintaan barang setelah akses master dicabut. |
+| **Penting — Seeder & migrasi peran** | `MultiEntityRoleSeeder` diperbarui: grup **Manajer Gudang Pusat** (permission pengadaan + master + internal sales), **Kepala Outlet** (POS, stok outlet, transfer, laporan — **tanpa** master/penjualan internal), **Kasir Outlet** (POS saja). Migrasi `2026_12_09_000002_split_multi_entity_master_permissions.php` memberi permission baru hanya kepada grup yang memiliki `menu-purchasing` (gudang/owner), sehingga akses tidak hilang setelah deploy dan grup outlet tidak ikut mendapatkannya. |
+| **Test** | `tests/Feature/MultiEntitySprint7Test.php` diperluas menjadi **32 kasus / 290 assertions**: penolakan outlet menulis master lokasi/segmen/price list (termasuk saat permission master sengaja diberikan), penolakan route master tanpa permission spesifik, penolakan outlet membuka modul grosir B2B & piutang, guard gudang pada controller grosir, serta verifikasi menu Transfer Stok tetap tampil di sidebar outlet. **Total full test suite: 147 passed (1854 assertions).** |
+| **Catatan Deploy** | Jalankan `php artisan migrate` (migrasi permission) dan `php artisan db:seed --class=MultiEntityRoleSeeder` (idempoten) setelah deploy. Grup "Kepala Outlet" yang sudah ada akan kehilangan akses master — ini memang perilaku yang diinginkan. |
+
 ---
 
 *Dokumen versi 1.6.1 — Seluruh Sprint pengembangan (Sprint 1–6), peningkatan Master Produk (`item_class` & Komponen HPP Reusable), serta Snapshot HPP Historis `sales_order_items` telah terverifikasi secara menyeluruh dengan pengujian otomatis (105 passed / 1501 assertions).*
@@ -895,3 +914,5 @@ Hasil audit pasca-P3 menemukan bahwa guard gudang hanya terpasang pada jalur *tu
 *Versi 1.8.0 — Sprint 7 Multi-Entitas **selesai diimplementasikan** (Prioritas 1–3): master lokasi/segmen/price list, stok per lokasi, penjualan internal + faktur pajak internal default 0%, transfer stok atomik, RBAC & scoping per lokasi, pemetaan segmen pelanggan, guard gudang pada PO/GRN (outlet hanya restock via penjualan internal), serta mekanisme piutang/hutang antar-entitas dengan pencatatan kliring bertahap.*
 
 *Versi 1.8.1 — **Hardening Prioritas 4**: guard gudang diperluas ke pembatalan PO/GRN, pembatalan faktur internal berbayar diblokir, permission pengadaan dipisahkan dari `menu-inventory`, serta scoping lokasi diterapkan pada rincian/cetak PO-GRN dan modul hutang dagang. Seluruh pengujian otomatis lulus: **141 tests / 1795 assertions**.*
+
+*Versi 1.8.2 — **Hardening Prioritas 5**: master multi-entitas (lokasi, segmen pelanggan, price list) diproteksi `assertMasterDataAccess()` dan permission-nya dipisahkan dari `menu-multi-entity`; kanal grosir B2B, surat jalan, dan piutang pelanggan ditutup untuk outlet (retail-only) beserta guard gudang di controller; menu Transfer Stok diangkat menjadi menu tersendiri agar outlet tetap dapat mengajukan permintaan barang; seeder peran & migrasi permission diperbarui. Seluruh pengujian otomatis lulus: **147 tests / 1854 assertions**.*

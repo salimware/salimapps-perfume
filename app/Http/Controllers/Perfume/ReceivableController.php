@@ -10,19 +10,49 @@ use App\Models\Config;
 use App\Models\Customer;
 use App\Models\ReceivablePayment;
 use App\Models\SalesOrder;
+use App\Services\LocationContext;
 use App\Services\ReceivableService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
+use RuntimeException;
 use Throwable;
 
 class ReceivableController extends Controller
 {
     public function __construct(
         private readonly ReceivableService $receivableService,
+        private readonly LocationContext $locations,
     ) {
+    }
+
+    /**
+     * Piutang pelanggan grosir hanya milik gudang pusat; outlet bersifat retail-only
+     * dan tidak boleh melihat data keuangan pelanggan lintas entitas.
+     */
+    private function denyNonWarehouse(): ?RedirectResponse
+    {
+        try {
+            $this->locations->assertWarehouseAccess();
+        } catch (RuntimeException $e) {
+            return redirect()->route('dashboard.index')->with('error', $e->getMessage());
+        }
+
+        return null;
+    }
+
+    private function denyNonWarehouseJson(): ?JsonResponse
+    {
+        try {
+            $this->locations->assertWarehouseAccess();
+        } catch (RuntimeException $e) {
+            return response()->json(['error' => $e->getMessage()], 403);
+        }
+
+        return null;
     }
 
     /**
@@ -87,6 +117,10 @@ class ReceivableController extends Controller
 
     public function index()
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $agingData = $this->receivableService->getAgingReport();
         $agingData['customers'] = array_map(function (array $customer): array {
             $customer['public_id'] = $this->publicCustomerId((int) $customer['customer_id']);
@@ -109,6 +143,10 @@ class ReceivableController extends Controller
 
     public function customerLedger(string $customerId)
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $summary = $this->receivableService->getCustomerReceivableSummary($this->resolveCustomerId($customerId));
 
         // Sembunyikan ID mentah: lampirkan token publik untuk URL & data pembayaran.
@@ -139,6 +177,10 @@ class ReceivableController extends Controller
 
     public function pay(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouseJson()) {
+            return $denied;
+        }
+
         $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
 
         try {
@@ -160,6 +202,10 @@ class ReceivableController extends Controller
 
     public function reminder(string $id): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouseJson()) {
+            return $denied;
+        }
+
         $order = SalesOrder::query()->with('customer')->findOrFail($this->resolveOrderId($id));
 
         $storeName = Config::getConfig('config_company') ?: 'SalimApps Perfume';

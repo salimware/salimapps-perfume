@@ -129,6 +129,34 @@ class LocationContext
         return $locationId;
     }
 
+    /**
+     * Guard master data lintas entitas (lokasi, segmen pelanggan, price list).
+     *
+     * Master ini menentukan struktur jaringan (entitas, segmentasi harga), sehingga
+     * hanya gudang pusat (user yang ditautkan ke lokasi gudang) atau user global
+     * (Owner/Admin tanpa location_id) yang boleh mengelola. Outlet tidak boleh
+     * membuat outlet baru, segmen baru, maupun price list grosir sendiri.
+     */
+    public function assertMasterDataAccess(): void
+    {
+        if ($this->isGlobal()) {
+            return;
+        }
+
+        $user = $this->user();
+        $locationId = $user && $user->location_id ? (int) $user->location_id : 0;
+
+        if ($locationId > 0) {
+            $location = Location::query()->find($locationId);
+
+            if ($location && $location->isWarehouse()) {
+                return;
+            }
+        }
+
+        throw new RuntimeException('Master data multi-entitas hanya dapat dikelola oleh lokasi gudang atau owner.');
+    }
+
     public function assertOutletAccess(?int $locationId): int
     {
         if ($locationId === null || $locationId <= 0) {

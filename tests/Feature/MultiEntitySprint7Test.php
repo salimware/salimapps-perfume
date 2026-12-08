@@ -1336,4 +1336,334 @@ class MultiEntitySprint7Test extends TestCase
                 ->value('quantity')
         );
     }
+
+    /**
+     * Regresi P5: outlet tidak boleh mengubah master lintas entitas (lokasi,
+     * segmen pelanggan, price list) meskipun grupnya memiliki `menu-multi-entity`.
+     */
+    public function test_outlet_cannot_write_multi_entity_master_data(): void
+    {
+        $outlet = $this->makeOutlet();
+        $outletUser = $this->outletUser($outlet);
+
+        // Simulasikan kondisi terburuk: grup outlet bahkan diberi permission master
+        // spesifik (mis. salah konfigurasi admin). Guard controller harus tetap menolak.
+        \App\Models\UserGroup::query()
+            ->whereKey((int) $outletUser->user_group_id)
+            ->update([
+                'permissions' => json_encode([
+                    'menu-dashboard',
+                    'menu-inventory',
+                    'menu-stock-transfers',
+                    'menu-multi-entity',
+                    'menu-locations',
+                    'menu-customer-segments',
+                    'menu-price-lists',
+                ]),
+            ]);
+
+        $session = ['user' => $outletUser->toArray()];
+
+        $locationCount = Location::query()->count();
+        $segmentCount = CustomerSegment::query()->count();
+        $priceListCount = PriceList::query()->count();
+
+        // 1. Master lokasi: save ditolak (403), tidak ada lokasi baru.
+        $this->actingAs($outletUser)->withSession($session)
+            ->postJson(route('locations.save'), [
+                'code' => 'OUT-HACK-' . strtoupper(Str::random(4)),
+                'name' => 'Lokasi Buatan Outlet',
+                'type' => Location::TYPE_OUTLET,
+                'is_active' => 1,
+            ])
+            ->assertStatus(403);
+
+        $this->assertSame($locationCount, Location::query()->count());
+
+        // 2. Master segmen pelanggan: save ditolak (403).
+        $this->actingAs($outletUser)->withSession($session)
+            ->postJson(route('customer-segments.save'), [
+                'code' => 'SEG-HACK-' . strtoupper(Str::random(4)),
+                'name' => 'Segmen Buatan Outlet',
+                'type' => CustomerSegment::TYPE_DISTRIBUTOR,
+                'is_active' => 1,
+            ])
+            ->assertStatus(403);
+
+        $this->assertSame($segmentCount, CustomerSegment::query()->count());
+
+        // 3. Master price list: save ditolak (403) walau payload item valid.
+        $this->actingAs($outletUser)->withSession($session)
+            ->postJson(route('price-lists.save'), [
+                'code' => 'PL-HACK-' . strtoupper(Str::random(4)),
+                'name' => 'Price List Buatan Outlet',
+                'segment_id' => CustomerSegment::idForType(CustomerSegment::TYPE_WHOLESALE),
+                'items_json' => json_encode([['product_id' => 1, 'unit_price' => 1000]]),
+                'is_active' => 1,
+            ])
+            ->assertStatus(403);
+
+        $this->assertSame($priceListCount, PriceList::query()->count());
+
+        // 4. Endpoint baca (datatables/metrics) juga ditolak.
+        foreach ([
+            route('locations.datatables'),
+            route('locations.metrics'),
+            route('customer-segments.datatables'),
+            route('customer-segments.metrics'),
+            route('price-lists.datatables'),
+            route('price-lists.metrics'),
+        ] as $url) {
+            $this->actingAs($outletUser)->withSession($session)->get($url)
+                ->assertStatus(403);
+        }
+    }
+
+    /**
+     * Regresi P5: permission master multi-entitas dipisah dari `menu-multi-entity`
+     * sehingga outlet tidak dapat membuka halaman master sama sekali.
+     */
+    public function test_multi_entity_master_routes_require_dedicated_permission(): void
+    {
+        $outlet = $this->makeOutlet();
+        $outletUser = $this->outletUser($outlet);
+
+        // Grup outlet dengan menu induk saja (tanpa permission master spesifik).
+        \App\Models\UserGroup::query()
+            ->whereKey((int) $outletUser->user_group_id)
+            ->update([
+                'permissions' => json_encode([
+                    'menu-dashboard',
+                    'menu-inventory',
+                    'menu-stock-transfers',
+                    'menu-multi-entity',
+                ]),
+            ]);
+
+        $session = ['user' => $outletUser->toArray()];
+
+        foreach ([
+            'locations',
+            'locations.add',
+            'customer-segments',
+            'customer-segments.add',
+            'price-lists',
+            'price-lists.add',
+            'internal-sales',
+            'internal-sales.add',
+        ] as $name) {
+            $this->actingAs($outletUser)->withSession($session)->get(route($name))
+                ->assertRedirect(route('error.denied'));
+        }
+    }
+
+    /**
+     * Regresi P5: admin/gudang tetap dapat mengelola master multi-entitas.
+     */
+    public function test_admin_can_still_manage_multi_entity_master_data(): void
+    {
+        $admin = $this->admin();
+        $session = ['user' => $admin->toArray()];
+
+        $createdLocationId = null;
+        $createdSegmentId = null;
+        $createdPriceListId = null;
+
+        try {
+            // Master lokasi.
+            $code = 'OUT-P5-' . strtoupper(Str::random(5));
+            $this->actingAs($admin)->withSession($session)
+                ->postJson(route('locations.save'), [
+                    'code' => $code,
+                    'name' => 'Outlet P5 ' . $code,
+                    'type' => Location::TYPE_OUTLET,
+                    'parent_location_id' => Location::defaultWarehouseId(),
+                    'is_active' => 1,
+                ])
+                ->assertOk()
+                ->assertJsonStructure(['success', 'redirect']);
+
+            $location = Location::query()->where('code', $code)->first();
+            $this->assertNotNull($location);
+            $createdLocationId = (int) $location->id;
+
+            // Master segmen pelanggan.
+            $segmentCode = 'SEG-P5-' . strtoupper(Str::random(5));
+            $this->actingAs($admin)->withSession($session)
+                ->postJson(route('customer-segments.save'), [
+                    'code' => $segmentCode,
+                    'name' => 'Segmen P5 ' . $segmentCode,
+                    'type' => CustomerSegment::TYPE_DISTRIBUTOR,
+                    'default_discount' => 5,
+                    'is_active' => 1,
+                ])
+                ->assertOk();
+
+            $segment = CustomerSegment::query()->where('code', $segmentCode)->first();
+            $this->assertNotNull($segment);
+            $createdSegmentId = (int) $segment->id;
+
+            // Master price list.
+            $product = $this->makeProduct(10.0, 40000.0, 90000.0);
+            $priceListCode = 'PL-P5-' . strtoupper(Str::random(5));
+            $this->actingAs($admin)->withSession($session)
+                ->postJson(route('price-lists.save'), [
+                    'code' => $priceListCode,
+                    'name' => 'Price List P5 ' . $priceListCode,
+                    'segment_id' => $createdSegmentId,
+                    'items_json' => json_encode([
+                        ['product_id' => (int) $product->id, 'unit_price' => 55000, 'min_qty' => 1],
+                    ]),
+                    'is_active' => 1,
+                ])
+                ->assertOk();
+
+            $priceList = PriceList::query()->where('code', $priceListCode)->first();
+            $this->assertNotNull($priceList);
+            $createdPriceListId = (int) $priceList->id;
+            $this->assertSame(1, $priceList->items()->count());
+
+            // Halaman master tetap dapat dibuka admin.
+            foreach (['locations', 'customer-segments', 'price-lists'] as $name) {
+                $this->actingAs($admin)->withSession($session)->get(route($name))->assertOk();
+            }
+        } finally {
+            if ($createdPriceListId !== null) {
+                \App\Models\PriceListItem::query()->where('price_list_id', $createdPriceListId)->delete();
+                PriceList::query()->whereKey($createdPriceListId)->delete();
+            }
+            if ($createdSegmentId !== null) {
+                CustomerSegment::query()->whereKey($createdSegmentId)->delete();
+            }
+            if ($createdLocationId !== null) {
+                Location::query()->whereKey($createdLocationId)->delete();
+            }
+        }
+    }
+
+    /**
+     * Regresi P5: outlet retail-only tidak boleh membuka modul grosir B2B, surat
+     * jalan, maupun piutang pelanggan — sebelumnya lolos lewat `menu-inventory`.
+     */
+    public function test_outlet_cannot_access_wholesale_b2b_modules(): void
+    {
+        $outlet = $this->makeOutlet();
+        $outletUser = $this->outletUser($outlet);
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct(50.0, 40000.0, 90000.0);
+
+        // Grup outlet dengan menu-inventory (kondisi nyata Kepala Outlet).
+        \App\Models\UserGroup::query()
+            ->whereKey((int) $outletUser->user_group_id)
+            ->update([
+                'permissions' => json_encode([
+                    'menu-dashboard',
+                    'menu-pos',
+                    'menu-inventory',
+                    'menu-stock-transfers',
+                ]),
+            ]);
+
+        $session = ['user' => $outletUser->toArray()];
+
+        // 1. Halaman modul grosir & piutang ditolak di middleware permission.
+        foreach ([
+            'wholesale.orders',
+            'wholesale.order.add',
+            'wholesale.delivery-orders',
+            'wholesale.receivables',
+        ] as $name) {
+            $this->actingAs($outletUser)->withSession($session)->get(route($name))
+                ->assertRedirect(route('error.denied'));
+        }
+
+        // 2. Endpoint tulis grosir juga ditolak.
+        $ordersBefore = SalesOrder::query()->where('order_type', SalesOrder::TYPE_WHOLESALE)->count();
+
+        $this->actingAs($outletUser)->withSession($session)
+            ->postJson(route('wholesale.order.save'), [
+                'customer_id' => (int) $customer->customer_id,
+                'product_id' => [(int) $product->id],
+                'quantity' => [1],
+                'unit_price' => [1500],
+            ])
+            ->assertRedirect(route('error.denied'));
+
+        $this->assertSame(
+            $ordersBefore,
+            SalesOrder::query()->where('order_type', SalesOrder::TYPE_WHOLESALE)->count()
+        );
+    }
+
+    /**
+     * Regresi P5: guard gudang di controller grosir tetap menolak walau outlet
+     * (keliru) diberi permission `menu-wholesale`.
+     */
+    public function test_wholesale_controller_guard_blocks_outlet_even_with_permission(): void
+    {
+        $outlet = $this->makeOutlet();
+        $outletUser = $this->outletUser($outlet);
+
+        \App\Models\UserGroup::query()
+            ->whereKey((int) $outletUser->user_group_id)
+            ->update([
+                'permissions' => json_encode([
+                    'menu-dashboard',
+                    'menu-pos',
+                    'menu-inventory',
+                    'menu-wholesale',
+                ]),
+            ]);
+
+        $session = ['user' => $outletUser->toArray()];
+
+        // Halaman dialihkan ke dashboard dengan pesan error (bukan 500).
+        $this->actingAs($outletUser)->withSession($session)->get(route('wholesale.orders'))
+            ->assertRedirect(route('dashboard.index'));
+
+        // Endpoint JSON mengembalikan 403.
+        $this->actingAs($outletUser)->withSession($session)
+            ->getJson(route('wholesale.orders.datatables'))
+            ->assertStatus(403);
+
+        $this->actingAs($outletUser)->withSession($session)
+            ->getJson(route('wholesale.orders.metrics'))
+            ->assertStatus(403);
+    }
+
+    /**
+     * Regresi P5: memisahkan `menu-stock-transfers` dari induk `menu-multi-entity`
+     * tidak boleh menghilangkan akses outlet untuk mengajukan permintaan barang.
+     */
+    public function test_outlet_sidebar_still_shows_stock_transfers_menu(): void
+    {
+        $outlet = $this->makeOutlet();
+        $outletUser = $this->outletUser($outlet);
+
+        \App\Models\UserGroup::query()
+            ->whereKey((int) $outletUser->user_group_id)
+            ->update([
+                'permissions' => json_encode([
+                    'menu-dashboard',
+                    'menu-pos',
+                    'menu-inventory',
+                    'menu-stock-transfers',
+                ]),
+            ]);
+
+        $session = ['user' => $outletUser->toArray()];
+
+        // Halaman tetap dapat diakses.
+        $this->actingAs($outletUser)->withSession($session)->get(route('stock-transfers'))->assertOk();
+
+        // Menu Transfer Stok tampil di sidebar (bukan tersembunyi karena induknya absen).
+        $html = $this->actingAs($outletUser)->withSession($session)
+            ->get(route('stock-transfers'))
+            ->getContent();
+
+        $this->assertStringContainsString('id="menu-stock-transfers"', $html);
+        // Master multi-entitas tidak ikut muncul.
+        $this->assertStringNotContainsString('id="menu-locations"', $html);
+        $this->assertStringNotContainsString('id="menu-price-lists"', $html);
+    }
 }

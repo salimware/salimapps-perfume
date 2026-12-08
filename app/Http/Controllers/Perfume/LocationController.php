@@ -8,15 +8,28 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\CustomerSegment;
 use App\Models\Location;
+use App\Services\LocationContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class LocationController extends Controller
 {
+    public function __construct(
+        private readonly LocationContext $locations,
+    ) {
+    }
+
     public function index()
     {
+        try {
+            $this->locations->assertMasterDataAccess();
+        } catch (RuntimeException $e) {
+            return redirect()->route('dashboard.index')->with('error', $e->getMessage());
+        }
+
         $breadcrumbs = $this->breadcrumbs(__('perfume.text_locations'));
 
         return view('backend.perfume.multi_entity.locations.index', [
@@ -29,6 +42,10 @@ class LocationController extends Controller
 
     public function getLocations(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $search = trim((string) $request->input('search.value', ''));
         $type = trim((string) $request->input('type', ''));
         $status = $request->input('status', '');
@@ -97,6 +114,10 @@ class LocationController extends Controller
 
     public function showForm(Request $request)
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $primaryKey = $request->query('primary_key');
         $location = null;
         $subtitle = __('perfume.text_location_add');
@@ -137,6 +158,10 @@ class LocationController extends Controller
 
     public function save(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $json = ['error' => []];
 
         $code = strtoupper(trim((string) $request->input('code', '')));
@@ -209,6 +234,10 @@ class LocationController extends Controller
 
     public function delete(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $selected = (array) $request->input('selected', []);
         if ($selected === []) {
             return response()->json(['error' => 'Pilih minimal satu lokasi untuk dihapus.']);
@@ -248,6 +277,10 @@ class LocationController extends Controller
 
     public function toggleStatus(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         try {
             $location = Location::findOrFail((int) Crypt::decryptString((string) $request->input('primary_key')));
             $location->is_active = !$location->is_active;
@@ -266,7 +299,25 @@ class LocationController extends Controller
 
     public function getMetrics(): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         return response()->json($this->metrics());
+    }
+
+    /**
+     * Tolak user non-gudang pada endpoint JSON master lokasi.
+     */
+    private function denyNonWarehouse(): ?JsonResponse
+    {
+        try {
+            $this->locations->assertMasterDataAccess();
+        } catch (RuntimeException $e) {
+            return response()->json(['error' => $e->getMessage()], 403);
+        }
+
+        return null;
     }
 
     private function metrics(): array

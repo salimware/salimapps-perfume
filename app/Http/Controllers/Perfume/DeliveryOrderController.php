@@ -9,20 +9,49 @@ use App\Models\ActivityLog;
 use App\Models\Config;
 use App\Models\DeliveryOrder;
 use App\Models\SalesOrder;
+use App\Services\LocationContext;
 use App\Services\WholesaleService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Throwable;
 
 class DeliveryOrderController extends Controller
 {
     public function __construct(
         private readonly WholesaleService $wholesaleService,
+        private readonly LocationContext $locations,
     ) {
+    }
+
+    /**
+     * Surat jalan hanya untuk pengiriman grosir dari gudang pusat.
+     */
+    private function denyNonWarehouse(): ?RedirectResponse
+    {
+        try {
+            $this->locations->assertWarehouseAccess();
+        } catch (RuntimeException $e) {
+            return redirect()->route('dashboard.index')->with('error', $e->getMessage());
+        }
+
+        return null;
+    }
+
+    private function denyNonWarehouseJson(): ?JsonResponse
+    {
+        try {
+            $this->locations->assertWarehouseAccess();
+        } catch (RuntimeException $e) {
+            return response()->json(['error' => $e->getMessage()], 403);
+        }
+
+        return null;
     }
 
     /**
@@ -57,6 +86,10 @@ class DeliveryOrderController extends Controller
 
     public function index()
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         return view('backend.perfume.wholesale.delivery.index', [
             'title' => __('perfume.text_delivery_orders_title'),
             'breadcrumbs' => [
@@ -93,6 +126,10 @@ class DeliveryOrderController extends Controller
 
     public function getDeliveryOrders(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouseJson()) {
+            return $denied;
+        }
+
         $start = max(0, (int) $request->input('start', 0));
         $length = max(1, min(100, (int) $request->input('length', 10)));
         $search = trim((string) $request->input('search.value', ''));
@@ -208,6 +245,10 @@ class DeliveryOrderController extends Controller
 
     public function create(string $salesOrderId)
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $order = SalesOrder::query()
             ->with(['items.product.baseUnit', 'customer'])
             ->findOrFail($this->resolveId($salesOrderId));
@@ -228,6 +269,10 @@ class DeliveryOrderController extends Controller
 
     public function save(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouseJson()) {
+            return $denied;
+        }
+
         $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
 
         try {
@@ -256,6 +301,10 @@ class DeliveryOrderController extends Controller
 
     public function print(string $id)
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $do = DeliveryOrder::query()
             ->with(['salesOrder.customer', 'items.product.baseUnit', 'creator'])
             ->findOrFail($this->resolveId($id));

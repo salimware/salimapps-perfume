@@ -10,15 +10,28 @@ use App\Models\CustomerSegment;
 use App\Models\Location;
 use App\Models\PriceList;
 use App\Models\Product;
+use App\Services\LocationContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class PriceListController extends Controller
 {
+    public function __construct(
+        private readonly LocationContext $locations,
+    ) {
+    }
+
     public function index()
     {
+        try {
+            $this->locations->assertMasterDataAccess();
+        } catch (RuntimeException $e) {
+            return redirect()->route('dashboard.index')->with('error', $e->getMessage());
+        }
+
         return view('backend.perfume.multi_entity.price_lists.index', [
             'title' => __('perfume.text_price_lists'),
             'subtitle' => __('perfume.text_price_list_list'),
@@ -29,6 +42,10 @@ class PriceListController extends Controller
 
     public function getPriceLists(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $search = trim((string) $request->input('search.value', ''));
         $segmentId = $request->filled('segment_id') ? (int) $request->input('segment_id') : null;
         $start = max(0, (int) $request->input('start', 0));
@@ -84,6 +101,10 @@ class PriceListController extends Controller
 
     public function showForm(Request $request)
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $primaryKey = $request->query('primary_key');
         $priceList = null;
         $items = collect();
@@ -122,6 +143,10 @@ class PriceListController extends Controller
 
     public function save(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $json = ['error' => []];
 
         $code = strtoupper(trim((string) $request->input('code', '')));
@@ -209,6 +234,10 @@ class PriceListController extends Controller
 
     public function delete(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $selected = (array) $request->input('selected', []);
         $deleted = 0;
 
@@ -233,6 +262,10 @@ class PriceListController extends Controller
 
     public function toggleStatus(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         try {
             $priceList = PriceList::findOrFail((int) Crypt::decryptString((string) $request->input('primary_key')));
             $priceList->is_active = !$priceList->is_active;
@@ -246,7 +279,25 @@ class PriceListController extends Controller
 
     public function getMetrics(): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         return response()->json($this->metrics());
+    }
+
+    /**
+     * Tolak user non-gudang pada endpoint JSON master price list.
+     */
+    private function denyNonWarehouse(): ?JsonResponse
+    {
+        try {
+            $this->locations->assertMasterDataAccess();
+        } catch (RuntimeException $e) {
+            return response()->json(['error' => $e->getMessage()], 403);
+        }
+
+        return null;
     }
 
     private function metrics(): array

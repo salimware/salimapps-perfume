@@ -7,15 +7,28 @@ namespace App\Http\Controllers\Perfume;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\CustomerSegment;
+use App\Services\LocationContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class CustomerSegmentController extends Controller
 {
+    public function __construct(
+        private readonly LocationContext $locations,
+    ) {
+    }
+
     public function index()
     {
+        try {
+            $this->locations->assertMasterDataAccess();
+        } catch (RuntimeException $e) {
+            return redirect()->route('dashboard.index')->with('error', $e->getMessage());
+        }
+
         return view('backend.perfume.multi_entity.segments.index', [
             'title' => __('perfume.text_customer_segments'),
             'subtitle' => __('perfume.text_customer_segment_list'),
@@ -26,6 +39,10 @@ class CustomerSegmentController extends Controller
 
     public function getSegments(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $search = trim((string) $request->input('search.value', ''));
         $start = max(0, (int) $request->input('start', 0));
         $length = max(1, min(100, (int) $request->input('length', 10)));
@@ -69,6 +86,10 @@ class CustomerSegmentController extends Controller
 
     public function showForm(Request $request)
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $primaryKey = $request->query('primary_key');
         $segment = null;
         $subtitle = __('perfume.text_customer_segment_add');
@@ -101,6 +122,10 @@ class CustomerSegmentController extends Controller
 
     public function save(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $json = ['error' => []];
 
         $code = strtoupper(trim((string) $request->input('code', '')));
@@ -164,6 +189,10 @@ class CustomerSegmentController extends Controller
 
     public function delete(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $selected = (array) $request->input('selected', []);
         $deleted = 0;
 
@@ -190,6 +219,10 @@ class CustomerSegmentController extends Controller
 
     public function toggleStatus(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         try {
             $segment = CustomerSegment::findOrFail((int) Crypt::decryptString((string) $request->input('primary_key')));
             $segment->is_active = !$segment->is_active;
@@ -203,7 +236,25 @@ class CustomerSegmentController extends Controller
 
     public function getMetrics(): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         return response()->json($this->metrics());
+    }
+
+    /**
+     * Tolak user non-gudang pada endpoint JSON master segmen pelanggan.
+     */
+    private function denyNonWarehouse(): ?JsonResponse
+    {
+        try {
+            $this->locations->assertMasterDataAccess();
+        } catch (RuntimeException $e) {
+            return response()->json(['error' => $e->getMessage()], 403);
+        }
+
+        return null;
     }
 
     private function metrics(): array

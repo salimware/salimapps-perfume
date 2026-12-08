@@ -214,8 +214,11 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::get('/admin/pos/shift/summary', [PosShiftController::class, 'summary'])->name('pos.shift.summary');
 	});
 
-	// Perfume Wholesale B2B, Delivery Orders (Surat Jalan), & Piutang Tempo
-	Route::middleware('permission:menu-wholesale|menu-inventory')->group(function () {
+	// Perfume Wholesale B2B, Delivery Orders (Surat Jalan), & Piutang Tempo.
+	// Outlet retail-only: `menu-inventory` TIDAK dipakai sebagai alternatif karena
+	// Kepala Outlet memilikinya, sehingga sebelumnya outlet dapat membuka SO grosir
+	// dan piutang pelanggan lintas entitas.
+	Route::middleware('permission:menu-wholesale')->group(function () {
 		// Sales Orders Grosir B2B
 		Route::get('/admin/wholesale/orders', [WholesaleOrderController::class, 'index'])->name('wholesale.orders');
 		Route::get('/admin/wholesale/orders/datatables', [WholesaleOrderController::class, 'getOrders'])->name('wholesale.orders.datatables');
@@ -285,7 +288,9 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 	});
 
 	// Perfume Multi-Entity: master lokasi/segmen/price list (hanya gudang & owner)
-	Route::middleware('permission:menu-locations|menu-multi-entity')->group(function () {
+	// Sengaja TIDAK memakai `menu-multi-entity` sebagai alternatif: id menu induk
+	// tidak boleh menjadi jalan masuk universal ke master data lintas entitas.
+	Route::middleware('permission:menu-locations')->group(function () {
 		Route::get('/admin/multi-entity/locations', [LocationController::class, 'index'])->name('locations');
 		Route::get('/admin/multi-entity/locations/datatables', [LocationController::class, 'getLocations'])->name('locations.datatables');
 		Route::get('/admin/multi-entity/locations/metrics', [LocationController::class, 'getMetrics'])->name('locations.metrics');
@@ -296,7 +301,7 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/multi-entity/locations/toggle-status', [LocationController::class, 'toggleStatus'])->name('locations.toggle.status');
 	});
 
-	Route::middleware('permission:menu-customer-segments|menu-multi-entity')->group(function () {
+	Route::middleware('permission:menu-customer-segments')->group(function () {
 		Route::get('/admin/multi-entity/customer-segments', [CustomerSegmentController::class, 'index'])->name('customer-segments');
 		Route::get('/admin/multi-entity/customer-segments/datatables', [CustomerSegmentController::class, 'getSegments'])->name('customer-segments.datatables');
 		Route::get('/admin/multi-entity/customer-segments/metrics', [CustomerSegmentController::class, 'getMetrics'])->name('customer-segments.metrics');
@@ -307,7 +312,7 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/multi-entity/customer-segments/toggle-status', [CustomerSegmentController::class, 'toggleStatus'])->name('customer-segments.toggle.status');
 	});
 
-	Route::middleware('permission:menu-price-lists|menu-multi-entity')->group(function () {
+	Route::middleware('permission:menu-price-lists')->group(function () {
 		Route::get('/admin/multi-entity/price-lists', [PriceListController::class, 'index'])->name('price-lists');
 		Route::get('/admin/multi-entity/price-lists/datatables', [PriceListController::class, 'getPriceLists'])->name('price-lists.datatables');
 		Route::get('/admin/multi-entity/price-lists/metrics', [PriceListController::class, 'getMetrics'])->name('price-lists.metrics');
@@ -318,8 +323,11 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/multi-entity/price-lists/toggle-status', [PriceListController::class, 'toggleStatus'])->name('price-lists.toggle.status');
 	});
 
-	// Penjualan Internal Gudang -> Outlet (gudang/owner)
-	Route::middleware('permission:menu-internal-sales|menu-multi-entity')->group(function () {
+	// Penjualan Internal Gudang -> Outlet (gudang/owner).
+	// Sengaja TIDAK memakai `menu-multi-entity`/`menu-inventory`: penerbitan faktur,
+	// pelunasan kliring, dan pembatalan adalah wewenang gudang. Guard di controller
+	// (`isOutletUser()`) tetap dipertahankan sebagai lapis kedua.
+	Route::middleware('permission:menu-internal-sales')->group(function () {
 		Route::get('/admin/multi-entity/internal-sales', [InternalSaleController::class, 'index'])->name('internal-sales');
 		Route::get('/admin/multi-entity/internal-sales/datatables', [InternalSaleController::class, 'getSales'])->name('internal-sales.datatables');
 		Route::get('/admin/multi-entity/internal-sales/metrics', [InternalSaleController::class, 'getMetrics'])->name('internal-sales.metrics');
@@ -331,8 +339,9 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/multi-entity/internal-sales/void', [InternalSaleController::class, 'void'])->name('internal-sales.void');
 	});
 
-	// Transfer Stok & permintaan barang outlet
-	Route::middleware('permission:menu-stock-transfers|menu-multi-entity|menu-inventory')->group(function () {
+	// Transfer Stok & permintaan barang outlet (outlet boleh mengajukan permintaan).
+	// `menu-multi-entity` tidak dipakai lagi sebagai jalan masuk universal.
+	Route::middleware('permission:menu-stock-transfers|menu-inventory')->group(function () {
 		Route::get('/admin/multi-entity/stock-transfers', [StockTransferController::class, 'index'])->name('stock-transfers');
 		Route::get('/admin/multi-entity/stock-transfers/datatables', [StockTransferController::class, 'getTransfers'])->name('stock-transfers.datatables');
 		Route::get('/admin/multi-entity/stock-transfers/metrics', [StockTransferController::class, 'getMetrics'])->name('stock-transfers.metrics');

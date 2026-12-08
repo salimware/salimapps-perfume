@@ -10,20 +10,50 @@ use App\Models\Config;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\SalesOrder;
+use App\Services\LocationContext;
 use App\Services\WholesaleService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Throwable;
 
 class WholesaleOrderController extends Controller
 {
     public function __construct(
         private readonly WholesaleService $wholesaleService,
+        private readonly LocationContext $locations,
     ) {
+    }
+
+    /**
+     * Penjualan grosir B2B hanya milik gudang pusat; outlet bersifat retail-only.
+     * Guard ini adalah lapis kedua setelah middleware permission.
+     */
+    private function denyNonWarehouse(): ?RedirectResponse
+    {
+        try {
+            $this->locations->assertWarehouseAccess();
+        } catch (RuntimeException $e) {
+            return redirect()->route('dashboard.index')->with('error', $e->getMessage());
+        }
+
+        return null;
+    }
+
+    private function denyNonWarehouseJson(): ?JsonResponse
+    {
+        try {
+            $this->locations->assertWarehouseAccess();
+        } catch (RuntimeException $e) {
+            return response()->json(['error' => $e->getMessage()], 403);
+        }
+
+        return null;
     }
 
     /**
@@ -59,6 +89,10 @@ class WholesaleOrderController extends Controller
 
     public function index()
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         return view('backend.perfume.wholesale.order.index', [
             'title' => __('perfume.text_wholesale_orders_title'),
             'breadcrumbs' => [
@@ -72,6 +106,10 @@ class WholesaleOrderController extends Controller
 
     public function getOrders(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouseJson()) {
+            return $denied;
+        }
+
         $start = max(0, (int) $request->input('start', 0));
         $length = max(1, min(100, (int) $request->input('length', 10)));
         $search = trim((string) $request->input('search.value', ''));
@@ -194,11 +232,19 @@ class WholesaleOrderController extends Controller
 
     public function getMetrics(): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouseJson()) {
+            return $denied;
+        }
+
         return response()->json($this->wholesaleService->getWholesaleMetrics());
     }
 
     public function showForm(?string $id = null)
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $customers = Customer::query()
             ->where('status', 1)
             ->orderBy('customer_name')
@@ -226,6 +272,10 @@ class WholesaleOrderController extends Controller
 
     public function save(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouseJson()) {
+            return $denied;
+        }
+
         $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
 
         try {
@@ -256,6 +306,10 @@ class WholesaleOrderController extends Controller
 
     public function edit(string $id)
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $order = SalesOrder::query()
             ->with(['items.product.baseUnit', 'customer'])
             ->where('order_type', SalesOrder::TYPE_WHOLESALE)
@@ -302,6 +356,10 @@ class WholesaleOrderController extends Controller
 
     public function update(Request $request, string $id): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouseJson()) {
+            return $denied;
+        }
+
         $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
 
         try {
@@ -346,6 +404,10 @@ class WholesaleOrderController extends Controller
 
     public function show(string $id)
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $order = SalesOrder::query()
             ->with(['items.product.baseUnit', 'customer', 'user', 'deliveryOrders.items', 'receivablePayments.creator'])
             ->findOrFail($this->resolveId($id));
@@ -371,6 +433,10 @@ class WholesaleOrderController extends Controller
 
     public function invoice(string $id)
     {
+        if ($denied = $this->denyNonWarehouse()) {
+            return $denied;
+        }
+
         $order = SalesOrder::query()
             ->with(['items.product.baseUnit', 'customer', 'user', 'receivablePayments'])
             ->findOrFail($this->resolveId($id));
@@ -387,6 +453,10 @@ class WholesaleOrderController extends Controller
 
     public function cancel(Request $request): JsonResponse
     {
+        if ($denied = $this->denyNonWarehouseJson()) {
+            return $denied;
+        }
+
         $reason = trim((string) $request->input('reason', 'Pembatalan pesanan grosir'));
         $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
 

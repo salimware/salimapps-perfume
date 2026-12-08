@@ -243,14 +243,6 @@ class Menu {
 	        'children'  => []
 	    ];
 
-		$multiEntity[] = [
-	        'id'        => 'menu-stock-transfers',
-	        'name'      => __('sidebar.text_stock_transfers'),
-	        'permission'=> 'access_multi_entity',
-	        'href'      => route('stock-transfers'),
-	        'children'  => []
-	    ];
-
 		$menus[] = [
 	        'id'        => 'menu-multi-entity',
 	        'icon'      => 'fa-building',
@@ -258,6 +250,18 @@ class Menu {
 	        'permission'=> 'access_multi_entity',
 	        'href'      => '#',
 	        'children'  => $multiEntity
+	    ];
+
+		// Transfer stok & permintaan barang outlet sengaja diletakkan sebagai menu
+		// tersendiri (bukan anak `menu-multi-entity`) agar outlet tetap dapat
+		// mengajukan permintaan barang tanpa diberi akses master multi-entitas.
+		$menus[] = [
+	        'id'        => 'menu-stock-transfers',
+	        'icon'      => 'fa-exchange-alt',
+	        'name'      => __('sidebar.text_stock_transfers'),
+	        'permission'=> 'access_multi_entity',
+	        'href'      => route('stock-transfers'),
+	        'children'  => []
 	    ];
 
 		$reports = [];
