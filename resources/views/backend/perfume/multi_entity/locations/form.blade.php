@@ -155,11 +155,8 @@ $(document).ready(function () {
   }
 
   // Inisialisasi semua select dengan bootstrap-select (selectpicker)
-  $('#form-location .selectpicker').selectpicker({
-    style: '',
-    liveSearch: false,
-    noneSelectedText: '{{ __('perfume.text_select') }}'
-  });
+  // Sesuai pola supplier_form.blade.php: panggil tanpa parameter untuk hindari error "Cannot call a class as a function"
+  $('#form-location .selectpicker').selectpicker();
 
   // Kunci input numerik hanya untuk angka & titik desimal
   $('input[type="number"]').on('keypress input', function (e) {
