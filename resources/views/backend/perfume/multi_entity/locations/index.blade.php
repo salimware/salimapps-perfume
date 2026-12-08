@@ -68,7 +68,7 @@
           <div class="row align-items-end">
             <div class="col-lg-3 col-md-4 mb-2 mb-md-0">
               <label class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_location_type') }}</label>
-              <select id="input-type" class="form-control">
+              <select id="input-type" class="selectpicker form-control" data-width="100%" data-container="body">
                 <option value="all">{{ __('perfume.text_all') }}</option>
                 <option value="warehouse">{{ __('perfume.text_warehouse') }}</option>
                 <option value="outlet">{{ __('perfume.text_outlet') }}</option>
@@ -76,7 +76,7 @@
             </div>
             <div class="col-lg-3 col-md-4 mb-2 mb-md-0">
               <label class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_status') }}</label>
-              <select id="input-status" class="form-control">
+              <select id="input-status" class="selectpicker form-control" data-width="100%" data-container="body">
                 <option value="all">{{ __('perfume.text_all') }}</option>
                 <option value="1">{{ __('perfume.text_active') }}</option>
                 <option value="0">{{ __('perfume.text_inactive') }}</option>
@@ -117,6 +117,9 @@
 <script type="text/javascript">
 $(document).ready(function () {
   const token = $('meta[name="csrf-token"]').attr('content');
+
+  // Inisialisasi semua select filter dengan bootstrap-select
+  $('.filter-toolbar .selectpicker').selectpicker();
 
   const table = $('#table-locations').DataTable({
     processing: true,
@@ -162,7 +165,8 @@ $(document).ready(function () {
     }
   });
 
-  $('#input-type, #input-status').on('change', () => table.ajax.reload());
+  // Bootstrap-select menembak event 'changed.bs.select' pada select mentah
+  $('#input-type, #input-status').on('changed.bs.select', function () { table.ajax.reload(); });
   let timer;
   $('#input-search').on('keyup input', function () {
     clearTimeout(timer);
