@@ -744,6 +744,7 @@ return [
     'text_internal_sale_add' => 'Terbitkan Penjualan Internal Baru',
     'text_internal_sale_invoice' => 'Faktur Penjualan Internal',
     'text_stock_transfers' => 'Transfer Stok Antar Lokasi',
+    'text_stock_transfer' => 'Transfer Stok',
     'text_stock_transfer_list' => 'Pengiriman dan penerimaan barang antar gudang dan outlet',
     'text_stock_transfer_add' => 'Buat Transfer Stok Baru',
     'text_stock_transfer_request' => 'Ajukan Permintaan Barang ke Gudang',
