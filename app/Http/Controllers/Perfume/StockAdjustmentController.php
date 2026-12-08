@@ -6,10 +6,13 @@ namespace App\Http\Controllers\Perfume;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\Location;
 use App\Models\Product;
+use App\Models\ProductStock;
 use App\Models\StockAdjustment;
 use App\Models\StockAdjustmentItem;
 use App\Services\InventoryService;
+use App\Services\LocationContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,27 +23,39 @@ class StockAdjustmentController extends Controller
 {
     public function __construct(
         private readonly InventoryService $inventory,
+        private readonly LocationContext $locations,
     ) {
     }
 
-    public function index()
+    public function index(Request $request)
     {
         $breadcrumbs = $this->breadcrumbs(__('perfume.text_stock_adjustment_list'), route('inventory.adjustments'));
+        $locationId = $this->locations->optionalLocationId(
+            $request->filled('location_id') ? (int) $request->input('location_id') : null
+        );
 
         return view('backend.perfume.inventory.adjustment.index', [
             'title' => __('perfume.text_stock_adjustments'),
             'subtitle' => __('perfume.text_stock_adjustment_list'),
             'breadcrumbs' => $breadcrumbs,
-            'metrics' => $this->calculateMetrics(),
+            'metrics' => $this->calculateMetrics($locationId),
             'types' => $this->typeOptions(),
+            'locations' => $this->visibleLocations(),
+            'locationId' => $locationId,
+            'isGlobal' => $this->locations->isGlobal(),
         ]);
     }
 
     public function getAdjustments(Request $request): JsonResponse
     {
+        $locationId = $this->locations->optionalLocationId(
+            $request->filled('location_id') ? (int) $request->input('location_id') : null
+        );
+
         $params = [
             'search' => $request->input('search.value'),
             'type' => $request->input('type', ''),
+            'location_id' => $locationId,
             'start' => $request->input('start'),
             'length' => $request->input('length'),
             'orderColumnIndex' => $request->input('order.0.column'),
@@ -63,6 +78,7 @@ class StockAdjustmentController extends Controller
                 'type' => $row->type,
                 'type_label' => $typeLabels[$row->type] ?? e($row->type),
                 'adjustment_date' => $row->adjustment_date ? date('d M Y', strtotime((string) $row->adjustment_date)) : '-',
+                'location_name' => e((string) ($row->location_name ?? '-')),
                 'total_qty' => number_format((float) ($totals[$row->id] ?? 0), 4),
                 'notes' => e((string) ($row->notes ?? '-')),
                 'created_by' => e((string) ($row->user_name ?? '-')),
@@ -78,25 +94,59 @@ class StockAdjustmentController extends Controller
         ]);
     }
 
-    public function showForm()
+    public function showForm(Request $request)
     {
         $breadcrumbs = $this->breadcrumbs(__('perfume.text_stock_adjustment_add'), route('inventory.adjustments.add'));
+
+        $locationId = $this->locations->locationId(
+            $request->filled('location_id') ? (int) $request->input('location_id') : null
+        );
+        $location = Location::query()->find($locationId);
+        $warehouseId = Location::defaultWarehouseId();
+
+        $products = Product::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'product_code', 'name', 'base_unit_id', 'stock_quantity', 'cost_price']);
+
+        $stockMap = ProductStock::query()
+            ->where('location_id', $locationId)
+            ->pluck('quantity', 'product_id');
+
+        foreach ($products as $product) {
+            $product->available_stock = $stockMap->has($product->id)
+                ? (float) $stockMap[$product->id]
+                : ($locationId === $warehouseId ? (float) $product->stock_quantity : 0.0);
+        }
 
         return view('backend.perfume.inventory.adjustment.form', [
             'title' => __('perfume.text_stock_adjustments'),
             'subtitle' => __('perfume.text_stock_adjustment_add'),
             'breadcrumbs' => $breadcrumbs,
             'types' => $this->typeOptions(),
-            'products' => Product::query()
-                ->where('is_active', true)
-                ->orderBy('name')
-                ->get(['id', 'product_code', 'name', 'base_unit_id', 'stock_quantity', 'cost_price']),
+            'products' => $products,
+            'locations' => $this->visibleLocations(),
+            'location' => $location,
+            'locationId' => $locationId,
+            'isGlobal' => $this->locations->isGlobal(),
         ]);
     }
 
     public function save(Request $request): JsonResponse
     {
         $json = ['error' => []];
+
+        try {
+            $locationId = $this->locations->locationId(
+                $request->filled('location_id') ? (int) $request->input('location_id') : null
+            );
+        } catch (\Throwable $e) {
+            return response()->json(['error' => ['location_id' => $e->getMessage()]], 422);
+        }
+
+        if (!Location::query()->whereKey($locationId)->exists()) {
+            return response()->json(['error' => ['location_id' => 'Lokasi penyesuaian tidak valid.']], 422);
+        }
 
         $type = (string) $request->input('type', 'opname');
         if (!in_array($type, InventoryService::ADJUSTMENT_TYPES, true)) {
@@ -134,9 +184,10 @@ class StockAdjustmentController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($request, $type, $date, $items): void {
+            DB::transaction(function () use ($request, $type, $date, $items, $locationId): void {
                 $adjustment = StockAdjustment::create([
                     'adjustment_no' => 'ADJ-' . now()->format('YmdHis') . '-' . str_pad((string) random_int(0, 999), 3, '0', STR_PAD_LEFT),
+                    'location_id' => $locationId,
                     'type' => $type,
                     'adjustment_date' => $date,
                     'notes' => $request->input('notes'),
@@ -151,7 +202,7 @@ class StockAdjustmentController extends Controller
                         continue;
                     }
 
-                    $systemQty = (float) $product->stock_quantity;
+                    $systemQty = $this->inventory->availableQty($product, $locationId);
                     $physicalQty = (float) $item['physical_qty'];
 
                     StockAdjustmentItem::create([
@@ -172,6 +223,7 @@ class StockAdjustmentController extends Controller
                             'unit_cost' => (float) $product->cost_price,
                         ],
                         createdBy: Auth::id(),
+                        locationId: $locationId,
                     );
                 }
 
@@ -190,13 +242,17 @@ class StockAdjustmentController extends Controller
         return response()->json([
             'success' => __('perfume.success_adjustment'),
             'redirect' => route('inventory.adjustments'),
-            'metrics' => $this->calculateMetrics(),
+            'metrics' => $this->calculateMetrics($locationId),
         ]);
     }
 
-    public function getMetrics(): JsonResponse
+    public function getMetrics(Request $request): JsonResponse
     {
-        return response()->json($this->calculateMetrics());
+        $locationId = $this->locations->optionalLocationId(
+            $request->filled('location_id') ? (int) $request->input('location_id') : null
+        );
+
+        return response()->json($this->calculateMetrics($locationId));
     }
 
     /**
@@ -215,16 +271,34 @@ class StockAdjustmentController extends Controller
         ];
     }
 
-    private function calculateMetrics(): array
+    private function calculateMetrics(?int $locationId = null): array
     {
         $today = now()->toDateString();
+        $scoped = fn () => DB::table('stock_adjustments')
+            ->when($locationId !== null, fn ($q) => $q->where('location_id', $locationId));
 
         return [
-            'total' => DB::table('stock_adjustments')->count(),
-            'today' => DB::table('stock_adjustments')->whereDate('adjustment_date', $today)->count(),
-            'items' => (int) DB::table('stock_adjustment_items')->sum('diff_qty'),
-            'low_stock' => $this->inventory->getLowStockCount(),
+            'total' => $scoped()->count(),
+            'today' => $scoped()->whereDate('adjustment_date', $today)->count(),
+            'items' => (int) DB::table('stock_adjustment_items')
+                ->join('stock_adjustments', 'stock_adjustments.id', '=', 'stock_adjustment_items.adjustment_id')
+                ->when($locationId !== null, fn ($q) => $q->where('stock_adjustments.location_id', $locationId))
+                ->sum('stock_adjustment_items.diff_qty'),
+            'low_stock' => $this->inventory->getLowStockCount($locationId),
         ];
+    }
+
+    /**
+     * Lokasi yang boleh dipilih user: semua lokasi untuk admin/owner, hanya
+     * lokasi sendiri untuk staf outlet/gudang yang terikat lokasi.
+     */
+    private function visibleLocations()
+    {
+        return Location::query()
+            ->active()
+            ->when(!$this->locations->isGlobal(), fn ($q) => $q->whereKey($this->locations->locationId()))
+            ->orderBy('name')
+            ->get();
     }
 
     private function breadcrumbs(string $text, string $href): array

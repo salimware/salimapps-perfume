@@ -62,7 +62,7 @@
     <div class="d-flex justify-content-between align-items-center flex-wrap mt-3 mb-3" style="gap: 10px;">
         <p class="text-muted font-13 mb-0">{{ __('perfume.text_report_cash_flow_subtitle') }}</p>
         <div class="d-flex flex-wrap" style="gap: 8px;">
-            <a href="{{ route('perfume.reports.export', ['type' => 'cash-flow', 'start_date' => $startDate, 'end_date' => $endDate]) }}" class="btn btn-outline-success btn-sm font-weight-bold">
+            <a href="{{ route('perfume.reports.export', ['type' => 'cash-flow', 'start_date' => $startDate, 'end_date' => $endDate, 'location_id' => $locationId]) }}" class="btn btn-outline-success btn-sm font-weight-bold">
                 <i class="fas fa-file-excel me-1"></i> Ekspor CSV
             </a>
             <button onclick="window.print()" class="btn btn-outline-primary btn-sm font-weight-bold">
@@ -77,10 +77,22 @@
             <div class="col-lg-4 col-md-4 col-sm-6 mb-2"><label for="cash-flow-start-date">Tanggal Mulai</label><div class="input-group date report-date-picker" id="dtp-cash-flow-start" data-target-input="nearest">
                 <input type="text" id="cash-flow-start-date" name="start_date" class="form-control datetimepicker-input" data-target="#dtp-cash-flow-start" value="{{ $startDate }}" autocomplete="off"><div class="input-group-text" data-target="#dtp-cash-flow-start" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
             </div></div>
-            <div class="col-lg-4 col-md-4 col-sm-6 mb-2"><label for="cash-flow-end-date">Tanggal Selesai</label><div class="input-group date report-date-picker" id="dtp-cash-flow-end" data-target-input="nearest">
+            <div class="col-lg-3 col-md-4 col-sm-6 mb-2"><label for="cash-flow-end-date">Tanggal Selesai</label><div class="input-group date report-date-picker" id="dtp-cash-flow-end" data-target-input="nearest">
                 <input type="text" id="cash-flow-end-date" name="end_date" class="form-control datetimepicker-input" data-target="#dtp-cash-flow-end" value="{{ $endDate }}" autocomplete="off"><div class="input-group-text" data-target="#dtp-cash-flow-end" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
             </div></div>
-            <div class="col-lg-4 col-md-4 col-sm-12 mb-2"><button type="submit" class="btn btn-primary font-weight-bold w-100"><i class="fas fa-filter me-1"></i> Tampilkan</button></div>
+            <div class="col-lg-3 col-md-4 col-sm-6 mb-2"><label for="cash-flow-location">Lokasi</label>
+                <select id="cash-flow-location" name="location_id" class="form-control report-location-select" {{ $isGlobal ? '' : 'disabled' }}>
+                    @if ($isGlobal)
+                        <option value="">Semua Lokasi (Konsolidasi)</option>
+                    @endif
+                    @foreach ($locations as $location)
+                        <option value="{{ $location->id }}" {{ (string) $locationId === (string) $location->id ? 'selected' : '' }}>
+                            {{ $location->name }} ({{ $location->type === 'warehouse' ? 'Gudang' : 'Outlet' }})
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-lg-3 col-md-4 col-sm-12 mb-2"><button type="submit" class="btn btn-primary font-weight-bold w-100"><i class="fas fa-filter me-1"></i> Tampilkan</button></div>
         </form>
     </div>
 

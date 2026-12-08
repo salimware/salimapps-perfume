@@ -68,6 +68,22 @@
             </div>
             <div class="ibox-body">
               <div class="form-group mb-3">
+                <label class="font-weight-bold">{{ __('perfume.text_location') }} <span class="text-danger">*</span></label>
+                <select name="location_id" id="input-location" class="form-control" {{ $isGlobal ? '' : 'disabled' }}>
+                  @foreach ($locations as $locationOption)
+                    <option value="{{ $locationOption->id }}" {{ (string) $locationId === (string) $locationOption->id ? 'selected' : '' }}>
+                      {{ $locationOption->name }} ({{ $locationOption->type === 'warehouse' ? 'Gudang' : 'Outlet' }})
+                    </option>
+                  @endforeach
+                </select>
+                @if ($isGlobal)
+                  <small class="text-muted d-block mt-1">Stok sistem mengikuti lokasi yang dipilih.</small>
+                @else
+                  <small class="text-muted d-block mt-1">Terkunci ke lokasi Anda ({{ $location?->name }}).</small>
+                @endif
+              </div>
+
+              <div class="form-group mb-3">
                 <label class="font-weight-bold">{{ __('perfume.entry_adjustment_type') }} <span class="text-danger">*</span></label>
                 <select name="type" id="input-type" class="form-control">
                   @foreach ($types as $value => $label)
@@ -108,7 +124,7 @@
       <select name="items[__INDEX__][product_id]" class="form-control form-control-sm input-product">
         <option value="">-- Pilih Produk --</option>
         @foreach ($products as $p)
-          <option value="{{ $p->id }}" data-stock="{{ (float) $p->stock_quantity }}">{{ $p->product_code }} - {{ $p->name }}</option>
+          <option value="{{ $p->id }}" data-stock="{{ (float) $p->available_stock }}">{{ $p->product_code }} - {{ $p->name }}</option>
         @endforeach
       </select>
     </td>
@@ -129,6 +145,16 @@
 $(document).ready(function() {
   const token = $('meta[name="csrf-token"]').attr('content');
   let index = 0;
+
+  @if ($isGlobal)
+  $('#input-location').on('change', function() {
+    const selected = $(this).val();
+    if (!selected) {
+      return;
+    }
+    window.location.href = "{{ route('inventory.adjustments.add') }}?location_id=" + encodeURIComponent(selected);
+  });
+  @endif
 
   function addRow() {
     const html = $('#tpl-item').html().replaceAll('__INDEX__', index);

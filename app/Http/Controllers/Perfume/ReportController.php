@@ -12,6 +12,7 @@ use App\Services\ReportService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -47,7 +48,8 @@ class ReportController extends Controller
             'paymentMethods' => $data['payment_methods'],
             'orders' => $data['orders'],
             'locationId' => $locationId,
-            'locations' => Location::query()->active()->orderBy('name')->get(),
+            'locations' => $this->visibleLocations(),
+            'isGlobal' => $this->locations->isGlobal(),
         ]);
     }
 
@@ -73,7 +75,8 @@ class ReportController extends Controller
             'rankings' => $data['rankings'],
             'olfactoryDistribution' => $data['olfactory_distribution'],
             'locationId' => $locationId,
-            'locations' => Location::query()->active()->orderBy('name')->get(),
+            'locations' => $this->visibleLocations(),
+            'isGlobal' => $this->locations->isGlobal(),
         ]);
     }
 
@@ -96,7 +99,8 @@ class ReportController extends Controller
             'endDate' => $endDate,
             'data' => $data,
             'locationId' => $locationId,
-            'locations' => Location::query()->active()->orderBy('name')->get(),
+            'locations' => $this->visibleLocations(),
+            'isGlobal' => $this->locations->isGlobal(),
         ]);
     }
 
@@ -125,7 +129,8 @@ class ReportController extends Controller
             'byType' => $data['by_type'],
             'records' => $data['records'],
             'locationId' => $locationId,
-            'locations' => Location::query()->active()->orderBy('name')->get(),
+            'locations' => $this->visibleLocations(),
+            'isGlobal' => $this->locations->isGlobal(),
         ]);
     }
 
@@ -133,6 +138,7 @@ class ReportController extends Controller
     {
         $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
         $endDate = $request->input('end_date', Carbon::now()->format('Y-m-d'));
+        $locationId = $this->locations->optionalLocationId($request->filled('location_id') ? (int) $request->input('location_id') : null);
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -142,13 +148,13 @@ class ReportController extends Controller
             'Expires' => '0',
         ];
 
-        return response()->stream(function () use ($type, $startDate, $endDate) {
+        return response()->stream(function () use ($type, $startDate, $endDate, $locationId) {
             $handle = fopen('php://output', 'w');
             fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF)); // UTF-8 BOM
 
             if ($type === 'profit-loss') {
                 fputcsv($handle, ['No. Order', 'Tipe', 'Tanggal', 'Pelanggan', 'Penjualan Kotor', 'Diskon', 'Pajak', 'Total Bersih', 'Total HPP', 'Laba Kotor']);
-                $report = $this->reportService->getProfitAndLossReport($startDate, $endDate);
+                $report = $this->reportService->getProfitAndLossReport($startDate, $endDate, 'all', $locationId);
                 foreach ($report['orders'] as $ord) {
                     $orderCogs = 0.0;
                     foreach ($ord->items as $it) {
@@ -170,7 +176,7 @@ class ReportController extends Controller
                 }
             } elseif ($type === 'best-sellers') {
                 fputcsv($handle, ['Kode Produk', 'Nama Aroma / Produk', 'Brand Bibit', 'Profil Wangi', 'Volume / Qty Terjual', 'Satuan', 'Estimasi Omset (Rp)']);
-                $report = $this->reportService->getTopSellingFragrancesReport($startDate, $endDate, 100);
+                $report = $this->reportService->getTopSellingFragrancesReport($startDate, $endDate, 100, $locationId);
                 foreach ($report['rankings'] as $item) {
                     fputcsv($handle, [
                         $item['product_code'],
@@ -184,7 +190,7 @@ class ReportController extends Controller
                 }
             } elseif ($type === 'cash-flow') {
                 fputcsv($handle, ['Tanggal', 'Arus Kas Masuk (Inflow)', 'Arus Kas Keluar (Outflow)', 'Net Arus Kas']);
-                $report = $this->reportService->getCashFlowReport($startDate, $endDate);
+                $report = $this->reportService->getCashFlowReport($startDate, $endDate, $locationId);
                 foreach ($report['daily'] as $d) {
                     fputcsv($handle, [
                         $d['date'],
@@ -195,7 +201,7 @@ class ReportController extends Controller
                 }
             } else {
                 fputcsv($handle, ['ID', 'Waktu', 'Kode Produk', 'Nama Produk', 'Tipe Mutasi', 'Qty Masuk', 'Qty Keluar', 'Saldo Akhir', 'Catatan']);
-                $report = $this->reportService->getStockMovementAuditReport($startDate, $endDate);
+                $report = $this->reportService->getStockMovementAuditReport($startDate, $endDate, null, $locationId);
                 foreach ($report['records'] as $rec) {
                     fputcsv($handle, [
                         $rec->id,
@@ -213,5 +219,18 @@ class ReportController extends Controller
 
             fclose($handle);
         }, 200, $headers);
+    }
+
+    /**
+     * Lokasi yang boleh dipilih user: semua lokasi untuk admin/owner, hanya
+     * lokasi sendiri untuk staf outlet/gudang yang terikat lokasi.
+     */
+    private function visibleLocations(): Collection
+    {
+        return Location::query()
+            ->active()
+            ->when(!$this->locations->isGlobal(), fn ($q) => $q->whereKey($this->locations->locationId()))
+            ->orderBy('name')
+            ->get();
     }
 }

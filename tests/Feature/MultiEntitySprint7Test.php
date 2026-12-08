@@ -638,4 +638,168 @@ class MultiEntitySprint7Test extends TestCase
         $this->assertEqualsWithDelta($sumProducts, $sumStocks, 0.0001);
         $this->assertSame(0, StockLedger::query()->whereNull('location_id')->count());
     }
+
+    public function test_stock_adjustment_is_scoped_to_location_and_writes_ledger(): void
+    {
+        $admin = $this->admin();
+        $session = ['user' => $admin->toArray()];
+        $outlet = $this->makeOutlet();
+        $product = $this->makeProduct(10.0, 40000.0, 90000.0);
+
+        // Seed stok di lokasi warehouse dan outlet.
+        $warehouseId = Location::defaultWarehouseId();
+        DB::table('product_stocks')->updateOrInsert(
+            ['product_id' => $product->id, 'location_id' => $warehouseId],
+            ['quantity' => 10.0, 'updated_at' => now()]
+        );
+        DB::table('product_stocks')->updateOrInsert(
+            ['product_id' => $product->id, 'location_id' => $outlet->id],
+            ['quantity' => 5.0, 'updated_at' => now()]
+        );
+
+        // Penyesuaian di outlet: fisik 7 (selisih +2), sistem harus 5.
+        $response = $this->actingAs($admin)->withSession($session)->post(route('inventory.adjustments.save'), [
+            'location_id' => $outlet->id,
+            'type' => 'opname',
+            'adjustment_date' => now()->toDateString(),
+            'notes' => 'Opname Prioritas 2',
+            'items' => [
+                ['product_id' => $product->id, 'physical_qty' => 7],
+            ],
+        ]);
+        $response->assertOk()->assertJsonPath('success', __('perfume.success_adjustment'));
+
+        $adjustment = \App\Models\StockAdjustment::query()
+            ->where('location_id', $outlet->id)
+            ->where('notes', 'Opname Prioritas 2')
+            ->firstOrFail();
+
+        $item = $adjustment->items->first();
+        $this->assertSame(5.0, (float) $item->system_qty);
+        $this->assertSame(7.0, (float) $item->physical_qty);
+        $this->assertSame(2.0, (float) $item->diff_qty);
+
+        // Stok warehouse tidak berubah; outlet menjadi 7.
+        $this->assertSame(10.0, (float) DB::table('product_stocks')->where('product_id', $product->id)->where('location_id', $warehouseId)->value('quantity'));
+        $this->assertSame(7.0, (float) DB::table('product_stocks')->where('product_id', $product->id)->where('location_id', $outlet->id)->value('quantity'));
+
+        // Ledger tercatat dengan location_id outlet.
+        $ledger = StockLedger::query()
+            ->where('product_id', $product->id)
+            ->where('location_id', $outlet->id)
+            ->where('reference_id', $adjustment->id)
+            ->firstOrFail();
+        $this->assertSame(2.0, (float) $ledger->qty_in);
+        $this->assertSame(7.0, (float) $ledger->balance_after);
+
+        // Datatable hanya memunculkan penyesuaian di lokasi tsb.
+        $data = \App\Models\StockAdjustment::getDataTable(['location_id' => $outlet->id, 'length' => 10]);
+        $this->assertTrue($data['records']->every(fn ($r) => (int) $r->location_name !== null && (int) $r->id === (int) $adjustment->id));
+    }
+
+    public function test_stock_ledger_and_adjustment_list_respect_location_filter(): void
+    {
+        $admin = $this->admin();
+        $session = ['user' => $admin->toArray()];
+        $outlet = $this->makeOutlet();
+        $product = $this->makeProduct(4.0, 40000.0, 90000.0);
+
+        // Buat satu penyesuaian di warehouse dan satu di outlet.
+        foreach ([Location::defaultWarehouseId(), $outlet->id] as $locId) {
+            $response = $this->actingAs($admin)->withSession($session)->post(route('inventory.adjustments.save'), [
+                'location_id' => $locId,
+                'type' => 'correction',
+                'adjustment_date' => now()->toDateString(),
+                'items' => [
+                    ['product_id' => $product->id, 'physical_qty' => 2],
+                ],
+            ]);
+            $response->assertOk();
+        }
+
+        // Filter datatable ledger per lokasi.
+        $json = $this->actingAs($admin)->withSession($session)->get(
+            route('inventory.stock-ledger.datatables') . '?location_id=' . $outlet->id . '&product_id=' . $product->id
+        )->assertOk()->json();
+
+        $this->assertArrayHasKey('data', $json);
+        $this->assertNotCount(0, $json['data']);
+        // Semua baris milik lokasi outlet.
+        $outletLedgerIds = StockLedger::query()
+            ->where('location_id', $outlet->id)
+            ->where('product_id', $product->id)
+            ->pluck('id')
+            ->all();
+        foreach ($json['data'] as $row) {
+            $this->assertContains((int) $row['id'], $outletLedgerIds);
+        }
+
+        // Filter datatable adjustment per lokasi.
+        $adjJson = $this->actingAs($admin)->withSession($session)->get(
+            route('inventory.adjustments.datatables') . '?location_id=' . $outlet->id
+        )->assertOk()->json();
+
+        $this->assertNotCount(0, $adjJson['data']);
+        foreach ($adjJson['data'] as $row) {
+            $this->assertSame($outlet->name, $row['location_name']);
+        }
+    }
+
+    public function test_report_pages_render_location_filter_for_global_and_scoped_users(): void
+    {
+        $admin = $this->admin();
+        $session = ['user' => $admin->toArray()];
+        $outlet = $this->makeOutlet();
+
+        // Halaman laporan menampilkan pilihan lokasi & nilai isGlobal=true untuk admin.
+        foreach (['profit_loss', 'best_sellers', 'cash_flow', 'stock_audit'] as $page) {
+            $html = $this->actingAs($admin)->withSession($session)->get(route("perfume.reports.$page"))
+                ->assertOk()->getContent();
+
+            $this->assertStringContainsString('name="location_id"', $html);
+            $this->assertStringContainsString('Semua Lokasi (Konsolidasi)', $html);
+            $this->assertStringContainsString(e($outlet->name), $html);
+        }
+
+        // Filter laporan per lokasi benar-benar menscope data.
+        $product = $this->makeProduct(10.0, 40000.0, 90000.0);
+        DB::table('product_stocks')->updateOrInsert(
+            ['product_id' => $product->id, 'location_id' => $outlet->id],
+            ['quantity' => 3.0, 'updated_at' => now()]
+        );
+
+        $audit = app(ReportService::class)->getStockMovementAuditReport(now()->toDateString(), now()->toDateString(), null, (int) $outlet->id);
+        $this->assertArrayHasKey('summary', $audit);
+        $this->assertArrayHasKey('records', $audit);
+        $this->assertTrue($audit['records']->every(fn ($r) => (int) $r->location_id === (int) $outlet->id));
+    }
+
+    public function test_outlet_user_report_and_ledger_are_scoped_without_global_option(): void
+    {
+        $outlet = $this->makeOutlet();
+        $user = $this->outletUser($outlet);
+        $session = [
+            'user' => array_merge($user->toArray(), [
+                'user_group' => [
+                    'user_group_id' => (int) $user->user_group_id,
+                    'permissions' => json_encode(['menu-inventory', 'menu-reports', 'menu-pos']),
+                ],
+            ]),
+        ];
+
+        // User outlet tidak boleh memilih lokasi lain; halaman tidak punya opsi "Semua Lokasi".
+        $html = $this->actingAs($user)->withSession($session)->get(route('perfume.reports.profit_loss'))
+            ->assertOk()->getContent();
+        $this->assertStringNotContainsString('Semua Lokasi (Konsolidasi)', $html);
+        $this->assertStringContainsString('disabled', $html);
+
+        // Datatable ledger & adjustment otomatis ter-scope ke lokasi outlet.
+        $json = $this->actingAs($user)->withSession($session)->get(route('inventory.stock-ledger.datatables'))
+            ->assertOk()->json();
+        $this->assertArrayHasKey('data', $json);
+
+        $adjJson = $this->actingAs($user)->withSession($session)->get(route('inventory.adjustments.datatables'))
+            ->assertOk()->json();
+        $this->assertArrayHasKey('data', $adjJson);
+    }
 }

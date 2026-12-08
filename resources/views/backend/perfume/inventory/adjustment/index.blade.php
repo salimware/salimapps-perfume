@@ -88,6 +88,19 @@
                   @endforeach
                 </select>
               </div>
+              <div class="col-lg-3 col-md-6 col-sm-6">
+                <label class="form-label small font-weight-bold mb-1">{{ __('perfume.text_location') }}</label>
+                <select id="filter-location" class="form-control form-control-sm" {{ $isGlobal ? '' : 'disabled' }}>
+                  @if ($isGlobal)
+                    <option value="">Semua Lokasi (Konsolidasi)</option>
+                  @endif
+                  @foreach ($locations as $location)
+                    <option value="{{ $location->id }}" {{ (string) $locationId === (string) $location->id ? 'selected' : '' }}>
+                      {{ $location->name }} ({{ $location->type === 'warehouse' ? 'Gudang' : 'Outlet' }})
+                    </option>
+                  @endforeach
+                </select>
+              </div>
             </div>
 
             <div class="table-responsive">
@@ -98,6 +111,7 @@
                     <th width="170">No. Penyesuaian</th>
                     <th width="150">Jenis</th>
                     <th width="130">Tanggal</th>
+                    <th width="160">Lokasi</th>
                     <th width="110" class="text-end">Total Qty</th>
                     <th>Catatan</th>
                     <th width="140">Oleh</th>
@@ -128,6 +142,7 @@ $(document).ready(function() {
       type: "GET",
       data: function (d) {
         d.type = $('#filter-type').val();
+        d.location_id = $('#filter-location').val();
       }
     },
     columns: [
@@ -135,6 +150,7 @@ $(document).ready(function() {
       { data: 'adjustment_no', className: 'align-middle font-weight-bold' },
       { data: 'type_label', className: 'align-middle' },
       { data: 'adjustment_date', className: 'align-middle text-nowrap' },
+      { data: 'location_name', className: 'align-middle' },
       { data: 'total_qty', className: 'align-middle text-end' },
       { data: 'notes', className: 'align-middle small text-muted' },
       { data: 'created_by', className: 'align-middle' }
@@ -152,7 +168,7 @@ $(document).ready(function() {
     }
   });
 
-  $('#filter-type').on('change', function() {
+  $('#filter-type, #filter-location').on('change', function() {
     table.ajax.reload();
   });
 });

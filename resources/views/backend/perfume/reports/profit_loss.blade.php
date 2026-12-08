@@ -92,7 +92,7 @@
     <div class="d-flex justify-content-between align-items-center flex-wrap mt-3 mb-3" style="gap: 10px;">
         <p class="text-muted font-13 mb-0">{{ __('perfume.text_report_profit_loss_subtitle') }}</p>
         <div class="d-flex flex-wrap" style="gap: 8px;">
-            <a href="{{ route('perfume.reports.export', ['type' => 'profit-loss', 'start_date' => $startDate, 'end_date' => $endDate]) }}" class="btn btn-outline-success btn-sm font-weight-bold">
+            <a href="{{ route('perfume.reports.export', ['type' => 'profit-loss', 'start_date' => $startDate, 'end_date' => $endDate, 'location_id' => $locationId]) }}" class="btn btn-outline-success btn-sm font-weight-bold">
                 <i class="fas fa-file-excel me-1"></i> Ekspor CSV
             </a>
             <button onclick="window.print()" class="btn btn-outline-primary btn-sm font-weight-bold">
@@ -130,7 +130,20 @@
                     <option value="wholesale" {{ $channel === 'wholesale' ? 'selected' : '' }}>Hanya Grosir B2B</option>
                 </select>
             </div>
-            <div class="col-lg-3 col-md-4 col-sm-6 mb-2">
+            <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+                <label for="profit-loss-location">Lokasi</label>
+                <select id="profit-loss-location" name="location_id" class="form-control report-location-select" {{ $isGlobal ? '' : 'disabled' }}>
+                    @if ($isGlobal)
+                        <option value="">Semua Lokasi (Konsolidasi)</option>
+                    @endif
+                    @foreach ($locations as $location)
+                        <option value="{{ $location->id }}" {{ (string) $locationId === (string) $location->id ? 'selected' : '' }}>
+                            {{ $location->name }} ({{ $location->type === 'warehouse' ? 'Gudang' : 'Outlet' }})
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-lg-1 col-md-4 col-sm-6 mb-2">
                 <button type="submit" class="btn btn-primary font-weight-bold w-100">
                     <i class="fas fa-filter me-1"></i> Terapkan Filter
                 </button>

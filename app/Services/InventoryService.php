@@ -349,13 +349,15 @@ class InventoryService
                 ->get();
         }
 
+        $pfx = DB::getTablePrefix();
+
         return Product::query()
             ->join('product_stocks as ps', 'ps.product_id', '=', 'products.id')
             ->where('ps.location_id', $locationId)
             ->where('products.is_active', true)
-            ->whereRaw('ps.quantity <= COALESCE(ps.min_stock_alert, products.min_stock_alert)')
+            ->whereRaw("{$pfx}ps.quantity <= {$pfx}products.min_stock_alert")
             ->select('products.*', 'ps.quantity as stock_quantity')
-            ->orderByRaw('(ps.quantity - COALESCE(ps.min_stock_alert, products.min_stock_alert)) asc')
+            ->orderByRaw("({$pfx}ps.quantity - {$pfx}products.min_stock_alert) asc")
             ->limit($limit)
             ->get();
     }
@@ -369,11 +371,13 @@ class InventoryService
                 ->count();
         }
 
+        $pfx = DB::getTablePrefix();
+
         return (int) Product::query()
             ->join('product_stocks as ps', 'ps.product_id', '=', 'products.id')
             ->where('ps.location_id', $locationId)
             ->where('products.is_active', true)
-            ->whereRaw('ps.quantity <= COALESCE(ps.min_stock_alert, products.min_stock_alert)')
+            ->whereRaw("{$pfx}ps.quantity <= {$pfx}products.min_stock_alert")
             ->count();
     }
 

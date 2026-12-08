@@ -57,6 +57,9 @@ class StockAdjustment extends Model
     {
         $search = trim((string) ($params['search'] ?? ''));
         $type = trim((string) ($params['type'] ?? ''));
+        $locationId = isset($params['location_id']) && (int) $params['location_id'] > 0
+            ? (int) $params['location_id']
+            : null;
         $start = max(0, (int) ($params['start'] ?? 0));
         $length = max(1, min(100, (int) ($params['length'] ?? 10)));
         $orderColumnIndex = is_numeric($params['orderColumnIndex'] ?? null) ? (int) $params['orderColumnIndex'] : 0;
@@ -67,13 +70,18 @@ class StockAdjustment extends Model
             'stock_adjustments.adjustment_no',
             'stock_adjustments.type',
             'stock_adjustments.adjustment_date',
+            'locations.name',
             'stock_adjustments.created_at',
         ];
         $orderColumn = $columns[$orderColumnIndex] ?? 'stock_adjustments.id';
 
-        $totalRecords = DB::table('stock_adjustments')->count();
+        $base = DB::table('stock_adjustments')
+            ->leftJoin('locations', 'locations.id', '=', 'stock_adjustments.location_id')
+            ->when($locationId !== null, fn ($q) => $q->where('stock_adjustments.location_id', $locationId));
 
-        $query = DB::table('stock_adjustments')
+        $totalRecords = (clone $base)->count();
+
+        $query = (clone $base)
             ->leftJoin('users as u', 'u.user_id', '=', 'stock_adjustments.created_by')
             ->select(
                 'stock_adjustments.id',
@@ -83,6 +91,7 @@ class StockAdjustment extends Model
                 'stock_adjustments.notes',
                 'stock_adjustments.status',
                 'stock_adjustments.created_at',
+                'locations.name as location_name',
                 'u.user_name as user_name'
             );
 

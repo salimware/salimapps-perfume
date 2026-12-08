@@ -300,12 +300,26 @@
               </div>
 
               <div class="row align-items-end">
-                <div class="col-lg-4 col-md-4 col-sm-6 mb-2 mb-md-0">
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-md-0">
                   <label for="filter-product" class="small font-weight-bold text-muted mb-1">Produk</label>
                   <select id="filter-product" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari nama / SKU produk..." title="Semua Produk">
                     <option value="">Semua Produk</option>
                     @foreach ($products as $p)
                       <option value="{{ $p->id }}">{{ $p->name }} ({{ $p->product_code }})</option>
+                    @endforeach
+                  </select>
+                </div>
+
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-md-0">
+                  <label for="filter-location" class="small font-weight-bold text-muted mb-1">Lokasi</label>
+                  <select id="filter-location" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari lokasi..." title="Semua Lokasi" {{ $isGlobal ? '' : 'disabled' }}>
+                    @if ($isGlobal)
+                      <option value="">Semua Lokasi (Konsolidasi)</option>
+                    @endif
+                    @foreach ($locations as $location)
+                      <option value="{{ $location->id }}" {{ (string) $locationId === (string) $location->id ? 'selected' : '' }}>
+                        {{ $location->name }} ({{ $location->type === 'warehouse' ? 'Gudang' : 'Outlet' }})
+                      </option>
                     @endforeach
                   </select>
                 </div>
@@ -320,7 +334,7 @@
                   </select>
                 </div>
 
-                <div class="col-lg-5 col-md-4 col-sm-12 mb-0">
+                <div class="col-lg-3 col-md-4 col-sm-12 mb-0">
                   <label for="input-search" class="small font-weight-bold text-muted mb-1">Pencarian</label>
                   <div class="ledger-search-box">
                     <div class="input-group">
@@ -342,6 +356,7 @@
                     <th width="50" class="text-center">#</th>
                     <th width="130">Tanggal</th>
                     <th>Produk</th>
+                    <th width="140">Lokasi</th>
                     <th width="120">Referensi</th>
                     <th width="90" class="text-end">Masuk</th>
                     <th width="90" class="text-end">Keluar</th>
@@ -374,6 +389,7 @@ $(document).ready(function() {
       type: "GET",
       data: function (d) {
         d.product_id = $('#filter-product').val();
+        d.location_id = $('#filter-location').val();
         d.reference_type = $('#filter-reference-type').val();
         d.search.value = $('#input-search').val();
       }
@@ -388,13 +404,15 @@ $(document).ready(function() {
           return '<span class="font-weight-bold text-dark">' + escapeHtml(data) + '</span><div class="small text-muted mt-1"><code>' + escapeHtml(row.product_code) + '</code></div>';
         }
       },
+      { data: 'location_name', className: 'align-middle' },
       {
         data: 'reference_label',
         className: 'align-middle',
         render: function(data, type, row) {
           const map = {
             pos_sale: 'warning', wholesale_invoice: 'primary', purchase_receive: 'success',
-            adjustment: 'dark', loss: 'danger', opname: 'info'
+            internal_sale: 'info', internal_purchase: 'secondary', stock_transfer_out: 'dark',
+            stock_transfer_in: 'success', adjustment: 'dark', loss: 'danger', opname: 'info', reversal: 'secondary'
           };
           return '<span class="badge badge-' + (map[row.reference_type] || 'secondary') + '">' + escapeHtml(data) + '</span>';
         }
@@ -463,7 +481,7 @@ $(document).ready(function() {
   // Inisialisasi select filter dengan bootstrap-select (selectpicker)
   $('.filter-toolbar .selectpicker').selectpicker();
 
-  $('#filter-product, #filter-reference-type').on('changed.bs.select', function() {
+  $('#filter-product, #filter-location, #filter-reference-type').on('changed.bs.select', function() {
     table.ajax.reload();
   });
 
