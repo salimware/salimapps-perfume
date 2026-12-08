@@ -52,38 +52,29 @@
               <div class="row">
                 <div class="col-md-4 mb-3">
                   <label class="font-weight-bold">{{ __('perfume.text_type') }} <span class="text-danger">*</span></label>
-                  <div class="input-group">
-                    <select id="input-type" name="type" class="form-control">
-                      <option value="warehouse" {{ $data['type'] === 'warehouse' ? 'selected' : '' }}>{{ __('perfume.text_warehouse') }}</option>
-                      <option value="outlet" {{ $data['type'] === 'outlet' ? 'selected' : '' }}>{{ __('perfume.text_outlet') }}</option>
-                    </select>
-                    <span class="input-group-text"><i class="fa fa-caret-down"></i></span>
-                  </div>
+                  <select id="input-type" name="type" class="selectpicker form-control" data-width="100%" data-container="body">
+                    <option value="warehouse" {{ $data['type'] === 'warehouse' ? 'selected' : '' }}>{{ __('perfume.text_warehouse') }}</option>
+                    <option value="outlet" {{ $data['type'] === 'outlet' ? 'selected' : '' }}>{{ __('perfume.text_outlet') }}</option>
+                  </select>
                   <div class="invalid-feedback" id="error-type"></div>
                 </div>
                 <div class="col-md-4 mb-3">
                   <label class="font-weight-bold">{{ __('perfume.text_parent_location') }}</label>
-                  <div class="input-group">
-                    <select name="parent_location_id" class="form-control">
-                      <option value="">{{ __('perfume.text_none') }}</option>
-                      @foreach ($parents as $parent)
-                        <option value="{{ $parent->id }}" {{ (string) $data['parent_location_id'] === (string) $parent->id ? 'selected' : '' }}>{{ $parent->name }}</option>
-                      @endforeach
-                    </select>
-                    <span class="input-group-text"><i class="fa fa-caret-down"></i></span>
-                  </div>
+                  <select name="parent_location_id" class="selectpicker form-control" data-width="100%" data-container="body">
+                    <option value="">{{ __('perfume.text_none') }}</option>
+                    @foreach ($parents as $parent)
+                      <option value="{{ $parent->id }}" {{ (string) $data['parent_location_id'] === (string) $parent->id ? 'selected' : '' }}>{{ $parent->name }}</option>
+                    @endforeach
+                  </select>
                 </div>
                 <div class="col-md-4 mb-3">
                   <label class="font-weight-bold">{{ __('perfume.text_customer_segment') }}</label>
-                  <div class="input-group">
-                    <select name="segment_id" class="form-control">
-                      <option value="">{{ __('perfume.text_select') }}</option>
-                      @foreach ($segments as $segment)
-                        <option value="{{ $segment->id }}" {{ (string) $data['segment_id'] === (string) $segment->id ? 'selected' : '' }}>{{ $segment->name }} ({{ $segment->type }})</option>
-                      @endforeach
-                    </select>
-                    <span class="input-group-text"><i class="fa fa-caret-down"></i></span>
-                  </div>
+                  <select name="segment_id" class="selectpicker form-control" data-width="100%" data-container="body">
+                    <option value="">{{ __('perfume.text_select') }}</option>
+                    @foreach ($segments as $segment)
+                      <option value="{{ $segment->id }}" {{ (string) $data['segment_id'] === (string) $segment->id ? 'selected' : '' }}>{{ $segment->name }} ({{ $segment->type }})</option>
+                    @endforeach
+                  </select>
                 </div>
               </div>
 
@@ -105,13 +96,10 @@
               <div class="row">
                 <div class="col-md-3 mb-3">
                   <label class="font-weight-bold">{{ __('perfume.text_tax_mode') }}</label>
-                  <div class="input-group">
-                    <select name="tax_mode" class="form-control">
-                      <option value="non_tax" {{ $data['tax_mode'] === 'non_tax' ? 'selected' : '' }}>{{ __('perfume.text_non_tax') }}</option>
-                      <option value="tax" {{ $data['tax_mode'] === 'tax' ? 'selected' : '' }}>{{ __('perfume.text_tax') }}</option>
-                    </select>
-                    <span class="input-group-text"><i class="fa fa-caret-down"></i></span>
-                  </div>
+                  <select name="tax_mode" class="selectpicker form-control" data-width="100%" data-container="body">
+                    <option value="non_tax" {{ $data['tax_mode'] === 'non_tax' ? 'selected' : '' }}>{{ __('perfume.text_non_tax') }}</option>
+                    <option value="tax" {{ $data['tax_mode'] === 'tax' ? 'selected' : '' }}>{{ __('perfume.text_tax') }}</option>
+                  </select>
                 </div>
                 <div class="col-md-3 mb-3">
                   <label class="font-weight-bold">{{ __('perfume.text_tax_rate') }} (%)</label>
@@ -165,6 +153,13 @@ $(document).ready(function () {
       }
     });
   }
+
+  // Inisialisasi semua select dengan bootstrap-select (selectpicker)
+  $('#form-location .selectpicker').selectpicker({
+    style: '',
+    liveSearch: false,
+    noneSelectedText: '{{ __('perfume.text_select') }}'
+  });
 
   // Kunci input numerik hanya untuk angka & titik desimal
   $('input[type="number"]').on('keypress input', function (e) {
