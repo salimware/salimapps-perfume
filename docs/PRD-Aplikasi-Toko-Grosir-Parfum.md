@@ -9,9 +9,9 @@
 | Atribut Dokumen | Rincian |
 | :--- | :--- |
 | **Nama Proyek** | SalimApps Perfume (Toko & Grosir Parfum ERP/POS) |
-| **Versi Dokumen** | 1.4.0 (Sprint 5 Purchasing, Supplier & HPP Auto Complete) |
+| **Versi Dokumen** | 1.7.0-proposal (Usulan Sprint 7: Multi-Entitas Gudang Pusat & Jaringan Outlet) |
 | **Penyusun** | Senior Software Architect / Tech Lead (15+ YOE) & SalimApps Engineering |
-| **Status Dokumen** | Under Review by Product Owner / Stakeholder |
+| **Status Dokumen** | Proposal — Menunggu Tinjauan Product Owner (Sprint 1–6 sudah terverifikasi) |
 | **Target Runtime** | PHP `8.5.x` (64-bit NTS) via Laragon (`D:\laragon\bin\php\php-8.5.12-nts-Win32-vs17-x64`) |
 | **Framework Engine** | Laravel `13.x` Slim Skeleton (`bootstrap/app.php`) |
 | **Database Server** | MySQL / MariaDB (InnoDB, `utf8mb4_unicode_ci`, Prefix: `sws_`) |
@@ -67,6 +67,41 @@ flowchart TD
 5. **Kecepatan Layanan Kasir (POS Latency):**
    Di outlet toko fisik saat jam ramai, kasir memerlukan navigasi full-keyboard (shortcut F1-F12), pemindaian barcode botol, pencarian wangi instan (*quick fragrance search*), dan cetak struk thermal instan (< 1 detik).
 
+#### 2.2 Konsep Dua Entitas: Gudang Pusat & Jaringan Outlet (Usulan v1.7.0)
+
+> **Status: USULAN — menunggu tinjauan Product Owner. Belum ada perubahan kode, migrasi, atau pengujian yang dijalankan untuk konsep ini.**
+
+Saat ini seluruh stok, pembelian, dan penjualan berada pada satu entitas tunggal. Untuk mendukung pertumbuhan jaringan toko, diusulkan pemisahan peran menjadi **dua jenis entitas operasional** dalam satu sistem:
+
+1. **Gudang Pusat (Warehouse / Distribution Center)**
+   - Satu-satunya pintu masuk barang dari supplier (PO & GRN).
+   - Menyimpan stok pusat (bibit kalengan, pelarut jerigen, botol kartonan).
+   - Menjual ke pelanggan eksternal: reseller, grosir, dan toko lain (B2B).
+   - Menyalurkan barang ke outlet internal melalui **Transfer Barang** atau **Faktur Internal**.
+   - Menjadi pusat penetapan HPP (*Moving Average*) dan harga transfer.
+2. **Toko / Outlet (Retail Store)**
+   - Melayani penjualan eceran & racikan ke konsumen akhir melalui POS.
+   - **Tidak** membeli langsung ke supplier; kebutuhan stok diajukan ke gudang pusat.
+   - Memiliki stok, kas/shift, dan user sendiri yang terisolasi dari outlet lain.
+   - Harga jual retail dapat berbeda per outlet.
+
+```mermaid
+flowchart LR
+    Supplier["Supplier / Importir Bibit"] -->|PO & GRN| Warehouse["Gudang Pusat<br/>Stok, HPP, B2B"]
+    Warehouse -->|B2B Invoice| External["Reseller / Grosir / Toko Eksternal"]
+    Warehouse -->|Transfer / Faktur Internal| OutletA["Outlet A<br/>POS Retail"]
+    Warehouse -->|Transfer / Faktur Internal| OutletB["Outlet B<br/>POS Retail"]
+    OutletA -->|Penjualan Eceran| ConsumerA["Konsumen Akhir"]
+    OutletB -->|Penjualan Eceran| ConsumerB["Konsumen Akhir"]
+```
+
+**Prinsip desain:**
+- **Satu database, banyak lokasi.** Entitas dibedakan lewat master `locations`, bukan aplikasi atau database terpisah.
+- **Stok per lokasi.** Saldo stok tidak lagi hanya di `products.stock_quantity`, tetapi di tabel `product_stocks` per `(product_id, location_id)`.
+- **Mutasi selalu append-only.** Transfer menghasilkan dua baris kartu stok (keluar gudang, masuk outlet) dalam satu transaksi.
+- **HPP mengalir.** Barang yang ditransfer membawa snapshot HPP gudang sehingga laba konsolidasi tidak menggelembung.
+- **Isolasi data.** User outlet hanya melihat stok & transaksi outlet-nya; Owner/Gudang melihat konsolidasi.
+
 ---
 
 ### 3. Profil Pengguna & Hak Akses (User Personas & RBAC)
@@ -75,20 +110,22 @@ Sistem menggunakan matriks Role-Based Access Control yang telah terintegrasi den
 
 ```mermaid
 graph TD
-    SuperAdmin["Super Admin / Owner"] -->|Full Access| AllModules["Seluruh Pengaturan, Finansial, HPP & Audit"]
-    KepalaToko["Kepala Toko / Store Manager"] -->|Approval & Operasional| StoreOps["Stok Opname, Approval Diskon, Pembelian PO, Laporan Penjualan"]
-    Kasir["Kasir Toko (Cashier)"] -->|Frontline POS| POSOps["Kasir POS, Racik Parfum, Buka/Tutup Kas, Struk Thermal"]
-    AdminGudang["Admin Gudang / Inventory"] -->|Logistik| WhsOps["Penerimaan Barang Supplier, Mutasi Outlet, Kartu Stok, Opname"]
-    SalesWholesale["Sales B2B / Grosir"] -->|B2B Sales| B2BOps["Pesanan Grosir, Surat Jalan, Piutang Pelanggan, Faktur Pajak/Non-Pajak"]
+    SuperAdmin["Super Admin / Owner"] -->|Full Access| AllModules["Seluruh Entitas, Finansial, HPP & Audit"]
+    WhsManager["Manajer Gudang Pusat"] -->|Procurement & Distribution| WhsOps["PO/GRN Supplier, Stok Pusat, Harga Transfer, Penjualan B2B"]
+    OutletManager["Kepala Outlet / Store Manager"] -->|Operasional Outlet| StoreOps["Stok Outlet, Permintaan ke Gudang, Approval Diskon, Closing Kasir"]
+    Kasir["Kasir Outlet (Cashier)"] -->|Frontline POS| POSOps["Kasir POS Outlet, Racik Parfum, Buka/Tutup Kas, Struk Thermal"]
+    SalesWholesale["Sales B2B / Grosir Gudang"] -->|B2B Sales| B2BOps["Pesanan Grosir Gudang, Surat Jalan, Piutang Pelanggan, Faktur Pajak/Non-Pajak"]
 ```
 
 | Peran (Role) | Tanggung Jawab Utama | Akses Modul Kunci |
 | :--- | :--- | :--- |
-| **Super Admin / Owner** | Pemilik bisnis, memantau omset, margin keuntungan (gross/net margin), HPP, konfigurasi toko multi-outlet, dan log aktivitas. | Seluruh modul sistem, Laporan Finansial, Konfigurasi Sistem, User & Role Management. |
-| **Store Manager** | Supervisi harian toko, approval diskon khusus, verifikasi closing kasir, dan pengawasan inventaris. | Dashboard Analytics, Manajemen Stok, Approval POS, Laporan Penjualan, Supplier PO. |
-| **Kasir (Cashier)** | Melayani transaksi penjualan toko fisik, meracik parfum cepat, menerima pembayaran (Tunai, QRIS, Transfer, Debit), dan cetak nota thermal. | Modul POS Kasir, Pencarian Aroma, Buka/Tutup Kasir (Shift Drawer), Riwayat Nota Kasir. |
-| **Admin Gudang (Warehouse)** | Pengelolaan stok bibit kalengan, botol dus-dusan, pelarut jerigen, pencatatan barang masuk supplier, dan stok opname. | Master Produk & Satuan, Penerimaan Barang (GRN), Penyesuaian Stok (Susut/Bocor), Mutasi Antar-Gudang. |
-| **Sales Grosir (B2B)** | Melayani pelanggan partai besar, toko cabang, dan reseller luar kota; membuat penawaran harga, pesanan penjualan, dan invoice tempo. | Sales Order Grosir, Manajemen Reseller/Pelanggan B2B, Piutang Usaha, Surat Jalan (Delivery Order). |
+| **Super Admin / Owner** | Pemilik bisnis, memantau omset konsolidasi, margin keuntungan (gross/net margin), HPP, konfigurasi gudang & multi-outlet, dan log aktivitas. | Seluruh modul sistem lintas lokasi, Laporan Finansial Konsolidasi, Konfigurasi Sistem, User & Role Management. |
+| **Manajer Gudang Pusat** | Mengelola pengadaan dari supplier, stok pusat, harga transfer, distribusi ke outlet, dan penjualan B2B eksternal. | Master Produk & Satuan, PO, GRN, Stok Pusat, Transfer Barang, Penjualan Grosir, Hutang Supplier. |
+| **Kepala Outlet (Store Manager)** | Supervisi harian outlet, pengajuan permintaan barang ke gudang, approval diskon khusus, verifikasi closing kasir, dan pengawasan inventaris outlet. | Dashboard Outlet, Stok Outlet, Permintaan Barang, Approval POS, Laporan Penjualan Outlet. |
+| **Kasir Outlet (Cashier)** | Melayani transaksi penjualan eceran di outlet, meracik parfum cepat, menerima pembayaran (Tunai, QRIS, Transfer, Debit), dan mencetak nota thermal. | Modul POS Outlet, Pencarian Aroma, Buka/Tutup Kasir (Shift Drawer), Riwayat Nota Kasir. |
+| **Sales Grosir (B2B)** | Melayani pelanggan partai besar, toko eksternal, dan reseller luar kota; membuat penawaran harga, pesanan penjualan, dan invoice tempo dari gudang pusat. | Sales Order Grosir, Manajemen Reseller/Pelanggan B2B, Piutang Usaha, Surat Jalan (Delivery Order). |
+
+> **Catatan usulan (v1.7.0):** setiap user operasional ditautkan ke satu `location_id`. User outlet hanya dapat mengakses stok, kas, dan transaksi lokasinya; Manajer Gudang Pusat dan Owner dapat melihat data lintas lokasi. Rincian teknis ada di [Modul 8](#48-modul-8-multi-entitas-gudang-pusat--jaringan-outlet-usulan-v170) dan [Bagian 5.2](#52-usulan-skema-multi-entitas--transfer-stok-v170-proposal).
 
 ---
 
@@ -138,6 +175,12 @@ mindmap
       Katalog Aroma Interaktif
       Fragrance Wheel Filter
       Order direct via WhatsApp
+    8. Multi-Entitas & Outlet (Usulan)
+      Gudang Pusat & Cabang
+      Stok per Lokasi
+      Transfer Barang
+      Harga Transfer & Outlet
+      Laporan Konsolidasi
 ```
 
 ---
@@ -332,6 +375,72 @@ pie title Kontribusi Penjualan Fragrance Family (Contoh Laporan)
 
 ---
 
+#### 4.8 Modul 8: Multi-Entitas Gudang Pusat & Jaringan Outlet (Usulan v1.7.0)
+
+> **Status: USULAN — belum diimplementasikan.** Modul ini memperluas modul 1–7 yang sudah berjalan, bukan menggantikannya.
+
+##### 4.8.1 Master Entitas & Lokasi
+- CRUD `locations`: tipe `warehouse` / `outlet`, kode unik, nama, alamat, telepon, kota, penanggung jawab, dan status aktif.
+- Satu gudang pusat sebagai `parent_location` seluruh outlet; outlet tidak dapat berdiri tanpa gudang pusat.
+- Setiap user operasional ditautkan ke satu `location_id`; Owner / Super Admin bersifat lintas lokasi (`location_id = null`).
+- Konfigurasi per outlet: jam operasional, nomor struk, header faktur, rekening bank, dan price level default.
+
+##### 4.8.2 Stok per Lokasi
+- Saldo stok dipindah dari `products.stock_quantity` ke `product_stocks` per lokasi.
+- Kartu stok (`stock_ledgers`) mendapat kolom `location_id`; laporan mutasi dapat difilter per lokasi atau konsolidasi.
+- Stok opname, susut, dan adjustment dilakukan per lokasi.
+- Low stock alert dihitung per lokasi dengan `min_stock_alert` yang dapat berbeda antara gudang dan outlet.
+
+##### 4.8.3 Alur Permintaan & Transfer Barang (Outlet &rarr; Gudang)
+```mermaid
+stateDiagram-v2
+    [*] --> Draft: Outlet buat Permintaan Barang
+    Draft --> Submitted: Ajukan ke Gudang Pusat
+    Submitted --> Approved: Gudang setujui qty
+    Submitted --> Rejected: Ditolak / perlu revisi
+    Rejected --> Draft
+    Approved --> InTransit: Gudang kirim (stok gudang berkurang)
+    InTransit --> Received: Outlet terima & cek fisik
+    Received --> [*]
+```
+- Dokumen **Stock Transfer** (`TRF-...`) menggantikan pembelian outlet ke supplier.
+- Gudang dapat menyesuaikan qty disetujui (`qty_approved`) bila stok pusat terbatas.
+- Penerimaan outlet mencatat `qty_received`; selisih kirim vs terima menjadi **discrepancy** yang wajib diselesaikan lewat koreksi/reversal, bukan dihapus.
+- Transfer mendukung pengiriman **parsial** (sebagian dikirim lebih dulu).
+
+##### 4.8.4 Model Penjualan Gudang ke Outlet
+Dua skema didukung dan dipilih per outlet:
+1. **Transfer Internal (default, direkomendasikan untuk satu badan usaha):**
+   - Tidak mencatat pendapatan; hanya mutasi stok antar lokasi.
+   - Nilai transfer memakai HPP snapshot atau harga transfer internal (configurable).
+   - Dokumen "Faktur Internal" berfungsi sebagai bukti serah terima, bukan faktur pajak.
+2. **Penjualan Internal (jika outlet adalah cabang/entitas terpisah):**
+   - Gudang menerbitkan Sales Order / Invoice internal ke outlet.
+   - Pendapatan gudang dan pembelian outlet tercatat; piutang internal dapat dilacak.
+   - Laporan laba rugi grup mengeleminasi transaksi antar-entitas agar omset tidak dobel.
+- Penjualan eksternal (reseller/grosir/toko lain) selalu dari gudang dan memakai alur B2B Sprint 4.
+
+##### 4.8.5 Kebijakan Harga
+- **Harga jual retail per outlet:** dapat mengikuti harga master atau override per lokasi.
+- **Harga transfer gudang &rarr; outlet:** pilihan mode `hpp` (carry-over), `wholesale` (tier grosir), atau `fixed` (harga tetap per produk).
+- **Harga B2B eksternal:** tetap memakai `product_tier_prices` berbasis tipe pelanggan.
+- Perubahan harga outlet tidak boleh mengubah snapshot HPP transaksi historis.
+
+##### 4.8.6 Laporan Konsolidasi & Per Outlet
+- Filter lokasi pada seluruh laporan: Laba Rugi, Arus Kas, Best Sellers, dan Stock Movement.
+- Laporan **konsolidasi grup** mengeleminasi transfer internal agar omset tidak dobel.
+- Laporan **per outlet**: omset, HPP, margin, stok akhir, dan selisih kas per shift.
+- Laporan **distribusi gudang**: barang keluar ke outlet vs penjualan eksternal.
+
+##### 4.8.7 Aturan & Guardrail
+- Transfer dieksekusi dalam satu `DB::transaction()` dengan `lockForUpdate()` pada stok asal dan tujuan.
+- Stok outlet tidak boleh minus; gudang tidak boleh mengirim melebihi stok tersedia.
+- Setiap transfer menghasilkan tepat dua baris ledger (`stock_transfer_out` di asal, `stock_transfer_in` di tujuan).
+- User outlet tidak dapat mengakses menu PO/GRN supplier, harga transfer, atau data outlet lain.
+- Migrasi data lama: seluruh stok & transaksi eksisting di-backfill ke `location_id` gudang pusat default.
+
+---
+
 ### 5. Arsitektur Database (Database Schema Blueprint)
 
 Berikut rancangan tabel-tabel baru yang akan ditambahkan ke database `salimapps_perfume` (dengan prefix `sws_`) untuk mengimplementasikan modul parfum secara modular:
@@ -355,6 +464,14 @@ erDiagram
     sws_pos_shifts ||--o{ sws_sales_orders : shifts
     sws_suppliers ||--o{ sws_purchase_orders : supplies
     sws_purchase_orders ||--o{ sws_purchase_order_items : contains
+
+    sws_locations ||--o{ sws_product_stocks : stocks
+    sws_products ||--o{ sws_product_stocks : stored_at
+    sws_locations ||--o{ sws_stock_transfers : from_location
+    sws_locations ||--o{ sws_stock_transfers : to_location
+    sws_stock_transfers ||--o{ sws_stock_transfer_items : contains
+    sws_locations ||--o{ sws_sales_orders : sells_from
+    sws_locations ||--o{ sws_users : assigned_to
 ```
 
 #### 5.1 Rincian Entitas Data Utama:
@@ -389,6 +506,31 @@ erDiagram
    - `sws_sales_item_components`: `id`, `sales_order_item_id`, `component_product_id` (bibit_id / solvent_id / bottle_id), `qty_used`, `cost_price_at_sale`.
 11. **`sws_suppliers`, `sws_purchase_orders`, `sws_purchase_order_items`:**
     - Manajemen rantai pasok kulakan bibit parfum dari distributor.
+
+---
+
+#### 5.2 Usulan Skema Multi-Entitas & Transfer Stok (v1.7.0-proposal)
+
+> **Status: USULAN — belum ada migrasi yang dibuat.** Skema di bawah adalah rancangan untuk ditinjau sebelum eksekusi.
+
+1. **`sws_locations` (Master Entitas Operasional):**
+   - `id`, `code` (unik, mis. `GDG-PST`, `OTL-BDG`), `name`, `type` (`warehouse` / `outlet`), `parent_location_id` (outlet &rarr; gudang), `address`, `phone`, `city`, `price_level`, `receipt_footer`, `is_active`, `opened_at`, `timestamps`.
+   - Index: `unique(code)`, `(type, is_active)`.
+2. **`sws_product_stocks` (Saldo Stok per Lokasi):**
+   - `id`, `product_id`, `location_id`, `quantity` (`decimal 14,4`), `avg_cost` (`decimal 15,4`), `min_stock_alert` (`decimal 14,4`), `last_movement_at`, `timestamps`.
+   - Unique: `(product_id, location_id)`. Menggantikan peran `products.stock_quantity` sebagai saldo operasional.
+3. **`sws_stock_ledgers` (penyesuaian):**
+   - Tambah `location_id` (FK, wajib setelah backfill) dan perluas `reference_type` dengan `stock_transfer_out`, `stock_transfer_in`, `internal_sale`, dan `internal_purchase`.
+   - Index tambahan: `(location_id, product_id, created_at)`.
+4. **`sws_stock_transfers` (Header Permintaan/Transfer):**
+   - `id`, `transfer_no` (unik, `TRF-YYYYMMDDHHMMSS-RRRR`), `from_location_id`, `to_location_id`, `request_date`, `approved_date`, `shipped_date`, `received_date`, `status` (`draft`, `submitted`, `approved`, `in_transit`, `received`, `cancelled`), `price_mode` (`hpp`, `wholesale`, `fixed`), `total_value`, `notes`, `requested_by`, `approved_by`, `received_by`, `timestamps`.
+5. **`sws_stock_transfer_items` (Detail Transfer):**
+   - `id`, `stock_transfer_id`, `product_id`, `unit_id`, `qty_requested`, `qty_approved`, `qty_shipped`, `qty_received`, `unit_cost` (snapshot HPP), `subtotal_cost`, `notes`.
+6. **`sws_location_prices` (Harga Khusus Outlet):**
+   - `id`, `location_id`, `product_id`, `price`, `min_qty`, `is_active`, `timestamps`; unique `(location_id, product_id, min_qty)`.
+7. **Penambahan `location_id` pada tabel transaksi:**
+   - `sws_sales_orders`, `sws_pos_shifts`, `sws_purchase_orders`, `sws_goods_receipts`, `sws_stock_adjustments`, `sws_delivery_orders`, dan `sws_users` (nullable untuk Owner).
+   - Backfill: seluruh data eksisting &rarr; lokasi gudang pusat default.
 
 ---
 
@@ -434,11 +576,17 @@ Sebagai Senior Software Architect, implementasi kode pada sistem ini **wajib** m
   - Sanitasi input pencarian aroma dan pembersihan XSS pada editor catatan order.
   - Verifikasi hak akses route menggunakan middleware `permission:menu-...`.
 
+#### 6.5 Location-Aware Inventory & Data Scoping (Usulan v1.7.0)
+- `InventoryService` menerima parameter `locationId` pada `stockIn()`, `stockOut()`, `applyMutation()`, `reverseReference()`, serta method baru `transfer()`, `getStock()`, dan `consolidatedStock()`.
+- Seluruh query stok & transaksi wajib melewati scope lokasi user yang login (`location_id`), kecuali Owner / Manajer Gudang Pusat.
+- Transfer dan penjualan wajib memakai satu `DB::transaction()` dengan penguncian stok asal dan tujuan untuk mencegah stok minus dan *race condition*.
+- Dilarang menulis `product_stocks.quantity` secara langsung; semua perubahan melalui `InventoryService`.
+
 ---
 
 ### 7. Roadmap Pelaksanaan Pengembangan (Development Phasing)
 
-Pengembangan sistem dibagi menjadi 6 Sprint terstruktur agar progres dapat dipantau dan diuji secara berkala:
+Pengembangan sistem dibagi menjadi 7 Sprint terstruktur agar progres dapat dipantau dan diuji secara berkala (Sprint 7 masih berstatus usulan):
 
 ```mermaid
 gantt
@@ -456,6 +604,8 @@ gantt
     Purchasing, Supplier & HPP Auto     :s5, after s4, 4d
     section Sprint 6
     Laporan Finansial & Web Katalog     :s6, after s5, 5d
+    section Sprint 7 (Usulan)
+    Multi-Entitas Gudang & Outlet       :s7, after s6, 7d
 ```
 
 | Tahapan (Sprint) | Ruang Lingkup Pengerjaan | Luaran Utama (Deliverables) |
@@ -466,6 +616,7 @@ gantt
 | **Sprint 4: Grosir B2B & Piutang** | Modul Sales Order grosir, surat jalan (DO), faktur komersial A4/A5, termin tempo piutang, dan kartu piutang reseller. | Penjualan partai besar/kalengan berjalan dengan kontrol plafon kredit piutang. |
 | **Sprint 5: Purchasing & Supplier** | Modul Purchase Order, Penerimaan Barang (GRN), pencatatan hutang dagang, dan update HPP otomatis. | Stok kaleng dan botol dapat di-restock dari supplier dengan perhitungan HPP akurat. |
 | **Sprint 6: Laporan & Katalog Publik** | Dashboard laba rugi, laporan aroma terlaris (*fast-moving*), arus kas, serta pembaruan katalog publik aroma parfum + WhatsApp order. | Pemilik toko memiliki laporan keuangan lengkap, dan pelanggan online dapat memesan via web. |
+| **Sprint 7: Multi-Entitas Gudang & Outlet (Usulan)** | Master `locations`, stok per lokasi (`product_stocks`), permintaan & transfer barang, penjualan gudang ke outlet, harga transfer/outlet, RBAC per lokasi, serta laporan konsolidasi vs per outlet. | Gudang menjadi pusat pengadaan & distribusi; outlet beroperasi retail dengan stok dan kas yang terisolasi. |
 
 ---
 
@@ -480,6 +631,16 @@ gantt
    - Input kuantitas 12 botol otomatis mengaplikasikan harga grosir Level 3 tanpa memerlukan intervensi manual kasir.
 4. **Preservasi Arsitektur Starterkit:**
    - Seluruh modul baru mematuhi konvensi Laravel 13 Slim Skeleton (`bootstrap/app.php`), PHP 8.5 typed code, dan layout Atlantis Admin jQuery tanpa merusak fitur bawaan (Users, CMS, Logs, File Manager).
+5. **Isolasi Stok & Data per Lokasi:**
+   - Stok outlet A tidak boleh terlihat atau terpotong oleh transaksi outlet B. User outlet hanya dapat mengakses data lokasinya.
+6. **Transfer Atomik & Teraudit:**
+   - Satu transfer menghasilkan tepat dua baris `stock_ledgers` (`stock_transfer_out` dan `stock_transfer_in`) dalam satu transaksi; jika salah satu gagal, keduanya rollback.
+7. **Kontinuitas HPP & Laba Konsolidasi:**
+   - Transfer barang antar lokasi tidak menciptakan laba fiktif; total HPP konsolidasi sebelum dan sesudah transfer tetap sama, kecuali margin internal yang harus dieleminasi di laporan grup.
+8. **Migrasi Tanpa Kehilangan Data:**
+   - Seluruh stok, kartu stok, dan transaksi historis ter-backfill ke gudang pusat default; total stok konsolidasi sebelum dan sesudah migrasi identik.
+9. **Kepatuhan Alur Pengadaan:**
+   - Outlet tidak memiliki akses membuat PO/GRN ke supplier; seluruh restock outlet melalui permintaan ke gudang pusat.
 
 ---
 
@@ -631,6 +792,26 @@ Setiap penambahan, perubahan, atau refactor pada sistem **wajib** dicatat di bag
 | **Services & Reports** | `SalesService::applyDirectLine()` & `applyBlendLine()` serta `WholesaleService::createWholesaleOrder()` kini mengunci snapshot `unit_cost` & `subtotal_cost` (termasuk `full_cost` produk pada `stock_ledgers` grosir) saat transaksi dibuat. `ReportService::getProfitAndLossReport()` dan `ReportController::export('profit-loss')` kini menghitung COGS menggunakan `$item->getEffectiveCogs()` sehingga laporan Laba Rugi historis tidak bergeser ketika HPP berubah akibat GRN (*Moving Average*) atau edit komponen HPP. |
 | **Test** | **Baru** `tests/Feature/SalesOrderCostSnapshotTest.php` — 3 kasus uji (POS retail direct + CSV export, Grosir B2B + kartu stok, serta racikan custom blend + fallback legacy `null`) yang memverifikasi COGS & Laba Kotor tetap terkunci meski HPP produk diubah pasca-transaksi. **Total full test suite: 105 passed (1501 assertions).** |
 
+#### Proposal Sprint 7 — Multi-Entitas Gudang Pusat & Jaringan Outlet (v1.7.0-proposal)
+**Tanggal:** 2026-12-08 · **Status:** USULAN — menunggu tinjauan Product Owner · **Belum ada commit implementasi**
+
+| Kategori | Usulan Perubahan |
+| :--- | :--- |
+| **Latar Belakang** | Kebutuhan memisahkan peran **gudang pusat** (pengadaan dari supplier + penjualan B2B/reseller + distribusi ke cabang) dan **outlet** (penjualan eceran dengan stok & kas sendiri). Saat ini keduanya masih berada dalam satu entitas stok tunggal. |
+| **Keputusan Desain** | Satu database dengan master `locations` bertipe `warehouse` / `outlet`; stok per lokasi; transfer antar lokasi append-only; HPP mengalir mengikuti barang; RBAC dan query di-scope per lokasi. |
+| **Migrasi (usulan)** | `locations`, `product_stocks`, `stock_transfers`, `stock_transfer_items`, `location_prices`; tambah `location_id` pada `stock_ledgers`, `sales_orders`, `pos_shifts`, `purchase_orders`, `goods_receipts`, `stock_adjustments`, `delivery_orders`, dan `users`; backfill seluruh data eksisting ke gudang pusat default. |
+| **Model (usulan)** | `Location`, `ProductStock`, `StockTransfer`, `StockTransferItem`, `LocationPrice`; penyesuaian relasi `Product`, `StockLedger`, `SalesOrder`, `PurchaseOrder`, `GoodsReceipt`, `PosShift`, `User`. |
+| **Service (usulan)** | `InventoryService` menjadi *location-aware* (`stockIn`, `stockOut`, `applyMutation`, `reverseReference`, `transfer`, `getStock`, `consolidatedStock`); service baru `StockTransferService` untuk alur permintaan &rarr; approval &rarr; kirim &rarr; terima; `ReportService` mendapat filter `location_id` dan mode konsolidasi/eleminasi. |
+| **Controller & Route (usulan)** | `LocationController`, `StockTransferController`, penyesuaian `PosController`, `WholesaleOrderController`, `PurchaseOrderController`, `GoodsReceiptController`, dan `ReportController`; route baru di `/admin/locations` dan `/admin/inventory/transfers`. |
+| **View (usulan)** | Master lokasi; daftar & form permintaan/transfer barang; halaman penerimaan outlet; filter lokasi pada dashboard dan seluruh laporan; badge lokasi pada dokumen cetak. |
+| **Menu & RBAC (usulan)** | Menu `menu-locations` dan `menu-stock-transfer`; role Manajer Gudang Pusat, Kepala Outlet, Kasir Outlet; permission per aksi (ajukan, setujui, kirim, terima, batalkan). |
+| **Lang (usulan)** | String translasi gudang, outlet, transfer, status pengiriman, dan pesan validasi stok per lokasi di `resources/lang/{id,en}/perfume.php` dan `sidebar.php`. |
+| **Test (usulan)** | Skenario: isolasi stok antar-outlet, transfer atomik & rollback, kontinuitas HPP konsolidasi, migrasi data lama, RBAC per lokasi, serta rekonsiliasi laporan per outlet vs konsolidasi. |
+| **Dampak & Risiko** | Perubahan menyentuh inti `InventoryService` dan seluruh modul transaksi; wajib migrasi data bertahap, *feature flag* lokasi tunggal, dan pengujian regresi penuh sebelum rilis. |
+| **Keputusan yang Diminta** | 1) Model outlet: transfer internal (tanpa pendapatan) atau penjualan internal (dengan invoice)? 2) Harga transfer: HPP, harga grosir, atau fixed? 3) Apakah outlet boleh menjual grosir? 4) Perlukah faktur pajak antar-entitas? 5) Prioritas dan target Sprint 7. |
+
 ---
 
 *Dokumen versi 1.6.1 — Seluruh Sprint pengembangan (Sprint 1–6), peningkatan Master Produk (`item_class` & Komponen HPP Reusable), serta Snapshot HPP Historis `sales_order_items` telah terverifikasi secara menyeluruh dengan pengujian otomatis (105 passed / 1501 assertions).*
+
+*Usulan versi 1.7.0-proposal — Konsep Multi-Entitas Gudang Pusat & Jaringan Outlet telah ditambahkan ke PRD untuk ditinjau Product Owner. Belum ada perubahan kode, migrasi, atau pengujian yang dijalankan untuk usulan ini.*
