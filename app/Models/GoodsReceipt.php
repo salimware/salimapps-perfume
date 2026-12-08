@@ -27,6 +27,7 @@ class GoodsReceipt extends Model
         'grn_no',
         'purchase_order_id',
         'supplier_id',
+        'location_id',
         'receipt_date',
         'supplier_delivery_note',
         'supplier_invoice_no',
@@ -44,12 +45,18 @@ class GoodsReceipt extends Model
         return [
             'purchase_order_id' => 'integer',
             'supplier_id' => 'integer',
+            'location_id' => 'integer',
             'receipt_date' => 'date',
             'due_date' => 'date',
             'invoice_amount' => 'float',
             'paid_amount' => 'float',
             'received_by' => 'integer',
         ];
+    }
+
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'location_id');
     }
 
     public function purchaseOrder(): BelongsTo

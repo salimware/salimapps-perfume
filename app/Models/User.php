@@ -23,6 +23,7 @@ class User extends Authenticatable
         'phone',
         'password',
         'user_group_id',
+        'location_id',
         'status',
         'role',
         'image'
@@ -37,6 +38,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'location_id' => 'integer',
         ];
     }
 
@@ -117,5 +119,27 @@ class User extends Authenticatable
     public function userGroup()
     {
         return $this->belongsTo(UserGroup::class, 'user_group_id', 'user_group_id');
+    }
+
+    public function location()
+    {
+        return $this->belongsTo(Location::class, 'location_id');
+    }
+
+    public function isOutletUser(): bool
+    {
+        if (!$this->location_id) {
+            return false;
+        }
+
+        return (bool) $this->location()->where('type', Location::TYPE_OUTLET)->exists();
+    }
+
+    public function hasGlobalLocationAccess(): bool
+    {
+        $role = strtolower((string) $this->role);
+        $groupId = (int) ($this->user_group_id ?? 0);
+
+        return $groupId === 1 || in_array($role, ['admin', 'owner', 'superadmin'], true);
     }
 }

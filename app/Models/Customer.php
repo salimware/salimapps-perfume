@@ -16,6 +16,8 @@ class Customer extends Model
     protected $fillable = [
         'customer_name',
         'customer_type',
+        'segment_id',
+        'location_id',
         'credit_limit',
         'payment_terms_days',
         'address',
@@ -29,6 +31,8 @@ class Customer extends Model
     protected function casts(): array
     {
         return [
+            'segment_id' => 'integer',
+            'location_id' => 'integer',
             'credit_limit' => 'float',
             'payment_terms_days' => 'integer',
             'status' => 'integer',
@@ -43,6 +47,16 @@ class Customer extends Model
     public function salesOrders()
     {
         return $this->hasMany(SalesOrder::class, 'customer_id', 'customer_id');
+    }
+
+    public function segment()
+    {
+        return $this->belongsTo(CustomerSegment::class, 'segment_id');
+    }
+
+    public function location()
+    {
+        return $this->belongsTo(Location::class, 'location_id');
     }
 
     public function receivablePayments()

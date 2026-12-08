@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Customer;
+use App\Models\CustomerSegment;
 use App\Models\DeliveryOrder;
 use App\Models\DeliveryOrderItem;
+use App\Models\Location;
 use App\Models\PosPayment;
 use App\Models\Product;
-use App\Models\ProductTierPrice;
 use App\Models\ReceivablePayment;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderItem;
@@ -24,6 +25,8 @@ class WholesaleService
     public function __construct(
         private readonly InventoryService $inventory,
         private readonly SalesService $salesService,
+        private readonly PricingService $pricing,
+        private readonly LocationContext $locations,
     ) {
     }
 
@@ -45,6 +48,9 @@ class WholesaleService
             if (!$customer) {
                 throw new RuntimeException("Data pelanggan #{$customerId} tidak ditemukan.");
             }
+
+            $locationId = $this->resolveWholesaleLocation($payload, $customer);
+            $segmentId = $this->pricing->segmentIdForCustomer($customer);
 
             $itemsData = (array) ($payload['items'] ?? []);
             if (count($itemsData) === 0) {
@@ -81,7 +87,7 @@ class WholesaleService
                 $qty = max(0.0001, (float) ($line['quantity'] ?? 1.0));
                 $unitPrice = isset($line['unit_price']) && is_numeric($line['unit_price'])
                     ? max(0.0, (float) $line['unit_price'])
-                    : $this->salesService->resolveUnitPrice($product, $qty, $customer->customer_type ?? 'reseller');
+                    : $this->pricing->resolve($product, $segmentId, $locationId, $qty);
 
                 $lineDiscount = max(0.0, (float) ($line['discount_amount'] ?? 0.0));
                 $lineSubtotal = max(0.0, round(($qty * $unitPrice) - $lineDiscount, 2));
@@ -104,7 +110,7 @@ class WholesaleService
             }
 
             // Validasi ketersediaan stok
-            $shortages = $this->inventory->checkAvailability($requirements);
+            $shortages = $this->inventory->checkAvailability($requirements, $locationId);
             if (count($shortages) > 0) {
                 $names = [];
                 foreach ($shortages as $s) {
@@ -157,7 +163,9 @@ class WholesaleService
                 'reference_no' => $payload['reference_no'] ?? null,
                 'order_type' => SalesOrder::TYPE_WHOLESALE,
                 'customer_id' => $customer->customer_id,
+                'segment_id' => $segmentId,
                 'customer_name' => $customer->customer_name,
+                'location_id' => $locationId,
                 'user_id' => $userId ?? auth()->id(),
                 'order_date' => $orderDate,
                 'due_date' => $dueDate,
@@ -207,7 +215,8 @@ class WholesaleService
                     referenceId: (int) $order->id,
                     note: "Faktur Penjualan Grosir #{$order->order_no} - {$customer->customer_name}",
                     unitCost: $unitCost,
-                    createdBy: $userId
+                    createdBy: $userId,
+                    locationId: $locationId,
                 );
             }
 
@@ -289,6 +298,9 @@ class WholesaleService
                 throw new RuntimeException("Data pelanggan #{$customerId} tidak ditemukan.");
             }
 
+            $locationId = $this->resolveWholesaleLocation($payload, $customer);
+            $segmentId = $this->pricing->segmentIdForCustomer($customer);
+
             $itemsData = (array) ($payload['items'] ?? []);
             if (count($itemsData) === 0) {
                 throw new RuntimeException('Pesanan grosir harus memiliki minimal 1 item produk.');
@@ -342,7 +354,7 @@ class WholesaleService
                 $qty = max(0.0001, (float) ($line['quantity'] ?? 1.0));
                 $unitPrice = isset($line['unit_price']) && is_numeric($line['unit_price'])
                     ? max(0.0, (float) $line['unit_price'])
-                    : $this->salesService->resolveUnitPrice($product, $qty, $customer->customer_type ?? 'reseller');
+                    : $this->pricing->resolve($product, $segmentId, $locationId, $qty);
 
                 $lineDiscount = max(0.0, (float) ($line['discount_amount'] ?? 0.0));
                 $lineSubtotal = max(0.0, round(($qty * $unitPrice) - $lineDiscount, 2));
@@ -365,7 +377,7 @@ class WholesaleService
             }
 
             // 3) Validasi ketersediaan stok di atas saldo setelah reversal.
-            $shortages = $this->inventory->checkAvailability($requirements);
+            $shortages = $this->inventory->checkAvailability($requirements, $locationId);
             if (count($shortages) > 0) {
                 $names = [];
                 foreach ($shortages as $s) {
@@ -423,6 +435,8 @@ class WholesaleService
             $order->fill([
                 'reference_no' => $payload['reference_no'] ?? null,
                 'customer_id' => $customer->customer_id,
+                'segment_id' => $segmentId,
+                'location_id' => $locationId,
                 'customer_name' => $customer->customer_name,
                 'order_date' => $orderDate,
                 'due_date' => $dueDate,
@@ -470,7 +484,8 @@ class WholesaleService
                     referenceId: (int) $order->id,
                     note: "Perubahan Faktur Penjualan Grosir #{$order->order_no} - {$customer->customer_name}",
                     unitCost: $unitCost,
-                    createdBy: $userId
+                    createdBy: $userId,
+                    locationId: $locationId,
                 );
             }
 
@@ -556,6 +571,7 @@ class WholesaleService
             $do = DeliveryOrder::create([
                 'do_no' => $doNo,
                 'sales_order_id' => $order->id,
+                'location_id' => $order->location_id ?? Location::defaultWarehouseId(),
                 'delivery_date' => $deliveryDate,
                 'driver_name' => $payload['driver_name'] ?? null,
                 'vehicle_plate' => $payload['vehicle_plate'] ?? null,
@@ -702,6 +718,31 @@ class WholesaleService
             'overdue_count' => $overdueCount,
             'overdue_amount' => round($overdueAmount, 2),
         ];
+    }
+
+    /**
+     * Grosir hanya boleh dilakukan gudang, dan pelanggan internal/outlet tidak boleh
+     * menjadi pembeli grosir (outlet retail-only).
+     */
+    private function resolveWholesaleLocation(array $payload, Customer $customer): int
+    {
+        $requested = isset($payload['location_id']) ? (int) $payload['location_id'] : null;
+        $locationId = $this->locations->assertWarehouseAccess($requested);
+
+        $segmentType = null;
+        if (!empty($customer->segment_id)) {
+            $segmentType = CustomerSegment::query()->whereKey((int) $customer->segment_id)->value('type');
+        }
+
+        if ($segmentType === CustomerSegment::TYPE_INTERNAL_OUTLET || (string) $customer->customer_type === 'internal_outlet') {
+            throw new RuntimeException('Pelanggan internal/outlet tidak dapat bertransaksi pada kanal grosir B2B.');
+        }
+
+        if (!empty($customer->location_id)) {
+            throw new RuntimeException('Pelanggan yang terhubung ke outlet tidak dapat bertransaksi pada kanal grosir B2B.');
+        }
+
+        return $locationId;
     }
 
     /**

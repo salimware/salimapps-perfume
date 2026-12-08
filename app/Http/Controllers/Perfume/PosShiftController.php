@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Perfume;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\PosShift;
+use App\Models\User;
 use App\Services\PosShiftService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -60,7 +61,13 @@ class PosShiftController extends Controller
         $notes = $request->input('notes');
 
         try {
-            $shift = $this->shiftService->openShift($userId, $openingCash, $notes);
+            $locationId = User::query()->where('user_id', $userId)->value('location_id');
+            $shift = $this->shiftService->openShift(
+                $userId,
+                $openingCash,
+                $notes,
+                $locationId !== null ? (int) $locationId : null,
+            );
 
             ActivityLog::record(
                 'open_shift',

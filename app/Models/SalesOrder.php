@@ -16,6 +16,7 @@ class SalesOrder extends Model
     public const TYPE_RETAIL_POS = 'retail_pos';
     public const TYPE_RETAIL = 'retail_pos';
     public const TYPE_WHOLESALE = 'wholesale_b2b';
+    public const TYPE_INTERNAL_SALE = 'internal_sale';
 
     public const STATUS_CONFIRMED = 'confirmed';
     public const STATUS_SHIPPED = 'shipped';
@@ -26,6 +27,12 @@ class SalesOrder extends Model
     public const PAYMENT_PARTIAL = 'partial';
     public const PAYMENT_UNPAID = 'unpaid';
 
+    public const SETTLEMENT_PAID = 'paid';
+    public const SETTLEMENT_UNPAID = 'unpaid';
+
+    public const TAX_MODE_NON_TAX = 'non_tax';
+    public const TAX_MODE_TAX = 'tax';
+
     protected $table = 'sales_orders';
 
     protected $fillable = [
@@ -33,19 +40,27 @@ class SalesOrder extends Model
         'reference_no',
         'order_type',
         'customer_id',
+        'segment_id',
+        'price_list_id',
         'customer_name',
         'shift_id',
+        'location_id',
+        'buyer_location_id',
         'user_id',
         'order_date',
         'due_date',
         'subtotal',
         'discount_amount',
         'tax_amount',
+        'tax_mode',
+        'tax_rate',
+        'tax_invoice_no',
         'shipping_cost',
         'grand_total',
         'paid_amount',
         'change_amount',
         'payment_status',
+        'settlement_status',
         'status',
         'notes',
         'shipping_address',
@@ -60,7 +75,11 @@ class SalesOrder extends Model
     {
         return [
             'customer_id' => 'integer',
+            'segment_id' => 'integer',
+            'price_list_id' => 'integer',
             'shift_id' => 'integer',
+            'location_id' => 'integer',
+            'buyer_location_id' => 'integer',
             'user_id' => 'integer',
             'voided_by' => 'integer',
             'order_date' => 'date',
@@ -68,6 +87,7 @@ class SalesOrder extends Model
             'subtotal' => 'float',
             'discount_amount' => 'float',
             'tax_amount' => 'float',
+            'tax_rate' => 'float',
             'shipping_cost' => 'float',
             'grand_total' => 'float',
             'paid_amount' => 'float',
@@ -118,6 +138,36 @@ class SalesOrder extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class, 'customer_id', 'customer_id');
+    }
+
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'location_id');
+    }
+
+    public function buyerLocation(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'buyer_location_id');
+    }
+
+    public function segment(): BelongsTo
+    {
+        return $this->belongsTo(CustomerSegment::class, 'segment_id');
+    }
+
+    public function priceList(): BelongsTo
+    {
+        return $this->belongsTo(PriceList::class, 'price_list_id');
+    }
+
+    public function stockTransfer(): HasMany
+    {
+        return $this->hasMany(StockTransfer::class, 'internal_sale_id');
+    }
+
+    public function isInternalSale(): bool
+    {
+        return $this->order_type === self::TYPE_INTERNAL_SALE;
     }
 
     public function user(): BelongsTo

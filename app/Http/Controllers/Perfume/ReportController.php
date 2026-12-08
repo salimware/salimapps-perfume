@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Perfume;
 
 use App\Http\Controllers\Controller;
+use App\Models\Location;
 use App\Models\Product;
+use App\Services\LocationContext;
 use App\Services\ReportService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -16,7 +18,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ReportController extends Controller
 {
     public function __construct(
-        private readonly ReportService $reportService
+        private readonly ReportService $reportService,
+        private readonly LocationContext $locations,
     ) {}
 
     public function profitLoss(Request $request): View
@@ -24,8 +27,9 @@ class ReportController extends Controller
         $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
         $endDate = $request->input('end_date', Carbon::now()->format('Y-m-d'));
         $channel = $request->input('channel', 'all');
+        $locationId = $this->locations->optionalLocationId($request->filled('location_id') ? (int) $request->input('location_id') : null);
 
-        $data = $this->reportService->getProfitAndLossReport($startDate, $endDate, $channel);
+        $data = $this->reportService->getProfitAndLossReport($startDate, $endDate, $channel, $locationId);
 
         return view('backend.perfume.reports.profit_loss', [
             'title' => __('perfume.text_report_profit_loss_title'),
@@ -42,6 +46,8 @@ class ReportController extends Controller
             'daily' => $data['daily'],
             'paymentMethods' => $data['payment_methods'],
             'orders' => $data['orders'],
+            'locationId' => $locationId,
+            'locations' => Location::query()->active()->orderBy('name')->get(),
         ]);
     }
 
@@ -50,8 +56,9 @@ class ReportController extends Controller
         $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
         $endDate = $request->input('end_date', Carbon::now()->format('Y-m-d'));
         $limit = max(5, min(50, (int) $request->input('limit', 15)));
+        $locationId = $this->locations->optionalLocationId($request->filled('location_id') ? (int) $request->input('location_id') : null);
 
-        $data = $this->reportService->getTopSellingFragrancesReport($startDate, $endDate, $limit);
+        $data = $this->reportService->getTopSellingFragrancesReport($startDate, $endDate, $limit, $locationId);
 
         return view('backend.perfume.reports.best_sellers', [
             'title' => __('perfume.text_report_best_sellers_title'),
@@ -65,6 +72,8 @@ class ReportController extends Controller
             'limit' => $limit,
             'rankings' => $data['rankings'],
             'olfactoryDistribution' => $data['olfactory_distribution'],
+            'locationId' => $locationId,
+            'locations' => Location::query()->active()->orderBy('name')->get(),
         ]);
     }
 
@@ -73,7 +82,8 @@ class ReportController extends Controller
         $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
         $endDate = $request->input('end_date', Carbon::now()->format('Y-m-d'));
 
-        $data = $this->reportService->getCashFlowReport($startDate, $endDate);
+        $locationId = $this->locations->optionalLocationId($request->filled('location_id') ? (int) $request->input('location_id') : null);
+        $data = $this->reportService->getCashFlowReport($startDate, $endDate, $locationId);
 
         return view('backend.perfume.reports.cash_flow', [
             'title' => __('perfume.text_report_cash_flow_title'),
@@ -85,6 +95,8 @@ class ReportController extends Controller
             'startDate' => $startDate,
             'endDate' => $endDate,
             'data' => $data,
+            'locationId' => $locationId,
+            'locations' => Location::query()->active()->orderBy('name')->get(),
         ]);
     }
 
@@ -94,8 +106,9 @@ class ReportController extends Controller
         $endDate = $request->input('end_date', Carbon::now()->format('Y-m-d'));
         $productId = !empty($request->input('product_id')) ? (int) $request->input('product_id') : null;
 
+        $locationId = $this->locations->optionalLocationId($request->filled('location_id') ? (int) $request->input('location_id') : null);
         $products = Product::query()->where('is_active', true)->orderBy('name')->get(['id', 'product_code', 'name']);
-        $data = $this->reportService->getStockMovementAuditReport($startDate, $endDate, $productId);
+        $data = $this->reportService->getStockMovementAuditReport($startDate, $endDate, $productId, $locationId);
 
         return view('backend.perfume.reports.stock_audit', [
             'title' => __('perfume.text_report_stock_audit_title'),
@@ -111,6 +124,8 @@ class ReportController extends Controller
             'summary' => $data['summary'],
             'byType' => $data['by_type'],
             'records' => $data['records'],
+            'locationId' => $locationId,
+            'locations' => Location::query()->active()->orderBy('name')->get(),
         ]);
     }
 

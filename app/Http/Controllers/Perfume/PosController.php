@@ -8,10 +8,14 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Config;
 use App\Models\Customer;
+use App\Models\CustomerSegment;
+use App\Models\Location;
 use App\Models\Product;
+use App\Models\ProductStock;
 use App\Models\SalesOrder;
 use App\Services\FormulationService;
 use App\Services\InventoryService;
+use App\Services\LocationContext;
 use App\Services\PosShiftService;
 use App\Services\SalesService;
 use Illuminate\Http\JsonResponse;
@@ -29,6 +33,7 @@ class PosController extends Controller
         private readonly PosShiftService $shiftService,
         private readonly FormulationService $formulationService,
         private readonly InventoryService $inventoryService,
+        private readonly LocationContext $locations,
     ) {
     }
 
@@ -38,6 +43,8 @@ class PosController extends Controller
     public function index()
     {
         $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
+        $locationId = $this->locations->locationId();
+        $currentLocation = Location::query()->find($locationId);
         $activeShift = $this->shiftService->getActiveShift($userId);
 
         $customers = Customer::query()
@@ -45,23 +52,32 @@ class PosController extends Controller
             ->orderBy('customer_name')
             ->get(['customer_id', 'customer_name', 'phone']);
 
-        $bottles = Product::query()
-            ->where('is_active', true)
-            ->where('type', 'bottle')
-            ->orderBy('name')
-            ->get(['id', 'product_code', 'name', 'cost_price', 'retail_price', 'stock_quantity']);
+        $bottles = $this->applyLocationStock(
+            Product::query()
+                ->where('is_active', true)
+                ->where('type', 'bottle')
+                ->orderBy('name')
+                ->get(['id', 'product_code', 'name', 'cost_price', 'retail_price', 'stock_quantity']),
+            $locationId
+        );
 
-        $bibits = Product::query()
-            ->where('is_active', true)
-            ->where('type', 'fragrance_oil')
-            ->orderBy('name')
-            ->get(['id', 'product_code', 'name', 'cost_price', 'stock_quantity']);
+        $bibits = $this->applyLocationStock(
+            Product::query()
+                ->where('is_active', true)
+                ->where('type', 'fragrance_oil')
+                ->orderBy('name')
+                ->get(['id', 'product_code', 'name', 'cost_price', 'stock_quantity']),
+            $locationId
+        );
 
-        $solvents = Product::query()
-            ->where('is_active', true)
-            ->where('type', 'solvent')
-            ->orderBy('name')
-            ->get(['id', 'product_code', 'name', 'cost_price', 'stock_quantity']);
+        $solvents = $this->applyLocationStock(
+            Product::query()
+                ->where('is_active', true)
+                ->where('type', 'solvent')
+                ->orderBy('name')
+                ->get(['id', 'product_code', 'name', 'cost_price', 'stock_quantity']),
+            $locationId
+        );
 
         $popularProducts = Product::query()
             ->leftJoin('units', 'units.id', '=', 'products.base_unit_id')
@@ -82,6 +98,8 @@ class PosController extends Controller
             ->limit(36)
             ->get();
 
+        $popularProducts = $this->applyLocationStock($popularProducts, $locationId);
+
         return view('backend.perfume.pos.index', [
             'title' => __('perfume.text_pos_title'),
             'activeShift' => $activeShift,
@@ -94,6 +112,8 @@ class PosController extends Controller
             'storeName' => Config::getConfig('config_company') ?: 'SalimApps Perfume',
             'storeAddress' => Config::getConfig('config_address') ?: '',
             'storePhone' => Config::getConfig('config_phone') ?: '',
+            'currentLocation' => $currentLocation,
+            'locationId' => $locationId,
         ]);
     }
 
@@ -150,6 +170,7 @@ class PosController extends Controller
         }
 
         $items = $query->orderBy('products.name')->limit(30)->get();
+        $items = $this->applyLocationStock($items, $this->locations->locationId());
 
         $placeholder = Storage::url('uploads/images/no-image.png');
         $formatted = $items->map(function ($p) use ($placeholder): array {
@@ -208,6 +229,7 @@ class PosController extends Controller
                 markupMultiplier: $markup,
                 bibitRatio: $request->filled('bibit_ratio') ? (float) $request->input('bibit_ratio') : null,
                 solventRatio: $request->filled('solvent_ratio') ? (float) $request->input('solvent_ratio') : null,
+                locationId: $this->locations->locationId(),
             );
 
             return response()->json([
@@ -249,8 +271,11 @@ class PosController extends Controller
             'customer_id' => $request->filled('customer_id') ? (int) $request->input('customer_id') : null,
             'customer_name' => $request->input('customer_name'),
             'shift_id' => (int) $activeShift->id,
+            'location_id' => $this->locations->locationId(),
+            'segment_id' => CustomerSegment::idForType(CustomerSegment::TYPE_RETAIL),
             'discount_amount' => (float) $request->input('discount_amount', 0),
             'tax_amount' => (float) $request->input('tax_amount', 0),
+            'tax_mode' => (float) $request->input('tax_amount', 0) > 0 ? SalesOrder::TAX_MODE_TAX : SalesOrder::TAX_MODE_NON_TAX,
             'notes' => $request->input('notes'),
             'items' => $items,
             'payments' => $payments,
@@ -293,6 +318,8 @@ class PosController extends Controller
         $query = SalesOrder::query()
             ->with(['items', 'payments', 'customer', 'user'])
             ->where('order_type', SalesOrder::TYPE_RETAIL_POS);
+
+        $this->locations->scope($query);
 
         if ($shiftId) {
             $query->where('shift_id', $shiftId);
@@ -337,6 +364,8 @@ class PosController extends Controller
             return response()->json(['error' => 'Nota penjualan tidak ditemukan.'], 404);
         }
 
+        $this->locations->assertLocationAccess($order->location_id);
+
         return response()->json([
             'order' => $order,
         ]);
@@ -357,6 +386,11 @@ class PosController extends Controller
 
         if ($reason === '') {
             return response()->json(['error' => 'Alasan pembatalan wajib diisi.'], 422);
+        }
+
+        $existing = SalesOrder::query()->find($orderId);
+        if ($existing) {
+            $this->locations->assertLocationAccess($existing->location_id);
         }
 
         try {
@@ -395,5 +429,34 @@ class PosController extends Controller
             'phone' => Config::getConfig('config_phone') ?: '',
             'footerNote' => 'Terima kasih atas kunjungan Anda! Wangi tahan lama bersama SalimApps Perfume.',
         ]);
+    }
+
+    /**
+     * Ganti saldo stok produk dengan saldo pada lokasi aktif (bukan konsolidasi).
+     */
+    private function applyLocationStock($items, int $locationId)
+    {
+        if (count($items) === 0) {
+            return $items;
+        }
+
+        $ids = collect($items)->pluck('id')->filter()->all();
+
+        $stocks = ProductStock::query()
+            ->where('location_id', $locationId)
+            ->whereIn('product_id', $ids)
+            ->pluck('quantity', 'product_id');
+
+        $isWarehouse = $locationId === Location::defaultWarehouseId();
+
+        foreach ($items as $item) {
+            if ($stocks->has($item->id)) {
+                $item->stock_quantity = (float) $stocks->get($item->id);
+            } elseif (!$isWarehouse) {
+                $item->stock_quantity = 0.0;
+            }
+        }
+
+        return $items;
     }
 }

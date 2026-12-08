@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptItem;
+use App\Models\Location;
 use App\Models\PayablePayment;
 use App\Models\Product;
 use App\Models\ProductUnit;
@@ -121,6 +122,7 @@ class PurchasingService
             $po = PurchaseOrder::create([
                 'po_no' => $poNo,
                 'supplier_id' => $supplier->id,
+                'location_id' => !empty($data['location_id']) ? (int) $data['location_id'] : Location::defaultWarehouseId(),
                 'po_date' => $poDate,
                 'expected_delivery_date' => $expectedDelivery,
                 'status' => PurchaseOrder::STATUS_SUBMITTED,
@@ -411,11 +413,15 @@ class PurchasingService
                 $paymentStatus = GoodsReceipt::PAYMENT_PARTIAL;
             }
 
+            $locationId = (int) ($po?->location_id
+                ?? (!empty($data['location_id']) ? $data['location_id'] : Location::defaultWarehouseId()));
+
             // 2. Buat header GRN
             $grn = GoodsReceipt::create([
                 'grn_no' => $grnNo,
                 'purchase_order_id' => $po?->id,
                 'supplier_id' => $supplier->id,
+                'location_id' => $locationId,
                 'receipt_date' => $receiptDate,
                 'supplier_delivery_note' => $data['supplier_delivery_note'] ?? null,
                 'supplier_invoice_no' => $data['supplier_invoice_no'] ?? null,
@@ -435,7 +441,7 @@ class PurchasingService
 
                 // Moving Average Cost calculation:
                 // New HPP = ((Current Stock * Current HPP) + (Incoming Qty * Incoming Unit Cost)) / (Current Stock + Incoming Qty)
-                $currentStock = (float) $product->stock_quantity;
+                $currentStock = $this->inventory->availableQty($product, $locationId);
                 $currentHpp = (float) $product->cost_price;
                 $incomingQty = (float) $line['base_quantity'];
                 $incomingCost = (float) $line['base_unit_cost'];
@@ -460,7 +466,8 @@ class PurchasingService
                     referenceId: (int) $grn->id,
                     note: "Penerimaan Barang Supplier GRN #{$grn->grn_no} - {$supplier->name}",
                     unitCost: round($line['base_unit_cost'], 4),
-                    createdBy: $userId
+                    createdBy: $userId,
+                    locationId: $locationId,
                 );
 
                 // Buat baris detail GRN

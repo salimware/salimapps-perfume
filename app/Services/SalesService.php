@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\CustomerSegment;
+use App\Models\Location;
 use App\Models\PosPayment;
 use App\Models\Product;
-use App\Models\ProductTierPrice;
 use App\Models\SalesItemComponent;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderItem;
@@ -27,6 +28,7 @@ class SalesService
     public function __construct(
         private readonly InventoryService $inventory,
         private readonly FormulationService $formulation,
+        private readonly PricingService $pricing,
     ) {
     }
 
@@ -57,14 +59,30 @@ class SalesService
                 throw new RuntimeException('Nota tidak boleh kosong.');
             }
 
+            $locationId = !empty($payload['location_id'])
+                ? (int) $payload['location_id']
+                : Location::defaultWarehouseId();
+
+            $segmentId = !empty($payload['segment_id'])
+                ? (int) $payload['segment_id']
+                : ($orderType === SalesOrder::TYPE_WHOLESALE
+                    ? CustomerSegment::idForType(CustomerSegment::TYPE_WHOLESALE)
+                    : CustomerSegment::idForType(CustomerSegment::TYPE_RETAIL));
+
             $order = SalesOrder::create([
                 'order_no' => $this->generateOrderNo($orderType),
                 'order_type' => $orderType,
                 'customer_id' => $payload['customer_id'] ?? null,
+                'segment_id' => $segmentId,
+                'price_list_id' => $payload['price_list_id'] ?? null,
                 'customer_name' => $payload['customer_name'] ?? null,
                 'shift_id' => $payload['shift_id'] ?? null,
+                'location_id' => $locationId,
                 'user_id' => $userId ?? auth()->id(),
                 'order_date' => now()->toDateString(),
+                'tax_mode' => $payload['tax_mode'] ?? SalesOrder::TAX_MODE_NON_TAX,
+                'tax_rate' => (float) ($payload['tax_rate'] ?? 0),
+                'settlement_status' => $payload['settlement_status'] ?? SalesOrder::SETTLEMENT_PAID,
                 'status' => SalesOrder::STATUS_COMPLETED,
                 'payment_status' => SalesOrder::PAYMENT_UNPAID,
                 'notes' => $payload['notes'] ?? null,
@@ -215,9 +233,14 @@ class SalesService
             throw new RuntimeException("Produk ID {$productId} tidak ditemukan.");
         }
 
-        if ((float) $product->stock_quantity < $qty) {
+        $locationId = $this->inventory->resolveLocationId(
+            $order->location_id !== null ? (int) $order->location_id : null
+        );
+        $available = $this->inventory->availableQty($product, $locationId);
+
+        if ($available < $qty) {
             throw new RuntimeException(
-                "Stok {$product->name} tidak mencukupi. Tersedia: {$product->stock_quantity}, diminta: {$qty}."
+                "Stok {$product->name} tidak mencukupi. Tersedia: {$available}, diminta: {$qty}."
             );
         }
 
@@ -239,6 +262,7 @@ class SalesService
             note: 'Penjualan ' . $order->order_no,
             unitCost: $unitCost,
             createdBy: $order->user_id,
+            locationId: $locationId,
         );
 
         SalesOrderItem::create([
@@ -358,6 +382,7 @@ class SalesService
                 'note' => 'Racikan ' . $order->order_no,
                 'bibit_ratio' => $bibitRatio,
                 'solvent_ratio' => $solventRatio,
+                'location_id' => $order->location_id !== null ? (int) $order->location_id : null,
             ],
         );
 
@@ -394,23 +419,22 @@ class SalesService
      */
     private function resolveUnitPrice(Product $product, SalesOrder $order, float $qty): float
     {
-        $tierPrice = null;
+        $segmentId = $order->segment_id !== null ? (int) $order->segment_id : null;
 
-        if ($order->customer_id) {
-            $tierPrice = ProductTierPrice::query()
-                ->where('product_id', (int) $product->id)
-                ->whereIn('customer_type', ['reseller', 'distributor', 'all'])
-                ->where('min_quantity', '<=', $qty)
-                ->where(function ($q) use ($qty): void {
-                    $q->whereNull('max_quantity')
-                        ->orWhere('max_quantity', '>=', $qty);
-                })
-                ->orderByRaw("CASE customer_type WHEN 'distributor' THEN 1 WHEN 'reseller' THEN 2 ELSE 3 END")
-                ->orderBy('min_quantity')
-                ->value('price');
+        if (!$segmentId && $order->order_type === SalesOrder::TYPE_WHOLESALE) {
+            $segmentId = CustomerSegment::idForType(CustomerSegment::TYPE_WHOLESALE);
         }
 
-        return round((float) ($tierPrice ?? $product->retail_price), 2);
+        if (!$segmentId) {
+            $segmentId = CustomerSegment::idForType(CustomerSegment::TYPE_RETAIL);
+        }
+
+        return $this->pricing->resolve(
+            $product,
+            $segmentId,
+            $order->location_id !== null ? (int) $order->location_id : null,
+            $qty,
+        );
     }
 
     /**

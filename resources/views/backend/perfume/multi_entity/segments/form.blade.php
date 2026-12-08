@@ -1,0 +1,116 @@
+@extends('backend.common.main')
+
+@section('title', $subtitle)
+
+@section('content')
+<div class="content-wrapper">
+  <div class="page-heading">
+    <h1 class="page-title">{{ $title }}</h1>
+    <div class="card"><div class="card-body">
+      <nav aria-label="breadcrumb"><ol class="breadcrumb">
+        @foreach ($breadcrumbs as $breadcrumb)
+          @if (!empty($breadcrumb['href']))
+            <li class="breadcrumb-item"><a href="{{ $breadcrumb['href'] }}"><i class="fa {{ $breadcrumb['icon'] }}"></i> {{ $breadcrumb['text'] }}</a></li>
+          @else
+            <li class="breadcrumb-item active">{{ $breadcrumb['text'] }}</li>
+          @endif
+        @endforeach
+      </ol></nav>
+    </div></div>
+  </div>
+
+  <div class="page-content fade-in-up">
+    <div class="row"><div class="col-md-7 mx-auto">
+      <div class="ibox">
+        <div class="ibox-head">
+          <div class="ibox-title">{{ $subtitle }}</div>
+          <div class="ibox-tools"><a href="{{ route('customer-segments') }}" class="btn btn-secondary"><i class="fa fa-arrow-left"></i> {{ __('perfume.text_back') }}</a></div>
+        </div>
+        <div class="ibox-body">
+          <form id="form-segment" action="{{ route('customer-segments.save') }}" method="POST">
+            @csrf
+            <input type="hidden" name="primary_key" value="{{ $data['primary_key'] }}">
+
+            <div class="row">
+              <div class="col-md-5 mb-3">
+                <label class="font-weight-bold">Kode Segmen <span class="text-danger">*</span></label>
+                <input type="text" id="input-code" name="code" class="form-control" value="{{ $data['code'] }}" placeholder="GROSIR" required autofocus>
+                <div class="invalid-feedback" id="error-code"></div>
+              </div>
+              <div class="col-md-7 mb-3">
+                <label class="font-weight-bold">Nama Segmen <span class="text-danger">*</span></label>
+                <input type="text" id="input-name" name="name" class="form-control" value="{{ $data['name'] }}" placeholder="Grosir B2B" required>
+                <div class="invalid-feedback" id="error-name"></div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="font-weight-bold">Tipe Segmen <span class="text-danger">*</span></label>
+                <select id="input-type" name="type" class="form-control">
+                  @foreach ($types as $type)
+                    <option value="{{ $type }}" {{ $data['type'] === $type ? 'selected' : '' }}>{{ $type }}</option>
+                  @endforeach
+                </select>
+                <div class="invalid-feedback" id="error-type"></div>
+              </div>
+              <div class="col-md-3 mb-3">
+                <label class="font-weight-bold">Diskon Default (%)</label>
+                <input type="number" step="0.01" min="0" max="100" name="default_discount" class="form-control" value="{{ $data['default_discount'] }}">
+              </div>
+              <div class="col-md-3 mb-3">
+                <label class="font-weight-bold">Urutan</label>
+                <input type="number" min="0" name="sort_order" class="form-control" value="{{ $data['sort_order'] }}">
+              </div>
+            </div>
+
+            <div class="form-group mb-4">
+              <label class="font-weight-bold d-block">Status</label>
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="is_active" id="status-1" value="1" {{ $data['is_active'] == 1 ? 'checked' : '' }}>
+                <label class="form-check-label" for="status-1">{{ __('perfume.text_active') }}</label>
+              </div>
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="is_active" id="status-0" value="0" {{ $data['is_active'] == 0 ? 'checked' : '' }}>
+                <label class="form-check-label" for="status-0">{{ __('perfume.text_inactive') }}</label>
+              </div>
+            </div>
+
+            <div class="form-group text-end pt-3 border-top">
+              <button type="submit" id="button-submit" class="btn btn-primary px-4"><i class="fa fa-save me-1"></i> Simpan Segmen</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div></div>
+  </div>
+</div>
+@endsection
+
+@push('scripts')
+<script type="text/javascript">
+$(document).ready(function () {
+  $('#form-segment').on('submit', function (e) {
+    e.preventDefault();
+    $('.is-invalid').removeClass('is-invalid');
+    $('.invalid-feedback').text('');
+    const btn = $('#button-submit');
+    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan...');
+
+    $.ajax({
+      url: $(this).attr('action'), type: 'POST', data: $(this).serialize(), dataType: 'json',
+      success: function (res) {
+        if (res.error && Object.keys(res.error).length) {
+          $.each(res.error, function (field, msg) { $('#input-' + field).addClass('is-invalid'); $('#error-' + field).text(msg); });
+          if (res.error.general) swal('Peringatan', res.error.general, 'warning');
+        } else if (res.success) {
+          swal('Berhasil!', res.success, 'success').then(function () { window.location.href = res.redirect; });
+        }
+      },
+      error: function () { swal('Error', 'Terjadi kesalahan sistem saat menyimpan data.', 'error'); },
+      complete: function () { btn.prop('disabled', false).html('<i class="fa fa-save me-1"></i> Simpan Segmen'); }
+    });
+  });
+});
+</script>
+@endpush

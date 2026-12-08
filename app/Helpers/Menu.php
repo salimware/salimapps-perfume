@@ -209,6 +209,57 @@ class Menu {
 	        'children'  => $purchasing
 	    ];
 
+		$multiEntity = [];
+
+		$multiEntity[] = [
+	        'id'        => 'menu-locations',
+	        'name'      => __('sidebar.text_locations'),
+	        'permission'=> 'access_multi_entity',
+	        'href'      => route('locations'),
+	        'children'  => []
+	    ];
+
+		$multiEntity[] = [
+	        'id'        => 'menu-customer-segments',
+	        'name'      => __('sidebar.text_customer_segments'),
+	        'permission'=> 'access_multi_entity',
+	        'href'      => route('customer-segments'),
+	        'children'  => []
+	    ];
+
+		$multiEntity[] = [
+	        'id'        => 'menu-price-lists',
+	        'name'      => __('sidebar.text_price_lists'),
+	        'permission'=> 'access_multi_entity',
+	        'href'      => route('price-lists'),
+	        'children'  => []
+	    ];
+
+		$multiEntity[] = [
+	        'id'        => 'menu-internal-sales',
+	        'name'      => __('sidebar.text_internal_sales'),
+	        'permission'=> 'access_multi_entity',
+	        'href'      => route('internal-sales'),
+	        'children'  => []
+	    ];
+
+		$multiEntity[] = [
+	        'id'        => 'menu-stock-transfers',
+	        'name'      => __('sidebar.text_stock_transfers'),
+	        'permission'=> 'access_multi_entity',
+	        'href'      => route('stock-transfers'),
+	        'children'  => []
+	    ];
+
+		$menus[] = [
+	        'id'        => 'menu-multi-entity',
+	        'icon'      => 'fa-building',
+	        'name'      => __('sidebar.text_multi_entity'),
+	        'permission'=> 'access_multi_entity',
+	        'href'      => '#',
+	        'children'  => $multiEntity
+	    ];
+
 		$reports = [];
 
 		$reports[] = [

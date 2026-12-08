@@ -1,0 +1,304 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Perfume;
+
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\CustomerSegment;
+use App\Models\Location;
+use App\Models\Product;
+use App\Models\SalesOrder;
+use App\Services\InternalSaleService;
+use App\Services\LocationContext;
+use App\Services\PricingService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+
+class InternalSaleController extends Controller
+{
+    public function __construct(
+        private readonly InternalSaleService $internalSales,
+        private readonly LocationContext $locations,
+        private readonly PricingService $pricing,
+    ) {
+    }
+
+    public function index()
+    {
+        return view('backend.perfume.multi_entity.internal_sales.index', [
+            'title' => __('perfume.text_internal_sales'),
+            'subtitle' => __('perfume.text_internal_sales_list'),
+            'breadcrumbs' => $this->breadcrumbs(__('perfume.text_internal_sales')),
+            'metrics' => $this->metrics(),
+            'outlets' => Location::query()->active()->outlets()->orderBy('name')->get(),
+            'warehouses' => Location::query()->active()->warehouses()->orderBy('name')->get(),
+        ]);
+    }
+
+    public function getSales(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->input('search.value', ''));
+        $start = max(0, (int) $request->input('start', 0));
+        $length = max(1, min(100, (int) $request->input('length', 10)));
+        $outletId = $request->filled('outlet_id') ? (int) $request->input('outlet_id') : null;
+
+        $base = SalesOrder::query()->where('order_type', SalesOrder::TYPE_INTERNAL_SALE);
+
+        $user = $this->locations->user();
+        if ($this->locations->isOutletUser() && $user) {
+            $base->where('buyer_location_id', (int) $user->location_id);
+        } else {
+            $this->locations->scope($base);
+        }
+
+        $total = (clone $base)->count();
+
+        $query = (clone $base)
+            ->with(['buyerLocation', 'location'])
+            ->when($outletId, fn ($q) => $q->where('buyer_location_id', $outletId))
+            ->when($search !== '', function ($q) use ($search): void {
+                $q->where(function ($w) use ($search): void {
+                    $w->where('order_no', 'like', "%{$search}%")
+                        ->orWhere('customer_name', 'like', "%{$search}%")
+                        ->orWhere('tax_invoice_no', 'like', "%{$search}%");
+                });
+            });
+
+        $filtered = (clone $query)->count();
+
+        $rows = $query->orderByDesc('order_date')->orderByDesc('id')
+            ->offset($start)->limit($length)->get();
+
+        $data = $rows->map(function (SalesOrder $order): array {
+            $statusBadge = $order->status === SalesOrder::STATUS_VOID
+                ? '<span class="badge badge-danger">Dibatalkan</span>'
+                : '<span class="badge badge-success">' . e(ucfirst((string) $order->status)) . '</span>';
+
+            $settlementBadge = $order->settlement_status === SalesOrder::SETTLEMENT_PAID
+                ? '<span class="badge badge-success">Lunas / Kliring</span>'
+                : '<span class="badge badge-warning">Belum Lunas</span>';
+
+            return [
+                'id' => (int) $order->id,
+                'primary_key' => Crypt::encryptString((string) $order->id),
+                'order_no' => e((string) $order->order_no),
+                'order_date' => $order->order_date?->format('d M Y') ?? '-',
+                'warehouse' => e((string) ($order->location?->name ?? '-')),
+                'outlet' => e((string) ($order->buyerLocation?->name ?? $order->customer_name)),
+                'tax_invoice_no' => e((string) ($order->tax_invoice_no ?? '-')),
+                'tax_rate' => number_format((float) $order->tax_rate, 2, ',', '.') . '%',
+                'grand_total' => number_format((float) $order->grand_total, 0, ',', '.'),
+                'settlement_badge' => $settlementBadge,
+                'status_badge' => $statusBadge,
+                'is_void' => $order->status === SalesOrder::STATUS_VOID,
+                'invoice_url' => route('internal-sales.invoice', ['primary_key' => Crypt::encryptString((string) $order->id)]),
+            ];
+        });
+
+        return response()->json([
+            'draw' => (int) $request->input('draw'),
+            'recordsTotal' => $total,
+            'recordsFiltered' => $filtered,
+            'data' => $data,
+        ]);
+    }
+
+    public function showForm(Request $request)
+    {
+        $warehouseId = $this->locations->isOutletUser()
+            ? Location::defaultWarehouseId()
+            : $this->locations->locationId();
+
+        return view('backend.perfume.multi_entity.internal_sales.form', [
+            'title' => __('perfume.text_internal_sales'),
+            'subtitle' => __('perfume.text_internal_sale_add'),
+            'breadcrumbs' => $this->breadcrumbs(__('perfume.text_internal_sale_add')),
+            'warehouse' => Location::query()->find($warehouseId),
+            'outlets' => Location::query()->active()->outlets()->orderBy('name')->get(),
+            'products' => Product::query()->where('is_active', true)->orderBy('name')
+                ->get(['id', 'product_code', 'name', 'cost_price', 'retail_price']),
+            'taxRate' => (float) (Location::query()->find($warehouseId)?->default_tax_rate ?? 0),
+        ]);
+    }
+
+    /**
+     * Harga internal per outlet (HPP / price list segmen internal).
+     */
+    public function prices(Request $request): JsonResponse
+    {
+        $outletId = (int) $request->input('buyer_location_id', 0);
+        $segmentId = CustomerSegment::idForType(CustomerSegment::TYPE_INTERNAL_OUTLET);
+
+        if ($outletId <= 0 || !Location::query()->whereKey($outletId)->where('type', Location::TYPE_OUTLET)->exists()) {
+            return response()->json(['error' => 'Outlet tidak valid.'], 422);
+        }
+
+        $items = [];
+        foreach (Product::query()->where('is_active', true)->get() as $product) {
+            $resolved = $this->pricing->resolveWithSource($product, $segmentId, $outletId, 1);
+            $items[] = [
+                'product_id' => (int) $product->id,
+                'unit_price' => round((float) $resolved['price'], 2),
+                'source' => $resolved['source'],
+            ];
+        }
+
+        return response()->json(['items' => $items]);
+    }
+
+    public function save(Request $request): JsonResponse
+    {
+        $json = ['error' => []];
+
+        $outletId = (int) $request->input('buyer_location_id', 0);
+        if ($outletId <= 0) {
+            $json['error']['buyer_location_id'] = 'Outlet tujuan wajib dipilih.';
+        }
+
+        $items = [];
+        $productIds = (array) $request->input('product_id', []);
+        $quantities = (array) $request->input('quantity', []);
+        $unitPrices = (array) $request->input('unit_price', []);
+
+        foreach ($productIds as $idx => $productId) {
+            $productId = (int) $productId;
+            $qty = (float) ($quantities[$idx] ?? 0);
+            if ($productId <= 0 || $qty <= 0) {
+                continue;
+            }
+            $items[] = [
+                'product_id' => $productId,
+                'quantity' => $qty,
+                'unit_price' => isset($unitPrices[$idx]) && is_numeric($unitPrices[$idx]) ? (float) $unitPrices[$idx] : null,
+            ];
+        }
+
+        if ($items === []) {
+            $json['error']['items'] = 'Minimal satu item produk dengan kuantitas valid wajib diisi.';
+        }
+
+        if ($json['error'] === []) {
+            try {
+                $order = $this->internalSales->create([
+                    'buyer_location_id' => $outletId,
+                    'location_id' => $this->locations->isOutletUser() ? null : $this->locations->locationId(),
+                    'items' => $items,
+                    'discount_amount' => (float) $request->input('discount_amount', 0),
+                    'shipping_cost' => (float) $request->input('shipping_cost', 0),
+                    'tax_rate' => (float) $request->input('tax_rate', 0),
+                    'tax_mode' => (float) $request->input('tax_rate', 0) > 0 ? SalesOrder::TAX_MODE_TAX : SalesOrder::TAX_MODE_NON_TAX,
+                    'settlement_status' => (string) $request->input('settlement_status', SalesOrder::SETTLEMENT_PAID),
+                    'notes' => $request->input('notes'),
+                    'fulfill' => (bool) $request->input('fulfill', 1),
+                ], (int) (auth()->id() ?? 0) ?: null);
+
+                ActivityLog::record('create', 'internal_sale', "Menerbitkan penjualan internal {$order->order_no}", null, $order->toArray());
+
+                $json['success'] = __('perfume.success_save');
+                $json['redirect'] = route('internal-sales.invoice', ['primary_key' => Crypt::encryptString((string) $order->id)]);
+            } catch (\Throwable $e) {
+                $json['error']['general'] = $e->getMessage();
+            }
+        }
+
+        return response()->json($json);
+    }
+
+    public function invoice(Request $request)
+    {
+        $order = $this->resolveOrder($request);
+
+        return view('backend.perfume.multi_entity.internal_sales.invoice', [
+            'title' => __('perfume.text_internal_sale_invoice'),
+            'subtitle' => 'Faktur Penjualan Internal ' . $order->order_no,
+            'breadcrumbs' => $this->breadcrumbs(__('perfume.text_internal_sale_invoice')),
+            'order' => $order,
+        ]);
+    }
+
+    public function void(Request $request): JsonResponse
+    {
+        try {
+            $order = $this->resolveOrder($request);
+            if ($this->locations->isOutletUser()) {
+                throw new \RuntimeException('Pembatalan penjualan internal hanya dapat dilakukan gudang.');
+            }
+
+            $reason = trim((string) $request->input('reason', ''));
+            if ($reason === '') {
+                throw new \RuntimeException('Alasan pembatalan wajib diisi.');
+            }
+
+            $this->internalSales->void($order, $reason);
+            ActivityLog::record('void', 'internal_sale', "Membatalkan penjualan internal {$order->order_no}: {$reason}");
+
+            return response()->json(['success' => 'Penjualan internal berhasil dibatalkan.', 'metrics' => $this->metrics()]);
+        } catch (\Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+    }
+
+    public function getMetrics(): JsonResponse
+    {
+        return response()->json($this->metrics());
+    }
+
+    private function resolveOrder(Request $request): SalesOrder
+    {
+        $primaryKey = (string) ($request->query('primary_key') ?? $request->input('primary_key'));
+        $id = (int) Crypt::decryptString($primaryKey);
+
+        /** @var SalesOrder $order */
+        $order = SalesOrder::query()
+            ->with(['items', 'location', 'buyerLocation', 'stockTransfer.items', 'user'])
+            ->where('order_type', SalesOrder::TYPE_INTERNAL_SALE)
+            ->findOrFail($id);
+
+        $user = $this->locations->user();
+        if ($this->locations->isOutletUser() && $user) {
+            if ((int) $order->buyer_location_id !== (int) $user->location_id) {
+                throw new \RuntimeException('Anda tidak memiliki akses ke dokumen ini.');
+            }
+        } else {
+            $this->locations->assertLocationAccess($order->location_id);
+        }
+
+        return $order;
+    }
+
+    private function metrics(): array
+    {
+        $query = SalesOrder::query()
+            ->where('order_type', SalesOrder::TYPE_INTERNAL_SALE)
+            ->where('status', '!=', SalesOrder::STATUS_VOID);
+
+        $user = $this->locations->user();
+        if ($this->locations->isOutletUser() && $user) {
+            $query->where('buyer_location_id', (int) $user->location_id);
+        } else {
+            $this->locations->scope($query);
+        }
+
+        $total = (float) (clone $query)->sum('grand_total');
+
+        return [
+            'count' => (clone $query)->count(),
+            'total_value' => round($total, 2),
+            'unpaid' => (clone $query)->where('settlement_status', SalesOrder::SETTLEMENT_UNPAID)->count(),
+            'outlets' => (int) DB::table('locations')->where('type', Location::TYPE_OUTLET)->where('is_active', true)->count(),
+        ];
+    }
+
+    private function breadcrumbs(string $current): array
+    {
+        return [
+            ['text' => __('perfume.text_home'), 'href' => route('dashboard.index'), 'icon' => 'fa-home'],
+            ['text' => __('perfume.text_multi_entity'), 'href' => '#', 'icon' => ''],
+            ['text' => $current, 'href' => '', 'icon' => ''],
+        ];
+    }
+}

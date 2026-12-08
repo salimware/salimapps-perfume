@@ -42,6 +42,11 @@ use App\Http\Controllers\Perfume\PurchaseOrderController;
 use App\Http\Controllers\Perfume\GoodsReceiptController;
 use App\Http\Controllers\Perfume\PayableController;
 use App\Http\Controllers\Perfume\ReportController;
+use App\Http\Controllers\Perfume\LocationController;
+use App\Http\Controllers\Perfume\CustomerSegmentController;
+use App\Http\Controllers\Perfume\PriceListController;
+use App\Http\Controllers\Perfume\InternalSaleController;
+use App\Http\Controllers\Perfume\StockTransferController;
 use App\Http\Controllers\Frontend\PerfumeCatalogController;
 
 /*
@@ -275,6 +280,58 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::get('/admin/purchasing/payables', [PayableController::class, 'index'])->name('purchasing.payables');
 		Route::get('/admin/purchasing/payables/supplier/{supplierToken}', [PayableController::class, 'supplier'])->name('purchasing.payable.supplier');
 		Route::post('/admin/purchasing/payables/pay', [PayableController::class, 'pay'])->name('purchasing.payable.pay');
+	});
+
+	// Perfume Multi-Entity: Lokasi, Segmen Pelanggan, Price List, Penjualan Internal & Transfer Stok
+	Route::middleware('permission:menu-multi-entity|menu-inventory|menu-wholesale')->group(function () {
+		// Lokasi (Gudang & Outlet)
+		Route::get('/admin/multi-entity/locations', [LocationController::class, 'index'])->name('locations');
+		Route::get('/admin/multi-entity/locations/datatables', [LocationController::class, 'getLocations'])->name('locations.datatables');
+		Route::get('/admin/multi-entity/locations/metrics', [LocationController::class, 'getMetrics'])->name('locations.metrics');
+		Route::get('/admin/multi-entity/locations/add', [LocationController::class, 'showForm'])->name('locations.add');
+		Route::get('/admin/multi-entity/locations/edit', [LocationController::class, 'showForm'])->name('locations.edit');
+		Route::post('/admin/multi-entity/locations/save', [LocationController::class, 'save'])->name('locations.save');
+		Route::post('/admin/multi-entity/locations/delete', [LocationController::class, 'delete'])->name('locations.delete');
+		Route::post('/admin/multi-entity/locations/toggle-status', [LocationController::class, 'toggleStatus'])->name('locations.toggle.status');
+
+		// Segmen Pelanggan
+		Route::get('/admin/multi-entity/customer-segments', [CustomerSegmentController::class, 'index'])->name('customer-segments');
+		Route::get('/admin/multi-entity/customer-segments/datatables', [CustomerSegmentController::class, 'getSegments'])->name('customer-segments.datatables');
+		Route::get('/admin/multi-entity/customer-segments/metrics', [CustomerSegmentController::class, 'getMetrics'])->name('customer-segments.metrics');
+		Route::get('/admin/multi-entity/customer-segments/add', [CustomerSegmentController::class, 'showForm'])->name('customer-segments.add');
+		Route::get('/admin/multi-entity/customer-segments/edit', [CustomerSegmentController::class, 'showForm'])->name('customer-segments.edit');
+		Route::post('/admin/multi-entity/customer-segments/save', [CustomerSegmentController::class, 'save'])->name('customer-segments.save');
+		Route::post('/admin/multi-entity/customer-segments/delete', [CustomerSegmentController::class, 'delete'])->name('customer-segments.delete');
+		Route::post('/admin/multi-entity/customer-segments/toggle-status', [CustomerSegmentController::class, 'toggleStatus'])->name('customer-segments.toggle.status');
+
+		// Price List per Segmen / Lokasi
+		Route::get('/admin/multi-entity/price-lists', [PriceListController::class, 'index'])->name('price-lists');
+		Route::get('/admin/multi-entity/price-lists/datatables', [PriceListController::class, 'getPriceLists'])->name('price-lists.datatables');
+		Route::get('/admin/multi-entity/price-lists/metrics', [PriceListController::class, 'getMetrics'])->name('price-lists.metrics');
+		Route::get('/admin/multi-entity/price-lists/add', [PriceListController::class, 'showForm'])->name('price-lists.add');
+		Route::get('/admin/multi-entity/price-lists/edit', [PriceListController::class, 'showForm'])->name('price-lists.edit');
+		Route::post('/admin/multi-entity/price-lists/save', [PriceListController::class, 'save'])->name('price-lists.save');
+		Route::post('/admin/multi-entity/price-lists/delete', [PriceListController::class, 'delete'])->name('price-lists.delete');
+		Route::post('/admin/multi-entity/price-lists/toggle-status', [PriceListController::class, 'toggleStatus'])->name('price-lists.toggle.status');
+
+		// Penjualan Internal Gudang -> Outlet
+		Route::get('/admin/multi-entity/internal-sales', [InternalSaleController::class, 'index'])->name('internal-sales');
+		Route::get('/admin/multi-entity/internal-sales/datatables', [InternalSaleController::class, 'getSales'])->name('internal-sales.datatables');
+		Route::get('/admin/multi-entity/internal-sales/metrics', [InternalSaleController::class, 'getMetrics'])->name('internal-sales.metrics');
+		Route::get('/admin/multi-entity/internal-sales/add', [InternalSaleController::class, 'showForm'])->name('internal-sales.add');
+		Route::get('/admin/multi-entity/internal-sales/prices', [InternalSaleController::class, 'prices'])->name('internal-sales.prices');
+		Route::post('/admin/multi-entity/internal-sales/save', [InternalSaleController::class, 'save'])->name('internal-sales.save');
+		Route::get('/admin/multi-entity/internal-sales/invoice', [InternalSaleController::class, 'invoice'])->name('internal-sales.invoice');
+		Route::post('/admin/multi-entity/internal-sales/void', [InternalSaleController::class, 'void'])->name('internal-sales.void');
+
+		// Transfer Stok Antar Lokasi
+		Route::get('/admin/multi-entity/stock-transfers', [StockTransferController::class, 'index'])->name('stock-transfers');
+		Route::get('/admin/multi-entity/stock-transfers/datatables', [StockTransferController::class, 'getTransfers'])->name('stock-transfers.datatables');
+		Route::get('/admin/multi-entity/stock-transfers/metrics', [StockTransferController::class, 'getMetrics'])->name('stock-transfers.metrics');
+		Route::get('/admin/multi-entity/stock-transfers/add', [StockTransferController::class, 'showForm'])->name('stock-transfers.add');
+		Route::post('/admin/multi-entity/stock-transfers/save', [StockTransferController::class, 'save'])->name('stock-transfers.save');
+		Route::get('/admin/multi-entity/stock-transfers/show', [StockTransferController::class, 'show'])->name('stock-transfers.show');
+		Route::post('/admin/multi-entity/stock-transfers/action', [StockTransferController::class, 'action'])->name('stock-transfers.action');
 	});
 
 	// Perfume Reports: Laba Rugi, Best Sellers, Arus Kas & Audit Stok

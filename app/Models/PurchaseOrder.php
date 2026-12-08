@@ -24,6 +24,7 @@ class PurchaseOrder extends Model
     protected $fillable = [
         'po_no',
         'supplier_id',
+        'location_id',
         'po_date',
         'expected_delivery_date',
         'status',
@@ -41,6 +42,7 @@ class PurchaseOrder extends Model
     {
         return [
             'supplier_id' => 'integer',
+            'location_id' => 'integer',
             'po_date' => 'date',
             'expected_delivery_date' => 'date',
             'subtotal' => 'float',
@@ -56,6 +58,11 @@ class PurchaseOrder extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class, 'supplier_id');
+    }
+
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'location_id');
     }
 
     public function items(): HasMany

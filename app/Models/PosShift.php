@@ -21,6 +21,7 @@ class PosShift extends Model
     protected $fillable = [
         'shift_no',
         'user_id',
+        'location_id',
         'opening_cash',
         'closing_cash',
         'closing_cash_actual',
@@ -37,6 +38,7 @@ class PosShift extends Model
     {
         return [
             'user_id' => 'integer',
+            'location_id' => 'integer',
             'opening_cash' => 'float',
             'closing_cash' => 'float',
             'closing_cash_actual' => 'float',

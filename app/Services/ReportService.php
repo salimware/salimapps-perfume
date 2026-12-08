@@ -42,8 +42,18 @@ class ReportService
      *     orders: Collection
      * }
      */
-    public function getProfitAndLossReport(?string $startDate = null, ?string $endDate = null, ?string $channel = null): array
-    {
+    public function getProfitAndLossReport(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?string $channel = null,
+        ?int $locationId = null,
+        bool $excludeInternal = true,
+    ): array {
+        // Laporan kanal internal harus menampilkan penjualan internal, bukan mengeliminasinya.
+        if ($channel === 'internal') {
+            $excludeInternal = false;
+        }
+
         $start = $startDate ? Carbon::parse($startDate)->startOfDay() : Carbon::now()->startOfMonth()->startOfDay();
         $end = $endDate ? Carbon::parse($endDate)->endOfDay() : Carbon::now()->endOfDay();
 
@@ -52,10 +62,21 @@ class ReportService
             ->where('status', '!=', SalesOrder::STATUS_VOID)
             ->whereBetween('order_date', [$start->toDateString(), $end->toDateString()]);
 
+        if ($locationId !== null) {
+            $query->where('location_id', $locationId);
+        }
+
+        // Laporan konsolidasi menghilangkan penjualan internal agar tidak ada laba fiktif.
+        if ($excludeInternal) {
+            $query->where('order_type', '!=', SalesOrder::TYPE_INTERNAL_SALE);
+        }
+
         if ($channel === 'retail') {
             $query->where('order_type', SalesOrder::TYPE_RETAIL);
         } elseif ($channel === 'wholesale') {
             $query->where('order_type', SalesOrder::TYPE_WHOLESALE);
+        } elseif ($channel === 'internal') {
+            $query->where('order_type', SalesOrder::TYPE_INTERNAL_SALE);
         }
 
         $orders = $query->orderBy('order_date', 'asc')->orderBy('id', 'asc')->get();
@@ -71,6 +92,10 @@ class ReportService
             'retail_pos' => ['label' => 'Kasir Retail POS', 'count' => 0, 'net_sales' => 0.0, 'cogs' => 0.0, 'gross_profit' => 0.0, 'margin_pct' => 0.0],
             'wholesale_b2b' => ['label' => 'Grosir B2B', 'count' => 0, 'net_sales' => 0.0, 'cogs' => 0.0, 'gross_profit' => 0.0, 'margin_pct' => 0.0],
         ];
+
+        if (!$excludeInternal) {
+            $channels['internal_sale'] = ['label' => 'Penjualan Internal (Eliminasi)', 'count' => 0, 'net_sales' => 0.0, 'cogs' => 0.0, 'gross_profit' => 0.0, 'margin_pct' => 0.0];
+        }
 
         $dailyMap = [];
         $paymentMethodsMap = [];
@@ -188,8 +213,13 @@ class ReportService
      *     }>
      * }
      */
-    public function getTopSellingFragrancesReport(?string $startDate = null, ?string $endDate = null, int $limit = 15): array
-    {
+    public function getTopSellingFragrancesReport(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        int $limit = 15,
+        ?int $locationId = null,
+        bool $excludeInternal = true,
+    ): array {
         $start = $startDate ? Carbon::parse($startDate)->startOfDay() : Carbon::now()->startOfMonth()->startOfDay();
         $end = $endDate ? Carbon::parse($endDate)->endOfDay() : Carbon::now()->endOfDay();
 
@@ -203,6 +233,8 @@ class ReportService
             ->leftJoin('fragrance_profiles', 'products.fragrance_profile_id', '=', 'fragrance_profiles.id')
             ->leftJoin('units', 'products.base_unit_id', '=', 'units.id')
             ->where('sales_orders.status', '!=', SalesOrder::STATUS_VOID)
+            ->when($excludeInternal, fn ($q) => $q->where('sales_orders.order_type', '!=', SalesOrder::TYPE_INTERNAL_SALE))
+            ->when($locationId !== null, fn ($q) => $q->where('sales_orders.location_id', $locationId))
             ->whereBetween('sales_orders.order_date', [$start->toDateString(), $end->toDateString()])
             ->select([
                 'products.id as product_id',
@@ -238,6 +270,8 @@ class ReportService
             ->leftJoin('units', 'products.base_unit_id', '=', 'units.id')
             ->where('sales_item_components.component_type', 'fragrance_oil')
             ->where('sales_orders.status', '!=', SalesOrder::STATUS_VOID)
+            ->when($excludeInternal, fn ($q) => $q->where('sales_orders.order_type', '!=', SalesOrder::TYPE_INTERNAL_SALE))
+            ->when($locationId !== null, fn ($q) => $q->where('sales_orders.location_id', $locationId))
             ->whereBetween('sales_orders.order_date', [$start->toDateString(), $end->toDateString()])
             ->select([
                 'products.id as product_id',
@@ -338,28 +372,39 @@ class ReportService
      *     daily: list<array{date: string, inflow: float, outflow: float, net: float}>
      * }
      */
-    public function getCashFlowReport(?string $startDate = null, ?string $endDate = null): array
+    public function getCashFlowReport(?string $startDate = null, ?string $endDate = null, ?int $locationId = null): array
     {
         $start = $startDate ? Carbon::parse($startDate)->startOfDay() : Carbon::now()->startOfMonth()->startOfDay();
         $end = $endDate ? Carbon::parse($endDate)->endOfDay() : Carbon::now()->endOfDay();
 
         // 1. Inflows from POS Retail Payments
         $posPayments = PosPayment::query()
-            ->whereBetween('created_at', [$start, $end])
+            ->join('sales_orders', 'pos_payments.sales_order_id', '=', 'sales_orders.id')
+            ->where('sales_orders.order_type', '!=', SalesOrder::TYPE_INTERNAL_SALE)
+            ->when($locationId !== null, fn ($q) => $q->where('sales_orders.location_id', $locationId))
+            ->whereBetween('pos_payments.created_at', [$start, $end])
+            ->select('pos_payments.*')
             ->get();
 
         $posInflow = (float) $posPayments->sum('amount');
 
         // 2. Inflows from Wholesale Receivables Payments
         $receivablePayments = ReceivablePayment::query()
-            ->whereBetween('payment_date', [$start->toDateString(), $end->toDateString()])
+            ->join('sales_orders', 'receivable_payments.sales_order_id', '=', 'sales_orders.id')
+            ->where('sales_orders.order_type', '!=', SalesOrder::TYPE_INTERNAL_SALE)
+            ->when($locationId !== null, fn ($q) => $q->where('sales_orders.location_id', $locationId))
+            ->whereBetween('receivable_payments.payment_date', [$start->toDateString(), $end->toDateString()])
+            ->select('receivable_payments.*')
             ->get();
 
         $receivableInflow = (float) $receivablePayments->sum('amount');
 
         // 3. Outflows to Supplier Accounts Payable Payments
         $payablePayments = PayablePayment::query()
-            ->whereBetween('payment_date', [$start->toDateString(), $end->toDateString()])
+            ->join('goods_receipts', 'payable_payments.goods_receipt_id', '=', 'goods_receipts.id')
+            ->when($locationId !== null, fn ($q) => $q->where('goods_receipts.location_id', $locationId))
+            ->whereBetween('payable_payments.payment_date', [$start->toDateString(), $end->toDateString()])
+            ->select('payable_payments.*')
             ->get();
 
         $payableOutflow = (float) $payablePayments->sum('amount');
@@ -426,17 +471,25 @@ class ReportService
      *     records: Collection
      * }
      */
-    public function getStockMovementAuditReport(?string $startDate = null, ?string $endDate = null, ?int $productId = null): array
-    {
+    public function getStockMovementAuditReport(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $productId = null,
+        ?int $locationId = null,
+    ): array {
         $start = $startDate ? Carbon::parse($startDate)->startOfDay() : Carbon::now()->startOfMonth()->startOfDay();
         $end = $endDate ? Carbon::parse($endDate)->endOfDay() : Carbon::now()->endOfDay();
 
         $query = StockLedger::query()
-            ->with(['product.baseUnit', 'creator'])
+            ->with(['product.baseUnit', 'creator', 'location'])
             ->whereBetween('created_at', [$start, $end]);
 
         if ($productId) {
             $query->where('product_id', $productId);
+        }
+
+        if ($locationId !== null) {
+            $query->where('location_id', $locationId);
         }
 
         $records = $query->orderBy('id', 'desc')->take(200)->get();
@@ -446,6 +499,10 @@ class ReportService
             'wholesale_invoice' => ['label' => 'Penjualan Grosir B2B', 'qty_in' => 0.0, 'qty_out' => 0.0, 'net' => 0.0],
             'purchase_receive' => ['label' => 'Penerimaan Supplier (GRN)', 'qty_in' => 0.0, 'qty_out' => 0.0, 'net' => 0.0],
             'stock_adjustment' => ['label' => 'Penyesuaian / Opname Stok', 'qty_in' => 0.0, 'qty_out' => 0.0, 'net' => 0.0],
+            'stock_transfer_out' => ['label' => 'Transfer Keluar', 'qty_in' => 0.0, 'qty_out' => 0.0, 'net' => 0.0],
+            'stock_transfer_in' => ['label' => 'Transfer Masuk', 'qty_in' => 0.0, 'qty_out' => 0.0, 'net' => 0.0],
+            'internal_sale' => ['label' => 'Penjualan Internal', 'qty_in' => 0.0, 'qty_out' => 0.0, 'net' => 0.0],
+            'internal_purchase' => ['label' => 'Pembelian Internal Outlet', 'qty_in' => 0.0, 'qty_out' => 0.0, 'net' => 0.0],
             'reversal' => ['label' => 'Reversal / Pembatalan Transaksi', 'qty_in' => 0.0, 'qty_out' => 0.0, 'net' => 0.0],
             'other' => ['label' => 'Lainnya', 'qty_in' => 0.0, 'qty_out' => 0.0, 'net' => 0.0],
         ];

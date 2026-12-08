@@ -1,0 +1,174 @@
+@extends('backend.common.main')
+
+@section('title', $subtitle)
+
+@section('content')
+<div class="content-wrapper">
+  <div class="page-heading">
+    <h1 class="page-title">{{ $title }}</h1>
+    <div class="card">
+      <div class="card-body">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            @foreach ($breadcrumbs as $breadcrumb)
+              @if (!empty($breadcrumb['href']))
+                <li class="breadcrumb-item"><a href="{{ $breadcrumb['href'] }}"><i class="fa {{ $breadcrumb['icon'] }}"></i> {{ $breadcrumb['text'] }}</a></li>
+              @else
+                <li class="breadcrumb-item active">{{ $breadcrumb['text'] }}</li>
+              @endif
+            @endforeach
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-content fade-in-up">
+    <div class="row">
+      <div class="col-md-9 mx-auto">
+        <div class="ibox">
+          <div class="ibox-head">
+            <div class="ibox-title">{{ $subtitle }}</div>
+            <div class="ibox-tools"><a href="{{ route('locations') }}" class="btn btn-secondary"><i class="fa fa-arrow-left"></i> {{ __('perfume.text_back') }}</a></div>
+          </div>
+          <div class="ibox-body">
+            <form id="form-location" action="{{ route('locations.save') }}" method="POST">
+              @csrf
+              <input type="hidden" name="primary_key" value="{{ $data['primary_key'] }}">
+
+              <div class="row">
+                <div class="col-md-4 mb-3">
+                  <label class="font-weight-bold">Kode Lokasi <span class="text-danger">*</span></label>
+                  <input type="text" id="input-code" name="code" class="form-control" value="{{ $data['code'] }}" placeholder="GD-01 / OTL-01" required autofocus>
+                  <div class="invalid-feedback" id="error-code"></div>
+                </div>
+                <div class="col-md-8 mb-3">
+                  <label class="font-weight-bold">Nama Lokasi <span class="text-danger">*</span></label>
+                  <input type="text" id="input-name" name="name" class="form-control" value="{{ $data['name'] }}" placeholder="Gudang Pusat / Outlet Cabang" required>
+                  <div class="invalid-feedback" id="error-name"></div>
+                </div>
+              </div>
+
+              <div class="row">
+                <div class="col-md-4 mb-3">
+                  <label class="font-weight-bold">Tipe <span class="text-danger">*</span></label>
+                  <select id="input-type" name="type" class="form-control">
+                    <option value="warehouse" {{ $data['type'] === 'warehouse' ? 'selected' : '' }}>{{ __('perfume.text_warehouse') }}</option>
+                    <option value="outlet" {{ $data['type'] === 'outlet' ? 'selected' : '' }}>{{ __('perfume.text_outlet') }}</option>
+                  </select>
+                  <div class="invalid-feedback" id="error-type"></div>
+                </div>
+                <div class="col-md-4 mb-3">
+                  <label class="font-weight-bold">Parent Lokasi</label>
+                  <select name="parent_location_id" class="form-control">
+                    <option value="">- Tidak ada -</option>
+                    @foreach ($parents as $parent)
+                      <option value="{{ $parent->id }}" {{ (string) $data['parent_location_id'] === (string) $parent->id ? 'selected' : '' }}>{{ $parent->name }}</option>
+                    @endforeach
+                  </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                  <label class="font-weight-bold">{{ __('perfume.text_customer_segment') }}</label>
+                  <select name="segment_id" class="form-control">
+                    <option value="">- Default -</option>
+                    @foreach ($segments as $segment)
+                      <option value="{{ $segment->id }}" {{ (string) $data['segment_id'] === (string) $segment->id ? 'selected' : '' }}>{{ $segment->name }} ({{ $segment->type }})</option>
+                    @endforeach
+                  </select>
+                </div>
+              </div>
+
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label class="font-weight-bold">Alamat</label>
+                  <textarea name="address" rows="2" class="form-control">{{ $data['address'] }}</textarea>
+                </div>
+                <div class="col-md-3 mb-3">
+                  <label class="font-weight-bold">Kota</label>
+                  <input type="text" name="city" class="form-control" value="{{ $data['city'] }}">
+                </div>
+                <div class="col-md-3 mb-3">
+                  <label class="font-weight-bold">Telepon</label>
+                  <input type="text" name="phone" class="form-control" value="{{ $data['phone'] }}">
+                </div>
+              </div>
+
+              <div class="row">
+                <div class="col-md-3 mb-3">
+                  <label class="font-weight-bold">Mode Pajak</label>
+                  <select name="tax_mode" class="form-control">
+                    <option value="non_tax" {{ $data['tax_mode'] === 'non_tax' ? 'selected' : '' }}>Non Pajak</option>
+                    <option value="tax" {{ $data['tax_mode'] === 'tax' ? 'selected' : '' }}>Pajak</option>
+                  </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                  <label class="font-weight-bold">{{ __('perfume.text_tax_rate') }} (%)</label>
+                  <input type="number" step="0.01" min="0" max="100" name="default_tax_rate" class="form-control" value="{{ $data['default_tax_rate'] }}">
+                </div>
+                <div class="col-md-3 mb-3">
+                  <label class="font-weight-bold">Tanggal Buka</label>
+                  <input type="date" name="opened_at" class="form-control" value="{{ $data['opened_at'] }}">
+                </div>
+                <div class="col-md-3 mb-3">
+                  <label class="font-weight-bold d-block">Status</label>
+                  <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="is_active" id="status-1" value="1" {{ $data['is_active'] == 1 ? 'checked' : '' }}>
+                    <label class="form-check-label" for="status-1">{{ __('perfume.text_active') }}</label>
+                  </div>
+                  <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="is_active" id="status-0" value="0" {{ $data['is_active'] == 0 ? 'checked' : '' }}>
+                    <label class="form-check-label" for="status-0">{{ __('perfume.text_inactive') }}</label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group mb-4">
+                <label class="font-weight-bold">Footer Nota</label>
+                <input type="text" name="receipt_footer" class="form-control" value="{{ $data['receipt_footer'] }}" placeholder="Terima kasih telah berbelanja">
+              </div>
+
+              <div class="form-group text-end pt-3 border-top">
+                <button type="submit" id="button-submit" class="btn btn-primary px-4"><i class="fa fa-save me-1"></i> Simpan Lokasi</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+@endsection
+
+@push('scripts')
+<script type="text/javascript">
+$(document).ready(function () {
+  $('#form-location').on('submit', function (e) {
+    e.preventDefault();
+    $('.is-invalid').removeClass('is-invalid');
+    $('.invalid-feedback').text('');
+    const btn = $('#button-submit');
+    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Menyimpan...');
+
+    $.ajax({
+      url: $(this).attr('action'),
+      type: 'POST',
+      data: $(this).serialize(),
+      dataType: 'json',
+      success: function (res) {
+        if (res.error && Object.keys(res.error).length) {
+          $.each(res.error, function (field, msg) {
+            $('#input-' + field).addClass('is-invalid');
+            $('#error-' + field).text(msg);
+          });
+          if (res.error.general) swal('Peringatan', res.error.general, 'warning');
+        } else if (res.success) {
+          swal('Berhasil!', res.success, 'success').then(function () { window.location.href = res.redirect; });
+        }
+      },
+      error: function () { swal('Error', 'Terjadi kesalahan sistem saat menyimpan data.', 'error'); },
+      complete: function () { btn.prop('disabled', false).html('<i class="fa fa-save me-1"></i> Simpan Lokasi'); }
+    });
+  });
+});
+</script>
+@endpush

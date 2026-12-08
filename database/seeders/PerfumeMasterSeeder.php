@@ -485,7 +485,7 @@ class PerfumeMasterSeeder extends Seeder
         $adminGroup = DB::table('user_groups')->where('user_group_id', 1)->first();
         if ($adminGroup) {
             $perms = json_decode((string) $adminGroup->permissions, true) ?: [];
-            foreach (['menu-catalog', 'menu-product', 'menu-brand', 'menu-fragrance-profile', 'menu-unit', 'menu-inventory', 'menu-pos', 'menu-wholesale', 'menu-purchasing', 'menu-reports'] as $perm) {
+            foreach (['menu-catalog', 'menu-product', 'menu-brand', 'menu-fragrance-profile', 'menu-unit', 'menu-inventory', 'menu-pos', 'menu-wholesale', 'menu-purchasing', 'menu-multi-entity', 'menu-reports'] as $perm) {
                 if (!in_array($perm, $perms, true)) {
                     $perms[] = $perm;
                 }

@@ -32,6 +32,7 @@ class StockLedger extends Model
 
     protected $fillable = [
         'product_id',
+        'location_id',
         'reference_type',
         'reference_id',
         'qty_in',
@@ -46,6 +47,7 @@ class StockLedger extends Model
     {
         return [
             'product_id' => 'integer',
+            'location_id' => 'integer',
             'reference_id' => 'integer',
             'qty_in' => 'decimal:4',
             'qty_out' => 'decimal:4',
@@ -60,6 +62,11 @@ class StockLedger extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'product_id');
+    }
+
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'location_id');
     }
 
     public function user(): BelongsTo

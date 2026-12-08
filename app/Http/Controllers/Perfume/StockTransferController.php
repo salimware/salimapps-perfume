@@ -1,0 +1,283 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Perfume;
+
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\Location;
+use App\Models\Product;
+use App\Models\ProductStock;
+use App\Models\StockTransfer;
+use App\Services\LocationContext;
+use App\Services\StockTransferService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+
+class StockTransferController extends Controller
+{
+    public function __construct(
+        private readonly StockTransferService $transfers,
+        private readonly LocationContext $locations,
+    ) {
+    }
+
+    public function index()
+    {
+        return view('backend.perfume.multi_entity.stock_transfers.index', [
+            'title' => __('perfume.text_stock_transfers'),
+            'subtitle' => __('perfume.text_stock_transfer_list'),
+            'breadcrumbs' => $this->breadcrumbs(__('perfume.text_stock_transfers')),
+            'metrics' => $this->metrics(),
+            'outlets' => Location::query()->active()->outlets()->orderBy('name')->get(),
+        ]);
+    }
+
+    public function getTransfers(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->input('search.value', ''));
+        $start = max(0, (int) $request->input('start', 0));
+        $length = max(1, min(100, (int) $request->input('length', 10)));
+        $status = trim((string) $request->input('status', ''));
+        $outletId = $request->filled('outlet_id') ? (int) $request->input('outlet_id') : null;
+
+        $base = StockTransfer::query();
+        $user = $this->locations->user();
+
+        if ($this->locations->isOutletUser() && $user) {
+            $base->where('to_location_id', (int) $user->location_id);
+        } else {
+            $this->locations->scope($base, 'from_location_id');
+        }
+
+        $total = (clone $base)->count();
+
+        $query = (clone $base)
+            ->with(['fromLocation', 'toLocation', 'internalSale'])
+            ->when($status !== '' && $status !== 'all', fn ($q) => $q->where('status', $status))
+            ->when($outletId, fn ($q) => $q->where('to_location_id', $outletId))
+            ->when($search !== '', function ($q) use ($search): void {
+                $q->where(function ($w) use ($search): void {
+                    $w->where('transfer_no', 'like', "%{$search}%")
+                        ->orWhere('notes', 'like', "%{$search}%");
+                });
+            });
+
+        $filtered = (clone $query)->count();
+
+        $rows = $query->orderByDesc('id')->offset($start)->limit($length)->get();
+
+        $badges = [
+            StockTransfer::STATUS_DRAFT => 'badge-secondary',
+            StockTransfer::STATUS_SUBMITTED => 'badge-info',
+            StockTransfer::STATUS_APPROVED => 'badge-primary',
+            StockTransfer::STATUS_IN_TRANSIT => 'badge-warning',
+            StockTransfer::STATUS_RECEIVED => 'badge-success',
+            StockTransfer::STATUS_CANCELLED => 'badge-danger',
+        ];
+
+        $labels = [
+            StockTransfer::STATUS_DRAFT => 'Draft',
+            StockTransfer::STATUS_SUBMITTED => 'Diajukan',
+            StockTransfer::STATUS_APPROVED => 'Disetujui',
+            StockTransfer::STATUS_IN_TRANSIT => 'Dalam Perjalanan',
+            StockTransfer::STATUS_RECEIVED => 'Diterima',
+            StockTransfer::STATUS_CANCELLED => 'Dibatalkan',
+        ];
+
+        $data = $rows->map(fn (StockTransfer $t): array => [
+            'id' => (int) $t->id,
+            'primary_key' => Crypt::encryptString((string) $t->id),
+            'transfer_no' => e((string) $t->transfer_no),
+            'request_date' => $t->request_date?->format('d M Y') ?? '-',
+            'from_location' => e((string) ($t->fromLocation?->name ?? '-')),
+            'to_location' => e((string) ($t->toLocation?->name ?? '-')),
+            'internal_sale' => e((string) ($t->internalSale?->order_no ?? '-')),
+            'total_value' => number_format((float) $t->total_value, 0, ',', '.'),
+            'status' => $t->status,
+            'status_badge' => '<span class="badge ' . ($badges[$t->status] ?? 'badge-secondary') . '">' . ($labels[$t->status] ?? e($t->status)) . '</span>',
+            'show_url' => route('stock-transfers.show', ['primary_key' => Crypt::encryptString((string) $t->id)]),
+        ]);
+
+        return response()->json([
+            'draw' => (int) $request->input('draw'),
+            'recordsTotal' => $total,
+            'recordsFiltered' => $filtered,
+            'data' => $data,
+        ]);
+    }
+
+    public function showForm()
+    {
+        $fromId = $this->locations->isOutletUser()
+            ? Location::defaultWarehouseId()
+            : $this->locations->locationId();
+
+        $products = Product::query()->where('is_active', true)->orderBy('name')
+            ->get(['id', 'product_code', 'name', 'cost_price', 'retail_price']);
+
+        $stocks = ProductStock::query()
+            ->where('location_id', $fromId)
+            ->pluck('quantity', 'product_id');
+
+        return view('backend.perfume.multi_entity.stock_transfers.form', [
+            'title' => __('perfume.text_stock_transfers'),
+            'subtitle' => __('perfume.text_stock_transfer_add'),
+            'breadcrumbs' => $this->breadcrumbs(__('perfume.text_stock_transfer_add')),
+            'fromLocation' => Location::query()->find($fromId),
+            'outlets' => Location::query()->active()->outlets()
+                ->when($this->locations->isOutletUser(), fn ($q) => $q->whereKey($this->locations->locationId()))
+                ->orderBy('name')->get(),
+            'products' => $products,
+            'stocks' => $stocks,
+        ]);
+    }
+
+    public function save(Request $request): JsonResponse
+    {
+        $json = ['error' => []];
+
+        $toId = (int) $request->input('to_location_id', 0);
+        if ($toId <= 0) {
+            $json['error']['to_location_id'] = 'Outlet tujuan wajib dipilih.';
+        }
+
+        $items = [];
+        $productIds = (array) $request->input('product_id', []);
+        $quantities = (array) $request->input('quantity', []);
+
+        foreach ($productIds as $idx => $productId) {
+            $qty = (float) ($quantities[$idx] ?? 0);
+            if ((int) $productId <= 0 || $qty <= 0) {
+                continue;
+            }
+            $items[] = ['product_id' => (int) $productId, 'quantity' => $qty];
+        }
+
+        if ($items === []) {
+            $json['error']['items'] = 'Minimal satu item produk dengan kuantitas valid wajib diisi.';
+        }
+
+        if ($json['error'] === []) {
+            try {
+                $payload = [
+                    'from_location_id' => $this->locations->isOutletUser() ? null : $this->locations->locationId(),
+                    'to_location_id' => $toId,
+                    'request_date' => $request->input('request_date', now()->toDateString()),
+                    'notes' => $request->input('notes'),
+                    'items' => $items,
+                ];
+
+                $userId = (int) (auth()->id() ?? 0) ?: null;
+
+                $transfer = filter_var($request->input('complete', false), FILTER_VALIDATE_BOOLEAN)
+                    ? $this->transfers->createAndComplete($payload, $userId)
+                    : $this->transfers->create($payload, $userId);
+
+                ActivityLog::record('create', 'stock_transfer', "Membuat transfer stok {$transfer->transfer_no}", null, $transfer->toArray());
+
+                $json['success'] = __('perfume.success_save');
+                $json['redirect'] = route('stock-transfers.show', ['primary_key' => Crypt::encryptString((string) $transfer->id)]);
+            } catch (\Throwable $e) {
+                $json['error']['general'] = $e->getMessage();
+            }
+        }
+
+        return response()->json($json);
+    }
+
+    public function show(Request $request)
+    {
+        $transfer = $this->resolveTransfer($request);
+
+        return view('backend.perfume.multi_entity.stock_transfers.show', [
+            'title' => __('perfume.text_stock_transfers'),
+            'subtitle' => 'Detail Transfer ' . $transfer->transfer_no,
+            'breadcrumbs' => $this->breadcrumbs(__('perfume.text_stock_transfer_detail')),
+            'transfer' => $transfer,
+        ]);
+    }
+
+    public function action(Request $request): JsonResponse
+    {
+        try {
+            $transfer = $this->resolveTransfer($request);
+            $action = (string) $request->input('action');
+            $userId = (int) (auth()->id() ?? 0) ?: null;
+
+            $transfer = match ($action) {
+                'approve' => $this->transfers->approve($transfer, $userId),
+                'ship' => $this->transfers->ship($transfer, $userId),
+                'receive' => $this->transfers->receive($transfer, $userId),
+                'cancel' => $this->transfers->cancel($transfer, $userId),
+                default => throw new \RuntimeException('Aksi transfer tidak dikenal.'),
+            };
+
+            ActivityLog::record($action, 'stock_transfer', "Aksi {$action} transfer {$transfer->transfer_no}");
+
+            return response()->json([
+                'success' => 'Status transfer berhasil diperbarui.',
+                'status' => $transfer->status,
+                'metrics' => $this->metrics(),
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+    }
+
+    public function getMetrics(): JsonResponse
+    {
+        return response()->json($this->metrics());
+    }
+
+    private function resolveTransfer(Request $request): StockTransfer
+    {
+        $id = (int) Crypt::decryptString((string) ($request->query('primary_key') ?? $request->input('primary_key')));
+
+        /** @var StockTransfer $transfer */
+        $transfer = StockTransfer::query()
+            ->with(['items.product.baseUnit', 'fromLocation', 'toLocation', 'internalSale', 'requester'])
+            ->findOrFail($id);
+
+        $user = $this->locations->user();
+        if ($this->locations->isOutletUser() && $user) {
+            if ((int) $transfer->to_location_id !== (int) $user->location_id) {
+                throw new \RuntimeException('Anda tidak memiliki akses ke transfer ini.');
+            }
+        } else {
+            $this->locations->assertLocationAccess($transfer->from_location_id);
+        }
+
+        return $transfer;
+    }
+
+    private function metrics(): array
+    {
+        $query = StockTransfer::query();
+        $user = $this->locations->user();
+
+        if ($this->locations->isOutletUser() && $user) {
+            $query->where('to_location_id', (int) $user->location_id);
+        } else {
+            $this->locations->scope($query, 'from_location_id');
+        }
+
+        return [
+            'total' => (clone $query)->count(),
+            'in_transit' => (clone $query)->where('status', StockTransfer::STATUS_IN_TRANSIT)->count(),
+            'received' => (clone $query)->where('status', StockTransfer::STATUS_RECEIVED)->count(),
+            'draft' => (clone $query)->whereIn('status', [StockTransfer::STATUS_DRAFT, StockTransfer::STATUS_SUBMITTED, StockTransfer::STATUS_APPROVED])->count(),
+        ];
+    }
+
+    private function breadcrumbs(string $current): array
+    {
+        return [
+            ['text' => __('perfume.text_home'), 'href' => route('dashboard.index'), 'icon' => 'fa-home'],
+            ['text' => __('perfume.text_multi_entity'), 'href' => '#', 'icon' => ''],
+            ['text' => $current, 'href' => '', 'icon' => ''],
+        ];
+    }
+}

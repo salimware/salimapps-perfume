@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\Location;
 use App\Models\Product;
+use App\Models\ProductStock;
 use App\Models\ProductUnit;
 use App\Models\StockLedger;
 use Illuminate\Support\Collection;
@@ -17,6 +19,10 @@ class InventoryService
     public const REF_POS_SALE = 'pos_sale';
     public const REF_WHOLESALE_INVOICE = 'wholesale_invoice';
     public const REF_PURCHASE_RECEIVE = 'purchase_receive';
+    public const REF_INTERNAL_SALE = 'internal_sale';
+    public const REF_INTERNAL_PURCHASE = 'internal_purchase';
+    public const REF_STOCK_TRANSFER_OUT = 'stock_transfer_out';
+    public const REF_STOCK_TRANSFER_IN = 'stock_transfer_in';
     public const REF_ADJUSTMENT = 'adjustment';
     public const REF_LOSS = 'loss';
     public const REF_OPNAME = 'opname';
@@ -57,6 +63,7 @@ class InventoryService
         ?string $note = null,
         ?float $unitCost = null,
         ?int $createdBy = null,
+        ?int $locationId = null,
     ): StockLedger {
         return $this->applyMutation(
             productId: $productId,
@@ -67,6 +74,7 @@ class InventoryService
             note: $note,
             unitCost: $unitCost,
             createdBy: $createdBy,
+            locationId: $locationId,
         );
     }
 
@@ -83,6 +91,7 @@ class InventoryService
         ?string $note = null,
         ?float $unitCost = null,
         ?int $createdBy = null,
+        ?int $locationId = null,
     ): StockLedger {
         return $this->applyMutation(
             productId: $productId,
@@ -93,14 +102,15 @@ class InventoryService
             note: $note,
             unitCost: $unitCost,
             createdBy: $createdBy,
+            locationId: $locationId,
         );
     }
 
     /**
      * Inti logika mutasi stok.
      *
-     * Mengunci baris produk (lockForUpdate) agar aman dari race condition
-     * saat dua kasir menjual produk yang sama bersamaan.
+     * Mengunci baris produk dan saldo stok per lokasi (lockForUpdate) agar aman dari
+     * race condition saat dua kasir menjual produk yang sama bersamaan.
      */
     public function applyMutation(
         int $productId,
@@ -111,6 +121,7 @@ class InventoryService
         ?string $note = null,
         ?float $unitCost = null,
         ?int $createdBy = null,
+        ?int $locationId = null,
     ): StockLedger {
         if ($qty <= 0) {
             throw new RuntimeException('Jumlah mutasi stok harus lebih besar dari nol.');
@@ -120,13 +131,16 @@ class InventoryService
             throw new RuntimeException("Arah mutasi stok tidak valid: {$direction}");
         }
 
+        $locationId = $this->resolveLocationId($locationId);
+
         $product = Product::query()->lockForUpdate()->find($productId);
 
         if (!$product) {
             throw new RuntimeException("Produk dengan ID {$productId} tidak ditemukan.");
         }
 
-        $currentStock = (float) $product->stock_quantity;
+        $stock = $this->lockStockRow($product, $locationId);
+        $currentStock = (float) $stock->quantity;
 
         if ($direction === self::DIRECTION_OUT && $currentStock < $qty) {
             throw new RuntimeException(
@@ -139,17 +153,40 @@ class InventoryService
             ? $currentStock + $qty
             : $currentStock - $qty;
 
-        $product->stock_quantity = round($newBalance, 4);
+        $effectiveUnitCost = $unitCost ?? (float) ($stock->avg_cost ?: $product->cost_price ?? 0);
+
+        // Perbarui saldo lokasi (sumber kebenaran operasional).
+        $stock->quantity = round($newBalance, 4);
+        if ($direction === self::DIRECTION_IN && $unitCost !== null && $unitCost > 0) {
+            $totalQty = $newBalance;
+            $stock->avg_cost = $totalQty > 0
+                ? round((($currentStock * (float) $stock->avg_cost) + ($qty * $unitCost)) / $totalQty, 4)
+                : round($unitCost, 4);
+        } elseif ($direction === self::DIRECTION_IN && (float) $stock->avg_cost <= 0) {
+            $stock->avg_cost = round($effectiveUnitCost, 4);
+        }
+        $stock->last_movement_at = now();
+        $stock->save();
+
+        // products.stock_quantity tetap dipelihara sebagai saldo konsolidasi seluruh lokasi
+        // agar query legacy (katalog, laporan konsolidasi) tetap kompatibel.
+        $product->stock_quantity = round(
+            $direction === self::DIRECTION_IN
+                ? (float) $product->stock_quantity + $qty
+                : (float) $product->stock_quantity - $qty,
+            4
+        );
         $product->save();
 
         return StockLedger::create([
             'product_id' => $productId,
+            'location_id' => $locationId,
             'reference_type' => $referenceType,
             'reference_id' => $referenceId,
             'qty_in' => $direction === self::DIRECTION_IN ? round($qty, 4) : 0,
             'qty_out' => $direction === self::DIRECTION_OUT ? round($qty, 4) : 0,
             'balance_after' => round($newBalance, 4),
-            'unit_cost' => $unitCost ?? (float) ($product->cost_price ?? 0),
+            'unit_cost' => round($effectiveUnitCost, 4),
             'notes' => $note,
             'created_by' => $createdBy ?? Auth::id(),
         ]);
@@ -158,12 +195,12 @@ class InventoryService
     /**
      * Mutasi beberapa produk dalam satu transaksi atomik.
      *
-     * @param  list<array{product_id:int, qty:float, direction?:string, reference_type:string, reference_id?:int|null, note?:string|null, unit_cost?:float|null}>  $mutations
+     * @param  list<array{product_id:int, qty:float, direction?:string, reference_type:string, reference_id?:int|null, note?:string|null, unit_cost?:float|null, location_id?:int|null}>  $mutations
      * @return list<StockLedger>
      */
-    public function bulkMutate(array $mutations, ?int $createdBy = null): array
+    public function bulkMutate(array $mutations, ?int $createdBy = null, ?int $locationId = null): array
     {
-        return DB::transaction(function () use ($mutations, $createdBy): array {
+        return DB::transaction(function () use ($mutations, $createdBy, $locationId): array {
             $ledgers = [];
 
             foreach ($mutations as $m) {
@@ -176,6 +213,7 @@ class InventoryService
                     note: $m['note'] ?? null,
                     unitCost: isset($m['unit_cost']) ? (float) $m['unit_cost'] : null,
                     createdBy: $createdBy,
+                    locationId: isset($m['location_id']) ? (int) $m['location_id'] : $locationId,
                 );
             }
 
@@ -220,6 +258,7 @@ class InventoryService
         ?int $referenceId = null,
         ?string $note = null,
         ?int $createdBy = null,
+        ?int $locationId = null,
     ): StockLedger {
         $baseQty = $this->convertToBaseUnit($product, $unitId, $qty);
 
@@ -231,6 +270,7 @@ class InventoryService
             note: $note,
             unitCost: null,
             createdBy: $createdBy,
+            locationId: $locationId,
         );
     }
 
@@ -242,6 +282,7 @@ class InventoryService
         ?int $referenceId = null,
         ?string $note = null,
         ?int $createdBy = null,
+        ?int $locationId = null,
     ): StockLedger {
         $baseQty = $this->convertToBaseUnit($product, $unitId, $qty);
 
@@ -253,30 +294,36 @@ class InventoryService
             note: $note,
             unitCost: null,
             createdBy: $createdBy,
+            locationId: $locationId,
         );
     }
 
-    public function hasStock(int $productId, float $qty): bool
+    public function hasStock(int $productId, float $qty, ?int $locationId = null): bool
     {
-        $stock = (float) Product::query()->whereKey($productId)->value('stock_quantity');
+        $product = Product::query()->find($productId);
 
-        return $stock >= $qty;
+        if (!$product) {
+            return false;
+        }
+
+        return $this->availableQty($product, $this->resolveLocationId($locationId)) >= $qty;
     }
 
     /**
-     * Periksa ketersediaan stok untuk beberapa kebutuhan sekaligus.
+     * Periksa ketersediaan stok untuk beberapa kebutuhan sekaligus pada satu lokasi.
      *
      * @param  list<array{product_id:int, qty:float}>  $requirements
      * @return list<array{product_id:int, required:float, available:float, shortage:float}>
      */
-    public function checkAvailability(array $requirements): array
+    public function checkAvailability(array $requirements, ?int $locationId = null): array
     {
+        $locationId = $this->resolveLocationId($locationId);
         $result = [];
 
         foreach ($requirements as $req) {
             $product = Product::query()->find((int) $req['product_id']);
             $required = round((float) $req['qty'], 4);
-            $available = $product ? (float) $product->stock_quantity : 0.0;
+            $available = $product ? $this->availableQty($product, $locationId) : 0.0;
 
             if (!$product || $available < $required) {
                 $result[] = [
@@ -291,28 +338,50 @@ class InventoryService
         return $result;
     }
 
-    public function getLowStockProducts(int $limit = 20): Collection
+    public function getLowStockProducts(int $limit = 20, ?int $locationId = null): Collection
     {
+        if ($locationId === null) {
+            return Product::query()
+                ->where('is_active', true)
+                ->whereRaw('stock_quantity <= min_stock_alert')
+                ->orderByRaw('(stock_quantity - min_stock_alert) asc')
+                ->limit($limit)
+                ->get();
+        }
+
         return Product::query()
-            ->where('is_active', true)
-            ->whereRaw('stock_quantity <= min_stock_alert')
-            ->orderByRaw('(stock_quantity - min_stock_alert) asc')
+            ->join('product_stocks as ps', 'ps.product_id', '=', 'products.id')
+            ->where('ps.location_id', $locationId)
+            ->where('products.is_active', true)
+            ->whereRaw('ps.quantity <= COALESCE(ps.min_stock_alert, products.min_stock_alert)')
+            ->select('products.*', 'ps.quantity as stock_quantity')
+            ->orderByRaw('(ps.quantity - COALESCE(ps.min_stock_alert, products.min_stock_alert)) asc')
             ->limit($limit)
             ->get();
     }
 
-    public function getLowStockCount(): int
+    public function getLowStockCount(?int $locationId = null): int
     {
+        if ($locationId === null) {
+            return (int) Product::query()
+                ->where('is_active', true)
+                ->whereRaw('stock_quantity <= min_stock_alert')
+                ->count();
+        }
+
         return (int) Product::query()
-            ->where('is_active', true)
-            ->whereRaw('stock_quantity <= min_stock_alert')
+            ->join('product_stocks as ps', 'ps.product_id', '=', 'products.id')
+            ->where('ps.location_id', $locationId)
+            ->where('products.is_active', true)
+            ->whereRaw('ps.quantity <= COALESCE(ps.min_stock_alert, products.min_stock_alert)')
             ->count();
     }
 
-    public function getLedger(int $productId, int $limit = 50): Collection
+    public function getLedger(int $productId, int $limit = 50, ?int $locationId = null): Collection
     {
         return StockLedger::query()
             ->where('product_id', $productId)
+            ->when($locationId !== null, fn ($q) => $q->where('location_id', $locationId))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit($limit)
@@ -334,7 +403,10 @@ class InventoryService
         string $adjustmentType,
         array $item,
         ?int $createdBy = null,
+        ?int $locationId = null,
     ): ?StockLedger {
+        $locationId = $this->resolveLocationId($locationId);
+
         $product = Product::query()->lockForUpdate()->find((int) $item['product_id']);
 
         if (!$product) {
@@ -347,7 +419,7 @@ class InventoryService
             $physicalQty = $this->convertToBaseUnit($product, (int) $item['unit_id'], $physicalQty);
         }
 
-        $currentStock = (float) $product->stock_quantity;
+        $currentStock = $this->availableQty($product, $locationId);
         $diff = round($physicalQty - $currentStock, 4);
 
         if ($diff === 0.0) {
@@ -366,6 +438,7 @@ class InventoryService
                 note: "Penyesuaian stok ({$adjustmentType})",
                 unitCost: $unitCost,
                 createdBy: $createdBy,
+                locationId: $locationId,
             );
         }
 
@@ -378,6 +451,7 @@ class InventoryService
             note: "Penyesuaian stok ({$adjustmentType})",
             unitCost: $unitCost,
             createdBy: $createdBy,
+            locationId: $locationId,
         );
     }
 
@@ -412,9 +486,73 @@ class InventoryService
                 referenceId: $referenceId,
                 note: $note ?? "Pembatalan {$referenceType} #{$referenceId}",
                 unitCost: (float) $ledger->unit_cost,
+                locationId: $ledger->location_id !== null ? (int) $ledger->location_id : null,
             );
         }
 
         return $reversals;
+    }
+
+    public function resolveLocationId(?int $locationId = null): int
+    {
+        if ($locationId !== null && $locationId > 0) {
+            return $locationId;
+        }
+
+        return Location::defaultWarehouseId();
+    }
+
+    /**
+     * Saldo tersedia pada lokasi. Untuk gudang default yang belum memiliki baris
+     * product_stocks (produk baru/data legacy), gunakan saldo konsolidasi produk.
+     */
+    public function availableQty(Product $product, int $locationId): float
+    {
+        $stock = ProductStock::query()
+            ->where('product_id', (int) $product->id)
+            ->where('location_id', $locationId)
+            ->value('quantity');
+
+        if ($stock !== null) {
+            return (float) $stock;
+        }
+
+        if ($locationId === Location::defaultWarehouseId()) {
+            return (float) $product->stock_quantity;
+        }
+
+        return 0.0;
+    }
+
+    private function lockStockRow(Product $product, int $locationId): ProductStock
+    {
+        $stock = ProductStock::query()
+            ->where('product_id', (int) $product->id)
+            ->where('location_id', $locationId)
+            ->lockForUpdate()
+            ->first();
+
+        if ($stock) {
+            return $stock;
+        }
+
+        $initialQty = $locationId === Location::defaultWarehouseId()
+            ? (float) $product->stock_quantity
+            : 0.0;
+
+        ProductStock::query()->create([
+            'product_id' => (int) $product->id,
+            'location_id' => $locationId,
+            'quantity' => $initialQty,
+            'avg_cost' => (float) ($product->cost_price ?? 0),
+            'min_stock_alert' => $product->min_stock_alert,
+            'last_movement_at' => now(),
+        ]);
+
+        return ProductStock::query()
+            ->where('product_id', (int) $product->id)
+            ->where('location_id', $locationId)
+            ->lockForUpdate()
+            ->firstOrFail();
     }
 }

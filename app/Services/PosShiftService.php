@@ -18,7 +18,7 @@ class PosShiftService
     /**
      * Buka shift kasir baru. Kasir tidak boleh memiliki 2 shift aktif sekaligus.
      */
-    public function openShift(int $userId, float $openingCash = 0.0, ?string $notes = null): PosShift
+    public function openShift(int $userId, float $openingCash = 0.0, ?string $notes = null, ?int $locationId = null): PosShift
     {
         $existing = $this->getActiveShift($userId);
         if ($existing) {
@@ -34,6 +34,7 @@ class PosShiftService
         return PosShift::create([
             'shift_no' => $shiftNo,
             'user_id' => $userId,
+            'location_id' => $locationId ?? \App\Models\Location::defaultWarehouseId(),
             'opening_cash' => round($openingCash, 2),
             'closing_cash' => 0.00,
             'closing_cash_actual' => null,

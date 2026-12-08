@@ -23,6 +23,7 @@ class DeliveryOrder extends Model
     protected $fillable = [
         'do_no',
         'sales_order_id',
+        'location_id',
         'delivery_date',
         'driver_name',
         'vehicle_plate',
@@ -38,6 +39,7 @@ class DeliveryOrder extends Model
     {
         return [
             'sales_order_id' => 'integer',
+            'location_id' => 'integer',
             'created_by' => 'integer',
             'delivery_date' => 'date',
         ];
@@ -46,6 +48,11 @@ class DeliveryOrder extends Model
     public function salesOrder(): BelongsTo
     {
         return $this->belongsTo(SalesOrder::class, 'sales_order_id');
+    }
+
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'location_id');
     }
 
     public function items(): HasMany

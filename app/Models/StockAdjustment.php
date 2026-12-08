@@ -21,6 +21,7 @@ class StockAdjustment extends Model
 
     protected $fillable = [
         'adjustment_no',
+        'location_id',
         'type',
         'adjustment_date',
         'notes',
@@ -31,9 +32,15 @@ class StockAdjustment extends Model
     protected function casts(): array
     {
         return [
+            'location_id' => 'integer',
             'adjustment_date' => 'date',
             'created_by' => 'integer',
         ];
+    }
+
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'location_id');
     }
 
     public function items(): HasMany

@@ -112,6 +112,28 @@ class Product extends Model
         return $this->hasMany(ProductTierPrice::class, 'product_id');
     }
 
+    public function stocks(): HasMany
+    {
+        return $this->hasMany(ProductStock::class, 'product_id');
+    }
+
+    public function priceListItems(): HasMany
+    {
+        return $this->hasMany(PriceListItem::class, 'product_id');
+    }
+
+    /**
+     * Saldo stok pada lokasi tertentu. Null = gudang pusat default.
+     */
+    public function stockAt(?int $locationId = null): float
+    {
+        $locationId ??= Location::defaultWarehouseId();
+
+        $stock = $this->stocks()->where('location_id', $locationId)->value('quantity');
+
+        return $stock !== null ? (float) $stock : 0.0;
+    }
+
     public function costComponentLines(): HasMany
     {
         return $this->hasMany(ProductCostComponent::class, 'product_id');

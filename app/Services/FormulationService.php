@@ -209,7 +209,11 @@ class FormulationService
             ];
         }
 
-        return $this->inventory->bulkMutate($mutations);
+        return $this->inventory->bulkMutate(
+            $mutations,
+            null,
+            isset($context['location_id']) ? (int) $context['location_id'] : null,
+        );
     }
 
     /**
@@ -240,6 +244,7 @@ class FormulationService
         float $markupMultiplier = 2.0,
         ?float $bibitRatio = null,
         ?float $solventRatio = null,
+        ?int $locationId = null,
     ): array {
         if ($qtyBottles <= 0) {
             throw new RuntimeException('Jumlah botol racikan harus lebih besar dari nol.');
@@ -268,7 +273,7 @@ class FormulationService
             ];
         }
 
-        $availability = $this->inventory->checkAvailability($requirements);
+        $availability = $this->inventory->checkAvailability($requirements, $locationId);
 
         return [
             'composition' => [
