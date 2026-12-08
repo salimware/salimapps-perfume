@@ -805,4 +805,12 @@ return [
     'metric_in_transit' => 'Dalam Perjalanan',
     'metric_received_transfers' => 'Transfer Diterima',
     'metric_pending_transfers' => 'Transfer Tertunda',
+
+    // P5+: Permission Internal Sales (Read-only for outlet)
+    'text_internal_sale_invoices' => 'Faktur Penjualan Internal',
+
+    // Error messages
+    'error_access_denied' => 'Akses ditolak. Anda tidak memiliki izin untuk mengakses bagian ini.',
+    'error_invalid_token' => 'Token tidak valid atau sudah kadaluarsa.',
+    'error_document_not_found' => 'Dokumen tidak ditemukan atau Anda tidak memiliki akses ke dokumen itu.',
 ];

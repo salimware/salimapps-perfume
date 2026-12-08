@@ -720,4 +720,12 @@ return [
     'text_total_cogs' => 'Total COGS (Raw Materials)',
     'text_gross_profit' => 'Gross Profit',
     'text_gross_margin' => 'Gross Margin',
+
+    // P5+: Permission Internal Sales (Read-only for outlet)
+    'text_internal_sale_invoices' => 'Internal Sales Invoices',
+
+    // Error messages
+    'error_access_denied' => 'Access denied. You do not have permission to access this section.',
+    'error_invalid_token' => 'Invalid or expired token.',
+    'error_document_not_found' => 'Document not found or you do not have access to it.',
 ];
