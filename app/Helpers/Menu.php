@@ -254,6 +254,16 @@ class Menu {
 	        'children'  => $multiEntity
 	    ];
 
+		// Katalog Produk kini menjadi menu utama/standalone (bukan anak "Umum")
+		$menus[] = [
+	        'id'        => 'menu-catalog',
+	        'icon'      => 'fa-cubes',
+	        'name'      => __('sidebar.text_catalog'),
+	        'permission'=> 'access_catalog',
+	        'href'      => '#',
+	        'children'  => $catalog
+	    ];
+
 		// Transfer stok & permintaan barang outlet sengaja diletakkan sebagai menu
 		// tersendiri (bukan anak `menu-multi-entity`) agar outlet tetap dapat
 		// mengajukan permintaan barang tanpa diberi akses master multi-entitas.
@@ -306,14 +316,6 @@ class Menu {
 	        'permission'=> 'access_reports',
 	        'href'      => '#',
 	        'children'  => $reports
-	    ];
-
-		$general[] = [
-	        'id'        => 'menu-catalog',
-	        'name'      => __('sidebar.text_catalog'),
-	        'permission'=> 'access_catalog',
-	        'href'      => '#',
-	        'children'  => $catalog
 	    ];
 
 		$general[] = [
