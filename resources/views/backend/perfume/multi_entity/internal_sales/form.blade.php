@@ -50,7 +50,7 @@
 
               <div class="d-flex justify-content-between align-items-center mb-2">
                 <label class="font-weight-bold mb-0">{{ __('perfume.text_items') }}</label>
-                <button type="button" id="button-add-row" class="btn btn-sm btn-outline-primary"><i class="fa fa-plus"></i> {{ __('perfume.text_add_row') }}</button>
+                <button type="button" id="button-add-item" class="btn btn-sm btn-primary"><i class="fa fa-plus"></i> {{ __('perfume.text_add_item') }}</button>
               </div>
               <div class="invalid-feedback d-block mb-2" id="error-items"></div>
 
@@ -119,6 +119,38 @@
     </form>
   </div>
 </div>
+
+<!-- Modal pilih produk berdasarkan jenis -->
+<div class="modal fade" id="modal-product" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">{{ __('perfume.text_add_item') }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('perfume.text_close') }}"></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group mb-3">
+          <label for="input-product-type" class="font-weight-bold">{{ __('perfume.entry_product_type') }}</label>
+          <select id="input-product-type" class="selectpicker form-control" data-width="100%" data-container="body"></select>
+        </div>
+        <div class="table-responsive" style="max-height: 350px; overflow-y: auto;">
+          <table class="table table-sm table-bordered table-hover mb-0" id="table-product-picker">
+            <thead><tr>
+              <th width="40" class="text-center"><input type="checkbox" id="input-select-all"></th>
+              <th>{{ __('perfume.text_product') }}</th>
+              <th width="130" class="text-end">{{ __('perfume.text_price') }}</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <small class="text-muted d-block mt-2">{{ __('perfume.text_check_item_hint') }}</small>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('perfume.text_close') }}</button>
+      </div>
+    </div>
+  </div>
+</div>
 @endsection
 
 @php
@@ -126,7 +158,10 @@
       return [
           'id' => (int) $p->id,
           'label' => $p->product_code . ' - ' . $p->name,
+          'name' => $p->name,
+          'code' => $p->product_code,
           'cost' => (float) $p->cost_price,
+          'type' => (string) $p->type,
       ];
   })->values()->all();
 @endphp
@@ -134,29 +169,86 @@
 @push('scripts')
 <script type="text/javascript">
 $(document).ready(function () {
+  // SweetAlert2: gunakan Swal.fire() (swal() global tidak tersedia di v9+), fallback ke alert()
+  const showAlert = (title, text, icon, thenFn) => {
+    if (typeof Swal !== 'undefined' && Swal.fire) {
+      Swal.fire({ icon: icon, title: title, text: text }).then(thenFn);
+      return;
+    }
+    alert(title + '\n' + text);
+    if (thenFn) thenFn();
+  };
+
   const products = @json($productsJson);
+  const typeLabels = @json($typeLabels);
   let priceMap = {};
 
   // Inisialisasi semua select statis dengan bootstrap-select (ikon caret)
   $('#input-buyer_location_id').selectpicker();
   $('select[name="settlement_status"]').selectpicker();
+  $('#input-product-type').selectpicker();
 
-  function productOptions(selected) {
-    return '<option value="">{{ __('perfume.text_select') }}</option>' + products.map(function (p) {
-      return '<option value="' + p.id + '" data-cost="' + p.cost + '"' + (String(selected) === String(p.id) ? ' selected' : '') + '>' + p.label + '</option>';
-    }).join('');
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c];
+    });
   }
 
-  function addRow() {
-    const row = $('<tr>');
-    row.append('<td><select name="product_id[]" class="selectpicker form-control product-select" data-width="100%" data-container="body">' + productOptions('') + '</select></td>');
+  function isInCart(productId) {
+    return $('#table-items tbody tr[data-product-id="' + productId + '"]').length > 0;
+  }
+
+  function productPrice(product) {
+    return priceMap[product.id] !== undefined ? priceMap[product.id] : (product.cost || 0);
+  }
+
+  function addProductToCart(product) {
+    if (isInCart(product.id)) return;
+    const row = $('<tr>').attr('data-product-id', product.id);
+    row.append('<td class="align-middle"><input type="hidden" name="product_id[]" value="' + product.id + '"><span class="font-weight-bold">' + escapeHtml(product.label) + '</span></td>');
     row.append('<td><input type="number" name="quantity[]" step="0.0001" min="0.0001" class="form-control qty" value="1"></td>');
-    row.append('<td><input type="number" name="unit_price[]" step="0.01" min="0" class="form-control price" value="0"></td>');
+    row.append('<td><input type="number" name="unit_price[]" step="0.01" min="0" class="form-control price" value="' + productPrice(product) + '"></td>');
     row.append('<td class="text-end align-middle subtotal">Rp 0</td>');
-    row.append('<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove"><i class="fa fa-trash"></i></button></td>');
+    row.append('<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove" title="{{ __('perfume.text_delete') }}"><i class="fa fa-trash"></i></button></td>');
     $('#table-items tbody').append(row);
-    row.find('.product-select').selectpicker();
     recalc();
+  }
+
+  function removeProductFromCart(productId) {
+    $('#table-items tbody tr[data-product-id="' + productId + '"]').remove();
+    recalc();
+  }
+
+  function buildTypeOptions() {
+    const types = [...new Set(products.map(function (p) { return p.type; }).filter(Boolean))];
+    let html = '<option value="all">{{ __('perfume.text_all') }}</option>';
+    types.forEach(function (type) {
+      html += '<option value="' + escapeHtml(type) + '">' + escapeHtml(typeLabels[type] || type) + '</option>';
+    });
+    $('#input-product-type').html(html).selectpicker('refresh');
+  }
+
+  function renderProductPicker() {
+    const type = $('#input-product-type').val();
+    const list = products.filter(function (p) { return type === 'all' || p.type === type; });
+    const tbody = $('#table-product-picker tbody').empty();
+    if (!list.length) {
+      tbody.append('<tr><td colspan="3" class="text-center text-muted py-3">{{ __('perfume.text_no_data') }}</td></tr>');
+      $('#input-select-all').prop('checked', false);
+      return;
+    }
+    list.forEach(function (p) {
+      const checked = isInCart(p.id) ? ' checked' : '';
+      tbody.append(
+        '<tr>' +
+          '<td class="text-center align-middle"><input type="checkbox" class="picker-check" value="' + p.id + '"' + checked + '></td>' +
+          '<td class="align-middle"><span class="font-weight-bold">' + escapeHtml(p.label) + '</span></td>' +
+          '<td class="text-end align-middle">Rp ' + Number(productPrice(p) || 0).toLocaleString('id-ID') + '</td>' +
+        '</tr>'
+      );
+    });
+    const $checks = tbody.find('.picker-check');
+    $('#input-select-all').prop('checked', $checks.length > 0 && $checks.filter(':checked').length === $checks.length);
   }
 
   function fmt(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
@@ -185,41 +277,73 @@ $(document).ready(function () {
     $('#summary-grand').text(fmt(grand));
   }
 
-  addRow();
-  $('#button-add-row').on('click', addRow);
+  // Modal pilih produk berdasarkan jenis
+  $('#button-add-item').on('click', function () {
+    $('#modal-product').modal('show');
+  });
+
+  $('#modal-product').on('shown.bs.modal', function () {
+    buildTypeOptions();
+    $('#input-product-type').selectpicker('val', 'all');
+    renderProductPicker();
+  });
+
+  $('#input-product-type').on('changed.bs.select', renderProductPicker);
+
+  $(document).on('change', '.picker-check', function () {
+    const id = Number($(this).val());
+    const product = products.find(function (p) { return p.id === id; });
+    if (!product) return;
+    if ($(this).is(':checked')) {
+      addProductToCart(product);
+    } else {
+      removeProductFromCart(id);
+    }
+    renderProductPicker();
+  });
+
+  $('#input-select-all').on('change', function () {
+    const checked = $(this).is(':checked');
+    $('#table-product-picker .picker-check').each(function () {
+      const $cb = $(this);
+      if (checked && !$cb.is(':checked')) { $cb.prop('checked', true).trigger('change'); }
+      else if (!checked && $cb.is(':checked')) { $cb.prop('checked', false).trigger('change'); }
+    });
+  });
+
   $(document).on('click', '.btn-remove', function () {
     $(this).closest('tr').remove();
-    if ($('#table-items tbody tr').length === 0) addRow();
-  });
-  $(document).on('input change', '.qty, .price, #input-discount_amount, #input-tax_rate, #input-shipping_cost', recalc);
-
-  $(document).on('changed.bs.select', '.product-select', function () {
-    const productId = Number($(this).val());
-    const cost = Number($(this).find('option:selected').data('cost') || 0);
-    const priceInput = $(this).closest('tr').find('.price');
-    if (priceMap[productId] !== undefined) {
-      priceInput.val(priceMap[productId]);
-    } else if (cost > 0) {
-      priceInput.val(cost);
-    }
+    if ($('#modal-product').hasClass('show')) renderProductPicker();
     recalc();
   });
+
+  $(document).on('input change', '.qty, .price, #input-discount_amount, #input-tax_rate, #input-shipping_cost', recalc);
 
   $('#input-buyer_location_id').on('changed.bs.select', function () {
     const outletId = $(this).val();
     priceMap = {};
-    if (!outletId) return;
+    if (!outletId) {
+      // Kembalikan harga ke cost_price saat outlet direset
+      $('#table-items tbody tr').each(function () {
+        const productId = Number($(this).data('product-id'));
+        const product = products.find(function (p) { return p.id === productId; });
+        if (product) $(this).find('.price').val(product.cost || 0);
+      });
+      recalc();
+      return;
+    }
 
     $.get("{{ route('internal-sales.prices') }}", { buyer_location_id: outletId }, function (res) {
       (res.items || []).forEach(function (item) { priceMap[item.product_id] = item.unit_price; });
 
       $('#table-items tbody tr').each(function () {
-        const productId = Number($(this).find('.product-select').val());
+        const productId = Number($(this).data('product-id'));
         if (productId && priceMap[productId] !== undefined) {
           $(this).find('.price').val(priceMap[productId]);
         }
       });
       recalc();
+      if ($('#modal-product').hasClass('show')) renderProductPicker();
     });
   });
 
@@ -236,10 +360,11 @@ $(document).ready(function () {
 
     let hasItem = false;
     $('#table-items tbody tr').each(function () {
-      if ($(this).find('.product-select').val() && Number($(this).find('.qty').val() || 0) > 0) hasItem = true;
+      const pid = $(this).find('input[name="product_id[]"]').val();
+      if (pid && Number($(this).find('.qty').val() || 0) > 0) hasItem = true;
     });
     if (!hasItem) {
-      $('#error-items').text('Minimal satu item produk dengan kuantitas valid wajib diisi.');
+      $('#error-items').text('{{ __('perfume.text_min_item') }}');
       return;
     }
 
@@ -251,18 +376,17 @@ $(document).ready(function () {
       success: function (res) {
         if (res.error && Object.keys(res.error).length) {
           $.each(res.error, function (field, msg) {
-            const $input = $('#' + (field === 'general' ? 'error-general' : 'input-' + field));
             if (field === 'general') { $('#error-general').text(msg); }
-            else { $input.addClass('is-invalid'); $('#error-' + field).text(msg); }
+            else { $('#input-' + field).addClass('is-invalid'); $('#error-' + field).text(msg); }
           });
-          if (res.error.general) swal('{{ __('perfume.text_warning') }}', res.error.general, 'warning');
+          if (res.error.general) showAlert('{{ __('perfume.text_warning') }}', res.error.general, 'warning');
         } else if (res.success) {
-          swal('{{ __('perfume.text_success') }}', res.success, 'success').then(function () { window.location.href = res.redirect; });
+          showAlert('{{ __('perfume.text_success') }}', res.success, 'success', function () { window.location.href = res.redirect; });
         }
       },
       error: function (xhr) {
         const msg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : '{{ __('perfume.text_general_error') }}';
-        swal('{{ __('perfume.text_error') }}', msg, 'error');
+        showAlert('{{ __('perfume.text_error') }}', msg, 'error');
       },
       complete: function () { btn.prop('disabled', false).html('<i class="fa fa-save me-1"></i> {{ __('perfume.text_save_internal_sale') }}'); }
     });

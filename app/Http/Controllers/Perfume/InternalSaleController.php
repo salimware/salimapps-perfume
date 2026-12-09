@@ -164,7 +164,14 @@ class InternalSaleController extends Controller
             'warehouse' => Location::query()->find($warehouseId),
             'outlets' => Location::query()->active()->outlets()->orderBy('name')->get(),
             'products' => Product::query()->where('is_active', true)->orderBy('name')
-                ->get(['id', 'product_code', 'name', 'cost_price', 'retail_price']),
+                ->get(['id', 'product_code', 'name', 'cost_price', 'retail_price', 'type']),
+            'typeLabels' => [
+                'fragrance_oil' => __('perfume.type_fragrance_oil'),
+                'solvent' => __('perfume.type_solvent'),
+                'bottle' => __('perfume.type_bottle'),
+                'accessory' => __('perfume.type_accessory'),
+                'finished_perfume' => __('perfume.type_finished_perfume'),
+            ],
             'taxRate' => (float) (Location::query()->find($warehouseId)?->default_tax_rate ?? 0),
         ]);
     }
