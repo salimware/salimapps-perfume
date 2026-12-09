@@ -170,7 +170,7 @@
                       </div>
                       <div class="form-group mb-2">
                         <label class="small font-weight-bold mb-1">{{ __('perfume.text_internal_sale_payment_method') }}</label>
-                        <select id="iep-method" class="form-control">
+                        <select id="iep-method" class="selectpicker form-control" data-width="100%" data-container="body">
                           @foreach (\App\Models\InterEntityPayment::METHODS as $value => $label)
                             <option value="{{ $value }}">{{ $label }}</option>
                           @endforeach
@@ -210,6 +210,9 @@
 <script type="text/javascript">
 $(document).ready(function () {
   const token = $('meta[name="csrf-token"]').attr('content');
+
+  // Inisialisasi select metode pembayaran dengan bootstrap-select (ikon caret)
+  $('#iep-method').selectpicker();
 
   $('#button-pay').on('click', function () {
     const $btn = $(this);

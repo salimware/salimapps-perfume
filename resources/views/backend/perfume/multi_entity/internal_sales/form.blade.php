@@ -36,7 +36,7 @@
                 </div>
                 <div class="col-md-7 mb-3">
                   <label class="font-weight-bold">{{ __('perfume.text_outlet_destination') }} <span class="text-danger">*</span></label>
-                  <select id="input-buyer_location_id" name="buyer_location_id" class="form-control" required>
+                  <select id="input-buyer_location_id" name="buyer_location_id" class="selectpicker form-control" data-width="100%" data-container="body" required>
                     <option value="">{{ __('perfume.text_select_outlet') }}</option>
                     @foreach ($outlets as $outlet)
                       <option value="{{ $outlet->id }}">{{ $outlet->name }} ({{ $outlet->code }})</option>
@@ -88,7 +88,7 @@
               </div>
               <div class="form-group mb-3">
                 <label class="font-weight-bold">{{ __('perfume.text_settlement') }}</label>
-                <select name="settlement_status" class="form-control">
+                <select name="settlement_status" class="selectpicker form-control" data-width="100%" data-container="body">
                   <option value="paid">{{ __('perfume.text_paid_clearing') }}</option>
                   <option value="unpaid">{{ __('perfume.text_unpaid_receivable') }}</option>
                 </select>
@@ -137,6 +137,10 @@ $(document).ready(function () {
   const products = @json($productsJson);
   let priceMap = {};
 
+  // Inisialisasi semua select statis dengan bootstrap-select (ikon caret)
+  $('#input-buyer_location_id').selectpicker();
+  $('select[name="settlement_status"]').selectpicker();
+
   function productOptions(selected) {
     return '<option value="">{{ __('perfume.text_select') }}</option>' + products.map(function (p) {
       return '<option value="' + p.id + '" data-cost="' + p.cost + '"' + (String(selected) === String(p.id) ? ' selected' : '') + '>' + p.label + '</option>';
@@ -145,12 +149,13 @@ $(document).ready(function () {
 
   function addRow() {
     const row = $('<tr>');
-    row.append('<td><select name="product_id[]" class="form-control product-select">' + productOptions('') + '</select></td>');
+    row.append('<td><select name="product_id[]" class="selectpicker form-control product-select" data-width="100%" data-container="body">' + productOptions('') + '</select></td>');
     row.append('<td><input type="number" name="quantity[]" step="0.0001" min="0.0001" class="form-control qty" value="1"></td>');
     row.append('<td><input type="number" name="unit_price[]" step="0.01" min="0" class="form-control price" value="0"></td>');
     row.append('<td class="text-end align-middle subtotal">Rp 0</td>');
     row.append('<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove"><i class="fa fa-trash"></i></button></td>');
     $('#table-items tbody').append(row);
+    row.find('.product-select').selectpicker();
     recalc();
   }
 
@@ -188,7 +193,7 @@ $(document).ready(function () {
   });
   $(document).on('input change', '.qty, .price, #input-discount_amount, #input-tax_rate, #input-shipping_cost', recalc);
 
-  $(document).on('change', '.product-select', function () {
+  $(document).on('changed.bs.select', '.product-select', function () {
     const productId = Number($(this).val());
     const cost = Number($(this).find('option:selected').data('cost') || 0);
     const priceInput = $(this).closest('tr').find('.price');
@@ -200,7 +205,7 @@ $(document).ready(function () {
     recalc();
   });
 
-  $('#input-buyer_location_id').on('change', function () {
+  $('#input-buyer_location_id').on('changed.bs.select', function () {
     const outletId = $(this).val();
     priceMap = {};
     if (!outletId) return;

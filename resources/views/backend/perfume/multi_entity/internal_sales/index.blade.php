@@ -53,7 +53,7 @@
           @unless ($isOutletUser)
             <div class="col-lg-4 col-md-5 mb-2 mb-md-0">
               <label class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_outlet_destination') }}</label>
-              <select id="input-outlet" class="form-control">
+              <select id="input-outlet" class="selectpicker form-control" data-width="100%" data-container="body">
                 <option value="">{{ __('perfume.text_all') }}</option>
                 @foreach ($outlets as $outlet)
                   <option value="{{ $outlet->id }}">{{ $outlet->name }}</option>
@@ -114,7 +114,12 @@ $(document).ready(function () {
     }
   });
 
-  $('#input-outlet').on('change', () => table.ajax.reload());
+  // Inisialisasi select filter outlet dengan bootstrap-select (ikon caret)
+  if ($('#input-outlet').length) {
+    $('#input-outlet').selectpicker();
+  }
+
+  $('#input-outlet').on('changed.bs.select', () => table.ajax.reload());
   let timer;
   $('#input-search').on('keyup input', function () { clearTimeout(timer); timer = setTimeout(() => table.ajax.reload(), 350); });
 
