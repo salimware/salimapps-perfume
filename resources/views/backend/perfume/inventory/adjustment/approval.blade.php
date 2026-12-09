@@ -75,6 +75,14 @@
                 </select>
               </div>
               <div class="col-lg-3 col-md-6 mb-2 mb-lg-0">
+                <label class="form-label small font-weight-bold mb-1">{{ __('perfume.text_location_type') }}</label>
+                <select id="filter-location-type" class="form-control form-control-sm" {{ $isGlobal ? '' : 'disabled' }}>
+                  <option value="all">{{ __('perfume.text_all_location_types') }}</option>
+                  <option value="warehouse" {{ $locationType === 'warehouse' ? 'selected' : '' }}>{{ __('perfume.text_warehouse') }}</option>
+                  <option value="outlet" {{ $locationType === 'outlet' ? 'selected' : '' }}>{{ __('perfume.text_store') }}</option>
+                </select>
+              </div>
+              <div class="col-lg-3 col-md-6 mb-2 mb-lg-0">
                 <label class="form-label small font-weight-bold mb-1">{{ __('perfume.entry_adjustment_type') }}</label>
                 <select id="filter-type" class="form-control form-control-sm">
                   <option value="">{{ __('perfume.text_all') }} Jenis</option>
@@ -87,7 +95,7 @@
                 <label class="form-label small font-weight-bold mb-1">{{ __('perfume.text_location') }}</label>
                 <select id="filter-location" class="form-control form-control-sm" {{ $isGlobal ? '' : 'disabled' }}>
                   @if ($isGlobal)
-                    <option value="">Semua Lokasi (Konsolidasi)</option>
+                    <option value="">Semua Lokasi</option>
                   @endif
                   @foreach ($locations as $location)
                     <option value="{{ $location->id }}" {{ (string) $locationId === (string) $location->id ? 'selected' : '' }}>
@@ -261,6 +269,7 @@ $(document).ready(function () {
       data: function (d) {
         d.status = $('#filter-status').val();
         d.type = $('#filter-type').val();
+        d.location_type = "{{ $locationType ?? '' }}";
         d.location_id = $('#filter-location').val();
         d.scope = scopeValue;
       }
@@ -308,6 +317,23 @@ $(document).ready(function () {
 
   $('#filter-status, #filter-type, #filter-location').on('change', function () {
     table.ajax.reload();
+  });
+
+  // Filter jenis lokasi memuat ulang halaman agar metrik & daftar lokasi ikut
+  // menyesuaikan (Gudang / Toko / Semua).
+  $('#filter-location-type').on('change', function () {
+    const params = new URLSearchParams(window.location.search);
+    const value = $(this).val();
+
+    if (!value || value === 'all') {
+      params.delete('location_type');
+    } else {
+      params.set('location_type', value);
+    }
+
+    params.delete('location_id');
+    const query = params.toString();
+    window.location.href = "{{ route('inventory.adjustments.approvals') }}" + (query ? '?' + query : '');
   });
 
   function escapeHtml(string) {

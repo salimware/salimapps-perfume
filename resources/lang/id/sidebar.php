@@ -57,6 +57,7 @@ return [
     'text_stock_adjustment_store' => 'Penyesuaian Stok Toko',
     'text_stock_adjustment_approval_warehouse' => 'Approval Penyesuaian Stok Gudang',
     'text_stock_adjustment_approval_store' => 'Approval Penyesuaian Stok Toko',
+    'text_stock_adjustment_approval' => 'Approval Penyesuaian Stok',
     'text_formulation'   => 'Kalkulator Racikan',
     'text_promotion'     => 'Promosi',
     'text_mailtemplate'  => 'Templat Surel',

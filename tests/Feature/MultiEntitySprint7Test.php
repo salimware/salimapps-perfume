@@ -2091,6 +2091,32 @@ class MultiEntitySprint7Test extends TestCase
             ->assertJsonPath('recordsFiltered', 1)
             ->assertJsonPath('data.0.adjustment_no', $warehouseDoc->adjustment_no);
 
+        // Satu menu approval di grup Manajemen, dengan filter jenis lokasi.
+        $menus = \App\Helpers\Menu::getListMenu();
+        $management = collect($menus)->firstWhere('id', 'menu-management');
+        $this->assertNotNull($management);
+        $managementIds = collect($management['children'] ?? [])->pluck('id')->all();
+        $this->assertContains('menu-stock-adjustment-approval', $managementIds);
+        $this->assertNotContains('menu-stock-adjustment-approval-warehouse', $managementIds);
+        $this->assertNotContains('menu-stock-adjustment-approval-store', $managementIds);
+
+        $this->actingAs($admin)->withSession($session)
+            ->get(route('inventory.adjustments.approvals', ['location_type' => 'warehouse']))
+            ->assertOk()
+            ->assertViewHas('locationType', 'warehouse');
+
+        $filteredApprovalUrl = route('inventory.adjustments.approvals.datatables') . '?' . http_build_query([
+            'location_type' => 'warehouse',
+            'status' => \App\Models\StockAdjustment::STATUS_PENDING,
+            'search' => ['value' => $token],
+            'length' => 50,
+        ]);
+
+        $filtered = $this->actingAs($admin)->withSession($session)->getJson($filteredApprovalUrl)->assertOk();
+        $filteredIds = collect($filtered->json('data'))->pluck('adjustment_no')->all();
+        $this->assertContains($warehouseDoc->adjustment_no, $filteredIds);
+        $this->assertNotContains($storeDoc->adjustment_no, $filteredIds);
+
         // Form add mengikuti scope dan lokasi yang dipilih.
         $this->actingAs($admin)->withSession($session)
             ->get(route('inventory.adjustments.add', ['scope' => 'outlet', 'location_id' => $outlet->id]))

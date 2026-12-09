@@ -190,8 +190,8 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::post('/admin/inventory/adjustments/save', [StockAdjustmentController::class, 'save'])->name('inventory.adjustments.save');
 	});
 
-	// Perfume Inventory: Approval dokumen penyesuaian stok (otoritas terpisah)
-	Route::middleware('permission:menu-stock-adjustment-approval-warehouse|menu-stock-adjustment-approval-store')->group(function () {
+	// Perfume Inventory: Approval dokumen penyesuaian stok (satu menu, filter jenis lokasi)
+	Route::middleware('permission:menu-stock-adjustment-approval|menu-stock-adjustment-approval-warehouse|menu-stock-adjustment-approval-store')->group(function () {
 		Route::get('/admin/inventory/adjustments/approvals', [StockAdjustmentController::class, 'approvals'])->name('inventory.adjustments.approvals');
 		Route::get('/admin/inventory/adjustments/approvals/datatables', [StockAdjustmentController::class, 'getApprovals'])->name('inventory.adjustments.approvals.datatables');
 		Route::get('/admin/inventory/adjustments/approvals/{adjustment}', [StockAdjustmentController::class, 'approvalDetail'])->whereNumber('adjustment')->name('inventory.adjustments.approvals.detail');

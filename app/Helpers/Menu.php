@@ -132,14 +132,6 @@ class Menu {
 	        'children'  => []
 	    ];
 
-		$general[] = [
-	        'id'        => 'menu-stock-adjustment-approval-store',
-	        'name'      => __('sidebar.text_stock_adjustment_approval_store'),
-	        'permission'=> 'access_inventory',
-	        'href'      => route('inventory.adjustments.approvals', ['scope' => 'outlet']),
-	        'children'  => []
-	    ];
-
 		$wholesale = [];
 
 		$wholesale[] = [
@@ -225,14 +217,6 @@ class Menu {
 	        'name'      => __('sidebar.text_stock_adjustment_warehouse'),
 	        'permission'=> 'access_inventory',
 	        'href'      => route('inventory.adjustments', ['scope' => 'warehouse']),
-	        'children'  => []
-	    ];
-
-		$warehouse[] = [
-	        'id'        => 'menu-stock-adjustment-approval-warehouse',
-	        'name'      => __('sidebar.text_stock_adjustment_approval_warehouse'),
-	        'permission'=> 'access_inventory',
-	        'href'      => route('inventory.adjustments.approvals', ['scope' => 'warehouse']),
 	        'children'  => []
 	    ];
 
@@ -389,6 +373,19 @@ class Menu {
 			'permission'=> 'access_usergroup',
 			'href'		=> route('usergroup'),
 			'children' 	=> []
+		];
+
+		$management[] = [
+			'id'		=> 'menu-stock-adjustment-approval',
+			'name'		=> __('sidebar.text_stock_adjustment_approval'),
+			'permission'=> 'access_inventory',
+			'href'		=> route('inventory.adjustments.approvals'),
+			'children' 	=> [],
+			// Kompatibilitas sesi lama sebelum menu approval digabung.
+			'also_visible_with' => [
+				'menu-stock-adjustment-approval-warehouse',
+				'menu-stock-adjustment-approval-store',
+			]
 		];
 
 		if (!empty($management)) {

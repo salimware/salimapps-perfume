@@ -84,6 +84,10 @@ class StockAdjustment extends Model
         $search = trim((string) ($params['search'] ?? ''));
         $type = trim((string) ($params['type'] ?? ''));
         $status = trim((string) ($params['status'] ?? ''));
+        $locationType = trim((string) ($params['location_type'] ?? ''));
+        $locationType = in_array($locationType, [Location::TYPE_WAREHOUSE, Location::TYPE_OUTLET], true)
+            ? $locationType
+            : null;
         $locationId = isset($params['location_id']) && (int) $params['location_id'] > 0
             ? (int) $params['location_id']
             : null;
@@ -111,7 +115,8 @@ class StockAdjustment extends Model
             ->when(
                 $locationId === null && $locationIds !== null,
                 fn ($q) => $q->whereIn('stock_adjustments.location_id', $locationIds)
-            );
+            )
+            ->when($locationType !== null, fn ($q) => $q->where('locations.type', $locationType));
 
         $totalRecords = (clone $base)->count();
 

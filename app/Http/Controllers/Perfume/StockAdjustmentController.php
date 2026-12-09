@@ -71,6 +71,7 @@ class StockAdjustmentController extends Controller
             'search' => $request->input('search.value'),
             'type' => $request->input('type', ''),
             'status' => $request->input('status', ''),
+            'location_type' => $request->input('location_type', ''),
             'location_id' => $locationId,
             'location_ids' => $locationId === null ? $this->scopeLocationIds($scope) : null,
             'start' => $request->input('start'),
@@ -307,10 +308,24 @@ class StockAdjustmentController extends Controller
             return redirect()->route('error.denied');
         }
 
+        $locationType = $this->resolveLocationTypeFilter($request, $scope);
         $locationId = $this->locations->optionalLocationId(
             $request->filled('location_id') ? (int) $request->input('location_id') : null
         );
         $locationId = $this->applyScopeToLocationId($locationId, $scope);
+
+        // User terikat lokasi selalu melihat lokasinya sendiri; filter jenis
+        // lokasi mengikuti tipe lokasi tersebut.
+        if (!$this->locations->isGlobal()) {
+            $own = Location::query()->find($this->locations->locationId());
+            $locationType = $own?->type;
+            $locationId = $own?->id;
+        } elseif ($locationType !== null && $locationId !== null) {
+            $selected = Location::query()->find($locationId);
+            if (!$selected || $selected->type !== $locationType) {
+                $locationId = null;
+            }
+        }
 
         $status = (string) $request->input('status', StockAdjustment::STATUS_PENDING);
         if (!array_key_exists($status, $this->statusOptions())) {
@@ -318,6 +333,11 @@ class StockAdjustmentController extends Controller
         }
 
         $title = $this->scopeApprovalTitle($scope);
+
+        $locations = $this->visibleLocations($scope);
+        if ($locationType !== null) {
+            $locations = $locations->filter(fn ($location) => $location->type === $locationType)->values();
+        }
 
         return view('backend.perfume.inventory.adjustment.approval', [
             'title' => $title,
@@ -327,11 +347,12 @@ class StockAdjustmentController extends Controller
                 route('inventory.adjustments.approvals', $scope ? ['scope' => $scope] : []),
                 $scope
             ),
-            'metrics' => $this->calculateApprovalMetrics($locationId, $scope),
+            'metrics' => $this->calculateApprovalMetrics($locationId, $scope, $locationType),
             'types' => $this->typeOptions(),
             'statuses' => $this->statusOptions(),
             'status' => $status,
-            'locations' => $this->visibleLocations($scope),
+            'locationType' => $locationType,
+            'locations' => $locations,
             'locationId' => $locationId,
             'isGlobal' => $this->locations->isGlobal(),
             'scope' => $scope,
@@ -546,18 +567,40 @@ class StockAdjustmentController extends Controller
     }
 
     /**
+     * Filter jenis lokasi halaman approval: warehouse / outlet / null (semua).
+     * Parameter lama `scope` tetap dipakai agar tautan lama tidak rusak.
+     */
+    private function resolveLocationTypeFilter(Request $request, ?string $scope): ?string
+    {
+        $type = (string) $request->input('location_type', '');
+
+        if (in_array($type, [Location::TYPE_WAREHOUSE, Location::TYPE_OUTLET], true)) {
+            return $type;
+        }
+
+        return $scope;
+    }
+
+    /**
      * Metrik untuk halaman approval (pending, disetujui hari ini, ditolak).
      */
-    private function calculateApprovalMetrics(?int $locationId = null, ?string $scope = null): array
+    private function calculateApprovalMetrics(?int $locationId = null, ?string $scope = null, ?string $locationType = null): array
     {
         $today = now()->toDateString();
         $scopeLocationIds = $locationId === null ? $this->scopeLocationIds($scope) : null;
+        $typeLocationIds = $locationId === null && $scopeLocationIds === null && $locationType !== null
+            ? Location::query()->where('type', $locationType)->pluck('id')->map(fn ($id) => (int) $id)->all()
+            : null;
 
         $scoped = fn () => DB::table('stock_adjustments')
             ->when($locationId !== null, fn ($q) => $q->where('location_id', $locationId))
             ->when(
                 $locationId === null && $scopeLocationIds !== null,
                 fn ($q) => $q->whereIn('location_id', $scopeLocationIds)
+            )
+            ->when(
+                $locationId === null && $typeLocationIds !== null,
+                fn ($q) => $q->whereIn('location_id', $typeLocationIds)
             );
 
         return [
@@ -833,26 +876,31 @@ class StockAdjustmentController extends Controller
     private function approvalUrl(?string $scope): ?string
     {
         $groupId = session('user.user_group.user_group_id') ?? session('user.user_group_id');
+        $url = route('inventory.adjustments.approvals', $scope ? ['scope' => $scope] : []);
 
         if ((int) $groupId === 1) {
-            return route('inventory.adjustments.approvals', $scope ? ['scope' => $scope] : []);
+            return $url;
         }
-
-        if ($scope === null) {
-            return null;
-        }
-
-        $menuId = $scope === 'warehouse'
-            ? 'menu-stock-adjustment-approval-warehouse'
-            : 'menu-stock-adjustment-approval-store';
 
         $permissions = json_decode((string) session('user.user_group.permissions'), true);
 
-        if (!is_array($permissions) || !in_array($menuId, $permissions, true)) {
+        if (!is_array($permissions)) {
             return null;
         }
 
-        return route('inventory.adjustments.approvals', ['scope' => $scope]);
+        $menuIds = [
+            'menu-stock-adjustment-approval',
+            'menu-stock-adjustment-approval-warehouse',
+            'menu-stock-adjustment-approval-store',
+        ];
+
+        foreach ($menuIds as $menuId) {
+            if (in_array($menuId, $permissions, true)) {
+                return $url;
+            }
+        }
+
+        return null;
     }
 
     private function scopeBreadcrumbLabel(?string $scope): string

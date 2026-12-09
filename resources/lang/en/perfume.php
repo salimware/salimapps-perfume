@@ -188,6 +188,8 @@ return [
     'text_approver' => 'Approved By',
     'text_approved_at' => 'Approval Time',
     'text_filter_status' => 'Filter Status',
+    'text_location_type' => 'Location Type',
+    'text_all_location_types' => 'All Location Types',
     'text_adjustment_no' => 'Adjustment No.',
     'text_total_qty' => 'Total Qty',
     'text_confirm_approve' => 'Approve this document? Stock will be updated immediately.',

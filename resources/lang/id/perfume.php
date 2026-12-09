@@ -188,6 +188,8 @@ return [
     'text_approver' => 'Disetujui Oleh',
     'text_approved_at' => 'Waktu Persetujuan',
     'text_filter_status' => 'Filter Status',
+    'text_location_type' => 'Jenis Lokasi',
+    'text_all_location_types' => 'Semua Jenis Lokasi',
     'text_adjustment_no' => 'No. Penyesuaian',
     'text_total_qty' => 'Total Qty',
     'text_confirm_approve' => 'Setujui dokumen ini? Stok akan langsung diperbarui.',
