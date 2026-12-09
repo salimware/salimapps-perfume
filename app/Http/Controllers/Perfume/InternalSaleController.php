@@ -81,6 +81,8 @@ class InternalSaleController extends Controller
         $start = max(0, (int) $request->input('start', 0));
         $length = max(1, min(100, (int) $request->input('length', 10)));
         $outletId = $request->filled('outlet_id') ? (int) $request->input('outlet_id') : null;
+        $startDate = trim((string) $request->input('start_date', ''));
+        $endDate = trim((string) $request->input('end_date', ''));
 
         $base = SalesOrder::query()->where('order_type', SalesOrder::TYPE_INTERNAL_SALE);
 
@@ -96,6 +98,8 @@ class InternalSaleController extends Controller
         $query = (clone $base)
             ->with(['buyerLocation', 'location'])
             ->when($outletId, fn ($q) => $q->where('buyer_location_id', $outletId))
+            ->when($this->isValidDateFilter($startDate), fn ($q) => $q->whereDate('order_date', '>=', $startDate))
+            ->when($this->isValidDateFilter($endDate), fn ($q) => $q->whereDate('order_date', '<=', $endDate))
             ->when($search !== '', function ($q) use ($search): void {
                 $q->where(function ($w) use ($search): void {
                     $w->where('order_no', 'like', "%{$search}%")
@@ -340,9 +344,12 @@ class InternalSaleController extends Controller
         }
     }
 
-    public function getMetrics(): JsonResponse
+    public function getMetrics(Request $request): JsonResponse
     {
-        return response()->json($this->metrics());
+        return response()->json($this->metrics(
+            trim((string) $request->input('start_date', '')),
+            trim((string) $request->input('end_date', ''))
+        ));
     }
 
     private function resolveOrder(Request $request): SalesOrder
@@ -368,7 +375,7 @@ class InternalSaleController extends Controller
         return $order;
     }
 
-    private function metrics(): array
+    private function metrics(?string $startDate = null, ?string $endDate = null): array
     {
         $query = SalesOrder::query()
             ->where('order_type', SalesOrder::TYPE_INTERNAL_SALE)
@@ -380,6 +387,10 @@ class InternalSaleController extends Controller
         } else {
             $this->locations->scope($query);
         }
+
+        $query
+            ->when($this->isValidDateFilter((string) $startDate), fn ($q) => $q->whereDate('order_date', '>=', $startDate))
+            ->when($this->isValidDateFilter((string) $endDate), fn ($q) => $q->whereDate('order_date', '<=', $endDate));
 
         $total = (float) (clone $query)->sum('grand_total');
 
@@ -395,6 +406,17 @@ class InternalSaleController extends Controller
             'receivable' => round($receivable, 2),
             'outlets' => (int) DB::table('locations')->where('type', Location::TYPE_OUTLET)->where('is_active', true)->count(),
         ];
+    }
+
+    private function isValidDateFilter(string $date): bool
+    {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return false;
+        }
+
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+
+        return $parsed !== false && $parsed->format('Y-m-d') === $date;
     }
 
     private function breadcrumbs(string $current): array
