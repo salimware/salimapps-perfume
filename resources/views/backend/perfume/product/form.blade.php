@@ -808,6 +808,16 @@
 @push('scripts')
 <script type="text/javascript">
 $(document).ready(function() {
+  // SweetAlert2: gunakan Swal.fire() (swal() global tidak tersedia di v9+), fallback ke alert()
+  const showAlert = (title, text, icon, thenFn) => {
+    if (typeof Swal !== 'undefined' && Swal.fire) {
+      Swal.fire({ icon: icon, title: title, text: text }).then(thenFn);
+      return;
+    }
+    alert(title + '\n' + text);
+    if (thenFn) thenFn();
+  };
+
   let unitRow = {{ $unitRow }};
   let tierRow = {{ $tierRow }};
   let costRow = {{ $costRow }};
@@ -1207,7 +1217,7 @@ $(document).ready(function() {
           $('#error-quick-cc-default-cost').text(errors.default_cost);
         }
         if (!errors.name && !errors.default_cost) {
-          swal('Error', 'Gagal menambahkan komponen HPP baru.', 'error');
+          showAlert('Error', 'Gagal menambahkan komponen HPP baru.', 'error');
         }
       },
       complete: function() {
@@ -1273,7 +1283,7 @@ $(document).ready(function() {
           });
           $('#form-product .selectpicker').selectpicker('refresh');
           if (res.error.general) {
-            swal('Peringatan', res.error.general, 'warning');
+            showAlert('Peringatan', res.error.general, 'warning');
           } else {
             // Activate general tab if basic fields have errors
             const generalTabEl = document.getElementById('general-tab');
@@ -1282,16 +1292,16 @@ $(document).ready(function() {
             } else {
               $('#general-tab').tab('show');
             }
-            swal('Periksa Kembali Data', 'Terdapat isian yang belum lengkap atau tidak valid.', 'warning');
+            showAlert('Periksa Kembali Data', 'Terdapat isian yang belum lengkap atau tidak valid.', 'warning');
           }
         } else if (res.success) {
-          swal('Berhasil!', res.success, 'success').then(function() {
+          showAlert('Berhasil!', res.success, 'success', function() {
             window.location.href = res.redirect;
           });
         }
       },
       error: function(xhr) {
-        swal('Error', 'Terjadi kesalahan sistem saat menyimpan data produk.', 'error');
+        showAlert('Error', 'Terjadi kesalahan sistem saat menyimpan data produk.', 'error');
       },
       complete: function() {
         btn.prop('disabled', false).html('<i class="fa fa-save me-1"></i> Simpan Katalog Produk');

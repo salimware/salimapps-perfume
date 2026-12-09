@@ -163,6 +163,17 @@
 <script type="text/javascript">
 $(document).ready(function() {
   const token = $('meta[name="csrf-token"]').attr('content');
+
+  // SweetAlert2: gunakan Swal.fire() (swal() global tidak tersedia di v9+), fallback ke alert()
+  const showAlert = (title, text, icon, thenFn) => {
+    if (typeof Swal !== 'undefined' && Swal.fire) {
+      Swal.fire({ icon: icon, title: title, text: text }).then(thenFn);
+      return;
+    }
+    alert(title + '\n' + text);
+    if (thenFn) thenFn();
+  };
+
   let lastForm = null;
 
   $('#input-ratio').on('change', function() {
@@ -200,7 +211,7 @@ $(document).ready(function() {
       data: payload(),
       success: function(res) {
         if (!res.result) {
-          swal('Gagal', res.error || 'Terjadi kesalahan.', 'error');
+          showAlert('Gagal', res.error || 'Terjadi kesalahan.', 'error');
           return;
         }
 
@@ -234,7 +245,7 @@ $(document).ready(function() {
       },
       error: function(xhr) {
         const res = xhr.responseJSON;
-        swal('Gagal', res && res.error ? res.error : 'Terjadi kesalahan.', 'error');
+        showAlert('Gagal', res && res.error ? res.error : 'Terjadi kesalahan.', 'error');
       },
       complete: function() {
         $btn.prop('disabled', false);
@@ -244,7 +255,7 @@ $(document).ready(function() {
 
   $('#button-consume').on('click', function() {
     if (lastForm === null) {
-      swal('Pemberitahuan', 'Lakukan simulasi terlebih dahulu.', 'info');
+      showAlert('Pemberitahuan', 'Lakukan simulasi terlebih dahulu.', 'info');
       return;
     }
 
@@ -258,14 +269,14 @@ $(document).ready(function() {
       data: lastForm,
       success: function(res) {
         if (res.success) {
-          swal('Berhasil!', res.success, 'success').then(function() {
+          showAlert('Berhasil!', res.success, 'success', function() {
             window.location.reload();
           });
         }
       },
       error: function(xhr) {
         const res = xhr.responseJSON;
-        swal('Gagal', res && res.error ? res.error : 'Terjadi kesalahan.', 'error');
+        showAlert('Gagal', res && res.error ? res.error : 'Terjadi kesalahan.', 'error');
       },
       complete: function() {
         $btn.prop('disabled', false);

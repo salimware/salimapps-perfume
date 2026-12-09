@@ -358,6 +358,16 @@
 $(document).ready(function() {
   const token = $('meta[name="csrf-token"]').attr('content');
 
+  // SweetAlert2: gunakan Swal.fire() (swal() global tidak tersedia di v9+), fallback ke alert()
+  const showAlert = (title, text, icon, thenFn) => {
+    if (typeof Swal !== 'undefined' && Swal.fire) {
+      Swal.fire({ icon: icon, title: title, text: text }).then(thenFn);
+      return;
+    }
+    alert(title + '\n' + text);
+    if (thenFn) thenFn();
+  };
+
   const table = $('#table-products').DataTable({
     processing: true,
     serverSide: true,
@@ -558,11 +568,11 @@ $(document).ready(function() {
           table.ajax.reload(null, false);
           updateMetrics();
         } else {
-          swal('Gagal', res.error || 'Terjadi kesalahan.', 'error');
+          showAlert('Gagal', res.error || 'Terjadi kesalahan.', 'error');
         }
       },
       error: function() {
-        swal('Error', 'Gagal menghubungi server.', 'error');
+        showAlert('Error', 'Gagal menghubungi server.', 'error');
       },
       complete: function() {
         btn.prop('disabled', false);
@@ -576,14 +586,14 @@ $(document).ready(function() {
     }).get();
 
     if (selected.length === 0) {
-      swal('Pemberitahuan', 'Silakan pilih produk yang ingin dihapus dengan mencentang kotak.', 'info');
+      showAlert('Pemberitahuan', 'Silakan pilih produk yang ingin dihapus dengan mencentang kotak.', 'info');
       return;
     }
 
-    swal({
+    Swal.fire({
       title: 'Hapus Produk Terpilih?',
       text: 'Anda akan menghapus ' + selected.length + ' produk/bahan parfum. Data yang terkait tidak dapat dikembalikan!',
-      type: 'warning',
+      icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#d33',
       cancelButtonColor: '#3085d6',
@@ -600,16 +610,16 @@ $(document).ready(function() {
           },
           success: function(res) {
             if (res.success) {
-              swal('Berhasil!', res.success, 'success');
+              showAlert('Berhasil!', res.success, 'success');
               $('#check-all').prop('checked', false);
               table.ajax.reload(null, false);
               updateMetrics();
             } else {
-              swal('Gagal', res.error || 'Terjadi kesalahan.', 'error');
+              showAlert('Gagal', res.error || 'Terjadi kesalahan.', 'error');
             }
           },
           error: function() {
-            swal('Error', 'Gagal menghapus data.', 'error');
+            showAlert('Error', 'Gagal menghapus data.', 'error');
           }
         });
       }

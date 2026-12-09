@@ -144,6 +144,17 @@
 <script type="text/javascript">
 $(document).ready(function() {
   const token = $('meta[name="csrf-token"]').attr('content');
+
+  // SweetAlert2: gunakan Swal.fire() (swal() global tidak tersedia di v9+), fallback ke alert()
+  const showAlert = (title, text, icon, thenFn) => {
+    if (typeof Swal !== 'undefined' && Swal.fire) {
+      Swal.fire({ icon: icon, title: title, text: text }).then(thenFn);
+      return;
+    }
+    alert(title + '\n' + text);
+    if (thenFn) thenFn();
+  };
+
   let index = 0;
 
   @if ($isGlobal)
@@ -201,7 +212,7 @@ $(document).ready(function() {
       data: $form.serialize(),
       success: function(res) {
         if (res.success) {
-          swal('Berhasil!', res.success, 'success').then(function() {
+          showAlert('Berhasil!', res.success, 'success', function() {
             const redirect = res.redirect;
             if (redirect) {
               window.location.href = redirect;
@@ -221,12 +232,12 @@ $(document).ready(function() {
             $.each(res.error, function(key, value) {
               $('#error-' + key.replaceAll('.', '-')).text(value).show();
             });
-            swal('Gagal', 'Periksa kembali kolom yang ditandai.', 'error');
+            showAlert('Gagal', 'Periksa kembali kolom yang ditandai.', 'error');
           } else {
-            swal('Gagal', res.error || 'Terjadi kesalahan.', 'error');
+            showAlert('Gagal', res.error || 'Terjadi kesalahan.', 'error');
           }
         } else {
-          swal('Error', 'Gagal menghubungi server.', 'error');
+          showAlert('Error', 'Gagal menghubungi server.', 'error');
         }
       },
       complete: function() {

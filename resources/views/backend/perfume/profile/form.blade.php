@@ -133,6 +133,16 @@
 @push('scripts')
 <script type="text/javascript">
 $(document).ready(function() {
+  // SweetAlert2: gunakan Swal.fire() (swal() global tidak tersedia di v9+), fallback ke alert()
+  const showAlert = (title, text, icon, thenFn) => {
+    if (typeof Swal !== 'undefined' && Swal.fire) {
+      Swal.fire({ icon: icon, title: title, text: text }).then(thenFn);
+      return;
+    }
+    alert(title + '\n' + text);
+    if (thenFn) thenFn();
+  };
+
   function updatePreview() {
     const name = $('#input-name').val() || 'Nama Profil';
     const color = $('#input-color-badge').val() || '#4f46e5';
@@ -182,16 +192,16 @@ $(document).ready(function() {
             $('#error-' + field).text(msg);
           });
           if (res.error.general) {
-            swal('Peringatan', res.error.general, 'warning');
+            showAlert('Peringatan', res.error.general, 'warning');
           }
         } else if (res.success) {
-          swal('Berhasil!', res.success, 'success').then(function() {
+          showAlert('Berhasil!', res.success, 'success', function() {
             window.location.href = res.redirect;
           });
         }
       },
       error: function() {
-        swal('Error', 'Terjadi kesalahan sistem saat menyimpan data.', 'error');
+        showAlert('Error', 'Terjadi kesalahan sistem saat menyimpan data.', 'error');
       },
       complete: function() {
         btn.prop('disabled', false).html('<i class="fa fa-save me-1"></i> Simpan Profil Aroma');
