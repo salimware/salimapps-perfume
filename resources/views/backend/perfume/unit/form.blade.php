@@ -84,7 +84,7 @@
                 <div class="col-md-6 mb-3">
                   <div class="form-group">
                     <label for="input-type" class="font-weight-bold">{{ __('perfume.entry_unit_type') }} <span class="text-danger">*</span></label>
-                    <select id="input-type" name="type" class="form-control">
+                    <select id="input-type" name="type" class="selectpicker form-control" data-width="100%" data-container="body">
                       <option value="volume" {{ $data['type'] === 'volume' ? 'selected' : '' }}>{{ __('perfume.type_volume') }}</option>
                       <option value="weight" {{ $data['type'] === 'weight' ? 'selected' : '' }}>{{ __('perfume.type_weight') }}</option>
                       <option value="piece" {{ $data['type'] === 'piece' ? 'selected' : '' }}>{{ __('perfume.type_piece') }}</option>
@@ -136,6 +136,9 @@ $(document).ready(function() {
     if (thenFn) thenFn();
   };
 
+  // Inisialisasi semua select dengan bootstrap-select (ikon caret)
+  $('#form-unit .selectpicker').selectpicker();
+
   // Sinkronisasi tampilan visual toggle Status
   $('#input-is-active').on('change', function () {
     const isActive = $(this).is(':checked');
@@ -161,9 +164,13 @@ $(document).ready(function() {
       success: function(res) {
         if (res.error && Object.keys(res.error).length > 0) {
           $.each(res.error, function(field, msg) {
-            $('#input-' + field).addClass('is-invalid');
+            const $input = $('#input-' + field);
+            $input.addClass('is-invalid');
+            // Tampilkan status invalid pada tombol bootstrap-select
+            $input.closest('.bootstrap-select').find('.dropdown-toggle').addClass('is-invalid');
             $('#error-' + field).text(msg);
           });
+          $('#form-unit .selectpicker').selectpicker('refresh');
           if (res.error.general) {
             showAlert('Peringatan', res.error.general, 'warning');
           }
