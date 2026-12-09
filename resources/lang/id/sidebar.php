@@ -20,7 +20,7 @@ return [
     'text_category'      => 'Kategori Artikel',
     'text_contact'       => 'Pesan Masuk (Kontak)',
     'text_customer'      => 'Pelanggan',
-    'text_general'       => 'Umum',
+    'text_general'       => 'Toko',
     'text_tools'         => 'Alat',
     'text_email'         => 'Surel (Email)',
     'text_pos'           => 'Kasir POS Retail',

@@ -20,7 +20,7 @@ return [
     'text_category'      => 'Post Categories',
     'text_contact'       => 'Contact Inquiries',
     'text_customer'      => 'Customers',
-    'text_general'       => 'General',
+    'text_general'       => 'Shop',
     'text_tools'         => 'Tools',
     'text_email'         => 'Email',
     'text_pos'           => 'POS Retail Cashier',
