@@ -53,7 +53,7 @@
                 <div class="col-md-6 mb-3">
                   <div class="form-group">
                     <label for="input-type" class="font-weight-bold">{{ __('perfume.entry_brand_type') }} <span class="text-danger">*</span></label>
-                    <select id="input-type" name="type" class="form-control">
+                    <select id="input-type" name="type" class="selectpicker form-control" data-width="100%" data-container="body">
                       <option value="manufacturer" {{ $data['type'] === 'manufacturer' ? 'selected' : '' }}>{{ __('perfume.brand_type_manufacturer') }}</option>
                       <option value="inspiration" {{ $data['type'] === 'inspiration' ? 'selected' : '' }}>{{ __('perfume.brand_type_inspiration') }}</option>
                       <option value="both" {{ $data['type'] === 'both' ? 'selected' : '' }}>{{ __('perfume.brand_type_both') }}</option>
@@ -104,13 +104,9 @@
 
               <div class="form-group mb-4">
                 <label class="font-weight-bold d-block">{{ __('perfume.entry_status') }}</label>
-                <div class="form-check form-check-inline">
-                  <input class="form-check-input" type="radio" name="is_active" id="status-1" value="1" {{ $data['is_active'] == 1 ? 'checked' : '' }}>
-                  <label class="form-check-label" for="status-1">{{ __('perfume.text_active') }}</label>
-                </div>
-                <div class="form-check form-check-inline">
-                  <input class="form-check-input" type="radio" name="is_active" id="status-0" value="0" {{ $data['is_active'] == 0 ? 'checked' : '' }}>
-                  <label class="form-check-label" for="status-0">{{ __('perfume.text_inactive') }}</label>
+                <div class="form-check form-switch ps-0 m-0">
+                  <input type="hidden" name="is_active" value="0">
+                  <input class="form-check-input ms-0" type="checkbox" role="switch" name="is_active" value="1" id="input-is-active" {{ $data['is_active'] == 1 ? 'checked' : '' }} style="width: 2.5em; height: 1.35em; cursor: pointer;">
                 </div>
               </div>
 
@@ -140,6 +136,9 @@ $(document).ready(function() {
     alert(title + '\n' + text);
     if (thenFn) thenFn();
   };
+
+  // Inisialisasi semua select dengan bootstrap-select (ikon caret)
+  $('#form-brand .selectpicker').selectpicker();
 
   function openFileManager(thumbId, inputId) {
     $('#modal-image').remove();
@@ -181,9 +180,13 @@ $(document).ready(function() {
       success: function(res) {
         if (res.error && Object.keys(res.error).length > 0) {
           $.each(res.error, function(field, msg) {
-            $('#input-' + field).addClass('is-invalid');
+            const $input = $('#input-' + field);
+            $input.addClass('is-invalid');
+            // Tampilkan status invalid pada tombol bootstrap-select
+            $input.closest('.bootstrap-select').find('.dropdown-toggle').addClass('is-invalid');
             $('#error-' + field).text(msg);
           });
+          $('#form-brand .selectpicker').selectpicker('refresh');
           if (res.error.general) {
             showAlert('Peringatan', res.error.general, 'warning');
           }
