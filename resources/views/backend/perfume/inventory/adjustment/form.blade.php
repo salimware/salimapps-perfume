@@ -260,6 +260,14 @@ $(document).ready(function () {
     });
   }
 
+  // Tampilkan kuantitas sebagai bilangan bulat tanpa nol desimal di belakang
+  // (mis. 1800.0000 -> 1800) dan tanpa pemisah ribuan.
+  function formatQty(value) {
+    const n = Number(value || 0);
+    if (!Number.isFinite(n)) return '0';
+    return String(Math.round(n * 10000) / 10000);
+  }
+
   function findProduct(productId) {
     return products.find(function (p) { return p.id === Number(productId); });
   }
@@ -330,7 +338,7 @@ $(document).ready(function () {
     const physical = Number($row.find('.input-physical').val() || 0);
     const diff = Math.round((physical - stock) * 10000) / 10000;
     $row.find('.diff-qty')
-      .text(diff.toFixed(4))
+      .text(formatQty(diff))
       .toggleClass('text-danger', diff < 0)
       .toggleClass('text-success', diff > 0);
   }
@@ -345,7 +353,7 @@ $(document).ready(function () {
     });
     $('#summary-items').text(count);
     $('#summary-diff')
-      .text(totalDiff.toFixed(4))
+      .text(formatQty(totalDiff))
       .toggleClass('text-danger', totalDiff < 0)
       .toggleClass('text-success', totalDiff > 0);
   }
@@ -364,9 +372,9 @@ $(document).ready(function () {
 
     row.append('<td class="text-center align-middle"><input type="checkbox" class="item-check" value="' + product.id + '"></td>');
     row.append('<td class="align-middle"><input type="hidden" name="items[' + index + '][product_id]" value="' + product.id + '"><span class="font-weight-bold">' + escapeHtml(product.label) + '</span></td>');
-    row.append('<td class="text-end align-middle system-qty">' + stock.toFixed(4) + '</td>');
-    row.append('<td><input type="number" step="0.0001" min="0" name="items[' + index + '][physical_qty]" class="form-control form-control-sm input-physical numeric-only" value="' + stock + '" inputmode="decimal" autocomplete="off"></td>');
-    row.append('<td class="text-end align-middle diff-qty font-weight-bold">0.0000</td>');
+    row.append('<td class="text-end align-middle system-qty">' + formatQty(stock) + '</td>');
+    row.append('<td><input type="number" step="0.0001" min="0" name="items[' + index + '][physical_qty]" class="form-control form-control-sm input-physical numeric-only" value="' + formatQty(stock) + '" inputmode="decimal" autocomplete="off"></td>');
+    row.append('<td class="text-end align-middle diff-qty font-weight-bold">0</td>');
     row.append('<td class="text-center align-middle"><button type="button" class="btn btn-sm btn-outline-danger button-remove-item" title="{{ __('perfume.text_delete') }}"><i class="fa fa-trash"></i></button></td>');
 
     $('#table-items tbody').append(row);
@@ -458,7 +466,7 @@ $(document).ready(function () {
         '<tr>' +
           '<td class="text-center align-middle"><input type="checkbox" class="picker-check" value="' + p.id + '"' + checked + '></td>' +
           '<td class="align-middle"><span class="font-weight-bold">' + escapeHtml(p.label) + '</span></td>' +
-          '<td class="text-end align-middle">' + Number(p.stock || 0).toLocaleString('id-ID', { maximumFractionDigits: 4 }) + '</td>' +
+          '<td class="text-end align-middle">' + formatQty(p.stock) + '</td>' +
         '</tr>'
       );
     });
