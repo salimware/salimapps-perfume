@@ -735,13 +735,24 @@ class MultiEntitySprint7Test extends TestCase
                 ['product_id' => $product->id, 'physical_qty' => 7],
             ],
         ]);
-        $response->assertOk()->assertJsonPath('success', __('perfume.success_adjustment'));
+        $response->assertOk()->assertJsonPath('success', __('perfume.success_adjustment_submitted'));
 
         $adjustment = \App\Models\StockAdjustment::query()
             ->where('location_id', $outlet->id)
             ->where('notes', 'Opname Prioritas 2')
             ->firstOrFail();
 
+        // Sebelum approval stok belum berubah dan belum ada ledger.
+        $this->assertSame(\App\Models\StockAdjustment::STATUS_PENDING, $adjustment->status);
+        $this->assertSame(5.0, (float) DB::table('product_stocks')->where('product_id', $product->id)->where('location_id', $outlet->id)->value('quantity'));
+        $this->assertSame(0, StockLedger::query()->where('reference_id', $adjustment->id)->count());
+
+        $this->actingAs($admin)->withSession($session)
+            ->postJson(route('inventory.adjustments.approvals.approve', $adjustment->id))
+            ->assertOk()
+            ->assertJsonPath('status', \App\Models\StockAdjustment::STATUS_APPROVED);
+
+        $adjustment->refresh();
         $item = $adjustment->items->first();
         $this->assertSame(5.0, (float) $item->system_qty);
         $this->assertSame(7.0, (float) $item->physical_qty);
@@ -783,6 +794,12 @@ class MultiEntitySprint7Test extends TestCase
                 ],
             ]);
             $response->assertOk();
+
+            // Setujui agar mutasi stok (kartu stok) terbentuk.
+            $adjustment = \App\Models\StockAdjustment::query()->latest('id')->firstOrFail();
+            $this->actingAs($admin)->withSession($session)
+                ->postJson(route('inventory.adjustments.approvals.approve', $adjustment->id))
+                ->assertOk();
         }
 
         // Filter datatable ledger per lokasi.
@@ -2010,7 +2027,7 @@ class MultiEntitySprint7Test extends TestCase
             'items' => [
                 ['product_id' => $product->id, 'physical_qty' => 18],
             ],
-        ])->assertOk()->assertJsonPath('success', __('perfume.success_adjustment'));
+        ])->assertOk()->assertJsonPath('success', __('perfume.success_adjustment_submitted'));
 
         // Dokumen penyesuaian toko/outlet.
         $this->actingAs($admin)->withSession($session)->post(route('inventory.adjustments.save'), [
@@ -2022,7 +2039,7 @@ class MultiEntitySprint7Test extends TestCase
             'items' => [
                 ['product_id' => $product->id, 'physical_qty' => 3],
             ],
-        ])->assertOk()->assertJsonPath('success', __('perfume.success_adjustment'));
+        ])->assertOk()->assertJsonPath('success', __('perfume.success_adjustment_submitted'));
 
         $warehouseDoc = \App\Models\StockAdjustment::query()->where('notes', 'Scope-Gudang-' . $token)->firstOrFail();
         $storeDoc = \App\Models\StockAdjustment::query()->where('notes', 'Scope-Toko-' . $token)->firstOrFail();
@@ -2054,6 +2071,25 @@ class MultiEntitySprint7Test extends TestCase
             ->get(route('inventory.adjustments', ['scope' => 'warehouse']))
             ->assertOk()
             ->assertViewHas('scope', 'warehouse');
+
+        // Menu approval terpisah juga mengikuti scope & hanya memuat pending.
+        $this->actingAs($admin)->withSession($session)
+            ->get(route('inventory.adjustments.approvals', ['scope' => 'warehouse']))
+            ->assertOk()
+            ->assertViewHas('scope', 'warehouse')
+            ->assertViewHas('status', \App\Models\StockAdjustment::STATUS_PENDING);
+
+        $approvalUrl = route('inventory.adjustments.approvals.datatables') . '?' . http_build_query([
+            'scope' => 'warehouse',
+            'status' => \App\Models\StockAdjustment::STATUS_PENDING,
+            'search' => ['value' => 'Scope-Gudang-' . $token],
+            'length' => 10,
+        ]);
+
+        $this->actingAs($admin)->withSession($session)->getJson($approvalUrl)
+            ->assertOk()
+            ->assertJsonPath('recordsFiltered', 1)
+            ->assertJsonPath('data.0.adjustment_no', $warehouseDoc->adjustment_no);
 
         // Form add mengikuti scope dan lokasi yang dipilih.
         $this->actingAs($admin)->withSession($session)

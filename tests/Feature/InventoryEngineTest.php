@@ -281,20 +281,65 @@ class InventoryEngineTest extends TestCase
             ]);
 
         $response->assertStatus(200)
-            ->assertJson(['success' => __('perfume.success_adjustment')]);
-
-        $product->refresh();
-        $this->assertEqualsWithDelta(42.0, (float) $product->stock_quantity, 0.0001);
+            ->assertJson(['success' => __('perfume.success_adjustment_submitted')]);
 
         $adjustment = StockAdjustment::query()->latest('id')->first();
         $this->assertNotNull($adjustment);
         $this->assertEquals('opname', $adjustment->type);
+        $this->assertSame(StockAdjustment::STATUS_PENDING, $adjustment->status);
+
+        // Stok belum berubah sebelum approval.
+        $product->refresh();
+        $this->assertEqualsWithDelta(50.0, (float) $product->stock_quantity, 0.0001);
 
         $item = $adjustment->items()->where('product_id', $product->id)->first();
         $this->assertNotNull($item);
         $this->assertEqualsWithDelta(50.0, (float) $item->system_qty, 0.0001);
         $this->assertEqualsWithDelta(42.0, (float) $item->physical_qty, 0.0001);
         $this->assertEqualsWithDelta(-8.0, (float) $item->diff_qty, 0.0001);
+
+        // Setelah disetujui, stok baru diperbarui.
+        $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->postJson(route('inventory.adjustments.approvals.approve', $adjustment->id))
+            ->assertOk()
+            ->assertJsonPath('status', StockAdjustment::STATUS_APPROVED);
+
+        $product->refresh();
+        $this->assertEqualsWithDelta(42.0, (float) $product->stock_quantity, 0.0001);
+        $this->assertSame(StockAdjustment::STATUS_APPROVED, $adjustment->fresh()->status);
+    }
+
+    public function test_stock_adjustment_rejection_does_not_change_stock(): void
+    {
+        $auth = $this->getAdminSession();
+
+        $product = $this->makeProduct(['stock_quantity' => 30, 'cost_price' => 1000]);
+
+        $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->postJson('/admin/inventory/adjustments/save', [
+                'type' => 'opname',
+                'adjustment_date' => now()->toDateString(),
+                'items' => [
+                    ['product_id' => $product->id, 'physical_qty' => 25],
+                ],
+            ])->assertOk();
+
+        $adjustment = StockAdjustment::query()->latest('id')->firstOrFail();
+
+        $this->actingAs($auth['user'])
+            ->withSession($auth['session'])
+            ->postJson(route('inventory.adjustments.approvals.reject', $adjustment->id), [
+                'approval_notes' => 'Hitungan belum diverifikasi',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', StockAdjustment::STATUS_REJECTED);
+
+        $product->refresh();
+        $this->assertEqualsWithDelta(30.0, (float) $product->stock_quantity, 0.0001);
+        $this->assertSame(StockAdjustment::STATUS_REJECTED, $adjustment->fresh()->status);
+        $this->assertSame('Hitungan belum diverifikasi', $adjustment->fresh()->approval_notes);
     }
 
     public function test_low_stock_query_returns_products_below_threshold(): void

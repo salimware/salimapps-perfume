@@ -55,6 +55,8 @@ return [
     'text_warehouse' => 'Warehouse',
     'text_stock_adjustment_warehouse' => 'Warehouse Stock Adjustment',
     'text_stock_adjustment_store' => 'Store Stock Adjustment',
+    'text_stock_adjustment_approval_warehouse' => 'Warehouse Stock Adjustment Approval',
+    'text_stock_adjustment_approval_store' => 'Store Stock Adjustment Approval',
     'text_formulation'   => 'Formulation Calculator',
     'text_promotion'     => 'Promotions',
     'text_mailtemplate'  => 'Email Templates',

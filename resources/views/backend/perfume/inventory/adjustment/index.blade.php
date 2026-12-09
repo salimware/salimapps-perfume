@@ -71,6 +71,11 @@
           <div class="ibox-head">
             <div class="ibox-title">{{ $subtitle }}</div>
             <div class="ibox-tools">
+              @if (!empty($approvalUrl))
+                <a href="{{ $approvalUrl }}" class="btn btn-outline-primary me-1">
+                  <i class="fa fa-circle-check"></i> {{ __('perfume.text_stock_adjustment_approval') }}
+                </a>
+              @endif
               <a href="{{ route('inventory.adjustments.add', $scope ? ['scope' => $scope] : []) }}" class="btn btn-primary">
                 <i class="fa fa-plus"></i> {{ __('perfume.text_stock_adjustment_add') }}
               </a>
@@ -113,6 +118,7 @@
                     <th width="130">Tanggal</th>
                     <th width="160">Lokasi</th>
                     <th width="110" class="text-end">Total Qty</th>
+                    <th width="130">{{ __('perfume.text_status') }}</th>
                     <th>Catatan</th>
                     <th width="140">Oleh</th>
                   </tr>
@@ -153,6 +159,15 @@ $(document).ready(function() {
       { data: 'adjustment_date', className: 'align-middle text-nowrap' },
       { data: 'location_name', className: 'align-middle' },
       { data: 'total_qty', className: 'align-middle text-end' },
+      {
+        data: 'status_label',
+        className: 'align-middle text-center',
+        render: function (data, type, row) {
+          const badge = row.status === 'pending' ? 'badge-warning'
+            : (row.status === 'rejected' ? 'badge-danger' : 'badge-success');
+          return '<span class="badge ' + badge + '">' + data + '</span>';
+        }
+      },
       { data: 'notes', className: 'align-middle small text-muted' },
       { data: 'created_by', className: 'align-middle' }
     ],

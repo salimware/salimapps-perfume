@@ -51,6 +51,7 @@ class StockAdjustmentController extends Controller
             'locationId' => $locationId,
             'isGlobal' => $this->locations->isGlobal(),
             'scope' => $scope,
+            'approvalUrl' => $this->approvalUrl($scope),
         ]);
     }
 
@@ -69,6 +70,7 @@ class StockAdjustmentController extends Controller
         $params = [
             'search' => $request->input('search.value'),
             'type' => $request->input('type', ''),
+            'status' => $request->input('status', ''),
             'location_id' => $locationId,
             'location_ids' => $locationId === null ? $this->scopeLocationIds($scope) : null,
             'start' => $request->input('start'),
@@ -94,10 +96,15 @@ class StockAdjustmentController extends Controller
                 'type_label' => $typeLabels[$row->type] ?? e($row->type),
                 'adjustment_date' => $row->adjustment_date ? date('d M Y', strtotime((string) $row->adjustment_date)) : '-',
                 'location_name' => e((string) ($row->location_name ?? '-')),
-                'total_qty' => number_format((float) ($totals[$row->id] ?? 0), 4),
+                'total_qty' => $this->formatQty((float) ($totals[$row->id] ?? 0)),
                 'notes' => e((string) ($row->notes ?? '-')),
+                'status' => $row->status,
+                'status_label' => $this->statusLabel((string) $row->status),
                 'created_by' => e((string) ($row->user_name ?? '-')),
                 'created_at' => $row->created_at ? date('d M Y, H:i', strtotime((string) $row->created_at)) : '-',
+                'approver' => e((string) ($row->approver_name ?? '-')),
+                'approved_at' => $row->approved_at ? date('d M Y, H:i', strtotime((string) $row->approved_at)) : '-',
+                'approval_notes' => e((string) ($row->approval_notes ?? '')),
             ];
         });
 
@@ -229,7 +236,7 @@ class StockAdjustmentController extends Controller
                     'type' => $type,
                     'adjustment_date' => $date,
                     'notes' => $request->input('notes'),
-                    'status' => StockAdjustment::STATUS_POSTED,
+                    'status' => StockAdjustment::STATUS_PENDING,
                     'created_by' => Auth::id(),
                 ]);
 
@@ -240,6 +247,9 @@ class StockAdjustmentController extends Controller
                         continue;
                     }
 
+                    // Simpan snapshot stok sistem saat pengajuan. Nilai ini akan
+                    // dihitung ulang saat approval agar selisih mencerminkan stok
+                    // terkini pada saat dokumen disetujui.
                     $systemQty = $this->inventory->availableQty($product, $locationId);
                     $physicalQty = (float) $item['physical_qty'];
 
@@ -251,24 +261,12 @@ class StockAdjustmentController extends Controller
                         'diff_qty' => round($physicalQty - $systemQty, 4),
                         'unit_cost' => (float) $product->cost_price,
                     ]);
-
-                    $this->inventory->adjustStock(
-                        adjustmentId: (int) $adjustment->id,
-                        adjustmentType: $type,
-                        item: [
-                            'product_id' => (int) $product->id,
-                            'physical_qty' => $physicalQty,
-                            'unit_cost' => (float) $product->cost_price,
-                        ],
-                        createdBy: Auth::id(),
-                        locationId: $locationId,
-                    );
                 }
 
                 ActivityLog::record(
                     'create',
                     'stock_adjustment',
-                    "Membuat penyesuaian stok {$adjustment->adjustment_no} ({$type})",
+                    "Mengajukan penyesuaian stok {$adjustment->adjustment_no} ({$type})",
                     null,
                     $adjustment->toArray()
                 );
@@ -278,7 +276,7 @@ class StockAdjustmentController extends Controller
         }
 
         return response()->json([
-            'success' => __('perfume.success_adjustment'),
+            'success' => __('perfume.success_adjustment_submitted'),
             'redirect' => route('inventory.adjustments', $scope ? ['scope' => $scope] : []),
             'metrics' => $this->calculateMetrics($locationId, $scope),
         ]);
@@ -297,6 +295,332 @@ class StockAdjustmentController extends Controller
         $locationId = $this->applyScopeToLocationId($locationId, $scope);
 
         return response()->json($this->calculateMetrics($locationId, $scope));
+    }
+
+    /**
+     * Halaman dokumen persetujuan penyesuaian stok (terpisah dari entry).
+     */
+    public function approvals(Request $request)
+    {
+        $scope = $this->resolveScope($request);
+        if ($this->scopeDenied($scope)) {
+            return redirect()->route('error.denied');
+        }
+
+        $locationId = $this->locations->optionalLocationId(
+            $request->filled('location_id') ? (int) $request->input('location_id') : null
+        );
+        $locationId = $this->applyScopeToLocationId($locationId, $scope);
+
+        $status = (string) $request->input('status', StockAdjustment::STATUS_PENDING);
+        if (!array_key_exists($status, $this->statusOptions())) {
+            $status = StockAdjustment::STATUS_PENDING;
+        }
+
+        $title = $this->scopeApprovalTitle($scope);
+
+        return view('backend.perfume.inventory.adjustment.approval', [
+            'title' => $title,
+            'subtitle' => $title,
+            'breadcrumbs' => $this->breadcrumbs(
+                $title,
+                route('inventory.adjustments.approvals', $scope ? ['scope' => $scope] : []),
+                $scope
+            ),
+            'metrics' => $this->calculateApprovalMetrics($locationId, $scope),
+            'types' => $this->typeOptions(),
+            'statuses' => $this->statusOptions(),
+            'status' => $status,
+            'locations' => $this->visibleLocations($scope),
+            'locationId' => $locationId,
+            'isGlobal' => $this->locations->isGlobal(),
+            'scope' => $scope,
+        ]);
+    }
+
+    public function getApprovals(Request $request): JsonResponse
+    {
+        return $this->getAdjustments($request);
+    }
+
+    /**
+     * Detail dokumen + item untuk modal review approval.
+     */
+    public function approvalDetail(Request $request, int $adjustment): JsonResponse
+    {
+        $scope = $this->resolveScope($request);
+        if ($this->scopeDenied($scope)) {
+            return response()->json(['error' => 'Anda tidak memiliki akses ke menu ini.'], 403);
+        }
+
+        $document = StockAdjustment::query()
+            ->with(['items.product', 'location', 'user', 'approver'])
+            ->find($adjustment);
+
+        if (!$document) {
+            return response()->json(['error' => __('perfume.error_adjustment_not_found')], 404);
+        }
+
+        if ($denied = $this->approvalDenied($document, $scope)) {
+            return $denied;
+        }
+
+        return response()->json([
+            'id' => $document->id,
+            'adjustment_no' => $document->adjustment_no,
+            'type_label' => $this->typeOptions()[$document->type] ?? $document->type,
+            'adjustment_date' => $document->adjustment_date?->format('d M Y') ?? '-',
+            'location_name' => $document->location?->name ?? '-',
+            'notes' => $document->notes ?? '',
+            'status' => $document->status,
+            'status_label' => $this->statusLabel((string) $document->status),
+            'created_by' => $document->user?->full_name ?? $document->user?->user_name ?? '-',
+            'approved_by' => $document->approver?->full_name ?? $document->approver?->user_name ?? '-',
+            'approved_at' => $document->approved_at?->format('d M Y, H:i') ?? '-',
+            'approval_notes' => $document->approval_notes ?? '',
+            'items' => $document->items->map(fn ($item) => [
+                'product_code' => $item->product?->product_code ?? '-',
+                'product_name' => $item->product?->name ?? '-',
+                'system_qty' => $this->formatQty((float) $item->system_qty),
+                'physical_qty' => $this->formatQty((float) $item->physical_qty),
+                'diff_qty' => $this->formatQty((float) $item->diff_qty),
+            ])->values()->all(),
+        ]);
+    }
+
+    /**
+     * Setujui dokumen: hitung ulang selisih dari stok terkini, tulis ke kartu
+     * stok, lalu tandai dokumen sebagai approved.
+     */
+    public function approve(Request $request, int $adjustment): JsonResponse
+    {
+        $scope = $this->resolveScope($request);
+        if ($this->scopeDenied($scope)) {
+            return response()->json(['error' => 'Anda tidak memiliki akses ke menu ini.'], 403);
+        }
+
+        $document = StockAdjustment::query()->find($adjustment);
+        if (!$document) {
+            return response()->json(['error' => __('perfume.error_adjustment_not_found')], 404);
+        }
+
+        if ($denied = $this->approvalDenied($document, $scope)) {
+            return $denied;
+        }
+
+        $notes = trim((string) $request->input('approval_notes', ''));
+
+        try {
+            DB::transaction(function () use ($document, $notes): void {
+                $locked = StockAdjustment::query()->lockForUpdate()->find($document->id);
+
+                if (!$locked) {
+                    throw new RuntimeException(__('perfume.error_adjustment_not_found'));
+                }
+
+                if (!$locked->isPending()) {
+                    throw new RuntimeException(__('perfume.error_adjustment_not_pending'));
+                }
+
+                $locked->load('items');
+
+                foreach ($locked->items as $item) {
+                    $product = Product::query()->lockForUpdate()->find((int) $item->product_id);
+
+                    if (!$product) {
+                        continue;
+                    }
+
+                    $physicalQty = (float) $item->physical_qty;
+                    $systemQty = $this->inventory->availableQty($product, (int) $locked->location_id);
+
+                    // Snapshot & selisih diperbarui saat approval agar sesuai
+                    // dengan kondisi stok terkini.
+                    $item->update([
+                        'system_qty' => $systemQty,
+                        'diff_qty' => round($physicalQty - $systemQty, 4),
+                        'unit_cost' => (float) $product->cost_price,
+                    ]);
+
+                    $this->inventory->adjustStock(
+                        adjustmentId: (int) $locked->id,
+                        adjustmentType: (string) $locked->type,
+                        item: [
+                            'product_id' => (int) $product->id,
+                            'physical_qty' => $physicalQty,
+                            'unit_cost' => (float) $product->cost_price,
+                        ],
+                        createdBy: Auth::id(),
+                        locationId: (int) $locked->location_id,
+                    );
+                }
+
+                $locked->update([
+                    'status' => StockAdjustment::STATUS_APPROVED,
+                    'approved_by' => Auth::id(),
+                    'approved_at' => now(),
+                    'approval_notes' => $notes !== '' ? $notes : null,
+                ]);
+
+                ActivityLog::record(
+                    'approve',
+                    'stock_adjustment',
+                    "Menyetujui penyesuaian stok {$locked->adjustment_no}",
+                    null,
+                    $locked->toArray()
+                );
+            });
+        } catch (\Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'success' => __('perfume.success_adjustment_approved'),
+            'status' => StockAdjustment::STATUS_APPROVED,
+            'status_label' => $this->statusLabel(StockAdjustment::STATUS_APPROVED),
+        ]);
+    }
+
+    /**
+     * Tolak dokumen: tidak ada mutasi stok, hanya perubahan status + catatan.
+     */
+    public function reject(Request $request, int $adjustment): JsonResponse
+    {
+        $scope = $this->resolveScope($request);
+        if ($this->scopeDenied($scope)) {
+            return response()->json(['error' => 'Anda tidak memiliki akses ke menu ini.'], 403);
+        }
+
+        $document = StockAdjustment::query()->find($adjustment);
+        if (!$document) {
+            return response()->json(['error' => __('perfume.error_adjustment_not_found')], 404);
+        }
+
+        if ($denied = $this->approvalDenied($document, $scope)) {
+            return $denied;
+        }
+
+        $notes = trim((string) $request->input('approval_notes', ''));
+        if ($notes === '') {
+            return response()->json([
+                'error' => ['approval_notes' => __('perfume.error_rejection_reason_required')],
+            ], 422);
+        }
+
+        try {
+            DB::transaction(function () use ($document, $notes): void {
+                $locked = StockAdjustment::query()->lockForUpdate()->find($document->id);
+
+                if (!$locked) {
+                    throw new RuntimeException(__('perfume.error_adjustment_not_found'));
+                }
+
+                if (!$locked->isPending()) {
+                    throw new RuntimeException(__('perfume.error_adjustment_not_pending'));
+                }
+
+                $locked->update([
+                    'status' => StockAdjustment::STATUS_REJECTED,
+                    'approved_by' => Auth::id(),
+                    'approved_at' => now(),
+                    'approval_notes' => $notes,
+                ]);
+
+                ActivityLog::record(
+                    'reject',
+                    'stock_adjustment',
+                    "Menolak penyesuaian stok {$locked->adjustment_no}",
+                    null,
+                    $locked->toArray()
+                );
+            });
+        } catch (\Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'success' => __('perfume.success_adjustment_rejected'),
+            'status' => StockAdjustment::STATUS_REJECTED,
+            'status_label' => $this->statusLabel(StockAdjustment::STATUS_REJECTED),
+        ]);
+    }
+
+    /**
+     * Metrik untuk halaman approval (pending, disetujui hari ini, ditolak).
+     */
+    private function calculateApprovalMetrics(?int $locationId = null, ?string $scope = null): array
+    {
+        $today = now()->toDateString();
+        $scopeLocationIds = $locationId === null ? $this->scopeLocationIds($scope) : null;
+
+        $scoped = fn () => DB::table('stock_adjustments')
+            ->when($locationId !== null, fn ($q) => $q->where('location_id', $locationId))
+            ->when(
+                $locationId === null && $scopeLocationIds !== null,
+                fn ($q) => $q->whereIn('location_id', $scopeLocationIds)
+            );
+
+        return [
+            'pending' => $scoped()->where('status', StockAdjustment::STATUS_PENDING)->count(),
+            'approved_today' => $scoped()
+                ->where('status', StockAdjustment::STATUS_APPROVED)
+                ->whereDate('approved_at', $today)
+                ->count(),
+            'rejected' => $scoped()->where('status', StockAdjustment::STATUS_REJECTED)->count(),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function statusOptions(): array
+    {
+        return [
+            StockAdjustment::STATUS_PENDING => __('perfume.status_pending'),
+            StockAdjustment::STATUS_APPROVED => __('perfume.status_approved'),
+            StockAdjustment::STATUS_REJECTED => __('perfume.status_rejected'),
+        ];
+    }
+
+    private function statusLabel(string $status): string
+    {
+        if ($status === StockAdjustment::STATUS_POSTED) {
+            return __('perfume.status_approved');
+        }
+
+        return $this->statusOptions()[$status] ?? $status;
+    }
+
+    /**
+     * Format kuantitas tanpa nol desimal di belakang (1800.0000 -> 1800).
+     */
+    private function formatQty(float $value): string
+    {
+        $formatted = rtrim(rtrim(number_format($value, 4, '.', ''), '0'), '.');
+
+        return $formatted === '' ? '0' : $formatted;
+    }
+
+    /**
+     * Pastikan dokumen memang berada dalam scope menu approval user.
+     */
+    private function approvalDenied(StockAdjustment $adjustment, ?string $scope): ?JsonResponse
+    {
+        $type = $this->scopeLocationType($scope);
+        $location = Location::query()->find($adjustment->location_id);
+
+        if ($type !== null && (!$location || $location->type !== $type)) {
+            return response()->json(['error' => __('perfume.error_adjustment_scope_denied')], 403);
+        }
+
+        if (!$this->locations->isGlobal()) {
+            $ownLocationId = (int) $this->locations->locationId();
+            if ((int) $adjustment->location_id !== $ownLocationId) {
+                return response()->json(['error' => __('perfume.error_adjustment_scope_denied')], 403);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -492,6 +816,43 @@ class StockAdjustmentController extends Controller
             'outlet' => __('perfume.text_stock_adjustment_store_list'),
             default => __('perfume.text_stock_adjustment_list'),
         };
+    }
+
+    private function scopeApprovalTitle(?string $scope): string
+    {
+        return match ($scope) {
+            'warehouse' => __('perfume.text_stock_adjustment_approval_warehouse'),
+            'outlet' => __('perfume.text_stock_adjustment_approval_store'),
+            default => __('perfume.text_stock_adjustment_approval'),
+        };
+    }
+
+    /**
+     * URL menu approval bila user berhak; null bila tidak (tombol disembunyikan).
+     */
+    private function approvalUrl(?string $scope): ?string
+    {
+        $groupId = session('user.user_group.user_group_id') ?? session('user.user_group_id');
+
+        if ((int) $groupId === 1) {
+            return route('inventory.adjustments.approvals', $scope ? ['scope' => $scope] : []);
+        }
+
+        if ($scope === null) {
+            return null;
+        }
+
+        $menuId = $scope === 'warehouse'
+            ? 'menu-stock-adjustment-approval-warehouse'
+            : 'menu-stock-adjustment-approval-store';
+
+        $permissions = json_decode((string) session('user.user_group.permissions'), true);
+
+        if (!is_array($permissions) || !in_array($menuId, $permissions, true)) {
+            return null;
+        }
+
+        return route('inventory.adjustments.approvals', ['scope' => $scope]);
     }
 
     private function scopeBreadcrumbLabel(?string $scope): string

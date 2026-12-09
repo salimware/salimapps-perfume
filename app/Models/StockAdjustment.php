@@ -15,6 +15,11 @@ class StockAdjustment extends Model
     use HasFactory;
 
     public const STATUS_DRAFT = 'draft';
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_APPROVED = 'approved';
+    public const STATUS_REJECTED = 'rejected';
+
+    /** @deprecated Status lama sebelum alur approval; kini dipetakan ke approved. */
     public const STATUS_POSTED = 'posted';
 
     protected $table = 'stock_adjustments';
@@ -27,6 +32,9 @@ class StockAdjustment extends Model
         'notes',
         'status',
         'created_by',
+        'approved_by',
+        'approved_at',
+        'approval_notes',
     ];
 
     protected function casts(): array
@@ -35,6 +43,8 @@ class StockAdjustment extends Model
             'location_id' => 'integer',
             'adjustment_date' => 'date',
             'created_by' => 'integer',
+            'approved_by' => 'integer',
+            'approved_at' => 'datetime',
         ];
     }
 
@@ -53,10 +63,27 @@ class StockAdjustment extends Model
         return $this->belongsTo(User::class, 'created_by', 'user_id');
     }
 
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by', 'user_id');
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === self::STATUS_PENDING;
+    }
+
+    public function isApproved(): bool
+    {
+        return in_array($this->status, [self::STATUS_APPROVED, self::STATUS_POSTED], true);
+    }
+
+
     public static function getDataTable(array $params): array
     {
         $search = trim((string) ($params['search'] ?? ''));
         $type = trim((string) ($params['type'] ?? ''));
+        $status = trim((string) ($params['status'] ?? ''));
         $locationId = isset($params['location_id']) && (int) $params['location_id'] > 0
             ? (int) $params['location_id']
             : null;
@@ -90,6 +117,7 @@ class StockAdjustment extends Model
 
         $query = (clone $base)
             ->leftJoin('users as u', 'u.user_id', '=', 'stock_adjustments.created_by')
+            ->leftJoin('users as a', 'a.user_id', '=', 'stock_adjustments.approved_by')
             ->select(
                 'stock_adjustments.id',
                 'stock_adjustments.adjustment_no',
@@ -97,13 +125,20 @@ class StockAdjustment extends Model
                 'stock_adjustments.adjustment_date',
                 'stock_adjustments.notes',
                 'stock_adjustments.status',
+                'stock_adjustments.approved_at',
+                'stock_adjustments.approval_notes',
                 'stock_adjustments.created_at',
                 'locations.name as location_name',
-                'u.user_name as user_name'
+                'u.user_name as user_name',
+                'a.user_name as approver_name'
             );
 
         if ($type !== '' && $type !== 'all') {
             $query->where('stock_adjustments.type', $type);
+        }
+
+        if ($status !== '' && $status !== 'all') {
+            $query->where('stock_adjustments.status', $status);
         }
 
         if ($search !== '') {

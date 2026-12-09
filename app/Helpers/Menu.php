@@ -132,6 +132,14 @@ class Menu {
 	        'children'  => []
 	    ];
 
+		$general[] = [
+	        'id'        => 'menu-stock-adjustment-approval-store',
+	        'name'      => __('sidebar.text_stock_adjustment_approval_store'),
+	        'permission'=> 'access_inventory',
+	        'href'      => route('inventory.adjustments.approvals', ['scope' => 'outlet']),
+	        'children'  => []
+	    ];
+
 		$wholesale = [];
 
 		$wholesale[] = [
@@ -217,6 +225,14 @@ class Menu {
 	        'name'      => __('sidebar.text_stock_adjustment_warehouse'),
 	        'permission'=> 'access_inventory',
 	        'href'      => route('inventory.adjustments', ['scope' => 'warehouse']),
+	        'children'  => []
+	    ];
+
+		$warehouse[] = [
+	        'id'        => 'menu-stock-adjustment-approval-warehouse',
+	        'name'      => __('sidebar.text_stock_adjustment_approval_warehouse'),
+	        'permission'=> 'access_inventory',
+	        'href'      => route('inventory.adjustments.approvals', ['scope' => 'warehouse']),
 	        'children'  => []
 	    ];
 

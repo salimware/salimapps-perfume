@@ -134,6 +134,9 @@
               </table>
 
               <div class="invalid-feedback d-block mb-2" id="error-general"></div>
+              <div class="alert alert-info py-2 small mb-3">
+                <i class="fa fa-circle-info me-1"></i> {{ __('perfume.text_adjustment_approval_hint') }}
+              </div>
               <button type="submit" id="button-save" class="btn btn-primary btn-block w-100">
                 <i class="fa fa-save me-1"></i> {{ __('perfume.text_save_adjustment') }}
               </button>
