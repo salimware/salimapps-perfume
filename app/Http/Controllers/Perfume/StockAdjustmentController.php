@@ -134,7 +134,7 @@ class StockAdjustmentController extends Controller
         $products = Product::query()
             ->where('is_active', true)
             ->orderBy('name')
-            ->get(['id', 'product_code', 'name', 'base_unit_id', 'stock_quantity', 'cost_price']);
+            ->get(['id', 'product_code', 'name', 'base_unit_id', 'stock_quantity', 'cost_price', 'type']);
 
         $stockMap = ProductStock::query()
             ->where('location_id', $locationId)
@@ -157,6 +157,13 @@ class StockAdjustmentController extends Controller
             'locationId' => $locationId,
             'isGlobal' => $this->locations->isGlobal(),
             'scope' => $scope,
+            'typeLabels' => [
+                'fragrance_oil' => __('perfume.type_fragrance_oil'),
+                'solvent' => __('perfume.type_solvent'),
+                'bottle' => __('perfume.type_bottle'),
+                'accessory' => __('perfume.type_accessory'),
+                'finished_perfume' => __('perfume.type_finished_perfume'),
+            ],
         ]);
     }
 
