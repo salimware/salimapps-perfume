@@ -107,13 +107,6 @@ class Menu {
 	                'children'  => []
 	            ],
 	            [
-	                'id'        => 'menu-stock-adjustment',
-	                'name'      => __('sidebar.text_stock_adjustment'),
-	                'permission'=> 'access_inventory',
-	                'href'      => route('inventory.adjustments'),
-	                'children'  => []
-	            ],
-	            [
 	                'id'        => 'menu-formulation',
 	                'name'      => __('sidebar.text_formulation'),
 	                'permission'=> 'access_inventory',
@@ -128,6 +121,14 @@ class Menu {
 	        'name'      => __('sidebar.text_pos'),
 	        'permission'=> 'access_pos',
 	        'href'      => route('pos.index'),
+	        'children'  => []
+	    ];
+
+		$general[] = [
+	        'id'        => 'menu-stock-adjustment-store',
+	        'name'      => __('sidebar.text_stock_adjustment_store'),
+	        'permission'=> 'access_inventory',
+	        'href'      => route('inventory.adjustments', ['scope' => 'outlet']),
 	        'children'  => []
 	    ];
 
@@ -207,6 +208,25 @@ class Menu {
 	        'permission'=> 'access_purchasing',
 	        'href'      => '#',
 	        'children'  => $purchasing
+	    ];
+
+		$warehouse = [];
+
+		$warehouse[] = [
+	        'id'        => 'menu-stock-adjustment-warehouse',
+	        'name'      => __('sidebar.text_stock_adjustment_warehouse'),
+	        'permission'=> 'access_inventory',
+	        'href'      => route('inventory.adjustments', ['scope' => 'warehouse']),
+	        'children'  => []
+	    ];
+
+		$menus[] = [
+	        'id'        => 'menu-warehouse',
+	        'icon'      => 'fa-warehouse',
+	        'name'      => __('sidebar.text_warehouse'),
+	        'permission'=> 'access_inventory',
+	        'href'      => '#',
+	        'children'  => $warehouse
 	    ];
 
 		$multiEntity = [];

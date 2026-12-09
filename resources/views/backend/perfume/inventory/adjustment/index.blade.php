@@ -71,7 +71,7 @@
           <div class="ibox-head">
             <div class="ibox-title">{{ $subtitle }}</div>
             <div class="ibox-tools">
-              <a href="{{ route('inventory.adjustments.add') }}" class="btn btn-primary">
+              <a href="{{ route('inventory.adjustments.add', $scope ? ['scope' => $scope] : []) }}" class="btn btn-primary">
                 <i class="fa fa-plus"></i> {{ __('perfume.text_stock_adjustment_add') }}
               </a>
             </div>
@@ -143,6 +143,7 @@ $(document).ready(function() {
       data: function (d) {
         d.type = $('#filter-type').val();
         d.location_id = $('#filter-location').val();
+        d.scope = "{{ $scope ?? '' }}";
       }
     },
     columns: [

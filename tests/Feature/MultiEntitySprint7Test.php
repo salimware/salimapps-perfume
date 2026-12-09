@@ -1986,4 +1986,93 @@ class MultiEntitySprint7Test extends TestCase
 
         $this->assertNull(InternalSaleDraft::query()->where('user_id', $admin->user_id)->first());
     }
+
+    /**
+     * Menu Penyesuaian Stok kini dipisah: dokumen gudang dan toko hanya
+     * menampilkan dokumen sesuai tipe lokasinya, dan form mengikuti scope.
+     */
+    public function test_stock_adjustment_menu_scope_separates_warehouse_and_store(): void
+    {
+        $admin = $this->admin();
+        $session = ['user' => $admin->toArray()];
+        $outlet = $this->makeOutlet();
+        $product = $this->makeProduct(20.0, 40000.0, 90000.0);
+        $warehouseId = Location::defaultWarehouseId();
+        $token = Str::upper(Str::random(8));
+
+        // Dokumen penyesuaian gudang.
+        $this->actingAs($admin)->withSession($session)->post(route('inventory.adjustments.save'), [
+            'scope' => 'warehouse',
+            'location_id' => $warehouseId,
+            'type' => 'opname',
+            'adjustment_date' => now()->toDateString(),
+            'notes' => 'Scope-Gudang-' . $token,
+            'items' => [
+                ['product_id' => $product->id, 'physical_qty' => 18],
+            ],
+        ])->assertOk()->assertJsonPath('success', __('perfume.success_adjustment'));
+
+        // Dokumen penyesuaian toko/outlet.
+        $this->actingAs($admin)->withSession($session)->post(route('inventory.adjustments.save'), [
+            'scope' => 'outlet',
+            'location_id' => $outlet->id,
+            'type' => 'opname',
+            'adjustment_date' => now()->toDateString(),
+            'notes' => 'Scope-Toko-' . $token,
+            'items' => [
+                ['product_id' => $product->id, 'physical_qty' => 3],
+            ],
+        ])->assertOk()->assertJsonPath('success', __('perfume.success_adjustment'));
+
+        $warehouseDoc = \App\Models\StockAdjustment::query()->where('notes', 'Scope-Gudang-' . $token)->firstOrFail();
+        $storeDoc = \App\Models\StockAdjustment::query()->where('notes', 'Scope-Toko-' . $token)->firstOrFail();
+
+        $fetch = function (string $scope, string $search) use ($admin, $session) {
+            $url = route('inventory.adjustments.datatables') . '?' . http_build_query([
+                'scope' => $scope,
+                'search' => ['value' => $search],
+                'length' => 10,
+            ]);
+
+            return $this->actingAs($admin)->withSession($session)->getJson($url)->assertOk();
+        };
+
+        // Scope gudang hanya memuat dokumen gudang, bukan dokumen toko.
+        $fetch('warehouse', 'Scope-Gudang-' . $token)
+            ->assertJsonPath('recordsFiltered', 1)
+            ->assertJsonPath('data.0.adjustment_no', $warehouseDoc->adjustment_no)
+            ->assertJsonPath('data.0.notes', 'Scope-Gudang-' . $token);
+
+        // Scope toko hanya memuat dokumen toko.
+        $fetch('outlet', 'Scope-Toko-' . $token)
+            ->assertJsonPath('recordsFiltered', 1)
+            ->assertJsonPath('data.0.adjustment_no', $storeDoc->adjustment_no)
+            ->assertJsonPath('data.0.notes', 'Scope-Toko-' . $token);
+
+        // Halaman index membawa scope ke view.
+        $this->actingAs($admin)->withSession($session)
+            ->get(route('inventory.adjustments', ['scope' => 'warehouse']))
+            ->assertOk()
+            ->assertViewHas('scope', 'warehouse');
+
+        // Form add mengikuti scope dan lokasi yang dipilih.
+        $this->actingAs($admin)->withSession($session)
+            ->get(route('inventory.adjustments.add', ['scope' => 'outlet', 'location_id' => $outlet->id]))
+            ->assertOk()
+            ->assertViewHas('scope', 'outlet')
+            ->assertViewHas('locationId', fn ($id) => (int) $id === (int) $outlet->id);
+
+        // Lokasi yang tidak sesuai scope ditolak.
+        $this->actingAs($admin)->withSession($session)
+            ->get(route('inventory.adjustments.add', ['scope' => 'warehouse', 'location_id' => $outlet->id]))
+            ->assertRedirect(route('error.denied'));
+
+        // Bersihkan dokumen uji.
+        \App\Models\StockAdjustmentItem::query()
+            ->whereIn('adjustment_id', [$warehouseDoc->id, $storeDoc->id])
+            ->delete();
+        \App\Models\StockAdjustment::query()
+            ->whereIn('id', [$warehouseDoc->id, $storeDoc->id])
+            ->delete();
+    }
 }

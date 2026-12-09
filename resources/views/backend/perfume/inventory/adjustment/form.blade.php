@@ -28,6 +28,7 @@
   <div class="page-content fade-in-up">
     <form id="form-adjustment" action="{{ route('inventory.adjustments.save') }}" method="post" novalidate>
       @csrf
+      <input type="hidden" name="scope" value="{{ $scope ?? '' }}">
       <div class="row">
         <div class="col-md-9">
           <div class="ibox">
@@ -107,7 +108,7 @@
               <button type="submit" class="btn btn-primary btn-block" id="button-save">
                 <i class="fa fa-save me-1"></i> Simpan Penyesuaian
               </button>
-              <a href="{{ route('inventory.adjustments') }}" class="btn btn-secondary btn-block mt-2">
+              <a href="{{ route('inventory.adjustments', $scope ? ['scope' => $scope] : []) }}" class="btn btn-secondary btn-block mt-2">
                 <i class="fa fa-arrow-left me-1"></i> Kembali
               </a>
             </div>
@@ -163,7 +164,7 @@ $(document).ready(function() {
     if (!selected) {
       return;
     }
-    window.location.href = "{{ route('inventory.adjustments.add') }}?location_id=" + encodeURIComponent(selected);
+    window.location.href = "{{ route('inventory.adjustments.add') }}?location_id=" + encodeURIComponent(selected) + "&scope=" + encodeURIComponent("{{ $scope ?? '' }}");
   });
   @endif
 

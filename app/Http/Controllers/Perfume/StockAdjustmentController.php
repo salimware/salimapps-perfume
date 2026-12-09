@@ -17,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use stdClass;
 
 class StockAdjustmentController extends Controller
@@ -29,33 +30,47 @@ class StockAdjustmentController extends Controller
 
     public function index(Request $request)
     {
-        $breadcrumbs = $this->breadcrumbs(__('perfume.text_stock_adjustment_list'), route('inventory.adjustments'));
+        $scope = $this->resolveScope($request);
+        if ($this->scopeDenied($scope)) {
+            return redirect()->route('error.denied');
+        }
+
+        $breadcrumbs = $this->breadcrumbs($this->scopeListTitle($scope), route('inventory.adjustments', $scope ? ['scope' => $scope] : []), $scope);
         $locationId = $this->locations->optionalLocationId(
             $request->filled('location_id') ? (int) $request->input('location_id') : null
         );
+        $locationId = $this->applyScopeToLocationId($locationId, $scope);
 
         return view('backend.perfume.inventory.adjustment.index', [
-            'title' => __('perfume.text_stock_adjustments'),
-            'subtitle' => __('perfume.text_stock_adjustment_list'),
+            'title' => $this->scopeTitle($scope),
+            'subtitle' => $this->scopeListTitle($scope),
             'breadcrumbs' => $breadcrumbs,
-            'metrics' => $this->calculateMetrics($locationId),
+            'metrics' => $this->calculateMetrics($locationId, $scope),
             'types' => $this->typeOptions(),
-            'locations' => $this->visibleLocations(),
+            'locations' => $this->visibleLocations($scope),
             'locationId' => $locationId,
             'isGlobal' => $this->locations->isGlobal(),
+            'scope' => $scope,
         ]);
     }
 
     public function getAdjustments(Request $request): JsonResponse
     {
+        $scope = $this->resolveScope($request);
+        if ($this->scopeDenied($scope)) {
+            return response()->json(['error' => 'Anda tidak memiliki akses ke menu ini.'], 403);
+        }
+
         $locationId = $this->locations->optionalLocationId(
             $request->filled('location_id') ? (int) $request->input('location_id') : null
         );
+        $locationId = $this->applyScopeToLocationId($locationId, $scope);
 
         $params = [
             'search' => $request->input('search.value'),
             'type' => $request->input('type', ''),
             'location_id' => $locationId,
+            'location_ids' => $locationId === null ? $this->scopeLocationIds($scope) : null,
             'start' => $request->input('start'),
             'length' => $request->input('length'),
             'orderColumnIndex' => $request->input('order.0.column'),
@@ -96,11 +111,23 @@ class StockAdjustmentController extends Controller
 
     public function showForm(Request $request)
     {
-        $breadcrumbs = $this->breadcrumbs(__('perfume.text_stock_adjustment_add'), route('inventory.adjustments.add'));
+        $scope = $this->resolveScope($request);
+        if ($this->scopeDenied($scope)) {
+            return redirect()->route('error.denied');
+        }
 
-        $locationId = $this->locations->locationId(
-            $request->filled('location_id') ? (int) $request->input('location_id') : null
+        $breadcrumbs = $this->breadcrumbs(
+            __('perfume.text_stock_adjustment_add'),
+            route('inventory.adjustments.add', $scope ? ['scope' => $scope] : []),
+            $scope
         );
+
+        try {
+            $locationId = $this->resolveScopedLocation($request, $scope);
+        } catch (RuntimeException $e) {
+            return redirect()->route('error.denied');
+        }
+
         $location = Location::query()->find($locationId);
         $warehouseId = Location::defaultWarehouseId();
 
@@ -120,15 +147,16 @@ class StockAdjustmentController extends Controller
         }
 
         return view('backend.perfume.inventory.adjustment.form', [
-            'title' => __('perfume.text_stock_adjustments'),
+            'title' => $this->scopeTitle($scope),
             'subtitle' => __('perfume.text_stock_adjustment_add'),
             'breadcrumbs' => $breadcrumbs,
             'types' => $this->typeOptions(),
             'products' => $products,
-            'locations' => $this->visibleLocations(),
+            'locations' => $this->visibleLocations($scope),
             'location' => $location,
             'locationId' => $locationId,
             'isGlobal' => $this->locations->isGlobal(),
+            'scope' => $scope,
         ]);
     }
 
@@ -136,11 +164,14 @@ class StockAdjustmentController extends Controller
     {
         $json = ['error' => []];
 
+        $scope = $this->resolveScope($request);
+        if ($this->scopeDenied($scope)) {
+            return response()->json(['error' => 'Anda tidak memiliki akses ke menu ini.'], 403);
+        }
+
         try {
-            $locationId = $this->locations->locationId(
-                $request->filled('location_id') ? (int) $request->input('location_id') : null
-            );
-        } catch (\Throwable $e) {
+            $locationId = $this->resolveScopedLocation($request, $scope);
+        } catch (RuntimeException $e) {
             return response()->json(['error' => ['location_id' => $e->getMessage()]], 422);
         }
 
@@ -241,18 +272,24 @@ class StockAdjustmentController extends Controller
 
         return response()->json([
             'success' => __('perfume.success_adjustment'),
-            'redirect' => route('inventory.adjustments'),
-            'metrics' => $this->calculateMetrics($locationId),
+            'redirect' => route('inventory.adjustments', $scope ? ['scope' => $scope] : []),
+            'metrics' => $this->calculateMetrics($locationId, $scope),
         ]);
     }
 
     public function getMetrics(Request $request): JsonResponse
     {
+        $scope = $this->resolveScope($request);
+        if ($this->scopeDenied($scope)) {
+            return response()->json(['error' => 'Anda tidak memiliki akses ke menu ini.'], 403);
+        }
+
         $locationId = $this->locations->optionalLocationId(
             $request->filled('location_id') ? (int) $request->input('location_id') : null
         );
+        $locationId = $this->applyScopeToLocationId($locationId, $scope);
 
-        return response()->json($this->calculateMetrics($locationId));
+        return response()->json($this->calculateMetrics($locationId, $scope));
     }
 
     /**
@@ -271,11 +308,17 @@ class StockAdjustmentController extends Controller
         ];
     }
 
-    private function calculateMetrics(?int $locationId = null): array
+    private function calculateMetrics(?int $locationId = null, ?string $scope = null): array
     {
         $today = now()->toDateString();
+        $scopeLocationIds = $locationId === null ? $this->scopeLocationIds($scope) : null;
+
         $scoped = fn () => DB::table('stock_adjustments')
-            ->when($locationId !== null, fn ($q) => $q->where('location_id', $locationId));
+            ->when($locationId !== null, fn ($q) => $q->where('location_id', $locationId))
+            ->when(
+                $locationId === null && $scopeLocationIds !== null,
+                fn ($q) => $q->whereIn('location_id', $scopeLocationIds)
+            );
 
         return [
             'total' => $scoped()->count(),
@@ -283,6 +326,10 @@ class StockAdjustmentController extends Controller
             'items' => (int) DB::table('stock_adjustment_items')
                 ->join('stock_adjustments', 'stock_adjustments.id', '=', 'stock_adjustment_items.adjustment_id')
                 ->when($locationId !== null, fn ($q) => $q->where('stock_adjustments.location_id', $locationId))
+                ->when(
+                    $locationId === null && $scopeLocationIds !== null,
+                    fn ($q) => $q->whereIn('stock_adjustments.location_id', $scopeLocationIds)
+                )
                 ->sum('stock_adjustment_items.diff_qty'),
             'low_stock' => $this->inventory->getLowStockCount($locationId),
         ];
@@ -290,22 +337,170 @@ class StockAdjustmentController extends Controller
 
     /**
      * Lokasi yang boleh dipilih user: semua lokasi untuk admin/owner, hanya
-     * lokasi sendiri untuk staf outlet/gudang yang terikat lokasi.
+     * lokasi sendiri untuk staf outlet/gudang yang terikat lokasi. Bila menu
+     * dipisah (gudang/toko), hasil dibatasi ke tipe lokasi terkait.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, Location>
      */
-    private function visibleLocations()
+    private function visibleLocations(?string $scope = null)
     {
+        $type = $this->scopeLocationType($scope);
+
         return Location::query()
             ->active()
             ->when(!$this->locations->isGlobal(), fn ($q) => $q->whereKey($this->locations->locationId()))
+            ->when($type !== null, fn ($q) => $q->where('type', $type))
             ->orderBy('name')
             ->get();
     }
 
-    private function breadcrumbs(string $text, string $href): array
+    /**
+     * Scope menu penyesuaian: `warehouse` (gudang) atau `outlet` (toko).
+     */
+    private function resolveScope(Request $request): ?string
+    {
+        $scope = (string) $request->input('scope', '');
+
+        return in_array($scope, ['warehouse', 'outlet'], true) ? $scope : null;
+    }
+
+    private function scopeLocationType(?string $scope): ?string
+    {
+        return match ($scope) {
+            'warehouse' => Location::TYPE_WAREHOUSE,
+            'outlet' => Location::TYPE_OUTLET,
+            default => null,
+        };
+    }
+
+    /**
+     * ID lokasi yang termasuk dalam scope (dipakai saat admin memilih
+     * "semua lokasi" pada menu gudang/toko).
+     *
+     * @return list<int>|null
+     */
+    private function scopeLocationIds(?string $scope): ?array
+    {
+        $type = $this->scopeLocationType($scope);
+
+        if ($type === null) {
+            return null;
+        }
+
+        return Location::query()
+            ->where('type', $type)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    /**
+     * Pastikan user non-global hanya membuka scope yang sesuai tipe lokasinya.
+     */
+    private function scopeDenied(?string $scope): bool
+    {
+        $type = $this->scopeLocationType($scope);
+
+        if ($type === null || $this->locations->isGlobal()) {
+            return false;
+        }
+
+        $location = Location::query()->find($this->locations->locationId());
+
+        return !$location || $location->type !== $type;
+    }
+
+    /**
+     * Filter ID lokasi dari query string agar hanya lolos bila tipenya cocok
+     * dengan scope menu. Nilai yang tidak cocok diabaikan (menjadi null).
+     */
+    private function applyScopeToLocationId(?int $locationId, ?string $scope): ?int
+    {
+        $type = $this->scopeLocationType($scope);
+
+        if ($type === null || $locationId === null) {
+            return $locationId;
+        }
+
+        $location = Location::query()->find($locationId);
+
+        return $location && $location->type === $type ? (int) $location->id : null;
+    }
+
+    /**
+     * Tentukan lokasi untuk form entry sesuai scope. Untuk admin global,
+     * gunakan lokasi pertama bertipe scope; untuk user terikat lokasi, gunakan
+     * lokasinya sendiri (sudah divalidasi scopeDenied()).
+     */
+    private function resolveScopedLocation(Request $request, ?string $scope): int
+    {
+        $requested = $request->filled('location_id') ? (int) $request->input('location_id') : null;
+
+        if ($this->scopeLocationType($scope) === null) {
+            return $this->locations->locationId($requested);
+        }
+
+        $type = $this->scopeLocationType($scope);
+
+        if ($requested !== null && $requested > 0) {
+            $this->locations->assertLocationAccess($requested);
+            $location = Location::query()->find($requested);
+
+            if (!$location || $location->type !== $type) {
+                throw new RuntimeException('Lokasi tidak sesuai dengan jenis menu penyesuaian.');
+            }
+
+            return (int) $location->id;
+        }
+
+        $own = Location::query()->find($this->locations->locationId());
+        if ($own && $own->type === $type) {
+            return (int) $own->id;
+        }
+
+        $fallbackId = Location::query()->where('type', $type)->orderBy('name')->value('id');
+        if (!$fallbackId) {
+            throw new RuntimeException('Belum ada lokasi untuk menu ini.');
+        }
+
+        return (int) $fallbackId;
+    }
+
+    /**
+     * Judul halaman sesuai scope menu.
+     */
+    private function scopeTitle(?string $scope): string
+    {
+        return match ($scope) {
+            'warehouse' => __('perfume.text_stock_adjustment_warehouse'),
+            'outlet' => __('perfume.text_stock_adjustment_store'),
+            default => __('perfume.text_stock_adjustments'),
+        };
+    }
+
+    private function scopeListTitle(?string $scope): string
+    {
+        return match ($scope) {
+            'warehouse' => __('perfume.text_stock_adjustment_warehouse_list'),
+            'outlet' => __('perfume.text_stock_adjustment_store_list'),
+            default => __('perfume.text_stock_adjustment_list'),
+        };
+    }
+
+    private function scopeBreadcrumbLabel(?string $scope): string
+    {
+        return match ($scope) {
+            'warehouse' => __('perfume.text_warehouse'),
+            'outlet' => __('perfume.text_store'),
+            default => __('perfume.text_inventory'),
+        };
+    }
+
+    private function breadcrumbs(string $text, string $href, ?string $scope = null): array
     {
         return [
             ['text' => __('perfume.text_home'), 'href' => route('dashboard.index'), 'icon' => 'fa-home', 'separator' => '<li class="separator"><i class="flaticon-right-arrow"></i></li>'],
-            ['text' => __('perfume.text_inventory'), 'href' => '#', 'icon' => '', 'separator' => '<li class="separator"><i class="flaticon-right-arrow"></i></li>'],
+            ['text' => $this->scopeBreadcrumbLabel($scope), 'href' => '#', 'icon' => '', 'separator' => '<li class="separator"><i class="flaticon-right-arrow"></i></li>'],
             ['text' => $text, 'href' => $href, 'icon' => ''],
         ];
     }

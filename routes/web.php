@@ -182,7 +182,7 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 	});
 
 	// Perfume Inventory: Single Stock Adjustment module (opname / susut / tumpah / tester)
-	Route::middleware('permission:menu-inventory|menu-product')->group(function () {
+	Route::middleware('permission:menu-inventory|menu-product|menu-stock-adjustment-warehouse|menu-stock-adjustment-store')->group(function () {
 		Route::get('/admin/inventory/adjustments', [StockAdjustmentController::class, 'index'])->name('inventory.adjustments');
 		Route::get('/admin/inventory/adjustments/add', [StockAdjustmentController::class, 'showForm'])->name('inventory.adjustments.add');
 		Route::get('/admin/inventory/adjustments/datatables', [StockAdjustmentController::class, 'getAdjustments'])->name('inventory.adjustments.datatables');

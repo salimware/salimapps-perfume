@@ -60,6 +60,9 @@ class StockAdjustment extends Model
         $locationId = isset($params['location_id']) && (int) $params['location_id'] > 0
             ? (int) $params['location_id']
             : null;
+        $locationIds = isset($params['location_ids']) && is_array($params['location_ids'])
+            ? array_map('intval', $params['location_ids'])
+            : null;
         $start = max(0, (int) ($params['start'] ?? 0));
         $length = max(1, min(100, (int) ($params['length'] ?? 10)));
         $orderColumnIndex = is_numeric($params['orderColumnIndex'] ?? null) ? (int) $params['orderColumnIndex'] : 0;
@@ -77,7 +80,11 @@ class StockAdjustment extends Model
 
         $base = DB::table('stock_adjustments')
             ->leftJoin('locations', 'locations.id', '=', 'stock_adjustments.location_id')
-            ->when($locationId !== null, fn ($q) => $q->where('stock_adjustments.location_id', $locationId));
+            ->when($locationId !== null, fn ($q) => $q->where('stock_adjustments.location_id', $locationId))
+            ->when(
+                $locationId === null && $locationIds !== null,
+                fn ($q) => $q->whereIn('stock_adjustments.location_id', $locationIds)
+            );
 
         $totalRecords = (clone $base)->count();
 
