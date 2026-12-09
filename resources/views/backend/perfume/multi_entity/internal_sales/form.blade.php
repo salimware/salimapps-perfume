@@ -486,26 +486,36 @@ $(document).ready(function () {
 
   $('#input-product-type').on('changed.bs.select', renderProductPicker);
 
-  $(document).on('change', '.picker-check', function () {
-    const id = Number($(this).val());
+  function toggleProductFromCheckbox($cb) {
+    const id = Number($cb.val());
     const product = products.find(function (p) { return p.id === id; });
     if (!product) return;
-    if ($(this).is(':checked')) {
+    if ($cb.is(':checked')) {
       addProductToCart(product);
     } else {
       removeProductFromCart(id);
     }
+  }
+
+  $(document).on('change', '.picker-check', function () {
+    toggleProductFromCheckbox($(this));
     renderProductPicker();
     scheduleDraftSave();
   });
 
+  // Centang semua / hapus semua pada daftar item modal. Perbarui keranjang
+  // langsung tanpa memicu change per checkbox (yang me-rebuild tbody dan
+  // membuat referensi checkbox berikutnya terlepas), lalu render sekali.
   $('#input-select-all').on('change', function () {
     const checked = $(this).is(':checked');
     $('#table-product-picker .picker-check').each(function () {
       const $cb = $(this);
-      if (checked && !$cb.is(':checked')) { $cb.prop('checked', true).trigger('change'); }
-      else if (!checked && $cb.is(':checked')) { $cb.prop('checked', false).trigger('change'); }
+      if (checked === $cb.is(':checked')) return;
+      $cb.prop('checked', checked);
+      toggleProductFromCheckbox($cb);
     });
+    renderProductPicker();
+    scheduleDraftSave();
   });
 
   $(document).on('click', '.btn-remove', function () {
