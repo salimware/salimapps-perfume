@@ -78,17 +78,17 @@
   .approval-filter-section {
     min-height: 36px; border-color: #cbd5e1; border-radius: 6px; font-size: 13px;
   }
-  .approval-filter .approval-select {
+  .approval-filter-section .approval-select {
     -webkit-appearance: none; -moz-appearance: none; appearance: none;
     padding-right: 2rem; background-color: #fff;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%236c757d' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat; background-position: right .7rem center; background-size: 12px 12px;
     cursor: pointer;
   }
-  .approval-filter .approval-select:focus {
+  .approval-filter-section .approval-select:focus {
     border-color: #86b7fe; box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
   }
-  .approval-filter .approval-select:disabled { background-color: #e9ecef; cursor: not-allowed; }
+  .approval-filter-section .approval-select:disabled { background-color: #e9ecef; cursor: not-allowed; }
 
   .approval-search .input-group-text {
     border-color: #cbd5e1; border-right: 0; border-radius: 6px 0 0 6px;
