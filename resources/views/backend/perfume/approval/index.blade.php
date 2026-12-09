@@ -78,17 +78,37 @@
   .approval-filter-section {
     min-height: 36px; border-color: #cbd5e1; border-radius: 6px; font-size: 13px;
   }
-  .approval-filter-section .approval-select {
+  /* Toolbar filter: styling bootstrap-select seperti PO page */
+  .po-toolbar .bootstrap-select > .dropdown-toggle {
+    min-height: 38px; padding: 7px 12px; border: 1px solid #cbd5e1;
+    border-radius: 6px; background: #fff; color: #1e293b; font-size: 13.5px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .po-toolbar .bootstrap-select > .dropdown-toggle:focus,
+  .po-toolbar .bootstrap-select.show > .dropdown-toggle {
+    border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2);
+    outline: none !important;
+  }
+  .po-toolbar .bootstrap-select .dropdown-menu {
+    z-index: 1060; border: 1px solid #e2e8f0; border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, .12); font-size: 13px;
+  }
+  .po-toolbar .bootstrap-select .dropdown-menu li a.dropdown-item { padding: 7px 12px; }
+  .po-toolbar .bootstrap-select .dropdown-menu li.selected a { background: #eef2ff; color: #4338ca; }
+  .po-toolbar .bootstrap-select.form-control {
+    height: auto; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none;
+  }
+
+  .approval-filter-section .selectpicker {
     -webkit-appearance: none; -moz-appearance: none; appearance: none;
     padding-right: 2rem; background-color: #fff;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%236c757d' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat; background-position: right .7rem center; background-size: 12px 12px;
     cursor: pointer;
   }
-  .approval-filter-section .approval-select:focus {
+  .approval-filter-section .selectpicker:focus {
     border-color: #86b7fe; box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
   }
-  .approval-filter-section .approval-select:disabled { background-color: #e9ecef; cursor: not-allowed; }
 
   .approval-search .input-group-text {
     border-color: #cbd5e1; border-right: 0; border-radius: 6px 0 0 6px;
@@ -198,7 +218,7 @@
         <div class="row g-3 mb-3 border rounded p-3 mx-0 approval-filter-section">
           <div class="col-12 col-md-6 col-xl-3">
             <label class="small font-weight-bold mb-1">{{ __('perfume.text_document_type') }}</label>
-            <select id="filter-document-type" class="form-control form-control-sm approval-select">
+            <select id="filter-document-type" class="selectpicker form-control po-filter w-100" data-width="100%">
               <option value="">{{ __('perfume.text_all_document_types') }}</option>
               @foreach ($types as $value => $label)
                 <option value="{{ $value }}" {{ $type === $value ? 'selected' : '' }}>{{ $label }}</option>
@@ -207,7 +227,7 @@
           </div>
           <div class="col-12 col-md-6 col-xl-3">
             <label class="small font-weight-bold mb-1">{{ __('perfume.text_filter_status') }}</label>
-            <select id="filter-status" class="form-control form-control-sm approval-select">
+            <select id="filter-status" class="selectpicker form-control po-filter w-100" data-width="100%">
               @foreach ($statuses as $value => $label)
                 <option value="{{ $value }}" {{ $status === $value ? 'selected' : '' }}>{{ $label }}</option>
               @endforeach
@@ -216,7 +236,7 @@
           </div>
           <div class="col-12 col-md-6 col-xl-3">
             <label class="small font-weight-bold mb-1">{{ __('perfume.text_location_type') }}</label>
-            <select id="filter-location-type" class="form-control form-control-sm approval-select" {{ $isGlobal ? '' : 'disabled' }}>
+            <select id="filter-location-type" class="selectpicker form-control po-filter w-100" data-width="100%" {{ $isGlobal ? '' : 'disabled' }}>
               <option value="all">{{ __('perfume.text_all_location_types') }}</option>
               <option value="warehouse" {{ $locationType === 'warehouse' ? 'selected' : '' }}>{{ __('perfume.text_warehouse') }}</option>
               <option value="outlet" {{ $locationType === 'outlet' ? 'selected' : '' }}>{{ __('perfume.text_store') }}</option>
@@ -224,7 +244,7 @@
           </div>
           <div class="col-12 col-md-6 col-xl-3">
             <label class="small font-weight-bold mb-1">{{ __('perfume.text_location') }}</label>
-            <select id="filter-location" class="form-control form-control-sm approval-select" {{ $isGlobal ? '' : 'disabled' }}>
+            <select id="filter-location" class="selectpicker form-control po-filter w-100" data-width="100%" {{ $isGlobal ? '' : 'disabled' }}>
               @if ($isGlobal)
                 <option value="">{{ __('perfume.text_all') }}</option>
               @endif
@@ -443,14 +463,22 @@ $(document).ready(function () {
     }
   });
 
+  // Inisialisasi bootstrap-select untuk semua dropdown filter
+  $('.selectpicker').each(function() {
+    const $select = $(this);
+    if (!$select.data('selectpicker')) {
+      $select.selectpicker();
+    }
+  });
+
   // Filter dokumen/status/lokasi cukup memuat ulang tabel.
-  $('#filter-document-type, #filter-status, #filter-location').on('change', function () {
+  $('#filter-document-type, #filter-status').on('changed.bs.select', function () {
     table.ajax.reload();
   });
 
   // Filter jenis lokasi memuat ulang halaman agar metrik & daftar lokasi ikut
   // menyesuaikan (Gudang / Outlet / Semua).
-  $('#filter-location-type').on('change', function () {
+  $('#filter-location-type').on('changed.bs.select', function () {
     const params = new URLSearchParams(window.location.search);
     const value = $(this).val();
 
@@ -463,6 +491,11 @@ $(document).ready(function () {
     params.delete('location_id');
     const query = params.toString();
     window.location.href = "{{ route('document-approvals') }}" + (query ? '?' + query : '');
+  });
+
+  // Reset filter lokasi jika jenis lokasi berubah
+  $('#filter-location').on('changed.bs.select', function () {
+    table.ajax.reload();
   });
 
   function escapeHtml(string) {
