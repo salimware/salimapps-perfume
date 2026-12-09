@@ -4,63 +4,127 @@
 
 @push('styles')
 <style>
-  /* Kartu metrik approval: sudut membulat, bayangan halus, dan ikon
-     yang selalu berada tepat di tengah blok kanan. */
-  .approval-metrics .widget-stat {
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 6px 18px rgba(15, 23, 42, .12);
+  /* Approval page: metrik, tabel, dan filter seperti PO page */
+  .approval-page { padding-top: 14px; padding-bottom: 24px; }
+  .approval-metrics { margin-left: -6px; margin-right: -6px; }
+  .approval-metrics > [class*="col-"] { padding: 0 6px; margin-bottom: 12px; }
+  .approval-metric-card {
+    position: relative; height: 100%; min-height: 96px; overflow: hidden;
+    border: 1px solid #e2e8f0; border-radius: 12px; background: #fff;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, .06);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .approval-metric-card:hover { transform: translateY(-2px); box-shadow: 0 7px 18px rgba(15, 23, 42, .1); }
+  .approval-metric-card::after {
+    position: absolute; right: -24px; bottom: -34px; width: 105px; height: 105px;
+    border-radius: 50%; background: currentColor; content: ""; opacity: .045;
+  }
+  .approval-metric-card .card-body {
+    position: relative; z-index: 1; display: flex; align-items: center;
+    min-height: 96px; padding: 18px 80px 18px 20px;
+  }
+  .approval-metric-card .metric-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: 0 0 46px; width: 46px; height: 46px; margin-right: 13px;
+    border-radius: 12px; font-size: 20px;
+  }
+  .approval-metric-card .metric-icon.primary { background: #eef2ff; color: #4f46e5; }
+  .approval-metric-card .metric-icon.success { background: #ecfdf5; color: #059669; }
+  .approval-metric-card .metric-icon.warning { background: #fffbeb; color: #d97706; }
+  .approval-metric-card .metric-icon.danger { background: #fee2e2; color: #dc2626; }
+  .approval-metric-card .metric-label {
+    margin-bottom: 5px; color: #64748b; font-size: 11.5px; font-weight: 600;
+    letter-spacing: .02em; line-height: 1.25; text-transform: uppercase;
+  }
+  .approval-metric-card .metric-value {
+    margin: 0; color: #0f172a; font-size: 28px; font-weight: 800; line-height: 1.1;
   }
 
-  .approval-metrics .widget-stat .ibox-body {
-    min-height: 96px;
-    padding: 18px 80px 18px 20px;
+  .approval-table-card {
+    overflow: hidden; border: 1px solid #e2e8f0; border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, .06);
   }
-
-  .approval-metrics .widget-stat h2 {
-    font-size: 30px;
-    line-height: 1.1;
+  .approval-table-card .card-header {
+    padding: 12px 16px; border-bottom: 1px solid #e2e8f0; background: #f8fafc;
   }
-
-  .approval-metrics .widget-stat-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 64px;
-    height: 100%;
-    line-height: 1;
-    font-size: 26px;
+  .approval-table-card .card-title { color: #1e293b; font-size: 14px; }
+  .approval-table-card .card-title i { color: #6366f1; }
+  .approval-table-card .table thead th {
+    padding: 11px 10px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;
+    color: #334155; font-size: 12px; font-weight: 700; letter-spacing: .02em;
+    text-transform: uppercase; white-space: nowrap; vertical-align: middle;
   }
+  .approval-table-card .table tbody td {
+    padding: 10px; border-color: #eef2f6; font-size: 13.5px; vertical-align: middle;
+  }
+  .approval-table-card .table tbody tr:hover { background: #f8fafc; }
+  .approval-table-card .badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 72px; padding: 5px 8px; border-radius: 5px; font-size: 11px;
+    font-weight: 600; line-height: 1.25; white-space: nowrap;
+  }
+  .approval-actions {
+    display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px;
+  }
+  .approval-actions .btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px;
+    border-radius: 8px; font-size: 14px; font-weight: 600; line-height: 1.2;
+    white-space: nowrap; box-shadow: 0 2px 6px rgba(15, 23, 42, .12);
+  }
+  .approval-actions .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, .18); }
+  .approval-table-card .btn-group .btn { min-width: 30px; height: 30px; padding: 4px 7px; }
 
-  /* Select filter memakai caret kustom agar tetap terlihat saat
-     appearance bawaan browser dinonaktifkan oleh tema. */
+  /* Toolbar filter: warna dan tata letak seperti PO page */
+  .approval-filter-section {
+    min-height: 36px; border-color: #cbd5e1; border-radius: 6px; font-size: 13px;
+  }
   .approval-filter .approval-select {
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    padding-right: 2rem;
-    background-color: #fff;
+    -webkit-appearance: none; -moz-appearance: none; appearance: none;
+    padding-right: 2rem; background-color: #fff;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%236c757d' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right .7rem center;
-    background-size: 12px 12px;
+    background-repeat: no-repeat; background-position: right .7rem center; background-size: 12px 12px;
     cursor: pointer;
   }
-
   .approval-filter .approval-select:focus {
-    border-color: #86b7fe;
-    box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
+    border-color: #86b7fe; box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
   }
+  .approval-filter .approval-select:disabled { background-color: #e9ecef; cursor: not-allowed; }
 
-  .approval-filter .approval-select:disabled {
-    background-color: #e9ecef;
-    cursor: not-allowed;
+  .approval-search .input-group-text {
+    border-color: #cbd5e1; border-right: 0; border-radius: 6px 0 0 6px;
+    background: #fff; color: #64748b;
+  }
+  .approval-search .form-control {
+    min-height: 38px; border-color: #cbd5e1; border-left: 0; font-size: 13.5px;
+  }
+  .approval-search .form-control:focus { border-color: #cbd5e1; box-shadow: none; }
+  .approval-search .input-group:focus-within { border-radius: 6px; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2); }
+  .approval-search .input-group:focus-within .input-group-text,
+  .approval-search .input-group:focus-within .form-control,
+  .approval-search .input-group:focus-within .btn { border-color: #6366f1; }
+
+  .modal-dialog { max-width: 900px; }
+  .modal-header { padding: 16px 20px; border-bottom: 1px solid #e2e8f0; }
+  .modal-body { padding: 20px; }
+  .modal-footer { padding: 16px 20px; border-top: 1px solid #e2e8f0; }
+  .detail-badge {
+    display: inline-block; padding: 5px 10px; border-radius: 999px; font-size: 12px;
+    font-weight: 600; line-height: 1.25; white-space: nowrap;
+  }
+  .detail-badge.pending { background: #fef3c7; color: #92400e; }
+  .detail-badge.approved { background: #dcfce7; color: #166534; }
+  .detail-badge.rejected { background: #fee2e2; color: #991b1b; }
+
+  @media (max-width: 575.98px) {
+    .approval-metric-card .card-body { min-height: 96px; padding: 14px 12px; }
+    .approval-metric-card .metric-icon { flex-basis: 40px; width: 40px; height: 40px; margin-right: 10px; font-size: 17px; }
+    .approval-metric-card .metric-value { font-size: 22px; }
   }
 </style>
 @endpush
 
 @section('content')
-<div class="content-wrapper">
+<div class="content-wrapper approval-page">
   <div class="page-heading">
     <h1 class="page-title">{{ $title }}</h1>
     <div class="card">
@@ -81,106 +145,116 @@
   </div>
 
   <div class="page-content fade-in-up">
-    <div class="row mb-3 approval-metrics">
-      <div class="col-lg-4 col-md-6 col-12 mb-3">
-        <div class="ibox bg-warning color-white widget-stat mb-0">
-          <div class="ibox-body">
-            <h2 class="m-b-5 font-strong" id="metric-pending">{{ $metrics['pending'] ?? 0 }}</h2>
-            <div class="m-b-5">{{ __('perfume.text_approval_pending') }}</div>
-            <i class="fa fa-hourglass-half widget-stat-icon"></i>
+    <p class="text-muted font-13 mb-3">{{ $subtitle }}</p>
+
+    <div class="row approval-metrics mb-2">
+      <div class="col-sm-6 col-md-3">
+        <div class="card approval-metric-card text-warning">
+          <div class="card-body">
+            <div class="metric-icon warning"><i class="fas fa-hourglass-half"></i></div>
+            <div>
+              <div class="metric-label">{{ __('perfume.text_approval_pending') }}</div>
+              <h4 class="metric-value" id="metric-pending">{{ $metrics['pending'] ?? 0 }}</h4>
+            </div>
           </div>
         </div>
       </div>
-      <div class="col-lg-4 col-md-6 col-12 mb-3">
-        <div class="ibox bg-success color-white widget-stat mb-0">
-          <div class="ibox-body">
-            <h2 class="m-b-5 font-strong" id="metric-approved-today">{{ $metrics['approved_today'] ?? 0 }}</h2>
-            <div class="m-b-5">{{ __('perfume.text_approval_approved_today') }}</div>
-            <i class="fa fa-circle-check widget-stat-icon"></i>
+      <div class="col-sm-6 col-md-3">
+        <div class="card approval-metric-card text-success">
+          <div class="card-body">
+            <div class="metric-icon success"><i class="fas fa-certificate"></i></div>
+            <div>
+              <div class="metric-label">{{ __('perfume.text_approval_approved_today') }}</div>
+              <h4 class="metric-value" id="metric-approved-today">{{ $metrics['approved_today'] ?? 0 }}</h4>
+            </div>
           </div>
         </div>
       </div>
-      <div class="col-lg-4 col-md-6 col-12 mb-3">
-        <div class="ibox bg-danger color-white widget-stat mb-0">
-          <div class="ibox-body">
-            <h2 class="m-b-5 font-strong" id="metric-rejected">{{ $metrics['rejected'] ?? 0 }}</h2>
-            <div class="m-b-5">{{ __('perfume.text_approval_rejected') }}</div>
-            <i class="fa fa-circle-xmark widget-stat-icon"></i>
+      <div class="col-sm-6 col-md-3">
+        <div class="card approval-metric-card text-danger">
+          <div class="card-body">
+            <div class="metric-icon danger"><i class="fas fa-ban"></i></div>
+            <div>
+              <div class="metric-label">{{ __('perfume.text_approval_rejected') }}</div>
+              <h4 class="metric-value" id="metric-rejected">{{ $metrics['rejected'] ?? 0 }}</h4>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="row">
-      <div class="col-md-12">
-        <div class="ibox">
-          <div class="ibox-head">
-            <div class="ibox-title">{{ $subtitle }}</div>
-          </div>
+    <div class="card approval-table-card">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center" style="gap: 8px;">
+        <h5 class="card-title font-weight-bold mb-0"><i class="fas fa-clipboard-check me-1"></i> {{ $title }}</h5>
+        <div class="approval-actions">
+          <a href="{{ route('dashboard.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left me-1"></i> Kembali
+          </a>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="mb-3 d-none" id="detail-decision-info"></div>
 
-          <div class="ibox-body">
-            <div class="row g-3 mb-3 bg-light p-3 rounded mx-0 border align-items-end approval-filter">
-              <div class="col-12 col-md-6 col-xl-3">
-                <label class="form-label small font-weight-bold mb-1">{{ __('perfume.text_document_type') }}</label>
-                <select id="filter-document-type" class="form-control form-control-sm approval-select">
-                  <option value="">{{ __('perfume.text_all_document_types') }}</option>
-                  @foreach ($types as $value => $label)
-                    <option value="{{ $value }}" {{ $type === $value ? 'selected' : '' }}>{{ $label }}</option>
-                  @endforeach
-                </select>
-              </div>
-              <div class="col-12 col-md-6 col-xl-3">
-                <label class="form-label small font-weight-bold mb-1">{{ __('perfume.text_filter_status') }}</label>
-                <select id="filter-status" class="form-control form-control-sm approval-select">
-                  @foreach ($statuses as $value => $label)
-                    <option value="{{ $value }}" {{ $status === $value ? 'selected' : '' }}>{{ $label }}</option>
-                  @endforeach
-                  <option value="all" {{ $status === 'all' ? 'selected' : '' }}>{{ __('perfume.text_all') }}</option>
-                </select>
-              </div>
-              <div class="col-12 col-md-6 col-xl-3">
-                <label class="form-label small font-weight-bold mb-1">{{ __('perfume.text_location_type') }}</label>
-                <select id="filter-location-type" class="form-control form-control-sm approval-select" {{ $isGlobal ? '' : 'disabled' }}>
-                  <option value="all">{{ __('perfume.text_all_location_types') }}</option>
-                  <option value="warehouse" {{ $locationType === 'warehouse' ? 'selected' : '' }}>{{ __('perfume.text_warehouse') }}</option>
-                  <option value="outlet" {{ $locationType === 'outlet' ? 'selected' : '' }}>{{ __('perfume.text_store') }}</option>
-                </select>
-              </div>
-              <div class="col-12 col-md-6 col-xl-3">
-                <label class="form-label small font-weight-bold mb-1">{{ __('perfume.text_location') }}</label>
-                <select id="filter-location" class="form-control form-control-sm approval-select" {{ $isGlobal ? '' : 'disabled' }}>
-                  @if ($isGlobal)
-                    <option value="">{{ __('perfume.text_all') }}</option>
-                  @endif
-                  @foreach ($locations as $location)
-                    <option value="{{ $location->id }}" {{ (string) $locationId === (string) $location->id ? 'selected' : '' }}>
-                      {{ $location->name }} ({{ $location->type === 'warehouse' ? __('perfume.text_warehouse') : __('perfume.text_store') }})
-                    </option>
-                  @endforeach
-                </select>
-              </div>
-            </div>
-
-            <div class="table-responsive">
-              <table id="table-document-approvals" class="table table-striped table-bordered table-hover w-100">
-                <thead>
-                  <tr>
-                    <th width="50" class="text-center">#</th>
-                    <th width="150">{{ __('perfume.text_document_type') }}</th>
-                    <th width="160">{{ __('perfume.text_document_no') }}</th>
-                    <th width="120">{{ __('perfume.text_date') }}</th>
-                    <th width="150">{{ __('perfume.text_location') }}</th>
-                    <th width="130" class="text-end">{{ __('perfume.text_total_amount') }}</th>
-                    <th width="100" class="text-end">{{ __('perfume.text_total_qty') }}</th>
-                    <th width="120" class="text-center">{{ __('perfume.text_status') }}</th>
-                    <th width="140">{{ __('perfume.text_submitted_by') }}</th>
-                    <th width="110" class="text-center">{{ __('perfume.text_action') }}</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
+        <div class="row g-3 mb-3 border rounded p-3 mx-0 approval-filter-section">
+          <div class="col-12 col-md-6 col-xl-3">
+            <label class="small font-weight-bold mb-1">{{ __('perfume.text_document_type') }}</label>
+            <select id="filter-document-type" class="form-control form-control-sm approval-select">
+              <option value="">{{ __('perfume.text_all_document_types') }}</option>
+              @foreach ($types as $value => $label)
+                <option value="{{ $value }}" {{ $type === $value ? 'selected' : '' }}>{{ $label }}</option>
+              @endforeach
+            </select>
           </div>
+          <div class="col-12 col-md-6 col-xl-3">
+            <label class="small font-weight-bold mb-1">{{ __('perfume.text_filter_status') }}</label>
+            <select id="filter-status" class="form-control form-control-sm approval-select">
+              @foreach ($statuses as $value => $label)
+                <option value="{{ $value }}" {{ $status === $value ? 'selected' : '' }}>{{ $label }}</option>
+              @endforeach
+              <option value="all" {{ $status === 'all' ? 'selected' : '' }}>{{ __('perfume.text_all') }}</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-6 col-xl-3">
+            <label class="small font-weight-bold mb-1">{{ __('perfume.text_location_type') }}</label>
+            <select id="filter-location-type" class="form-control form-control-sm approval-select" {{ $isGlobal ? '' : 'disabled' }}>
+              <option value="all">{{ __('perfume.text_all_location_types') }}</option>
+              <option value="warehouse" {{ $locationType === 'warehouse' ? 'selected' : '' }}>{{ __('perfume.text_warehouse') }}</option>
+              <option value="outlet" {{ $locationType === 'outlet' ? 'selected' : '' }}>{{ __('perfume.text_store') }}</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-6 col-xl-3">
+            <label class="small font-weight-bold mb-1">{{ __('perfume.text_location') }}</label>
+            <select id="filter-location" class="form-control form-control-sm approval-select" {{ $isGlobal ? '' : 'disabled' }}>
+              @if ($isGlobal)
+                <option value="">{{ __('perfume.text_all') }}</option>
+              @endif
+              @foreach ($locations as $location)
+                <option value="{{ $location->id }}" {{ (string) $locationId === (string) $location->id ? 'selected' : '' }}>
+                  {{ $location->name }} ({{ $location->type === 'warehouse' ? __('perfume.text_warehouse') : __('perfume.text_store') }})
+                </option>
+              @endforeach
+            </select>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table id="table-document-approvals" class="table table-striped table-bordered table-hover w-100">
+            <thead>
+              <tr>
+                <th width="50" class="text-center">#</th>
+                <th width="150">{{ __('perfume.text_document_type') }}</th>
+                <th width="160">{{ __('perfume.text_document_no') }}</th>
+                <th width="120">{{ __('perfume.text_date') }}</th>
+                <th width="150">{{ __('perfume.text_location') }}</th>
+                <th width="130" class="text-end">{{ __('perfume.text_total_amount') }}</th>
+                <th width="100" class="text-end">{{ __('perfume.text_total_qty') }}</th>
+                <th width="120" class="text-center">{{ __('perfume.text_status') }}</th>
+                <th width="140">{{ __('perfume.text_submitted_by') }}</th>
+                <th width="110" class="text-center">{{ __('perfume.text_action') }}</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -211,7 +285,7 @@
           </div>
           <div class="col-md-6 mb-2">
             <div class="small text-muted">{{ __('perfume.text_status') }}</div>
-            <div id="detail-status">-</div>
+            <span id="detail-status" class="detail-badge pending">-</span>
           </div>
           <div class="col-md-6 mb-2">
             <div class="small text-muted">{{ __('perfume.text_location') }}</div>
@@ -240,7 +314,7 @@
           </table>
         </div>
 
-        <div class="mb-2 d-none" id="detail-decision-info">
+        <div class="mb-3 d-none" id="detail-decision-info">
           <div class="row">
             <div class="col-md-6">
               <div class="small text-muted">{{ __('perfume.text_approver') }}</div>
@@ -414,7 +488,15 @@ $(document).ready(function () {
       .done(function (res) {
         $('#detail-type').text(res.document_type_label || '-');
         $('#detail-no').text(res.document_no || '-');
-        $('#detail-status').html(statusBadge(res.status, res.status_label));
+        // Update status badge with appropriate class
+        const statusEl = $('#detail-status');
+        const badgeClasses = {
+          'pending': 'badge pending',
+          'approved': 'badge approved',
+          'rejected': 'badge rejected'
+        };
+        const badgeClass = badgeClasses[res.status] || 'badge pending';
+        statusEl.attr('class', badgeClass).text(res.status_label || '-');
         $('#detail-date').text(res.document_date || '-');
         $('#detail-location').text(res.location_name || '-');
         $('#detail-total-amount').text(res.total_amount || '-');
