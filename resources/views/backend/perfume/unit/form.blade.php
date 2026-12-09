@@ -2,6 +2,28 @@
 
 @section('title', $subtitle)
 
+@push('styles')
+<style>
+    /* Toggle switch Status (seragam dgn form master produk) */
+    .status-toggle-switch {
+        position: relative; display: inline-block; width: 48px; height: 26px; flex-shrink: 0;
+    }
+    .status-toggle-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .status-toggle-slider {
+        position: absolute; inset: 0; background-color: #cbd5e1; border-radius: 999px;
+        transition: background-color .2s ease;
+    }
+    .status-toggle-slider::before {
+        content: ""; position: absolute; height: 20px; width: 20px; left: 3px; top: 3px;
+        background-color: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(15, 23, 42, .25);
+        transition: transform .2s ease;
+    }
+    .status-toggle-switch input:checked + .status-toggle-slider { background-color: #16a34a; }
+    .status-toggle-switch input:checked + .status-toggle-slider::before { transform: translateX(22px); }
+    .status-toggle-switch input:focus-visible + .status-toggle-slider { box-shadow: 0 0 0 3px rgba(22, 163, 74, .25); }
+</style>
+@endpush
+
 @section('content')
 <div class="content-wrapper">
   <div class="page-heading">
@@ -75,14 +97,16 @@
 
               <div class="form-group mb-4">
                 <label class="font-weight-bold d-block">{{ __('perfume.entry_status') }}</label>
-                <div class="form-check form-check-inline">
-                  <input class="form-check-input" type="radio" name="is_active" id="status-1" value="1" {{ $data['is_active'] == 1 ? 'checked' : '' }}>
-                  <label class="form-check-label" for="status-1">{{ __('perfume.text_active') }}</label>
-                </div>
-                <div class="form-check form-check-inline">
-                  <input class="form-check-input" type="radio" name="is_active" id="status-0" value="0" {{ $data['is_active'] == 0 ? 'checked' : '' }}>
-                  <label class="form-check-label" for="status-0">{{ __('perfume.text_inactive') }}</label>
-                </div>
+                <input type="hidden" name="is_active" value="0">
+                <label for="input-is-active" class="d-inline-flex align-items-center mb-0" style="cursor: pointer;">
+                  <span class="status-toggle-switch">
+                    <input type="checkbox" id="input-is-active" name="is_active" value="1" {{ $data['is_active'] == 1 ? 'checked' : '' }}>
+                    <span class="status-toggle-slider"></span>
+                  </span>
+                  <span class="ms-2 small font-weight-bold {{ $data['is_active'] == 1 ? 'text-success' : 'text-muted' }}" id="status-toggle-text">
+                    {{ $data['is_active'] == 1 ? __('perfume.text_active') : __('perfume.text_inactive') }}
+                  </span>
+                </label>
               </div>
 
               <div class="form-group text-end pt-3 border-top">
@@ -111,6 +135,15 @@ $(document).ready(function() {
     alert(title + '\n' + text);
     if (thenFn) thenFn();
   };
+
+  // Sinkronisasi tampilan visual toggle Status
+  $('#input-is-active').on('change', function () {
+    const isActive = $(this).is(':checked');
+    $('#status-toggle-text')
+      .toggleClass('text-success', isActive)
+      .toggleClass('text-muted', !isActive)
+      .text(isActive ? @json(__('perfume.text_active')) : @json(__('perfume.text_inactive')));
+  });
 
   $('#form-unit').on('submit', function(e) {
     e.preventDefault();
