@@ -41,35 +41,6 @@
               </div>
             </div>
             <div class="ibox-body">
-              <div class="row">
-                <div class="col-md-6 mb-3">
-                  <label class="font-weight-bold">{{ __('perfume.text_location') }} <span class="text-danger">*</span></label>
-                  <select name="location_id" id="input-location" class="selectpicker form-control" data-width="100%" data-container="body" {{ $isGlobal ? '' : 'disabled' }}>
-                    @foreach ($locations as $locationOption)
-                      <option value="{{ $locationOption->id }}" {{ (string) $locationId === (string) $locationOption->id ? 'selected' : '' }}>
-                        {{ $locationOption->name }} ({{ $locationOption->type === 'warehouse' ? __('perfume.text_warehouse') : __('perfume.text_store') }})
-                      </option>
-                    @endforeach
-                  </select>
-                  <div class="invalid-feedback" id="error-location_id"></div>
-                  @if ($isGlobal)
-                    <small class="text-muted d-block mt-1">{{ __('perfume.text_adjustment_location_hint') }}</small>
-                  @else
-                    <small class="text-muted d-block mt-1">{{ __('perfume.text_adjustment_location_locked') }} ({{ $location?->name }}).</small>
-                  @endif
-                </div>
-
-                <div class="col-md-6 mb-3">
-                  <label class="font-weight-bold">{{ __('perfume.entry_adjustment_type') }} <span class="text-danger">*</span></label>
-                  <select name="type" id="input-type" class="selectpicker form-control" data-width="100%" data-container="body">
-                    @foreach ($types as $value => $label)
-                      <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                  </select>
-                  <div class="invalid-feedback" id="error-type"></div>
-                </div>
-              </div>
-
               <div class="d-flex justify-content-between align-items-center mb-2">
                 <label class="font-weight-bold mb-0">{{ __('perfume.text_items') }}</label>
                 <div>
@@ -109,8 +80,40 @@
             </div>
             <div class="ibox-body">
               <div class="form-group mb-3">
+                <label class="font-weight-bold">{{ __('perfume.text_location') }} <span class="text-danger">*</span></label>
+                <select name="location_id" id="input-location" class="selectpicker form-control" data-width="100%" data-container="body" {{ $isGlobal ? '' : 'disabled' }}>
+                  @foreach ($locations as $locationOption)
+                    <option value="{{ $locationOption->id }}" {{ (string) $locationId === (string) $locationOption->id ? 'selected' : '' }}>
+                      {{ $locationOption->name }} ({{ $locationOption->type === 'warehouse' ? __('perfume.text_warehouse') : __('perfume.text_store') }})
+                    </option>
+                  @endforeach
+                </select>
+                <div class="invalid-feedback" id="error-location_id"></div>
+                @if ($isGlobal)
+                  <small class="text-muted d-block mt-1">{{ __('perfume.text_adjustment_location_hint') }}</small>
+                @else
+                  <small class="text-muted d-block mt-1">{{ __('perfume.text_adjustment_location_locked') }} ({{ $location?->name }}).</small>
+                @endif
+              </div>
+
+              <div class="form-group mb-3">
+                <label class="font-weight-bold">{{ __('perfume.entry_adjustment_type') }} <span class="text-danger">*</span></label>
+                <select name="type" id="input-type" class="selectpicker form-control" data-width="100%" data-container="body">
+                  @foreach ($types as $value => $label)
+                    <option value="{{ $value }}">{{ $label }}</option>
+                  @endforeach
+                </select>
+                <div class="invalid-feedback" id="error-type"></div>
+              </div>
+
+              <div class="form-group mb-3">
                 <label class="font-weight-bold">{{ __('perfume.entry_adjustment_date') }} <span class="text-danger">*</span></label>
-                <input type="date" name="adjustment_date" id="input-date" class="form-control" value="{{ date('Y-m-d') }}">
+                <div class="input-group date" id="dtp-adjustment-date" data-target-input="nearest">
+                  <input type="text" name="adjustment_date" id="input-date" class="form-control datetimepicker-input" data-target="#dtp-adjustment-date" value="{{ date('Y-m-d') }}" placeholder="YYYY-MM-DD" autocomplete="off">
+                  <div class="input-group-text cursor-pointer" data-target="#dtp-adjustment-date" data-toggle="datetimepicker">
+                    <i class="fa fa-calendar"></i>
+                  </div>
+                </div>
                 <div class="invalid-feedback" id="error-adjustment_date"></div>
               </div>
 
@@ -221,6 +224,30 @@ $(document).ready(function () {
   $('#input-location').selectpicker();
   $('#input-type').selectpicker();
   $('#input-product-type').selectpicker();
+
+  // Inisialisasi datetimepicker untuk tanggal penyesuaian (bawaan template).
+  if (!$('#dtp-adjustment-date').data('datetimepicker')) {
+    $('#dtp-adjustment-date').datetimepicker({
+      format: 'YYYY-MM-DD',
+      allowInputToggle: true,
+      icons: {
+        time: 'fa fa-clock',
+        date: 'fa fa-calendar',
+        up: 'fa fa-chevron-up',
+        down: 'fa fa-chevron-down',
+        previous: 'fa fa-chevron-left',
+        next: 'fa fa-chevron-right',
+        today: 'fa fa-calendar-check',
+        clear: 'fa fa-trash',
+        close: 'fa fa-times'
+      },
+      buttons: {
+        showToday: true,
+        showClear: true,
+        showClose: true
+      }
+    });
+  }
 
   // Bangun daftar jenis produk sekali saja (data statis)
   buildTypeOptions();
