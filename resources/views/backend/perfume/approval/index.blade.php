@@ -76,29 +76,31 @@
 
   /* Toolbar filter: warna dan tata letak seperti PO page */
   .approval-filter-section {
-    min-height: 36px; border-color: #cbd5e1; border-radius: 6px; font-size: 13px;
+    min-height: 36px; margin-top: 16px;
+    border: 1px solid #e2e8f0; border-radius: 10px;
+    padding: 14px 16px; background: #f8fafc;
+    font-size: 13px; position: relative; z-index: 2;
   }
-  /* Toolbar filter: styling bootstrap-select seperti PO page */
-  .po-toolbar .bootstrap-select > .dropdown-toggle {
+  .approval-filter-section > [class*="col-"] > label { display: block; min-height: 18px; line-height: 18px; }
+  .approval-filter-section .bootstrap-select > .dropdown-toggle {
     min-height: 38px; padding: 7px 12px; border: 1px solid #cbd5e1;
     border-radius: 6px; background: #fff; color: #1e293b; font-size: 13.5px;
     display: flex; align-items: center; justify-content: space-between;
   }
-  .po-toolbar .bootstrap-select > .dropdown-toggle:focus,
-  .po-toolbar .bootstrap-select.show > .dropdown-toggle {
+  .approval-filter-section .bootstrap-select > .dropdown-toggle:focus,
+  .approval-filter-section .bootstrap-select.show > .dropdown-toggle {
     border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2);
     outline: none !important;
   }
-  .po-toolbar .bootstrap-select .dropdown-menu {
+  .approval-filter-section .bootstrap-select .dropdown-menu {
     z-index: 1060; border: 1px solid #e2e8f0; border-radius: 8px;
     box-shadow: 0 10px 25px rgba(15, 23, 42, .12); font-size: 13px;
   }
-  .po-toolbar .bootstrap-select .dropdown-menu li a.dropdown-item { padding: 7px 12px; }
-  .po-toolbar .bootstrap-select .dropdown-menu li.selected a { background: #eef2ff; color: #4338ca; }
-  .po-toolbar .bootstrap-select.form-control {
+  .approval-filter-section .bootstrap-select .dropdown-menu li a.dropdown-item { padding: 7px 12px; }
+  .approval-filter-section .bootstrap-select .dropdown-menu li.selected a { background: #eef2ff; color: #4338ca; }
+  .approval-filter-section .bootstrap-select.form-control {
     height: auto; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none;
   }
-
   .approval-filter-section .selectpicker {
     -webkit-appearance: none; -moz-appearance: none; appearance: none;
     padding-right: 2rem; background-color: #fff;
@@ -215,7 +217,7 @@
       <div class="card-body">
         <div class="mb-3 d-none" id="detail-decision-info"></div>
 
-        <div class="row g-3 mb-3 border rounded p-3 mx-0 approval-filter-section">
+        <div class="row g-3 mb-3 mx-0 approval-filter-section">
           <div class="col-12 col-md-6 col-xl-3">
             <label class="small font-weight-bold mb-1">{{ __('perfume.text_document_type') }}</label>
             <select id="filter-document-type" class="selectpicker form-control po-filter w-100" data-width="100%">
