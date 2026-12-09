@@ -188,6 +188,9 @@ $(document).ready(function () {
   $('select[name="settlement_status"]').selectpicker();
   $('#input-product-type').selectpicker();
 
+  // Bangun daftar jenis produk sekali saja (data statis)
+  buildTypeOptions();
+
   function escapeHtml(str) {
     return String(str || '').replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c];
@@ -283,7 +286,6 @@ $(document).ready(function () {
   });
 
   $('#modal-product').on('shown.bs.modal', function () {
-    buildTypeOptions();
     $('#input-product-type').selectpicker('val', 'all');
     renderProductPicker();
   });
