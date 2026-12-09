@@ -17,6 +17,8 @@ class StockAdjustmentItem extends Model
     protected $fillable = [
         'adjustment_id',
         'product_id',
+        'product_code',
+        'product_name',
         'system_qty',
         'physical_qty',
         'diff_qty',
@@ -43,5 +45,25 @@ class StockAdjustmentItem extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'product_id');
+    }
+
+    /**
+     * Label produk untuk dokumen/riwayat.
+     *
+     * Prioritas: relasi product yang masih ada, lalu snapshot tersimpan, lalu
+     * "-". Snapshot menjaga riwayat tetap terbaca walau produk telah dihapus.
+     */
+    public function productLabel(): string
+    {
+        $product = $this->relationLoaded('product') ? $this->product : null;
+
+        $code = trim((string) ($product?->product_code ?? $this->product_code ?? ''));
+        $name = trim((string) ($product?->name ?? $this->product_name ?? ''));
+
+        if ($code !== '' && $name !== '') {
+            return $code . ' - ' . $name;
+        }
+
+        return $name !== '' ? $name : ($code !== '' ? $code : '-');
     }
 }

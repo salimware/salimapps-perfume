@@ -35,6 +35,15 @@ class InventoryEngineTest extends TestCase
 
             StockAdjustmentItem::query()->whereIn('product_id', $this->createdProductIds)->delete();
             StockAdjustment::query()->whereIn('id', $adjustmentIds)->delete();
+
+            // Hapus juga baris approval pusat agar tidak menjadi yatim setelah
+            // dokumen penyesuaian uji dihapus.
+            if ($adjustmentIds !== []) {
+                \App\Models\DocumentApproval::query()
+                    ->where('document_type', \App\Models\DocumentApproval::TYPE_STOCK_ADJUSTMENT)
+                    ->whereIn('document_id', $adjustmentIds)
+                    ->delete();
+            }
             // Saldo stok per lokasi wajib ikut dibersihkan: tanpa ini baris
             // product_stocks menjadi yatim dan mengotori rekonsiliasi stok dev.
             DB::table('product_stocks')->whereIn('product_id', $this->createdProductIds)->delete();

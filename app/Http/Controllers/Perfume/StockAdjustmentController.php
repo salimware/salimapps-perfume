@@ -260,6 +260,8 @@ class StockAdjustmentController extends Controller
                     StockAdjustmentItem::create([
                         'adjustment_id' => $adjustment->id,
                         'product_id' => $product->id,
+                        'product_code' => $product->product_code,
+                        'product_name' => $product->name,
                         'system_qty' => $systemQty,
                         'physical_qty' => $physicalQty,
                         'diff_qty' => round($physicalQty - $systemQty, 4),
@@ -414,8 +416,8 @@ class StockAdjustmentController extends Controller
             'approved_at' => $document->approved_at?->format('d M Y, H:i') ?? '-',
             'approval_notes' => $document->approval_notes ?? '',
             'items' => $document->items->map(fn ($item) => [
-                'product_code' => $item->product?->product_code ?? '-',
-                'product_name' => $item->product?->name ?? '-',
+                'product_code' => $item->product?->product_code ?? $item->product_code ?? '-',
+                'product_name' => $item->product?->name ?? $item->product_name ?? '-',
                 'system_qty' => $this->formatQty((float) $item->system_qty),
                 'physical_qty' => $this->formatQty((float) $item->physical_qty),
                 'diff_qty' => $this->formatQty((float) $item->diff_qty),

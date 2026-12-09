@@ -118,6 +118,26 @@ class MultiEntitySprint7Test extends TestCase
 
         if ($this->productIds !== []) {
             StockLedger::query()->whereIn('product_id', $this->productIds)->delete();
+
+            // Dokumen penyesuaian yang dibuat test wajib ikut dibersihkan beserta
+            // item dan baris approval pusatnya. Tanpa ini, setelah produk uji
+            // dihapus, item penyesuaian menjadi yatim (product_id hilang) dan
+            // memunculkan nama produk "-" di inbox approval.
+            $adjustmentIds = \App\Models\StockAdjustmentItem::query()
+                ->whereIn('product_id', $this->productIds)
+                ->pluck('adjustment_id')
+                ->unique()
+                ->all();
+
+            if ($adjustmentIds !== []) {
+                DocumentApproval::query()
+                    ->where('document_type', DocumentApproval::TYPE_STOCK_ADJUSTMENT)
+                    ->whereIn('document_id', $adjustmentIds)
+                    ->delete();
+                \App\Models\StockAdjustmentItem::query()->whereIn('adjustment_id', $adjustmentIds)->delete();
+                \App\Models\StockAdjustment::query()->whereIn('id', $adjustmentIds)->delete();
+            }
+
             ProductStock::query()->whereIn('product_id', $this->productIds)->delete();
             StockTransferItem::query()->whereIn('product_id', $this->productIds)->delete();
             Product::query()->whereIn('id', $this->productIds)->delete();
@@ -2247,7 +2267,9 @@ class MultiEntitySprint7Test extends TestCase
             ->getJson(route('document-approvals.detail', ['approval' => (int) $approval->id]))
             ->assertOk()
             ->assertJsonPath('document_no', $adjustment->adjustment_no)
-            ->assertJsonStructure(['document_type_label', 'item_columns', 'items', 'can_approve']);
+            ->assertJsonStructure(['document_type_label', 'item_columns', 'items', 'can_approve'])
+            // Nama produk pada baris pertama tidak boleh kosong / "-".
+            ->assertJsonPath('items.0.0', fn ($label) => str_contains((string) $label, (string) $product->product_code));
 
         $this->actingAs($admin)->withSession($session)
             ->postJson(route('document-approvals.approve', ['approval' => (int) $approval->id]), [

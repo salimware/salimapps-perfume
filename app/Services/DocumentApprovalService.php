@@ -257,13 +257,6 @@ class DocumentApprovalService
             return [[], [], ''];
         }
 
-        // Pastikan semua items memiliki product yang di-load
-        if ($document->relationLoaded('items')) {
-            foreach ($document->items as $item) {
-                $item->loadMissing('product');
-            }
-        }
-
         return [
             [
                 ['label' => __('perfume.entry_product'), 'align' => 'start'],
@@ -272,7 +265,7 @@ class DocumentApprovalService
                 ['label' => __('perfume.entry_diff_qty'), 'align' => 'end'],
             ],
             $document->items->map(fn ($item): array => [
-                $this->productLabel($item->product),
+                e($item->productLabel()),
                 $this->formatQty((float) $item->system_qty),
                 $this->formatQty((float) $item->physical_qty),
                 $this->formatQty((float) $item->diff_qty),
