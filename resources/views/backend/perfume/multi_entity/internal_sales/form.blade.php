@@ -66,6 +66,7 @@
               <div class="table-responsive">
                 <table class="table table-bordered" id="table-items">
                   <thead><tr>
+                    <th width="40" class="text-center"><input type="checkbox" id="input-check-all-items" title="{{ __('perfume.text_select_all') }}"></th>
                     <th>{{ __('perfume.text_product') }}</th><th width="110">{{ __('perfume.text_quantity') }}</th>
                     <th width="160">{{ __('perfume.text_unit_price') }}</th>
                     <th width="150" class="text-end">{{ __('perfume.text_subtotal') }}</th>
@@ -203,6 +204,7 @@ $(document).ready(function () {
   const draftClearText = "{{ __('perfume.text_draft_clear_success') }}";
   const confirmClearDraftText = "{{ __('perfume.text_confirm_clear_draft') }}";
   const confirmRemoveItemsText = "{{ __('perfume.text_confirm_remove_items') }}";
+  const noItemSelectedText = "{{ __('perfume.text_no_item_selected') }}";
   const textWarningTitle = "{{ __('perfume.text_warning') }}";
   const textDeleteLabel = "{{ __('perfume.text_delete') }}";
   const textCancelLabel = "{{ __('perfume.text_cancel') }}";
@@ -291,19 +293,27 @@ $(document).ready(function () {
   function addProductToCart(product) {
     if (isInCart(product.id)) return;
     const row = $('<tr>').attr('data-product-id', product.id);
+    row.append('<td class="text-center align-middle"><input type="checkbox" class="item-check" value="' + product.id + '"></td>');
     row.append('<td class="align-middle"><input type="hidden" name="product_id[]" value="' + product.id + '"><span class="font-weight-bold">' + escapeHtml(product.label) + '</span></td>');
     row.append('<td><input type="number" name="quantity[]" step="0.0001" min="0.0001" class="form-control qty numeric-only" value="1" inputmode="decimal" autocomplete="off"></td>');
     row.append('<td><input type="number" name="unit_price[]" step="0.01" min="0" class="form-control price numeric-only" value="' + productPrice(product) + '" inputmode="decimal" autocomplete="off"></td>');
     row.append('<td class="text-end align-middle subtotal">Rp 0</td>');
     row.append('<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove" title="{{ __('perfume.text_delete') }}"><i class="fa fa-trash"></i></button></td>');
     $('#table-items tbody').append(row);
+    syncItemsSelectAll();
     recalc();
     scheduleDraftSave();
   }
 
   function removeProductFromCart(productId) {
     $('#table-items tbody tr[data-product-id="' + productId + '"]').remove();
+    syncItemsSelectAll();
     recalc();
+  }
+
+  function syncItemsSelectAll() {
+    const $checks = $('#table-items .item-check');
+    $('#input-check-all-items').prop('checked', $checks.length > 0 && $checks.filter(':checked').length === $checks.length);
   }
 
   function buildTypeOptions() {
@@ -421,6 +431,7 @@ $(document).ready(function () {
       const product = products.find(function (p) { return p.id === Number(it.product_id); });
       if (!product) return;
       const row = $('<tr>').attr('data-product-id', product.id);
+      row.append('<td class="text-center align-middle"><input type="checkbox" class="item-check" value="' + product.id + '"></td>');
       row.append('<td class="align-middle"><input type="hidden" name="product_id[]" value="' + product.id + '"><span class="font-weight-bold">' + escapeHtml(product.label) + '</span></td>');
       row.append('<td><input type="number" name="quantity[]" step="0.0001" min="0.0001" class="form-control qty numeric-only" value="' + Number(it.quantity) + '" inputmode="decimal" autocomplete="off"></td>');
       row.append('<td><input type="number" name="unit_price[]" step="0.01" min="0" class="form-control price numeric-only" value="' + Number(it.unit_price) + '" inputmode="decimal" autocomplete="off"></td>');
@@ -429,6 +440,7 @@ $(document).ready(function () {
       tbody.append(row);
     });
 
+    syncItemsSelectAll();
     recalc();
 
     // Muat harga internal outlet untuk modal picker (tanpa menimpa harga tersimpan).
@@ -445,6 +457,7 @@ $(document).ready(function () {
 
   function resetFormUi() {
     $('#table-items tbody').empty();
+    syncItemsSelectAll();
     $('#input-discount_amount').val(0);
     $('#input-tax_rate').val(defaultTaxRate);
     $('#input-shipping_cost').val(0);
@@ -478,12 +491,25 @@ $(document).ready(function () {
     }
   });
 
-  // Hapus semua item dari daftar keranjang (konfirmasi).
-  $('#button-remove-items').on('click', function () {
-    if (!$('#table-items tbody tr').length) return;
+  // Hapus item yang dicentang pada tabel keranjang.
+  $('#input-check-all-items').on('change', function () {
+    $('#table-items .item-check').prop('checked', $(this).is(':checked'));
+  });
 
-    const doClear = function () {
-      $('#table-items tbody').empty();
+  $(document).on('change', '#table-items .item-check', syncItemsSelectAll);
+
+  $('#button-remove-items').on('click', function () {
+    const $selected = $('#table-items .item-check:checked');
+    if (!$selected.length) {
+      showAlert(textWarningTitle, noItemSelectedText, 'info');
+      return;
+    }
+
+    const doRemove = function () {
+      $selected.each(function () {
+        $(this).closest('tr').remove();
+      });
+      syncItemsSelectAll();
       recalc();
       scheduleDraftSave();
       if ($('#modal-product').hasClass('show')) renderProductPicker();
@@ -497,9 +523,9 @@ $(document).ready(function () {
         showCancelButton: true,
         confirmButtonText: textDeleteLabel,
         cancelButtonText: textCancelLabel,
-      }).then(function (result) { if (result.isConfirmed) doClear(); });
+      }).then(function (result) { if (result.isConfirmed) doRemove(); });
     } else if (confirm(confirmRemoveItemsText)) {
-      doClear();
+      doRemove();
     }
   });
 
@@ -549,6 +575,7 @@ $(document).ready(function () {
 
   $(document).on('click', '.btn-remove', function () {
     $(this).closest('tr').remove();
+    syncItemsSelectAll();
     if ($('#modal-product').hasClass('show')) renderProductPicker();
     recalc();
     scheduleDraftSave();
