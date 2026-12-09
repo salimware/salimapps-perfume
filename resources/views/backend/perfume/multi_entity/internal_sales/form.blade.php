@@ -81,16 +81,16 @@
             <div class="ibox-body">
               <div class="form-group mb-3">
                 <label class="font-weight-bold">{{ __('perfume.text_invoice_discount') }}</label>
-                <input type="number" step="0.01" min="0" id="input-discount_amount" name="discount_amount" class="form-control" value="0">
+                <input type="number" step="0.01" min="0" id="input-discount_amount" name="discount_amount" class="form-control numeric-only" value="0" inputmode="decimal" autocomplete="off">
               </div>
               <div class="form-group mb-3">
                 <label class="font-weight-bold">{{ __('perfume.text_tax_rate') }} (%)</label>
-                <input type="number" step="0.01" min="0" max="100" id="input-tax_rate" name="tax_rate" class="form-control" value="{{ $taxRate }}">
+                <input type="number" step="0.01" min="0" max="100" id="input-tax_rate" name="tax_rate" class="form-control numeric-only" value="{{ $taxRate }}" inputmode="decimal" autocomplete="off">
                 <small class="text-muted">{{ __('perfume.text_internal_tax_default') }}</small>
               </div>
               <div class="form-group mb-3">
                 <label class="font-weight-bold">{{ __('perfume.text_shipping_cost') }}</label>
-                <input type="number" step="0.01" min="0" id="input-shipping_cost" name="shipping_cost" class="form-control" value="0">
+                <input type="number" step="0.01" min="0" id="input-shipping_cost" name="shipping_cost" class="form-control numeric-only" value="0" inputmode="decimal" autocomplete="off">
               </div>
               <div class="form-group mb-3">
                 <label class="font-weight-bold">{{ __('perfume.text_settlement') }}</label>
@@ -214,6 +214,62 @@ $(document).ready(function () {
   // Bangun daftar jenis produk sekali saja (data statis)
   buildTypeOptions();
 
+  // Kunci input angka: hanya digit 0-9 dan satu pemisah desimal (titik).
+  function sanitizeNumericValue(raw) {
+    let cleaned = String(raw || '').replace(/,/g, '.').replace(/[^0-9.]/g, '');
+    const firstDot = cleaned.indexOf('.');
+    if (firstDot !== -1) {
+      cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+    }
+    return cleaned;
+  }
+
+  $(document).on('keydown', '.numeric-only, input[type="number"]', function (e) {
+    if (
+      e.ctrlKey || e.metaKey || e.altKey ||
+      ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+    ) {
+      return;
+    }
+    if (e.key === '.' || e.key === ',') {
+      if (String($(this).val() || '').includes('.')) {
+        e.preventDefault();
+      }
+      return;
+    }
+    if (!/^[0-9]$/.test(e.key)) {
+      e.preventDefault();
+    }
+  });
+
+  $(document).on('input', '.numeric-only, input[type="number"]', function () {
+    const raw = String($(this).val() || '');
+    const sanitized = sanitizeNumericValue(raw);
+    if (raw !== sanitized) {
+      $(this).val(sanitized);
+    }
+    $(this).trigger('numeric:changed');
+  });
+
+  $(document).on('paste', '.numeric-only, input[type="number"]', function (e) {
+    const clipboard = (e.originalEvent || e).clipboardData;
+    if (!clipboard) {
+      return;
+    }
+    e.preventDefault();
+    const pasted = clipboard.getData('text') || '';
+    const el = this;
+    const start = el.selectionStart ?? 0;
+    const end = el.selectionEnd ?? 0;
+    const current = String(el.value || '');
+    $(el).val(sanitizeNumericValue(current.slice(0, start) + pasted + current.slice(end)));
+    $(el).trigger('input');
+  });
+
+  $(document).on('drop', '.numeric-only, input[type="number"]', function (e) {
+    e.preventDefault();
+  });
+
   function escapeHtml(str) {
     return String(str || '').replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c];
@@ -232,8 +288,8 @@ $(document).ready(function () {
     if (isInCart(product.id)) return;
     const row = $('<tr>').attr('data-product-id', product.id);
     row.append('<td class="align-middle"><input type="hidden" name="product_id[]" value="' + product.id + '"><span class="font-weight-bold">' + escapeHtml(product.label) + '</span></td>');
-    row.append('<td><input type="number" name="quantity[]" step="0.0001" min="0.0001" class="form-control qty" value="1"></td>');
-    row.append('<td><input type="number" name="unit_price[]" step="0.01" min="0" class="form-control price" value="' + productPrice(product) + '"></td>');
+    row.append('<td><input type="number" name="quantity[]" step="0.0001" min="0.0001" class="form-control qty numeric-only" value="1" inputmode="decimal" autocomplete="off"></td>');
+    row.append('<td><input type="number" name="unit_price[]" step="0.01" min="0" class="form-control price numeric-only" value="' + productPrice(product) + '" inputmode="decimal" autocomplete="off"></td>');
     row.append('<td class="text-end align-middle subtotal">Rp 0</td>');
     row.append('<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove" title="{{ __('perfume.text_delete') }}"><i class="fa fa-trash"></i></button></td>');
     $('#table-items tbody').append(row);
@@ -362,8 +418,8 @@ $(document).ready(function () {
       if (!product) return;
       const row = $('<tr>').attr('data-product-id', product.id);
       row.append('<td class="align-middle"><input type="hidden" name="product_id[]" value="' + product.id + '"><span class="font-weight-bold">' + escapeHtml(product.label) + '</span></td>');
-      row.append('<td><input type="number" name="quantity[]" step="0.0001" min="0.0001" class="form-control qty" value="' + Number(it.quantity) + '"></td>');
-      row.append('<td><input type="number" name="unit_price[]" step="0.01" min="0" class="form-control price" value="' + Number(it.unit_price) + '"></td>');
+      row.append('<td><input type="number" name="quantity[]" step="0.0001" min="0.0001" class="form-control qty numeric-only" value="' + Number(it.quantity) + '" inputmode="decimal" autocomplete="off"></td>');
+      row.append('<td><input type="number" name="unit_price[]" step="0.01" min="0" class="form-control price numeric-only" value="' + Number(it.unit_price) + '" inputmode="decimal" autocomplete="off"></td>');
       row.append('<td class="text-end align-middle subtotal">Rp 0</td>');
       row.append('<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove" title="{{ __('perfume.text_delete') }}"><i class="fa fa-trash"></i></button></td>');
       tbody.append(row);
