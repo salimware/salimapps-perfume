@@ -539,8 +539,10 @@ $(document).ready(function () {
 
         const $head = $('#detail-items-head').empty();
         const columns = res.item_columns || [];
+        const productLabel = "{{ __('perfume.entry_product') }}";
+        const noItemsText = "{{ __('perfume.text_no_items') }}";
         if (!columns.length) {
-          $head.append('<th>{{ __('perfume.entry_product') }}</th>');
+          $head.append('<th>' + escapeHtml(productLabel) + '</th>');
         } else {
           columns.forEach(function (column) {
             const align = column.align === 'end' ? ' text-end' : '';

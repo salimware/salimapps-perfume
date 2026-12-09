@@ -249,10 +249,19 @@ class DocumentApprovalService
      */
     private function adjustmentDetail(int $id): array
     {
-        $document = StockAdjustment::query()->with(['items.product'])->find($id);
+        $document = StockAdjustment::query()
+            ->with(['items.product'])
+            ->find($id);
 
         if (!$document) {
             return [[], [], ''];
+        }
+
+        // Pastikan semua items memiliki product yang di-load
+        if ($document->relationLoaded('items')) {
+            foreach ($document->items as $item) {
+                $item->loadMissing('product');
+            }
         }
 
         return [
