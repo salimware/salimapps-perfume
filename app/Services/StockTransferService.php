@@ -150,6 +150,31 @@ class StockTransferService
     }
 
     /**
+     * Tolak permintaan transfer. Stok belum pernah dimutasi pada tahap ini.
+     */
+    public function reject(StockTransfer $transfer, ?int $userId, string $reason): StockTransfer
+    {
+        return DB::transaction(function () use ($transfer, $reason): StockTransfer {
+            $transfer = StockTransfer::query()->lockForUpdate()->findOrFail($transfer->id);
+            $this->assertEitherSideAccess($transfer);
+
+            if (!in_array($transfer->status, [
+                StockTransfer::STATUS_DRAFT,
+                StockTransfer::STATUS_SUBMITTED,
+                StockTransfer::STATUS_APPROVED,
+            ], true)) {
+                throw new RuntimeException("Transfer {$transfer->transfer_no} tidak dapat ditolak pada status {$transfer->status}.");
+            }
+
+            $transfer->status = StockTransfer::STATUS_CANCELLED;
+            $transfer->notes = trim(($transfer->notes ?? '') . " [Ditolak: {$reason}]");
+            $transfer->save();
+
+            return $transfer->refresh()->load('items');
+        });
+    }
+
+    /**
      * Buat + setujui + kirim + terima dalam satu transaksi atomik.
      *
      * Dipakai oleh penjualan internal; operasi sistem ini tidak dibatasi

@@ -8,7 +8,9 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Config;
 use App\Models\DeliveryOrder;
+use App\Models\DocumentApproval;
 use App\Models\SalesOrder;
+use App\Services\DocumentApprovalService;
 use App\Services\LocationContext;
 use App\Services\WholesaleService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -26,6 +28,7 @@ class DeliveryOrderController extends Controller
     public function __construct(
         private readonly WholesaleService $wholesaleService,
         private readonly LocationContext $locations,
+        private readonly DocumentApprovalService $approvals,
     ) {
     }
 
@@ -277,18 +280,27 @@ class DeliveryOrderController extends Controller
 
         try {
             $salesOrderId = $this->resolveId((string) $request->input('sales_order_id', ''));
-            $do = $this->wholesaleService->createDeliveryOrder($salesOrderId, $request->all(), $userId);
+            $do = $this->wholesaleService->submitDeliveryOrder($salesOrderId, $request->all(), $userId);
+
+            $this->approvals->register(DocumentApproval::TYPE_DELIVERY_ORDER, (int) $do->id, [
+                'document_no' => $do->do_no,
+                'location_id' => (int) $do->location_id,
+                'document_date' => $do->delivery_date?->toDateString(),
+                'total_qty' => (float) $do->items()->sum('quantity'),
+                'status' => DocumentApproval::STATUS_PENDING,
+                'requested_by' => $userId,
+            ]);
 
             ActivityLog::record(
                 'create_delivery_order',
                 'delivery_order',
-                "Penerbitan Surat Jalan #{$do->do_no} untuk pesanan #{$do->salesOrder?->order_no}",
+                "Mengajukan Surat Jalan #{$do->do_no} untuk pesanan #{$do->salesOrder?->order_no}",
                 null,
                 $do->toArray()
             );
 
             return response()->json([
-                'success' => __('perfume.success_delivery_order_created'),
+                'success' => __('perfume.success_delivery_order_submitted'),
                 'do_id' => $this->publicId((int) $do->id),
                 'do_no' => $do->do_no,
                 'print_url' => route('wholesale.delivery.print', ['id' => $this->publicId((int) $do->id)]),

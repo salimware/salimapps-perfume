@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptItem;
+use App\Models\DocumentApproval;
 use App\Models\PayablePayment;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
@@ -15,6 +16,7 @@ use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\InventoryService;
+use App\Services\DocumentApprovalService;
 use App\Services\PayableService;
 use App\Services\PurchasingService;
 use Carbon\Carbon;
@@ -40,6 +42,10 @@ class PurchasingSprint5Test extends TestCase
     protected function tearDown(): void
     {
         if ($this->createdGrnIds !== []) {
+            DocumentApproval::query()
+                ->where('document_type', DocumentApproval::TYPE_GOODS_RECEIPT)
+                ->whereIn('document_id', $this->createdGrnIds)
+                ->delete();
             PayablePayment::query()->whereIn('goods_receipt_id', $this->createdGrnIds)->delete();
             GoodsReceiptItem::query()->whereIn('goods_receipt_id', $this->createdGrnIds)->delete();
             StockLedger::query()->where('reference_type', InventoryService::REF_PURCHASE_RECEIVE)
@@ -49,6 +55,10 @@ class PurchasingSprint5Test extends TestCase
         }
 
         if ($this->createdPoIds !== []) {
+            DocumentApproval::query()
+                ->where('document_type', DocumentApproval::TYPE_PURCHASE_ORDER)
+                ->whereIn('document_id', $this->createdPoIds)
+                ->delete();
             PurchaseOrderItem::query()->whereIn('purchase_order_id', $this->createdPoIds)->delete();
             PurchaseOrder::query()->whereIn('id', $this->createdPoIds)->delete();
             $this->createdPoIds = [];
@@ -535,5 +545,182 @@ class PurchasingSprint5Test extends TestCase
             ->withSession($admin['session'])
             ->get(route('purchasing.receipt.print', ['id' => $grn->id]))
             ->assertNotFound();
+    }
+
+    public function test_goods_receipt_rejection_does_not_touch_stock_or_debt(): void
+    {
+        $admin = $this->getAdminSession();
+        $this->actingAs($admin['user']);
+        $userId = (int) $admin['user']->user_id;
+
+        $supplier = $this->makeSupplier(['payment_terms_days' => 7]);
+        $product = $this->makeProduct(['cost_price' => 50000.0, 'stock_quantity' => 10.0]);
+
+        $purchasing = app(PurchasingService::class);
+        $approvals = app(DocumentApprovalService::class);
+        $inventory = app(InventoryService::class);
+
+        $po = $purchasing->createPurchaseOrder([
+            'supplier_id' => $supplier->id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 10.0, 'unit_cost' => 60000.0],
+            ],
+        ], $userId);
+        $this->createdPoIds[] = (int) $po->id;
+        $poItem = $po->items->first();
+
+        $grn = $purchasing->submitGoodsReceipt([
+            'purchase_order_id' => $po->id,
+            'supplier_id' => $supplier->id,
+            'items' => [
+                [
+                    'purchase_order_item_id' => $poItem->id,
+                    'product_id' => $product->id,
+                    'quantity' => 10.0,
+                    'unit_cost' => 60000.0,
+                ],
+            ],
+        ], $userId);
+        $this->createdGrnIds[] = (int) $grn->id;
+
+        $locationId = (int) $grn->location_id;
+        $this->assertSame(GoodsReceipt::STATUS_PENDING, $grn->status);
+        $this->assertEqualsWithDelta(10.0, $inventory->availableQty($product->refresh(), $locationId), 0.0001);
+        $this->assertSame(0.0, (float) $supplier->refresh()->current_debt);
+        $this->assertSame(0.0, (float) $poItem->refresh()->received_quantity);
+
+        $approval = $approvals->register(DocumentApproval::TYPE_GOODS_RECEIPT, (int) $grn->id, [
+            'document_no' => $grn->grn_no,
+            'location_id' => $locationId,
+            'document_date' => $grn->receipt_date?->toDateString(),
+            'total_amount' => (float) $grn->invoice_amount,
+            'total_qty' => 10.0,
+        ]);
+
+        $approvals->reject($approval, $userId, 'Dokumen tidak sesuai');
+
+        $this->assertSame(DocumentApproval::STATUS_REJECTED, $approval->refresh()->status);
+        $this->assertSame(GoodsReceipt::STATUS_REJECTED, $grn->refresh()->status);
+        $this->assertEqualsWithDelta(10.0, $inventory->availableQty($product->refresh(), $locationId), 0.0001);
+        $this->assertSame(0.0, (float) $supplier->refresh()->current_debt);
+        $this->assertSame(0.0, (float) $poItem->refresh()->received_quantity);
+        $this->assertFalse(PayablePayment::query()->where('goods_receipt_id', $grn->id)->exists());
+        $this->assertSame(0, StockLedger::query()
+            ->where('reference_type', InventoryService::REF_PURCHASE_RECEIVE)
+            ->where('reference_id', $grn->id)
+            ->count());
+    }
+
+    public function test_goods_receipt_approval_applies_stock_hpp_and_payable(): void
+    {
+        $admin = $this->getAdminSession();
+        $this->actingAs($admin['user']);
+        $userId = (int) $admin['user']->user_id;
+
+        $supplier = $this->makeSupplier(['payment_terms_days' => 14]);
+        $product = $this->makeProduct(['cost_price' => 50000.0, 'stock_quantity' => 10.0]);
+
+        $purchasing = app(PurchasingService::class);
+        $approvals = app(DocumentApprovalService::class);
+        $inventory = app(InventoryService::class);
+
+        $po = $purchasing->createPurchaseOrder([
+            'supplier_id' => $supplier->id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 10.0, 'unit_cost' => 60000.0],
+            ],
+        ], $userId);
+        $this->createdPoIds[] = (int) $po->id;
+        $poItem = $po->items->first();
+
+        $grn = $purchasing->submitGoodsReceipt([
+            'purchase_order_id' => $po->id,
+            'supplier_id' => $supplier->id,
+            'items' => [
+                [
+                    'purchase_order_item_id' => $poItem->id,
+                    'product_id' => $product->id,
+                    'quantity' => 10.0,
+                    'unit_cost' => 60000.0,
+                ],
+            ],
+        ], $userId);
+        $this->createdGrnIds[] = (int) $grn->id;
+
+        $locationId = (int) $grn->location_id;
+        $approval = $approvals->register(DocumentApproval::TYPE_GOODS_RECEIPT, (int) $grn->id, [
+            'document_no' => $grn->grn_no,
+            'location_id' => $locationId,
+            'document_date' => $grn->receipt_date?->toDateString(),
+            'total_amount' => (float) $grn->invoice_amount,
+            'total_qty' => 10.0,
+        ]);
+
+        $approvals->approve($approval, $userId);
+        $approval->refresh();
+        $grn->refresh();
+        $product->refresh();
+        $supplier->refresh();
+        $poItem->refresh();
+        $po->refresh();
+
+        $this->assertSame(DocumentApproval::STATUS_APPROVED, $approval->status);
+        $this->assertSame($userId, (int) $approval->approved_by);
+        $this->assertSame(GoodsReceipt::STATUS_RECEIVED, $grn->status);
+        // Moving average: ((10 * 50.000) + (10 * 60.000)) / 20 = 55.000.
+        $this->assertEqualsWithDelta(55000.0, (float) $product->cost_price, 0.01);
+        $this->assertEqualsWithDelta(20.0, $inventory->availableQty($product, $locationId), 0.0001);
+        $this->assertEqualsWithDelta(600000.0, (float) $supplier->current_debt, 0.01);
+        $this->assertEqualsWithDelta(10.0, (float) $poItem->received_quantity, 0.0001);
+        $this->assertSame(PurchaseOrder::STATUS_RECEIVED, $po->status);
+    }
+
+    public function test_purchase_order_waits_for_approval_before_submission(): void
+    {
+        $admin = $this->getAdminSession();
+        $this->actingAs($admin['user']);
+        $userId = (int) $admin['user']->user_id;
+
+        $supplier = $this->makeSupplier();
+        $product = $this->makeProduct();
+        $purchasing = app(PurchasingService::class);
+        $approvals = app(DocumentApprovalService::class);
+
+        $payload = [
+            'supplier_id' => $supplier->id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 3.0, 'unit_cost' => 50000.0],
+            ],
+        ];
+
+        $po = $purchasing->submitPurchaseOrderForApproval($payload, $userId);
+        $this->createdPoIds[] = (int) $po->id;
+        $this->assertSame(PurchaseOrder::STATUS_PENDING, $po->status);
+
+        $approval = $approvals->register(DocumentApproval::TYPE_PURCHASE_ORDER, (int) $po->id, [
+            'document_no' => $po->po_no,
+            'location_id' => (int) $po->location_id,
+            'document_date' => $po->po_date?->toDateString(),
+            'total_amount' => (float) $po->grand_total,
+        ]);
+
+        $approvals->approve($approval, $userId);
+        $po->refresh();
+        $this->assertSame(PurchaseOrder::STATUS_SUBMITTED, $po->status);
+        $this->assertSame($userId, (int) $po->approved_by);
+
+        $rejectedPo = $purchasing->submitPurchaseOrderForApproval($payload, $userId);
+        $this->createdPoIds[] = (int) $rejectedPo->id;
+        $rejectedApproval = $approvals->register(DocumentApproval::TYPE_PURCHASE_ORDER, (int) $rejectedPo->id, [
+            'document_no' => $rejectedPo->po_no,
+            'location_id' => (int) $rejectedPo->location_id,
+            'document_date' => $rejectedPo->po_date?->toDateString(),
+            'total_amount' => (float) $rejectedPo->grand_total,
+        ]);
+
+        $approvals->reject($rejectedApproval, $userId, 'Harga terlalu tinggi');
+        $rejectedPo->refresh();
+        $this->assertSame(PurchaseOrder::STATUS_CANCELLED, $rejectedPo->status);
+        $this->assertStringContainsString('Harga terlalu tinggi', (string) $rejectedPo->notes);
     }
 }

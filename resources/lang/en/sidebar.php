@@ -58,6 +58,7 @@ return [
     'text_stock_adjustment_approval_warehouse' => 'Warehouse Stock Adjustment Approval',
     'text_stock_adjustment_approval_store' => 'Store Stock Adjustment Approval',
     'text_stock_adjustment_approval' => 'Stock Adjustment Approval',
+    'text_document_approval' => 'Document Approval',
     'text_formulation'   => 'Formulation Calculator',
     'text_promotion'     => 'Promotions',
     'text_mailtemplate'  => 'Email Templates',

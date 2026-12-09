@@ -555,75 +555,167 @@ class WholesaleService
     public function createDeliveryOrder(int $salesOrderId, array $payload, ?int $userId = null): DeliveryOrder
     {
         return DB::transaction(function () use ($salesOrderId, $payload, $userId): DeliveryOrder {
-            /** @var SalesOrder|null $order */
-            $order = SalesOrder::query()->with('items')->lockForUpdate()->find($salesOrderId);
-            if (!$order) {
-                throw new RuntimeException("Faktur Grosir #{$salesOrderId} tidak ditemukan.");
+            $order = $this->lockOrderForDelivery($salesOrderId);
+
+            return $this->persistDeliveryOrder(
+                $order,
+                $payload,
+                $userId,
+                DeliveryOrder::STATUS_SHIPPED,
+                true
+            );
+        });
+    }
+
+    /**
+     * Ajukan surat jalan sebagai dokumen menunggu approval.
+     *
+     * Status pesanan belum diubah menjadi shipped dan barang belum dianggap
+     * dikirim sampai dokumen disetujui.
+     */
+    public function submitDeliveryOrder(int $salesOrderId, array $payload, ?int $userId = null): DeliveryOrder
+    {
+        return DB::transaction(function () use ($salesOrderId, $payload, $userId): DeliveryOrder {
+            $order = $this->lockOrderForDelivery($salesOrderId);
+
+            return $this->persistDeliveryOrder(
+                $order,
+                $payload,
+                $userId,
+                DeliveryOrder::STATUS_PENDING,
+                false
+            );
+        });
+    }
+
+    public function approveDeliveryOrder(int $deliveryOrderId, ?int $userId = null): DeliveryOrder
+    {
+        return DB::transaction(function () use ($deliveryOrderId, $userId): DeliveryOrder {
+            $do = DeliveryOrder::query()->lockForUpdate()->find($deliveryOrderId);
+
+            if (!$do) {
+                throw new RuntimeException('Surat jalan tidak ditemukan.');
             }
 
-            if ($order->status === SalesOrder::STATUS_VOID) {
-                throw new RuntimeException("Tidak dapat membuat Surat Jalan untuk nota yang telah dibatalkan ({$order->order_no}).");
+            if ($do->status !== DeliveryOrder::STATUS_PENDING) {
+                throw new RuntimeException('Surat jalan tidak berada pada status menunggu persetujuan.');
             }
 
-            $doNo = 'DO-' . now()->format('YmdHis') . '-' . str_pad((string) random_int(0, 999), 3, '0', STR_PAD_LEFT);
-            $deliveryDate = !empty($payload['delivery_date']) ? (string) $payload['delivery_date'] : now()->toDateString();
+            $do->status = DeliveryOrder::STATUS_SHIPPED;
+            $do->save();
 
-            $do = DeliveryOrder::create([
-                'do_no' => $doNo,
-                'sales_order_id' => $order->id,
-                'location_id' => $order->location_id ?? Location::defaultWarehouseId(),
-                'delivery_date' => $deliveryDate,
-                'driver_name' => $payload['driver_name'] ?? null,
-                'vehicle_plate' => $payload['vehicle_plate'] ?? null,
-                'expedition' => $payload['expedition'] ?? $order->expedition,
-                'tracking_no' => $payload['tracking_no'] ?? $order->tracking_no,
-                'recipient_name' => $payload['recipient_name'] ?? $order->customer_name,
-                'status' => DeliveryOrder::STATUS_SHIPPED,
-                'notes' => $payload['notes'] ?? null,
-                'created_by' => $userId ?? auth()->id(),
-            ]);
-
-            $customItems = (array) ($payload['items'] ?? []);
-
-            if (count($customItems) > 0) {
-                foreach ($customItems as $cItem) {
-                    $soItemId = (int) ($cItem['sales_order_item_id'] ?? 0);
-                    $soItem = $order->items->firstWhere('id', $soItemId);
-                    if ($soItem) {
-                        $qty = max(0.0, (float) ($cItem['quantity'] ?? $soItem->quantity));
-                        DeliveryOrderItem::create([
-                            'delivery_order_id' => $do->id,
-                            'sales_order_item_id' => $soItem->id,
-                            'product_id' => $soItem->product_id,
-                            'product_name' => $soItem->product_name,
-                            'quantity' => $qty,
-                            'unit_symbol' => $soItem->unit_symbol,
-                            'notes' => $cItem['notes'] ?? null,
-                        ]);
-                    }
-                }
-            } else {
-                foreach ($order->items as $soItem) {
-                    DeliveryOrderItem::create([
-                        'delivery_order_id' => $do->id,
-                        'sales_order_item_id' => $soItem->id,
-                        'product_id' => $soItem->product_id,
-                        'product_name' => $soItem->product_name,
-                        'quantity' => (float) $soItem->quantity,
-                        'unit_symbol' => $soItem->unit_symbol,
-                        'notes' => null,
-                    ]);
-                }
-            }
-
-            // Update status pesanan penjualan ke shipped jika belum completed
-            if ($order->status !== SalesOrder::STATUS_COMPLETED) {
+            $order = SalesOrder::query()->lockForUpdate()->find($do->sales_order_id);
+            if ($order && $order->status !== SalesOrder::STATUS_COMPLETED) {
                 $order->status = SalesOrder::STATUS_SHIPPED;
                 $order->save();
             }
 
             return $do->refresh();
         });
+    }
+
+    public function rejectDeliveryOrder(int $deliveryOrderId, string $reason): DeliveryOrder
+    {
+        return DB::transaction(function () use ($deliveryOrderId, $reason): DeliveryOrder {
+            $do = DeliveryOrder::query()->lockForUpdate()->find($deliveryOrderId);
+
+            if (!$do) {
+                throw new RuntimeException('Surat jalan tidak ditemukan.');
+            }
+
+            if ($do->status !== DeliveryOrder::STATUS_PENDING) {
+                throw new RuntimeException('Surat jalan tidak berada pada status menunggu persetujuan.');
+            }
+
+            $do->status = DeliveryOrder::STATUS_REJECTED;
+            $do->notes = trim(($do->notes ?? '') . " [Ditolak: {$reason}]");
+            $do->save();
+
+            return $do->refresh();
+        });
+    }
+
+    private function lockOrderForDelivery(int $salesOrderId): SalesOrder
+    {
+        /** @var SalesOrder|null $order */
+        $order = SalesOrder::query()->with('items')->lockForUpdate()->find($salesOrderId);
+
+        if (!$order) {
+            throw new RuntimeException("Faktur Grosir #{$salesOrderId} tidak ditemukan.");
+        }
+
+        if ($order->status === SalesOrder::STATUS_VOID) {
+            throw new RuntimeException("Tidak dapat membuat Surat Jalan untuk nota yang telah dibatalkan ({$order->order_no}).");
+        }
+
+        return $order;
+    }
+
+    private function persistDeliveryOrder(
+        SalesOrder $order,
+        array $payload,
+        ?int $userId,
+        string $status,
+        bool $syncOrderStatus,
+    ): DeliveryOrder {
+        $doNo = 'DO-' . now()->format('YmdHis') . '-' . str_pad((string) random_int(0, 999), 3, '0', STR_PAD_LEFT);
+        $deliveryDate = !empty($payload['delivery_date']) ? (string) $payload['delivery_date'] : now()->toDateString();
+
+        $do = DeliveryOrder::create([
+            'do_no' => $doNo,
+            'sales_order_id' => $order->id,
+            'location_id' => $order->location_id ?? Location::defaultWarehouseId(),
+            'delivery_date' => $deliveryDate,
+            'driver_name' => $payload['driver_name'] ?? null,
+            'vehicle_plate' => $payload['vehicle_plate'] ?? null,
+            'expedition' => $payload['expedition'] ?? $order->expedition,
+            'tracking_no' => $payload['tracking_no'] ?? $order->tracking_no,
+            'recipient_name' => $payload['recipient_name'] ?? $order->customer_name,
+            'status' => $status,
+            'notes' => $payload['notes'] ?? null,
+            'created_by' => $userId ?? auth()->id(),
+        ]);
+
+        $customItems = (array) ($payload['items'] ?? []);
+
+        if (count($customItems) > 0) {
+            foreach ($customItems as $cItem) {
+                $soItemId = (int) ($cItem['sales_order_item_id'] ?? 0);
+                $soItem = $order->items->firstWhere('id', $soItemId);
+                if ($soItem) {
+                    $qty = max(0.0, (float) ($cItem['quantity'] ?? $soItem->quantity));
+                    DeliveryOrderItem::create([
+                        'delivery_order_id' => $do->id,
+                        'sales_order_item_id' => $soItem->id,
+                        'product_id' => $soItem->product_id,
+                        'product_name' => $soItem->product_name,
+                        'quantity' => $qty,
+                        'unit_symbol' => $soItem->unit_symbol,
+                        'notes' => $cItem['notes'] ?? null,
+                    ]);
+                }
+            }
+        } else {
+            foreach ($order->items as $soItem) {
+                DeliveryOrderItem::create([
+                    'delivery_order_id' => $do->id,
+                    'sales_order_item_id' => $soItem->id,
+                    'product_id' => $soItem->product_id,
+                    'product_name' => $soItem->product_name,
+                    'quantity' => (float) $soItem->quantity,
+                    'unit_symbol' => $soItem->unit_symbol,
+                    'notes' => null,
+                ]);
+            }
+        }
+
+        // Status pesanan hanya berubah saat surat jalan benar-benar disetujui.
+        if ($syncOrderStatus && $order->status !== SalesOrder::STATUS_COMPLETED) {
+            $order->status = SalesOrder::STATUS_SHIPPED;
+            $order->save();
+        }
+
+        return $do->refresh();
     }
 
     /**

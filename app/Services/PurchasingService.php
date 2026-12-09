@@ -150,6 +150,63 @@ class PurchasingService
         });
     }
 
+    /**
+     * Ajukan PO baru sebagai dokumen menunggu approval.
+     */
+    public function submitPurchaseOrderForApproval(array $data, int $userId): PurchaseOrder
+    {
+        $po = $this->createPurchaseOrder($data, $userId);
+
+        $po->status = PurchaseOrder::STATUS_PENDING;
+        $po->save();
+
+        return $po->refresh()->load(['items.product', 'items.unit', 'supplier']);
+    }
+
+    public function approvePurchaseOrder(int $poId, ?int $userId = null): PurchaseOrder
+    {
+        return DB::transaction(function () use ($poId, $userId): PurchaseOrder {
+            $po = PurchaseOrder::query()->lockForUpdate()->find($poId);
+
+            if (!$po) {
+                throw new RuntimeException('Purchase order tidak ditemukan.');
+            }
+
+            $this->locations->assertWarehouseAccess((int) $po->location_id);
+
+            if ($po->status !== PurchaseOrder::STATUS_PENDING) {
+                throw new RuntimeException('Purchase order tidak berada pada status menunggu persetujuan.');
+            }
+
+            $po->status = PurchaseOrder::STATUS_SUBMITTED;
+            $po->approved_by = $userId ?: (int) (auth()->id() ?? 0) ?: null;
+            $po->save();
+
+            return $po->refresh()->load(['items.product', 'items.unit', 'supplier']);
+        });
+    }
+
+    public function rejectPurchaseOrder(int $poId, string $reason): PurchaseOrder
+    {
+        return DB::transaction(function () use ($poId, $reason): PurchaseOrder {
+            $po = PurchaseOrder::query()->lockForUpdate()->find($poId);
+
+            if (!$po) {
+                throw new RuntimeException('Purchase order tidak ditemukan.');
+            }
+
+            if ($po->status !== PurchaseOrder::STATUS_PENDING) {
+                throw new RuntimeException('Purchase order tidak berada pada status menunggu persetujuan.');
+            }
+
+            $po->status = PurchaseOrder::STATUS_CANCELLED;
+            $po->notes = trim(($po->notes ?? '') . " [Ditolak: {$reason}]");
+            $po->save();
+
+            return $po->refresh();
+        });
+    }
+
     public function updatePurchaseOrder(PurchaseOrder $po, array $data): PurchaseOrder
     {
         return DB::transaction(function () use ($po, $data): PurchaseOrder {
@@ -158,7 +215,7 @@ class PurchasingService
             // Guard gudang: PO hanya boleh diubah pada lokasi gudang.
             $this->locations->assertWarehouseAccess((int) $po->location_id);
 
-            if ($po->status !== PurchaseOrder::STATUS_SUBMITTED || $po->goodsReceipts()->exists()) {
+            if (!in_array($po->status, [PurchaseOrder::STATUS_SUBMITTED, PurchaseOrder::STATUS_PENDING], true) || $po->goodsReceipts()->exists()) {
                 throw new RuntimeException('Purchase order yang sudah diproses penerimaan barang tidak dapat diedit.');
             }
 
@@ -297,6 +354,21 @@ class PurchasingService
      * } $data
      */
     public function createGoodsReceipt(array $data, int $userId): GoodsReceipt
+    {
+        $grn = $this->submitGoodsReceipt($data, $userId);
+
+        return $this->approveGoodsReceipt((int) $grn->id, $userId);
+    }
+
+    /**
+     * Ajukan GRN sebagai dokumen menunggu approval.
+     *
+     * Header dan item disimpan, tetapi stok, HPP, hutang supplier, pembayaran
+     * awal, dan received_quantity PO belum disentuh sampai dokumen disetujui.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function submitGoodsReceipt(array $data, int $userId): GoodsReceipt
     {
         if (empty($data['items']) || !is_array($data['items'])) {
             throw new RuntimeException('Penerimaan barang harus memiliki minimal 1 item produk.');
@@ -444,50 +516,17 @@ class PurchasingService
                 'supplier_invoice_no' => $data['supplier_invoice_no'] ?? null,
                 'invoice_amount' => $totalInvoice,
                 'paid_amount' => $paidAmount,
+                'payment_method' => $data['payment_method'] ?? 'transfer',
+                'payment_reference' => $data['payment_reference'] ?? null,
                 'payment_status' => $paymentStatus,
                 'due_date' => $dueDate,
-                'status' => GoodsReceipt::STATUS_RECEIVED,
+                'status' => GoodsReceipt::STATUS_PENDING,
                 'notes' => $data['notes'] ?? null,
                 'received_by' => $userId,
             ]);
 
-            // 3. Simpan item GRN, hitung Moving Average HPP, dan mutasi stok fisik
+            // 3. Simpan snapshot item GRN. Efek stok/HPP/hutang ditunda sampai approval.
             foreach ($grnLines as $line) {
-                /** @var Product $product */
-                $product = $line['product'];
-
-                // Moving Average Cost calculation:
-                // New HPP = ((Current Stock * Current HPP) + (Incoming Qty * Incoming Unit Cost)) / (Current Stock + Incoming Qty)
-                $currentStock = $this->inventory->availableQty($product, $locationId);
-                $currentHpp = (float) $product->cost_price;
-                $incomingQty = (float) $line['base_quantity'];
-                $incomingCost = (float) $line['base_unit_cost'];
-
-                if ($currentStock <= 0) {
-                    $newHpp = $incomingCost;
-                } else {
-                    $totalValueBefore = $currentStock * $currentHpp;
-                    $incomingValue = $incomingQty * $incomingCost;
-                    $totalQty = $currentStock + $incomingQty;
-                    $newHpp = $totalQty > 0 ? ($totalValueBefore + $incomingValue) / $totalQty : $incomingCost;
-                }
-
-                $product->cost_price = round($newHpp, 4);
-                $product->save();
-
-                // Mutasi stok masuk append-only
-                $this->inventory->stockIn(
-                    productId: (int) $product->id,
-                    qty: (float) $line['base_quantity'],
-                    referenceType: InventoryService::REF_PURCHASE_RECEIVE,
-                    referenceId: (int) $grn->id,
-                    note: "Penerimaan Barang Supplier GRN #{$grn->grn_no} - {$supplier->name}",
-                    unitCost: round($line['base_unit_cost'], 4),
-                    createdBy: $userId,
-                    locationId: $locationId,
-                );
-
-                // Buat baris detail GRN
                 GoodsReceiptItem::create([
                     'goods_receipt_id' => $grn->id,
                     'purchase_order_item_id' => $line['purchase_order_item_id'],
@@ -503,50 +542,145 @@ class PurchasingService
                     'batch_no' => $line['batch_no'],
                     'notes' => $line['notes'],
                 ]);
+            }
 
-                // Update received_quantity pada PO Item terkait
-                if (!empty($line['purchase_order_item_id'])) {
-                    $poItem = PurchaseOrderItem::query()->lockForUpdate()->find($line['purchase_order_item_id']);
+            return $grn->load(['items.product', 'items.unit', 'supplier', 'purchaseOrder']);
+        });
+    }
+
+    /**
+     * Setujui GRN: terapkan moving average HPP, stok masuk, pembayaran awal,
+     * hutang supplier, dan received_quantity PO.
+     */
+    public function approveGoodsReceipt(int $grnId, ?int $userId = null): GoodsReceipt
+    {
+        return DB::transaction(function () use ($grnId, $userId): GoodsReceipt {
+            $grn = GoodsReceipt::query()->with('items')->lockForUpdate()->find($grnId);
+
+            if (!$grn) {
+                throw new RuntimeException('Bukti penerimaan barang tidak ditemukan.');
+            }
+
+            if ($grn->status !== GoodsReceipt::STATUS_PENDING) {
+                throw new RuntimeException('GRN tidak berada pada status menunggu persetujuan.');
+            }
+
+            $this->locations->assertWarehouseAccess(
+                $grn->location_id !== null ? (int) $grn->location_id : null
+            );
+
+            $supplier = Supplier::query()->lockForUpdate()->find($grn->supplier_id);
+            if (!$supplier) {
+                throw new RuntimeException('Supplier tidak ditemukan.');
+            }
+
+            $userId = $userId ?: (int) (auth()->id() ?? 0) ?: null;
+
+            foreach ($grn->items as $item) {
+                $product = Product::query()->lockForUpdate()->find((int) $item->product_id);
+
+                if (!$product) {
+                    throw new RuntimeException("Produk dengan ID {$item->product_id} tidak ditemukan.");
+                }
+
+                // Moving Average Cost:
+                // New HPP = ((Current Stock * Current HPP) + (Incoming Qty * Incoming Unit Cost)) / (Current Stock + Incoming Qty)
+                $currentStock = $this->inventory->availableQty($product, (int) $grn->location_id);
+                $currentHpp = (float) $product->cost_price;
+                $incomingQty = (float) $item->base_quantity;
+                $incomingCost = (float) $item->base_unit_cost;
+
+                if ($currentStock <= 0) {
+                    $newHpp = $incomingCost;
+                } else {
+                    $totalValueBefore = $currentStock * $currentHpp;
+                    $incomingValue = $incomingQty * $incomingCost;
+                    $totalQty = $currentStock + $incomingQty;
+                    $newHpp = $totalQty > 0 ? ($totalValueBefore + $incomingValue) / $totalQty : $incomingCost;
+                }
+
+                $product->cost_price = round($newHpp, 4);
+                $product->save();
+
+                $this->inventory->stockIn(
+                    productId: (int) $product->id,
+                    qty: $incomingQty,
+                    referenceType: InventoryService::REF_PURCHASE_RECEIVE,
+                    referenceId: (int) $grn->id,
+                    note: "Penerimaan Barang Supplier GRN #{$grn->grn_no} - {$supplier->name}",
+                    unitCost: round((float) $item->base_unit_cost, 4),
+                    createdBy: $userId,
+                    locationId: (int) $grn->location_id,
+                );
+
+                if (!empty($item->purchase_order_item_id)) {
+                    $poItem = PurchaseOrderItem::query()->lockForUpdate()->find($item->purchase_order_item_id);
                     if ($poItem) {
-                        $poItem->received_quantity = round((float) $poItem->received_quantity + (float) $line['quantity'], 4);
+                        $poItem->received_quantity = round((float) $poItem->received_quantity + (float) $item->quantity, 4);
                         $poItem->save();
                     }
                 }
             }
 
-            // 4. Update status PO jika terkait
-            if ($po) {
-                $po->refresh();
-                if ($po->isFullyReceived()) {
-                    $po->status = PurchaseOrder::STATUS_RECEIVED;
-                } else {
-                    $po->status = PurchaseOrder::STATUS_PARTIAL;
+            // Update status PO jika terkait.
+            if ($grn->purchase_order_id) {
+                $po = PurchaseOrder::query()->with('items')->lockForUpdate()->find($grn->purchase_order_id);
+                if ($po) {
+                    $po->status = $po->isFullyReceived()
+                        ? PurchaseOrder::STATUS_RECEIVED
+                        : PurchaseOrder::STATUS_PARTIAL;
+                    $po->save();
                 }
-                $po->save();
             }
 
-            // 5. Catat pembayaran uang muka / tunai awal bila ada
-            if ($paidAmount > 0) {
+            // Catat pembayaran uang muka / tunai awal bila ada.
+            if ((float) $grn->paid_amount > 0) {
                 PayablePayment::create([
                     'payment_no' => $this->generatePaymentNo(),
                     'goods_receipt_id' => $grn->id,
                     'supplier_id' => $supplier->id,
-                    'payment_date' => $receiptDate,
-                    'amount' => $paidAmount,
-                    'payment_method' => $data['payment_method'] ?? 'transfer',
-                    'reference_no' => $data['payment_reference'] ?? null,
+                    'payment_date' => $grn->receipt_date,
+                    'amount' => (float) $grn->paid_amount,
+                    'payment_method' => $grn->payment_method ?: 'transfer',
+                    'reference_no' => $grn->payment_reference,
                     'notes' => 'Pembayaran langsung / DP saat barang diterima',
                     'created_by' => $userId,
                 ]);
             }
 
-            // 6. Sinkronisasi hutang berjalan supplier
-            $unpaidDebt = max(0.0, $totalInvoice - $paidAmount);
+            $unpaidDebt = max(0.0, (float) $grn->invoice_amount - (float) $grn->paid_amount);
             if ($unpaidDebt > 0) {
                 $supplier->increment('current_debt', $unpaidDebt);
             }
 
-            return $grn->load(['items.product', 'items.unit', 'supplier', 'purchaseOrder']);
+            $grn->status = GoodsReceipt::STATUS_RECEIVED;
+            $grn->save();
+
+            return $grn->refresh()->load(['items.product', 'items.unit', 'supplier', 'purchaseOrder']);
+        });
+    }
+
+    /**
+     * Tolak GRN tanpa menyentuh stok, hutang, maupun PO.
+     */
+    public function rejectGoodsReceipt(int $grnId, string $reason): GoodsReceipt
+    {
+        return DB::transaction(function () use ($grnId, $reason): GoodsReceipt {
+            $grn = GoodsReceipt::query()->lockForUpdate()->find($grnId);
+
+            if (!$grn) {
+                throw new RuntimeException('Bukti penerimaan barang tidak ditemukan.');
+            }
+
+            if ($grn->status !== GoodsReceipt::STATUS_PENDING) {
+                throw new RuntimeException('GRN tidak berada pada status menunggu persetujuan.');
+            }
+
+            $grn->status = GoodsReceipt::STATUS_REJECTED;
+            $grn->notes = trim(($grn->notes ?? '') . " [Ditolak: {$reason}]");
+            $grn->save();
+
+            return $grn->refresh();
         });
     }
 
@@ -569,6 +703,15 @@ class PurchasingService
 
             if ($grn->status === GoodsReceipt::STATUS_CANCELLED) {
                 throw new RuntimeException('Penerimaan barang sudah dibatalkan sebelumnya.');
+            }
+
+            // Dokumen yang belum disetujui belum pernah mengubah stok/hutang.
+            if (in_array($grn->status, [GoodsReceipt::STATUS_PENDING, GoodsReceipt::STATUS_REJECTED], true)) {
+                $grn->status = GoodsReceipt::STATUS_CANCELLED;
+                $grn->notes = trim(($grn->notes ?? '') . " [Dibatalkan: {$reason}]");
+                $grn->save();
+
+                return $grn;
             }
 
             // Reversal stok menggunakan mutasi append-only

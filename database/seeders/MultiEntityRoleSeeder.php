@@ -35,6 +35,7 @@ class MultiEntityRoleSeeder extends Seeder
                 'menu-warehouse',
                 'menu-stock-adjustment-warehouse',
                 'menu-stock-adjustment-approval',
+                'menu-document-approval',
                 'menu-purchasing',
                 'menu-multi-entity',
                 'menu-locations',
@@ -56,6 +57,7 @@ class MultiEntityRoleSeeder extends Seeder
                 'menu-stock-ledger',
                 'menu-stock-adjustment-store',
                 'menu-stock-adjustment-approval',
+                'menu-document-approval',
                 'menu-stock-transfers',
                 // Baca faktur penjualan internal milik outlet sendiri (read-only).
                 'menu-internal-sale-invoices',

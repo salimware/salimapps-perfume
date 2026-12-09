@@ -7,9 +7,11 @@ namespace App\Http\Controllers\Perfume;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Config;
+use App\Models\DocumentApproval;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
+use App\Services\DocumentApprovalService;
 use App\Services\LocationContext;
 use App\Services\PurchasingService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -27,6 +29,7 @@ class PurchaseOrderController extends Controller
     public function __construct(
         private readonly PurchasingService $purchasingService,
         private readonly LocationContext $locations,
+        private readonly DocumentApprovalService $approvals,
     ) {}
 
     public function index(): View
@@ -159,7 +162,7 @@ class PurchaseOrderController extends Controller
         $publicId = null;
         if ($id !== null) {
             $po = PurchaseOrder::with(['items.product', 'items.unit'])->findOrFail($this->resolveId($id));
-            if ($po->status !== PurchaseOrder::STATUS_SUBMITTED || $po->goodsReceipts()->exists()) {
+            if (!in_array($po->status, [PurchaseOrder::STATUS_SUBMITTED, PurchaseOrder::STATUS_PENDING], true) || $po->goodsReceipts()->exists()) {
                 return redirect()
                     ->route('purchasing.order.show', ['id' => $this->publicId((int) $po->id)])
                     ->with('error', 'Purchase order yang sudah diproses tidak dapat diedit.');
@@ -203,6 +206,15 @@ class PurchaseOrderController extends Controller
         try {
             $po = PurchaseOrder::query()->findOrFail($this->resolveId($id));
             $updated = $this->purchasingService->updatePurchaseOrder($po, $request->all());
+
+            $this->approvals->register(DocumentApproval::TYPE_PURCHASE_ORDER, (int) $updated->id, [
+                'document_no' => $updated->po_no,
+                'location_id' => (int) $updated->location_id,
+                'document_date' => $updated->po_date?->toDateString(),
+                'total_amount' => (float) $updated->grand_total,
+                'total_qty' => (float) $updated->items()->sum('quantity'),
+            ]);
+
             $publicId = $this->publicId((int) $updated->id);
 
             return response()->json([
@@ -220,16 +232,26 @@ class PurchaseOrderController extends Controller
         $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
 
         try {
-            $po = $this->purchasingService->createPurchaseOrder($request->all(), $userId);
+            $po = $this->purchasingService->submitPurchaseOrderForApproval($request->all(), $userId);
+
+            $this->approvals->register(DocumentApproval::TYPE_PURCHASE_ORDER, (int) $po->id, [
+                'document_no' => $po->po_no,
+                'location_id' => (int) $po->location_id,
+                'document_date' => $po->po_date?->toDateString(),
+                'total_amount' => (float) $po->grand_total,
+                'total_qty' => (float) $po->items()->sum('quantity'),
+                'status' => DocumentApproval::STATUS_PENDING,
+                'requested_by' => $userId,
+            ]);
 
             ActivityLog::record(
                 'create',
                 'purchase_order',
-                "Menerbitkan PO Baru #{$po->po_no} kepada supplier {$po->supplier->name} senilai Rp " . number_format((float) $po->grand_total, 0, ',', '.')
+                "Mengajukan PO Baru #{$po->po_no} kepada supplier {$po->supplier->name} senilai Rp " . number_format((float) $po->grand_total, 0, ',', '.')
             );
 
             return response()->json([
-                'success' => __('perfume.success_po_created'),
+                'success' => __('perfume.success_po_submitted'),
                 'po_id' => $po->id,
                 'po_no' => $po->po_no,
                 'print_url' => route('purchasing.order.print', ['id' => $this->publicId((int) $po->id)]),
@@ -321,6 +343,22 @@ class PurchaseOrderController extends Controller
 
         try {
             $po = $this->purchasingService->cancelPurchaseOrder($poId, $reason, $userId);
+
+            $pending = DocumentApproval::query()
+                ->where('document_type', DocumentApproval::TYPE_PURCHASE_ORDER)
+                ->where('document_id', (int) $po->id)
+                ->where('status', DocumentApproval::STATUS_PENDING)
+                ->exists();
+
+            if ($pending) {
+                $this->approvals->syncStatus(
+                    DocumentApproval::TYPE_PURCHASE_ORDER,
+                    (int) $po->id,
+                    DocumentApproval::STATUS_REJECTED,
+                    $userId,
+                    "Dibatalkan dari menu PO: {$reason}"
+                );
+            }
 
             ActivityLog::record(
                 'cancel',

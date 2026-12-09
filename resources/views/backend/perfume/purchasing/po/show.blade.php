@@ -89,7 +89,9 @@
                     </div>
                 </div>
                 <div class="hero-status hero-actions">
-                    @if($po->status === 'submitted')
+                    @if($po->status === 'pending')
+                        <span class="badge badge-warning text-dark">{{ __('perfume.status_pending') }}</span>
+                    @elseif($po->status === 'submitted')
                         <span class="badge badge-warning text-dark">Diajukan</span>
                     @elseif($po->status === 'partial_received')
                         <span class="badge badge-info">Sebagian Diterima</span>
@@ -101,7 +103,7 @@
                     <a href="{{ route('purchasing.orders') }}" class="btn btn-light border">
                         <i class="fas fa-arrow-left"></i> Kembali
                     </a>
-                    @if($po->status === 'submitted')
+                    @if(in_array($po->status, ['submitted', 'pending'], true))
                         <a href="{{ route('purchasing.order.edit', ['id' => $publicId]) }}" class="btn btn-outline-warning btn-sm font-weight-bold">
                             <i class="fas fa-pen me-1"></i> Edit PO
                         </a>
@@ -109,7 +111,7 @@
                     <a href="{{ route('purchasing.order.print', ['id' => $publicId]) }}" target="_blank" class="btn btn-primary btn-sm font-weight-bold">
                         <i class="fas fa-print me-1"></i> Cetak PO A4
                     </a>
-                    @if($po->status !== 'received' && $po->status !== 'cancelled')
+                    @if(in_array($po->status, ['submitted', 'partial_received'], true))
                         <a href="{{ route('purchasing.receipt.add', ['purchaseOrderId' => $po->id]) }}" class="btn btn-success btn-sm font-weight-bold">
                             <i class="fas fa-boxes me-1"></i> Terima Barang
                         </a>
@@ -124,7 +126,9 @@
             <div class="card po-detail-card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h6 class="font-weight-bold mb-0 text-dark">Informasi Purchase Order</h6>
-                    @if($po->status === 'submitted')
+                    @if($po->status === 'pending')
+                        <span class="badge badge-warning text-dark">{{ __('perfume.status_pending') }}</span>
+                    @elseif($po->status === 'submitted')
                         <span class="badge badge-warning text-dark">Diajukan</span>
                     @elseif($po->status === 'partial_received')
                         <span class="badge badge-info">Sebagian Diterima</span>
@@ -279,7 +283,7 @@
             <div class="card po-detail-card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-dolly-flatbed me-1"></i> Riwayat Penerimaan Fisik (Goods Receipt Notes)</h6>
-                    @if($po->status !== 'received' && $po->status !== 'cancelled')
+                    @if(in_array($po->status, ['submitted', 'partial_received'], true))
                         <a href="{{ route('purchasing.receipt.add', ['purchaseOrderId' => $po->id]) }}" class="btn btn-outline-success btn-sm py-0">
                             + Catat Barang Masuk (GRN)
                         </a>

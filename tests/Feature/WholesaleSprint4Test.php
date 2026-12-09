@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\Customer;
 use App\Models\DeliveryOrder;
 use App\Models\DeliveryOrderItem;
+use App\Models\DocumentApproval;
 use App\Models\PosPayment;
 use App\Models\Product;
 use App\Models\ProductTierPrice;
@@ -17,6 +18,7 @@ use App\Models\StockLedger;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\InventoryService;
+use App\Services\DocumentApprovalService;
 use App\Services\ReceivableService;
 use App\Services\WholesaleService;
 use Illuminate\Support\Facades\Crypt;
@@ -41,6 +43,10 @@ class WholesaleSprint4Test extends TestCase
         if ($this->createdOrderIds !== []) {
             $doIds = DeliveryOrder::query()->whereIn('sales_order_id', $this->createdOrderIds)->pluck('id')->all();
             if ($doIds !== []) {
+                DocumentApproval::query()
+                    ->where('document_type', DocumentApproval::TYPE_DELIVERY_ORDER)
+                    ->whereIn('document_id', $doIds)
+                    ->delete();
                 DeliveryOrderItem::query()->whereIn('delivery_order_id', $doIds)->delete();
                 DeliveryOrder::query()->whereIn('id', $doIds)->delete();
             }
@@ -875,5 +881,81 @@ class WholesaleSprint4Test extends TestCase
         foreach ($filtered->json('data') as $cancelledRow) {
             $this->assertSame('cancelled', $cancelledRow['status']);
         }
+    }
+
+    public function test_delivery_order_waits_for_approval_before_shipping(): void
+    {
+        $wholesaleService = app(WholesaleService::class);
+        $approvals = app(DocumentApprovalService::class);
+        $auth = $this->getAdminSession();
+        $this->actingAs($auth['user']);
+        $userId = (int) $auth['user']->user_id;
+
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct();
+
+        $order = $wholesaleService->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 5.0, 'unit_price' => 50000.0],
+            ],
+        ], $userId);
+        $this->createdOrderIds[] = (int) $order->id;
+        $this->assertSame(SalesOrder::STATUS_CONFIRMED, $order->status);
+
+        $do = $wholesaleService->submitDeliveryOrder((int) $order->id, [
+            'delivery_date' => now()->toDateString(),
+            'driver_name' => 'Sopir Pending',
+        ], $userId);
+
+        $this->assertSame(DeliveryOrder::STATUS_PENDING, $do->status);
+        $this->assertSame(SalesOrder::STATUS_CONFIRMED, $order->refresh()->status);
+
+        $approval = $approvals->register(DocumentApproval::TYPE_DELIVERY_ORDER, (int) $do->id, [
+            'document_no' => $do->do_no,
+            'location_id' => (int) $do->location_id,
+            'document_date' => $do->delivery_date?->toDateString(),
+            'total_qty' => 5.0,
+        ]);
+
+        $approvals->approve($approval, $userId);
+
+        $this->assertSame(DocumentApproval::STATUS_APPROVED, $approval->refresh()->status);
+        $this->assertSame(DeliveryOrder::STATUS_SHIPPED, $do->refresh()->status);
+        $this->assertSame(SalesOrder::STATUS_SHIPPED, $order->refresh()->status);
+    }
+
+    public function test_delivery_order_rejection_keeps_sales_order_status(): void
+    {
+        $wholesaleService = app(WholesaleService::class);
+        $approvals = app(DocumentApprovalService::class);
+        $auth = $this->getAdminSession();
+        $this->actingAs($auth['user']);
+        $userId = (int) $auth['user']->user_id;
+
+        $customer = $this->makeCustomer();
+        $product = $this->makeProduct();
+
+        $order = $wholesaleService->createWholesaleOrder([
+            'customer_id' => $customer->customer_id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 4.0, 'unit_price' => 50000.0],
+            ],
+        ], $userId);
+        $this->createdOrderIds[] = (int) $order->id;
+
+        $do = $wholesaleService->submitDeliveryOrder((int) $order->id, [], $userId);
+        $approval = $approvals->register(DocumentApproval::TYPE_DELIVERY_ORDER, (int) $do->id, [
+            'document_no' => $do->do_no,
+            'location_id' => (int) $do->location_id,
+            'document_date' => $do->delivery_date?->toDateString(),
+            'total_qty' => 4.0,
+        ]);
+
+        $approvals->reject($approval, $userId, 'Alamat pengiriman salah');
+
+        $this->assertSame(DocumentApproval::STATUS_REJECTED, $approval->refresh()->status);
+        $this->assertSame(DeliveryOrder::STATUS_REJECTED, $do->refresh()->status);
+        $this->assertSame(SalesOrder::STATUS_CONFIRMED, $order->refresh()->status);
     }
 }

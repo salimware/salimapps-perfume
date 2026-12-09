@@ -199,6 +199,7 @@
                         <label for="filter-status" class="small font-weight-bold text-muted mb-1">Status PO</label>
                         <select id="filter-status" class="selectpicker form-control po-filter w-100" data-width="100%">
                             <option value="all">Semua Status</option>
+                            <option value="pending">{{ __('perfume.status_pending') }}</option>
                             <option value="submitted">Diajukan</option>
                             <option value="partial_received">Diterima Sebagian</option>
                             <option value="received">Selesai Diterima</option>
@@ -280,6 +281,7 @@ $(document).ready(function() {
                 name: 'purchase_orders.status',
                 className: 'text-center',
                 render: function(data) {
+                    if (data === 'pending') return '<span class="badge badge-warning text-dark font-11">{{ __('perfume.status_pending') }}</span>';
                     if (data === 'submitted') return '<span class="badge badge-warning text-dark font-11">Diajukan</span>';
                     if (data === 'partial_received') return '<span class="badge badge-info font-11">Sebagian</span>';
                     if (data === 'received') return '<span class="badge badge-success font-11">Selesai</span>';

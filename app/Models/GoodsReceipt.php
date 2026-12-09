@@ -20,7 +20,9 @@ class GoodsReceipt extends Model
     public const PAYMENT_PARTIAL = 'partial';
     public const PAYMENT_PAID = 'paid';
 
+    public const STATUS_PENDING = 'pending';
     public const STATUS_RECEIVED = 'received';
+    public const STATUS_REJECTED = 'rejected';
     public const STATUS_CANCELLED = 'cancelled';
 
     protected $fillable = [
@@ -33,6 +35,8 @@ class GoodsReceipt extends Model
         'supplier_invoice_no',
         'invoice_amount',
         'paid_amount',
+        'payment_method',
+        'payment_reference',
         'payment_status',
         'due_date',
         'status',

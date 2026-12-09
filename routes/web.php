@@ -31,6 +31,7 @@ use App\Http\Controllers\Perfume\FragranceProfileController;
 use App\Http\Controllers\Perfume\UnitController;
 use App\Http\Controllers\Perfume\StockLedgerController;
 use App\Http\Controllers\Perfume\StockAdjustmentController;
+use App\Http\Controllers\Perfume\DocumentApprovalController;
 use App\Http\Controllers\Perfume\FormulationController;
 use App\Http\Controllers\Perfume\PosController;
 use App\Http\Controllers\Perfume\PosShiftController;
@@ -188,6 +189,15 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::get('/admin/inventory/adjustments/datatables', [StockAdjustmentController::class, 'getAdjustments'])->name('inventory.adjustments.datatables');
 		Route::get('/admin/inventory/adjustments/metrics', [StockAdjustmentController::class, 'getMetrics'])->name('inventory.adjustments.metrics');
 		Route::post('/admin/inventory/adjustments/save', [StockAdjustmentController::class, 'save'])->name('inventory.adjustments.save');
+	});
+
+	// Pusat Approval Dokumen lintas modul (penyesuaian, GRN, DO, transfer, PO).
+	Route::middleware('permission:menu-document-approval')->group(function () {
+		Route::get('/admin/approvals', [DocumentApprovalController::class, 'index'])->name('document-approvals');
+		Route::get('/admin/approvals/datatables', [DocumentApprovalController::class, 'getApprovals'])->name('document-approvals.datatables');
+		Route::get('/admin/approvals/{approval}', [DocumentApprovalController::class, 'detail'])->whereNumber('approval')->name('document-approvals.detail');
+		Route::post('/admin/approvals/{approval}/approve', [DocumentApprovalController::class, 'approve'])->whereNumber('approval')->name('document-approvals.approve');
+		Route::post('/admin/approvals/{approval}/reject', [DocumentApprovalController::class, 'reject'])->whereNumber('approval')->name('document-approvals.reject');
 	});
 
 	// Perfume Inventory: Approval dokumen penyesuaian stok (satu menu, filter jenis lokasi)

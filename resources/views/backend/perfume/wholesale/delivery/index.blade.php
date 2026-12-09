@@ -384,9 +384,11 @@
                         <label for="filter-status" class="small font-weight-bold text-muted mb-1">{{ __('perfume.col_status') }}</label>
                         <select id="filter-status" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all') }}">
                             <option value="all">{{ __('perfume.text_all') }}</option>
+                            <option value="pending">{{ __('perfume.status_pending') }}</option>
                             <option value="draft">{{ __('perfume.text_status_draft') }}</option>
                             <option value="shipped">{{ __('perfume.text_status_shipped') }}</option>
                             <option value="delivered">{{ __('perfume.text_status_delivered') }}</option>
+                            <option value="rejected">{{ __('perfume.status_rejected') }}</option>
                             <option value="cancelled">{{ __('perfume.text_status_cancelled') }}</option>
                         </select>
                     </div>
@@ -477,6 +479,8 @@ $(document).ready(function() {
                 render: function(data) {
                     if (data === 'delivered') return '<span class="badge badge-success font-11">{{ __('perfume.text_status_delivered') }}</span>';
                     if (data === 'shipped') return '<span class="badge badge-primary font-11">{{ __('perfume.text_status_shipped') }}</span>';
+                    if (data === 'pending') return '<span class="badge badge-warning text-dark font-11">{{ __('perfume.status_pending') }}</span>';
+                    if (data === 'rejected') return '<span class="badge badge-danger font-11">{{ __('perfume.status_rejected') }}</span>';
                     if (data === 'cancelled') return '<span class="badge badge-danger font-11">{{ __('perfume.text_status_cancelled') }}</span>';
                     return '<span class="badge badge-secondary font-11">{{ __('perfume.text_status_draft') }}</span>';
                 }

@@ -376,13 +376,14 @@ class Menu {
 		];
 
 		$management[] = [
-			'id'		=> 'menu-stock-adjustment-approval',
-			'name'		=> __('sidebar.text_stock_adjustment_approval'),
+			'id'		=> 'menu-document-approval',
+			'name'		=> __('sidebar.text_document_approval'),
 			'permission'=> 'access_inventory',
-			'href'		=> route('inventory.adjustments.approvals'),
+			'href'		=> route('document-approvals'),
 			'children' 	=> [],
-			// Kompatibilitas sesi lama sebelum menu approval digabung.
+			// Kompatibilitas sesi/grup lama sebelum approval digabung.
 			'also_visible_with' => [
+				'menu-stock-adjustment-approval',
 				'menu-stock-adjustment-approval-warehouse',
 				'menu-stock-adjustment-approval-store',
 			]

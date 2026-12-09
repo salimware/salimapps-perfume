@@ -16,6 +16,7 @@ class PurchaseOrder extends Model
     protected $table = 'purchase_orders';
 
     public const STATUS_DRAFT = 'draft';
+    public const STATUS_PENDING = 'pending';
     public const STATUS_SUBMITTED = 'submitted';
     public const STATUS_PARTIAL = 'partial_received';
     public const STATUS_RECEIVED = 'received';

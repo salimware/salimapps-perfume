@@ -6,10 +6,12 @@ namespace App\Http\Controllers\Perfume;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\DocumentApproval;
 use App\Models\Location;
 use App\Models\Product;
 use App\Models\ProductStock;
 use App\Models\StockTransfer;
+use App\Services\DocumentApprovalService;
 use App\Services\LocationContext;
 use App\Services\StockTransferService;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +23,7 @@ class StockTransferController extends Controller
     public function __construct(
         private readonly StockTransferService $transfers,
         private readonly LocationContext $locations,
+        private readonly DocumentApprovalService $approvals,
     ) {
     }
 
@@ -232,6 +235,27 @@ class StockTransferController extends Controller
                 default => throw new \RuntimeException('Aksi transfer tidak dikenal.'),
             };
 
+            if ($action === 'submit') {
+                $this->approvals->register(DocumentApproval::TYPE_STOCK_TRANSFER, (int) $transfer->id, [
+                    'document_no' => $transfer->transfer_no,
+                    'location_id' => (int) $transfer->to_location_id,
+                    'document_date' => $transfer->request_date?->toDateString(),
+                    'total_amount' => (float) $transfer->total_value,
+                    'total_qty' => (float) $transfer->items()->sum('qty_requested'),
+                    'status' => DocumentApproval::STATUS_PENDING,
+                    'requested_by' => $userId,
+                ]);
+            } elseif ($action === 'approve') {
+                $this->approvals->syncStatus(
+                    DocumentApproval::TYPE_STOCK_TRANSFER,
+                    (int) $transfer->id,
+                    DocumentApproval::STATUS_APPROVED,
+                    $userId
+                );
+            } elseif ($action === 'cancel') {
+                $this->rejectPendingApproval(DocumentApproval::TYPE_STOCK_TRANSFER, (int) $transfer->id, $userId);
+            }
+
             ActivityLog::record($action, 'stock_transfer', "Aksi {$action} transfer {$transfer->transfer_no}");
 
             return response()->json([
@@ -247,6 +271,21 @@ class StockTransferController extends Controller
     public function getMetrics(): JsonResponse
     {
         return response()->json($this->metrics());
+    }
+
+    private function rejectPendingApproval(string $type, int $documentId, ?int $userId): void
+    {
+        DocumentApproval::query()
+            ->where('document_type', $type)
+            ->where('document_id', $documentId)
+            ->where('status', DocumentApproval::STATUS_PENDING)
+            ->update([
+                'status' => DocumentApproval::STATUS_REJECTED,
+                'approved_by' => $userId,
+                'approved_at' => now(),
+                'approval_notes' => 'Dibatalkan dari menu transfer stok',
+                'updated_at' => now(),
+            ]);
     }
 
     private function resolveTransfer(Request $request): StockTransfer

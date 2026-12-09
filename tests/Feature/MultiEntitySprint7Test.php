@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\CustomerSegment;
+use App\Models\DocumentApproval;
 use App\Models\GoodsReceipt;
 use App\Models\InterEntityPayment;
 use App\Models\InternalSaleDraft;
@@ -23,6 +24,7 @@ use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\InterEntitySettlementService;
+use App\Services\DocumentApprovalService;
 use App\Services\InternalSaleService;
 use App\Services\LocationContext;
 use App\Services\PricingService;
@@ -71,6 +73,10 @@ class MultiEntitySprint7Test extends TestCase
     protected function tearDown(): void
     {
         if ($this->grnIds !== []) {
+            DocumentApproval::query()
+                ->where('document_type', DocumentApproval::TYPE_GOODS_RECEIPT)
+                ->whereIn('document_id', $this->grnIds)
+                ->delete();
             \App\Models\PayablePayment::query()->whereIn('goods_receipt_id', $this->grnIds)->delete();
             \App\Models\GoodsReceiptItem::query()->whereIn('goods_receipt_id', $this->grnIds)->delete();
             \App\Models\StockLedger::query()
@@ -82,6 +88,10 @@ class MultiEntitySprint7Test extends TestCase
         }
 
         if ($this->poIds !== []) {
+            DocumentApproval::query()
+                ->where('document_type', DocumentApproval::TYPE_PURCHASE_ORDER)
+                ->whereIn('document_id', $this->poIds)
+                ->delete();
             \App\Models\PurchaseOrderItem::query()->whereIn('purchase_order_id', $this->poIds)->delete();
             \App\Models\PurchaseOrder::query()->whereIn('id', $this->poIds)->delete();
             $this->poIds = [];
@@ -128,6 +138,10 @@ class MultiEntitySprint7Test extends TestCase
                 ->all();
 
             if ($transferIds !== []) {
+                DocumentApproval::query()
+                    ->where('document_type', DocumentApproval::TYPE_STOCK_TRANSFER)
+                    ->whereIn('document_id', $transferIds)
+                    ->delete();
                 StockTransferItem::query()->whereIn('stock_transfer_id', $transferIds)->delete();
                 StockTransfer::query()->whereIn('id', $transferIds)->delete();
             }
@@ -2096,7 +2110,8 @@ class MultiEntitySprint7Test extends TestCase
         $management = collect($menus)->firstWhere('id', 'menu-management');
         $this->assertNotNull($management);
         $managementIds = collect($management['children'] ?? [])->pluck('id')->all();
-        $this->assertContains('menu-stock-adjustment-approval', $managementIds);
+        $this->assertContains('menu-document-approval', $managementIds);
+        $this->assertNotContains('menu-stock-adjustment-approval', $managementIds);
         $this->assertNotContains('menu-stock-adjustment-approval-warehouse', $managementIds);
         $this->assertNotContains('menu-stock-adjustment-approval-store', $managementIds);
 
@@ -2130,11 +2145,123 @@ class MultiEntitySprint7Test extends TestCase
             ->assertRedirect(route('error.denied'));
 
         // Bersihkan dokumen uji.
+        \App\Models\DocumentApproval::query()
+            ->where('document_type', \App\Models\DocumentApproval::TYPE_STOCK_ADJUSTMENT)
+            ->whereIn('document_id', [$warehouseDoc->id, $storeDoc->id])
+            ->delete();
         \App\Models\StockAdjustmentItem::query()
             ->whereIn('adjustment_id', [$warehouseDoc->id, $storeDoc->id])
             ->delete();
         \App\Models\StockAdjustment::query()
             ->whereIn('id', [$warehouseDoc->id, $storeDoc->id])
             ->delete();
+    }
+
+    public function test_stock_transfer_submission_registers_in_central_approval_inbox(): void
+    {
+        $admin = $this->admin();
+        $outlet = $this->makeOutlet();
+        $product = $this->makeProduct(40.0, 40000.0, 90000.0);
+        $user = $this->outletUser($outlet);
+
+        $this->actingAs($user);
+
+        $transfer = app(StockTransferService::class)->createOutletRequest([
+            'to_location_id' => $outlet->id,
+            'notes' => 'Permintaan untuk approval pusat',
+            'items' => [['product_id' => $product->id, 'quantity' => 5]],
+        ], (int) $user->user_id);
+
+        $response = $this->withSession(['user' => $user->toArray()])
+            ->postJson(route('stock-transfers.action'), [
+                'primary_key' => Crypt::encryptString((string) $transfer->id),
+                'action' => 'submit',
+            ]);
+        $response->assertOk();
+
+        $approval = DocumentApproval::query()
+            ->where('document_type', DocumentApproval::TYPE_STOCK_TRANSFER)
+            ->where('document_id', (int) $transfer->id)
+            ->first();
+
+        $this->assertNotNull($approval);
+        $this->assertSame(DocumentApproval::STATUS_PENDING, $approval->status);
+        $this->assertSame(StockTransfer::STATUS_SUBMITTED, $transfer->refresh()->status);
+
+        $this->actingAs($admin);
+        app(DocumentApprovalService::class)->approve($approval, (int) $admin->user_id);
+
+        $this->assertSame(DocumentApproval::STATUS_APPROVED, $approval->refresh()->status);
+        $this->assertSame(StockTransfer::STATUS_APPROVED, $transfer->refresh()->status);
+    }
+
+    public function test_document_approval_inbox_lists_and_approves_documents(): void
+    {
+        $admin = $this->admin();
+        $session = ['user' => $admin->toArray()];
+        $outlet = $this->makeOutlet();
+        $product = $this->makeProduct(10.0, 40000.0, 90000.0);
+        $token = Str::upper(Str::random(8));
+
+        // Ajukan penyesuaian stok outlet; dokumen harus menunggu approval.
+        $this->actingAs($admin)->withSession($session)->post(route('inventory.adjustments.save'), [
+            'scope' => 'outlet',
+            'location_id' => $outlet->id,
+            'type' => 'opname',
+            'adjustment_date' => now()->toDateString(),
+            'notes' => 'Inbox-' . $token,
+            'items' => [
+                ['product_id' => $product->id, 'physical_qty' => 7],
+            ],
+        ])->assertOk();
+
+        $adjustment = \App\Models\StockAdjustment::query()
+            ->where('notes', 'Inbox-' . $token)
+            ->firstOrFail();
+
+        $approval = DocumentApproval::query()
+            ->where('document_type', DocumentApproval::TYPE_STOCK_ADJUSTMENT)
+            ->where('document_id', (int) $adjustment->id)
+            ->firstOrFail();
+
+        $this->assertSame(DocumentApproval::STATUS_PENDING, $approval->status);
+
+        $this->actingAs($admin)->withSession($session)
+            ->get(route('document-approvals'))
+            ->assertOk()
+            ->assertSee(__('perfume.text_document_approval'), false);
+
+        $url = route('document-approvals.datatables') . '?' . http_build_query([
+            'document_type' => DocumentApproval::TYPE_STOCK_ADJUSTMENT,
+            'status' => DocumentApproval::STATUS_PENDING,
+            'search' => ['value' => $adjustment->adjustment_no],
+            'length' => 10,
+        ]);
+
+        $this->actingAs($admin)->withSession($session)->getJson($url)
+            ->assertOk()
+            ->assertJsonPath('recordsFiltered', 1)
+            ->assertJsonPath('data.0.document_no', $adjustment->adjustment_no);
+
+        $this->actingAs($admin)->withSession($session)
+            ->getJson(route('document-approvals.detail', ['approval' => (int) $approval->id]))
+            ->assertOk()
+            ->assertJsonPath('document_no', $adjustment->adjustment_no)
+            ->assertJsonStructure(['document_type_label', 'item_columns', 'items', 'can_approve']);
+
+        $this->actingAs($admin)->withSession($session)
+            ->postJson(route('document-approvals.approve', ['approval' => (int) $approval->id]), [
+                'approval_notes' => 'Disetujui lewat inbox',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', DocumentApproval::STATUS_APPROVED);
+
+        $this->assertSame(DocumentApproval::STATUS_APPROVED, $approval->refresh()->status);
+        $this->assertSame(\App\Models\StockAdjustment::STATUS_APPROVED, $adjustment->refresh()->status);
+
+        // Bersihkan dokumen uji.
+        DocumentApproval::query()->whereKey((int) $approval->id)->delete();
+        \App\Models\StockAdjustmentItem::query()->where('adjustment_id', (int) $adjustment->id)->delete();
+        \App\Models\StockAdjustment::query()->whereKey((int) $adjustment->id)->delete();
     }
 }

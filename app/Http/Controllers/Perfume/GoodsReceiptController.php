@@ -7,10 +7,12 @@ namespace App\Http\Controllers\Perfume;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Config;
+use App\Models\DocumentApproval;
 use App\Models\GoodsReceipt;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
+use App\Services\DocumentApprovalService;
 use App\Services\LocationContext;
 use App\Services\PurchasingService;
 use Carbon\Carbon;
@@ -29,6 +31,7 @@ class GoodsReceiptController extends Controller
     public function __construct(
         private readonly PurchasingService $purchasingService,
         private readonly LocationContext $locations,
+        private readonly DocumentApprovalService $approvals,
     ) {}
 
     public function index(): View
@@ -151,19 +154,24 @@ class GoodsReceiptController extends Controller
         $base = GoodsReceipt::query();
         $this->locations->scope($base);
 
-        $totalDebt = (float) (clone $base)->where('status', '!=', GoodsReceipt::STATUS_CANCELLED)
+        // Hanya GRN yang sudah disetujui yang dihitung sebagai penerimaan,
+        // piutang, dan nilai invoice. Dokumen pending/rejected belum
+        // mengubah stok maupun hutang supplier.
+        $received = (clone $base)->where('status', GoodsReceipt::STATUS_RECEIVED);
+
+        $totalDebt = (float) (clone $received)
             ->whereIn('payment_status', [GoodsReceipt::PAYMENT_UNPAID, GoodsReceipt::PAYMENT_PARTIAL])
             ->selectRaw('SUM(invoice_amount - paid_amount) as total')
             ->value('total') ?? 0.0;
 
-        $overdueQuery = (clone $base)->where('status', '!=', GoodsReceipt::STATUS_CANCELLED)
+        $overdueQuery = (clone $received)
             ->whereIn('payment_status', [GoodsReceipt::PAYMENT_UNPAID, GoodsReceipt::PAYMENT_PARTIAL])
             ->whereNotNull('due_date')
             ->where('due_date', '<', $today);
 
         return [
-            'total_receipts' => (clone $base)->count(),
-            'total_invoice_amount' => (float) (clone $base)->where('status', '!=', GoodsReceipt::STATUS_CANCELLED)->sum('invoice_amount'),
+            'total_receipts' => (clone $received)->count(),
+            'total_invoice_amount' => (float) (clone $received)->sum('invoice_amount'),
             'total_payables' => $totalDebt,
             'overdue_count' => (clone $overdueQuery)->count(),
             'overdue_amount' => (float) (clone $overdueQuery)->selectRaw('SUM(invoice_amount - paid_amount) as total')->value('total') ?? 0.0,
@@ -231,16 +239,26 @@ class GoodsReceiptController extends Controller
             }
 
             $payload = $request->except(['paid_amount', 'payment_method', 'payment_reference']);
-            $grn = $this->purchasingService->createGoodsReceipt($payload, $userId);
+            $grn = $this->purchasingService->submitGoodsReceipt($payload, $userId);
+
+            $this->approvals->register(DocumentApproval::TYPE_GOODS_RECEIPT, (int) $grn->id, [
+                'document_no' => $grn->grn_no,
+                'location_id' => (int) $grn->location_id,
+                'document_date' => $grn->receipt_date?->toDateString(),
+                'total_amount' => (float) $grn->invoice_amount,
+                'total_qty' => (float) $grn->items()->sum('base_quantity'),
+                'status' => DocumentApproval::STATUS_PENDING,
+                'requested_by' => $userId,
+            ]);
 
             ActivityLog::record(
                 'create',
                 'goods_receipt',
-                "Menerima barang supplier GRN #{$grn->grn_no} dari {$grn->supplier->name} senilai Rp " . number_format((float) $grn->invoice_amount, 0, ',', '.')
+                "Mengajukan GRN #{$grn->grn_no} dari {$grn->supplier->name} senilai Rp " . number_format((float) $grn->invoice_amount, 0, ',', '.')
             );
 
             return response()->json([
-                'success' => __('perfume.success_grn_created'),
+                'success' => __('perfume.success_grn_submitted'),
                 'grn_id' => $grn->id,
                 'grn_no' => $grn->grn_no,
                 'print_url' => route('purchasing.receipt.print', ['id' => $this->publicId((int) $grn->id)]),
@@ -328,6 +346,24 @@ class GoodsReceiptController extends Controller
 
         try {
             $grn = $this->purchasingService->cancelGoodsReceipt($grnId, $reason, $userId);
+
+            // Jika GRN masih menunggu approval, tutup juga inbox-nya agar tidak
+            // ada dokumen pending yang tidak bisa diproses lagi.
+            $pending = DocumentApproval::query()
+                ->where('document_type', DocumentApproval::TYPE_GOODS_RECEIPT)
+                ->where('document_id', (int) $grn->id)
+                ->where('status', DocumentApproval::STATUS_PENDING)
+                ->exists();
+
+            if ($pending) {
+                $this->approvals->syncStatus(
+                    DocumentApproval::TYPE_GOODS_RECEIPT,
+                    (int) $grn->id,
+                    DocumentApproval::STATUS_REJECTED,
+                    $userId,
+                    "Dibatalkan dari menu GRN: {$reason}"
+                );
+            }
 
             ActivityLog::record(
                 'cancel',

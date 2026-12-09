@@ -229,7 +229,9 @@
                         <label for="filter-status" class="small font-weight-bold text-muted mb-1">Status GRN</label>
                         <select id="filter-status" class="selectpicker form-control" data-width="100%">
                             <option value="all">Semua Status</option>
+                            <option value="pending">{{ __('perfume.status_pending') }}</option>
                             <option value="received">Diterima</option>
+                            <option value="rejected">{{ __('perfume.status_rejected') }}</option>
                             <option value="cancelled">Dibatalkan</option>
                         </select>
                     </div>
@@ -334,6 +336,8 @@ $(document).ready(function() {
                 className: 'text-center',
                 render: function(data) {
                     if (data === 'received') return '<span class="badge badge-success font-11">Diterima</span>';
+                    if (data === 'pending') return '<span class="badge badge-warning text-dark font-11">{{ __('perfume.status_pending') }}</span>';
+                    if (data === 'rejected') return '<span class="badge badge-danger font-11">{{ __('perfume.status_rejected') }}</span>';
                     return '<span class="badge badge-danger font-11">Batal</span>';
                 }
             },

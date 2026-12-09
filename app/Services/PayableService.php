@@ -54,6 +54,10 @@ class PayableService
                 throw new RuntimeException('Tidak dapat mencatat pembayaran pada penerimaan yang telah dibatalkan.');
             }
 
+            if ($grn->status !== GoodsReceipt::STATUS_RECEIVED) {
+                throw new RuntimeException('Pembayaran hanya dapat dicatat setelah GRN disetujui.');
+            }
+
             $remaining = (float) $grn->remaining_debt;
             if ($amount > ($remaining + 0.01)) {
                 throw new RuntimeException(
@@ -105,7 +109,7 @@ class PayableService
 
         $openReceipts = GoodsReceipt::query()
             ->with('supplier')
-            ->where('status', '!=', GoodsReceipt::STATUS_CANCELLED)
+            ->where('status', GoodsReceipt::STATUS_RECEIVED)
             ->whereIn('payment_status', [GoodsReceipt::PAYMENT_UNPAID, GoodsReceipt::PAYMENT_PARTIAL])
             ->tap(fn ($q) => $this->locations->scope($q))
             ->get();
@@ -183,7 +187,7 @@ class PayableService
         $openReceipts = GoodsReceipt::query()
             ->with(['items.product', 'items.unit'])
             ->where('supplier_id', $supplierId)
-            ->where('status', '!=', GoodsReceipt::STATUS_CANCELLED)
+            ->where('status', GoodsReceipt::STATUS_RECEIVED)
             ->whereIn('payment_status', [GoodsReceipt::PAYMENT_UNPAID, GoodsReceipt::PAYMENT_PARTIAL])
             ->tap(fn ($q) => $this->locations->scope($q))
             ->orderBy('due_date', 'asc')

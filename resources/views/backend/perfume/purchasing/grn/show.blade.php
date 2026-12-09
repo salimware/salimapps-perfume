@@ -123,6 +123,10 @@
                 <div class="hero-status hero-actions">
                     @if($grn->status === 'received')
                         <span class="badge badge-success">Diterima</span>
+                    @elseif($grn->status === 'pending')
+                        <span class="badge badge-warning text-dark">{{ __('perfume.status_pending') }}</span>
+                    @elseif($grn->status === 'rejected')
+                        <span class="badge badge-danger">{{ __('perfume.status_rejected') }}</span>
                     @else
                         <span class="badge badge-danger">Dibatalkan</span>
                     @endif
@@ -132,7 +136,7 @@
                     <a href="{{ route('purchasing.receipt.print', ['id' => $publicId]) }}" target="_blank" class="btn btn-primary btn-sm font-weight-bold">
                         <i class="fas fa-print me-1"></i> Cetak Bukti GRN
                     </a>
-                    @if($grn->remaining_debt > 0 && $grn->status !== 'cancelled')
+                    @if($grn->remaining_debt > 0 && $grn->status === 'received')
                         <button type="button" class="btn btn-success btn-sm font-weight-bold" id="btn-quick-pay">
                             <i class="fas fa-hand-holding-usd me-1"></i> Bayar Hutang Faktur
                         </button>
@@ -149,6 +153,10 @@
                         <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-clipboard-list"></i> Informasi Penerimaan</h6>
                         @if($grn->status === 'received')
                             <span class="badge badge-success">Diterima</span>
+                        @elseif($grn->status === 'pending')
+                            <span class="badge badge-warning text-dark">{{ __('perfume.status_pending') }}</span>
+                        @elseif($grn->status === 'rejected')
+                            <span class="badge badge-danger">{{ __('perfume.status_rejected') }}</span>
                         @else
                             <span class="badge badge-danger">Dibatalkan</span>
                         @endif
@@ -300,7 +308,7 @@
                 <div class="card grn-detail-card">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h6 class="font-weight-bold mb-0 text-dark"><i class="fas fa-money-check-alt"></i> Riwayat Pembayaran Hutang Faktur Ini</h6>
-                        @if($grn->remaining_debt > 0 && $grn->status !== 'cancelled')
+                        @if($grn->remaining_debt > 0 && $grn->status === 'received')
                             <button type="button" class="btn btn-outline-success btn-sm py-0" id="btn-open-pay-modal">
                                 <i class="fas fa-plus me-1"></i> Bayar Hutang
                             </button>

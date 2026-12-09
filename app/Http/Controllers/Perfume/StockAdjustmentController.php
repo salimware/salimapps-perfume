@@ -6,11 +6,13 @@ namespace App\Http\Controllers\Perfume;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\DocumentApproval;
 use App\Models\Location;
 use App\Models\Product;
 use App\Models\ProductStock;
 use App\Models\StockAdjustment;
 use App\Models\StockAdjustmentItem;
+use App\Services\DocumentApprovalService;
 use App\Services\InventoryService;
 use App\Services\LocationContext;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +27,7 @@ class StockAdjustmentController extends Controller
     public function __construct(
         private readonly InventoryService $inventory,
         private readonly LocationContext $locations,
+        private readonly DocumentApprovalService $approvals,
     ) {
     }
 
@@ -230,7 +233,7 @@ class StockAdjustmentController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($request, $type, $date, $items, $locationId): void {
+            $adjustment = DB::transaction(function () use ($request, $type, $date, $items, $locationId): StockAdjustment {
                 $adjustment = StockAdjustment::create([
                     'adjustment_no' => 'ADJ-' . now()->format('YmdHis') . '-' . str_pad((string) random_int(0, 999), 3, '0', STR_PAD_LEFT),
                     'location_id' => $locationId,
@@ -271,7 +274,18 @@ class StockAdjustmentController extends Controller
                     null,
                     $adjustment->toArray()
                 );
+
+                return $adjustment;
             });
+
+            $this->approvals->register(DocumentApproval::TYPE_STOCK_ADJUSTMENT, (int) $adjustment->id, [
+                'document_no' => $adjustment->adjustment_no,
+                'location_id' => (int) $adjustment->location_id,
+                'document_date' => $adjustment->adjustment_date?->toDateString(),
+                'total_qty' => (float) $adjustment->items()->sum(DB::raw('ABS(diff_qty)')),
+                'status' => DocumentApproval::STATUS_PENDING,
+                'requested_by' => Auth::id(),
+            ]);
         } catch (\Throwable $e) {
             return response()->json(['error' => $e->getMessage()], 422);
         }
@@ -495,6 +509,14 @@ class StockAdjustmentController extends Controller
             return response()->json(['error' => $e->getMessage()], 422);
         }
 
+        $this->approvals->syncStatus(
+            DocumentApproval::TYPE_STOCK_ADJUSTMENT,
+            (int) $document->id,
+            DocumentApproval::STATUS_APPROVED,
+            Auth::id(),
+            $notes !== '' ? $notes : null
+        );
+
         return response()->json([
             'success' => __('perfume.success_adjustment_approved'),
             'status' => StockAdjustment::STATUS_APPROVED,
@@ -558,6 +580,14 @@ class StockAdjustmentController extends Controller
         } catch (\Throwable $e) {
             return response()->json(['error' => $e->getMessage()], 422);
         }
+
+        $this->approvals->syncStatus(
+            DocumentApproval::TYPE_STOCK_ADJUSTMENT,
+            (int) $document->id,
+            DocumentApproval::STATUS_REJECTED,
+            Auth::id(),
+            $notes
+        );
 
         return response()->json([
             'success' => __('perfume.success_adjustment_rejected'),
