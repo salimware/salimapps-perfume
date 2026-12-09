@@ -2,6 +2,63 @@
 
 @section('title', $title)
 
+@push('styles')
+<style>
+  /* Kartu metrik approval: sudut membulat, bayangan halus, dan ikon
+     yang selalu berada tepat di tengah blok kanan. */
+  .approval-metrics .widget-stat {
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, .12);
+  }
+
+  .approval-metrics .widget-stat .ibox-body {
+    min-height: 96px;
+    padding: 18px 80px 18px 20px;
+  }
+
+  .approval-metrics .widget-stat h2 {
+    font-size: 30px;
+    line-height: 1.1;
+  }
+
+  .approval-metrics .widget-stat-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 100%;
+    line-height: 1;
+    font-size: 26px;
+  }
+
+  /* Select filter memakai caret kustom agar tetap terlihat saat
+     appearance bawaan browser dinonaktifkan oleh tema. */
+  .approval-filter .approval-select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    padding-right: 2rem;
+    background-color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%236c757d' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right .7rem center;
+    background-size: 12px 12px;
+    cursor: pointer;
+  }
+
+  .approval-filter .approval-select:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
+  }
+
+  .approval-filter .approval-select:disabled {
+    background-color: #e9ecef;
+    cursor: not-allowed;
+  }
+</style>
+@endpush
+
 @section('content')
 <div class="content-wrapper">
   <div class="page-heading">
@@ -24,7 +81,7 @@
   </div>
 
   <div class="page-content fade-in-up">
-    <div class="row mb-3">
+    <div class="row mb-3 approval-metrics">
       <div class="col-lg-4 col-md-6 col-12 mb-3">
         <div class="ibox bg-warning color-white widget-stat mb-0">
           <div class="ibox-body">
@@ -62,36 +119,36 @@
           </div>
 
           <div class="ibox-body">
-            <div class="row mb-3 bg-light p-3 rounded mx-0 border align-items-center">
-              <div class="col-lg-3 col-md-6 mb-2 mb-lg-0">
+            <div class="row g-3 mb-3 bg-light p-3 rounded mx-0 border align-items-end approval-filter">
+              <div class="col-12 col-md-6 col-xl-3">
                 <label class="form-label small font-weight-bold mb-1">{{ __('perfume.text_document_type') }}</label>
-                <select id="filter-document-type" class="form-control form-control-sm">
+                <select id="filter-document-type" class="form-control form-control-sm approval-select">
                   <option value="">{{ __('perfume.text_all_document_types') }}</option>
                   @foreach ($types as $value => $label)
                     <option value="{{ $value }}" {{ $type === $value ? 'selected' : '' }}>{{ $label }}</option>
                   @endforeach
                 </select>
               </div>
-              <div class="col-lg-2 col-md-6 mb-2 mb-lg-0">
+              <div class="col-12 col-md-6 col-xl-3">
                 <label class="form-label small font-weight-bold mb-1">{{ __('perfume.text_filter_status') }}</label>
-                <select id="filter-status" class="form-control form-control-sm">
+                <select id="filter-status" class="form-control form-control-sm approval-select">
                   @foreach ($statuses as $value => $label)
                     <option value="{{ $value }}" {{ $status === $value ? 'selected' : '' }}>{{ $label }}</option>
                   @endforeach
                   <option value="all" {{ $status === 'all' ? 'selected' : '' }}>{{ __('perfume.text_all') }}</option>
                 </select>
               </div>
-              <div class="col-lg-2 col-md-6 mb-2 mb-lg-0">
+              <div class="col-12 col-md-6 col-xl-3">
                 <label class="form-label small font-weight-bold mb-1">{{ __('perfume.text_location_type') }}</label>
-                <select id="filter-location-type" class="form-control form-control-sm" {{ $isGlobal ? '' : 'disabled' }}>
+                <select id="filter-location-type" class="form-control form-control-sm approval-select" {{ $isGlobal ? '' : 'disabled' }}>
                   <option value="all">{{ __('perfume.text_all_location_types') }}</option>
                   <option value="warehouse" {{ $locationType === 'warehouse' ? 'selected' : '' }}>{{ __('perfume.text_warehouse') }}</option>
                   <option value="outlet" {{ $locationType === 'outlet' ? 'selected' : '' }}>{{ __('perfume.text_store') }}</option>
                 </select>
               </div>
-              <div class="col-lg-5 col-md-6">
+              <div class="col-12 col-md-6 col-xl-3">
                 <label class="form-label small font-weight-bold mb-1">{{ __('perfume.text_location') }}</label>
-                <select id="filter-location" class="form-control form-control-sm" {{ $isGlobal ? '' : 'disabled' }}>
+                <select id="filter-location" class="form-control form-control-sm approval-select" {{ $isGlobal ? '' : 'disabled' }}>
                   @if ($isGlobal)
                     <option value="">{{ __('perfume.text_all') }}</option>
                   @endif
