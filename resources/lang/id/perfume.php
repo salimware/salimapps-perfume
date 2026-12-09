@@ -179,6 +179,8 @@ return [
     'text_min_item' => 'Minimal satu item produk dengan kuantitas valid wajib diisi.',
     'text_clear_draft' => 'Bersihkan Draft',
     'text_confirm_clear_draft' => 'Yakin ingin menghapus draft transaksi yang belum diterbitkan?',
+    'text_remove_item' => 'Hapus Item',
+    'text_confirm_remove_items' => 'Yakin ingin menghapus semua item dari daftar?',
     'text_draft_saved' => 'Draft tersimpan otomatis',
     'text_draft_restored' => 'Draft transaksi dipulihkan.',
     'text_draft_clear_success' => 'Draft transaksi dihapus.',

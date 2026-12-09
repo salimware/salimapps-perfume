@@ -179,6 +179,8 @@ return [
     'text_min_item' => 'At least one product item with a valid quantity is required.',
     'text_clear_draft' => 'Clear Draft',
     'text_confirm_clear_draft' => 'Are you sure you want to delete the unpublished draft transaction?',
+    'text_remove_item' => 'Remove Item',
+    'text_confirm_remove_items' => 'Are you sure you want to remove all items from the list?',
     'text_draft_saved' => 'Draft saved automatically',
     'text_draft_restored' => 'Draft transaction restored.',
     'text_draft_clear_success' => 'Draft transaction deleted.',

@@ -56,7 +56,10 @@
                   <label class="font-weight-bold mb-0">{{ __('perfume.text_items') }}</label>
                   <span id="draft-status" class="small text-muted ms-2"></span>
                 </div>
-                <button type="button" id="button-add-item" class="btn btn-sm btn-primary"><i class="fa fa-plus"></i> {{ __('perfume.text_add_item') }}</button>
+                <div>
+                  <button type="button" id="button-remove-items" class="btn btn-sm btn-outline-danger me-1"><i class="fa fa-trash"></i> {{ __('perfume.text_remove_item') }}</button>
+                  <button type="button" id="button-add-item" class="btn btn-sm btn-primary"><i class="fa fa-plus"></i> {{ __('perfume.text_add_item') }}</button>
+                </div>
               </div>
               <div class="invalid-feedback d-block mb-2" id="error-items"></div>
 
@@ -199,6 +202,7 @@ $(document).ready(function () {
   const draftRestoredText = "{{ __('perfume.text_draft_restored') }}";
   const draftClearText = "{{ __('perfume.text_draft_clear_success') }}";
   const confirmClearDraftText = "{{ __('perfume.text_confirm_clear_draft') }}";
+  const confirmRemoveItemsText = "{{ __('perfume.text_confirm_remove_items') }}";
   const textWarningTitle = "{{ __('perfume.text_warning') }}";
   const textDeleteLabel = "{{ __('perfume.text_delete') }}";
   const textCancelLabel = "{{ __('perfume.text_cancel') }}";
@@ -470,6 +474,31 @@ $(document).ready(function () {
         cancelButtonText: textCancelLabel,
       }).then(function (result) { if (result.isConfirmed) doClear(); });
     } else if (confirm(confirmClearDraftText)) {
+      doClear();
+    }
+  });
+
+  // Hapus semua item dari daftar keranjang (konfirmasi).
+  $('#button-remove-items').on('click', function () {
+    if (!$('#table-items tbody tr').length) return;
+
+    const doClear = function () {
+      $('#table-items tbody').empty();
+      recalc();
+      scheduleDraftSave();
+      if ($('#modal-product').hasClass('show')) renderProductPicker();
+    };
+
+    if (typeof Swal !== 'undefined' && Swal.fire) {
+      Swal.fire({
+        icon: 'question',
+        title: textWarningTitle,
+        text: confirmRemoveItemsText,
+        showCancelButton: true,
+        confirmButtonText: textDeleteLabel,
+        cancelButtonText: textCancelLabel,
+      }).then(function (result) { if (result.isConfirmed) doClear(); });
+    } else if (confirm(confirmRemoveItemsText)) {
       doClear();
     }
   });
