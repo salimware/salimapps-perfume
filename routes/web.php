@@ -342,6 +342,11 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 	Route::middleware('permission:menu-internal-sales')->group(function () {
 		Route::get('/admin/multi-entity/internal-sales/add', [InternalSaleController::class, 'showForm'])->name('internal-sales.add');
 		Route::get('/admin/multi-entity/internal-sales/prices', [InternalSaleController::class, 'prices'])->name('internal-sales.prices');
+
+		Route::get('/admin/multi-entity/internal-sales/draft', [InternalSaleController::class, 'draft'])->name('internal-sales.draft');
+		Route::post('/admin/multi-entity/internal-sales/draft/save', [InternalSaleController::class, 'saveDraft'])->name('internal-sales.draft.save');
+		Route::post('/admin/multi-entity/internal-sales/draft/clear', [InternalSaleController::class, 'clearDraft'])->name('internal-sales.draft.clear');
+
 		Route::post('/admin/multi-entity/internal-sales/save', [InternalSaleController::class, 'save'])->name('internal-sales.save');
 		Route::post('/admin/multi-entity/internal-sales/pay', [InternalSaleController::class, 'pay'])->name('internal-sales.pay');
 		Route::post('/admin/multi-entity/internal-sales/void', [InternalSaleController::class, 'void'])->name('internal-sales.void');

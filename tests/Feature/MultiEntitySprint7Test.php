@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\CustomerSegment;
 use App\Models\GoodsReceipt;
 use App\Models\InterEntityPayment;
+use App\Models\InternalSaleDraft;
 use App\Models\Location;
 use App\Models\PriceList;
 use App\Models\Product;
@@ -1871,5 +1872,118 @@ class MultiEntitySprint7Test extends TestCase
             SalesOrder::SETTLEMENT_PAID,
             $order->refresh()->settlement_status
         );
+    }
+
+    /**
+     * Draft/keranjang temporer penjualan internal: simpan, baca, pulihkan di form,
+     * lalu bersihkan. Item & field header tetap utuh setelah disimpan (persisten
+     * antar-refresh per user).
+     */
+    public function test_internal_sale_draft_save_load_clear(): void
+    {
+        $admin = $this->admin();
+        $outlet = $this->makeOutlet();
+        $product = $this->makeProduct();
+        $session = ['user' => $admin->toArray()];
+
+        // Simpan draft (header + item).
+        $this->actingAs($admin)->withSession($session)
+            ->postJson(route('internal-sales.draft.save'), [
+                'buyer_location_id' => $outlet->id,
+                'settlement_status' => SalesOrder::SETTLEMENT_UNPAID,
+                'discount_amount' => 5000,
+                'tax_rate' => 11,
+                'shipping_cost' => 2000,
+                'notes' => 'Draft test',
+                'fulfill' => 1,
+                'items' => [
+                    ['product_id' => $product->id, 'quantity' => 3, 'unit_price' => 45000],
+                ],
+            ])
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $draft = InternalSaleDraft::query()->with('items')->where('user_id', $admin->user_id)->first();
+        $this->assertNotNull($draft);
+        $this->assertSame((int) $outlet->id, (int) $draft->buyer_location_id);
+        $this->assertSame(SalesOrder::SETTLEMENT_UNPAID, $draft->settlement_status);
+        $this->assertSame(5000.0, (float) $draft->discount_amount);
+        $this->assertSame(11.0, (float) $draft->tax_rate);
+        $this->assertSame(2000.0, (float) $draft->shipping_cost);
+        $this->assertSame('Draft test', $draft->notes);
+        $this->assertTrue((bool) $draft->fulfill);
+        $this->assertSame(1, $draft->items->count());
+        $this->assertSame((int) $product->id, (int) $draft->items->first()->product_id);
+        $this->assertSame(3.0, (float) $draft->items->first()->quantity);
+        $this->assertSame(45000.0, (float) $draft->items->first()->unit_price);
+
+        // Ambil draft via endpoint JSON.
+        $this->actingAs($admin)->withSession($session)
+            ->getJson(route('internal-sales.draft'))
+            ->assertOk()
+            ->assertJsonPath('exists', true)
+            ->assertJsonPath('buyer_location_id', (int) $outlet->id)
+            ->assertJsonPath('settlement_status', SalesOrder::SETTLEMENT_UNPAID)
+            ->assertJsonPath('items.0.product_id', (int) $product->id)
+            ->assertJsonPath('items.0.quantity', 3)
+            ->assertJsonPath('items.0.unit_price', 45000);
+
+        // Form entry memuat draft (diteruskan ke view).
+        $this->actingAs($admin)->withSession($session)
+            ->get(route('internal-sales.add'))
+            ->assertOk();
+
+        // Bersihkan draft.
+        $this->actingAs($admin)->withSession($session)
+            ->postJson(route('internal-sales.draft.clear'))
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $this->assertNull(InternalSaleDraft::query()->where('user_id', $admin->user_id)->first());
+    }
+
+    /**
+     * Setelah penjualan internal berhasil diterbitkan, draft temporer user
+     * harus ikut terhapus agar tidak dipulihkan pada halaman entry berikutnya.
+     */
+    public function test_internal_sale_save_clears_draft(): void
+    {
+        $admin = $this->admin();
+        $outlet = $this->makeOutlet();
+        $product = $this->makeProduct(100.0, 40000.0, 90000.0);
+        $session = ['user' => $admin->toArray()];
+
+        $this->actingAs($admin)->withSession($session)
+            ->postJson(route('internal-sales.draft.save'), [
+                'buyer_location_id' => $outlet->id,
+                'items' => [
+                    ['product_id' => $product->id, 'quantity' => 2, 'unit_price' => 50000],
+                ],
+            ])
+            ->assertOk();
+
+        $this->assertNotNull(InternalSaleDraft::query()->where('user_id', $admin->user_id)->first());
+
+        $this->actingAs($admin)->withSession($session)
+            ->postJson(route('internal-sales.save'), [
+                'buyer_location_id' => $outlet->id,
+                'product_id' => [$product->id],
+                'quantity' => [2],
+                'unit_price' => [50000],
+                'tax_rate' => 0,
+                'settlement_status' => SalesOrder::SETTLEMENT_PAID,
+            ])
+            ->assertOk()
+            ->assertJsonStructure(['success', 'redirect']);
+
+        $order = SalesOrder::query()
+            ->where('order_type', SalesOrder::TYPE_INTERNAL_SALE)
+            ->where('buyer_location_id', $outlet->id)
+            ->latest('id')
+            ->first();
+        $this->assertNotNull($order);
+        $this->orderIds[] = (int) $order->id;
+
+        $this->assertNull(InternalSaleDraft::query()->where('user_id', $admin->user_id)->first());
     }
 }

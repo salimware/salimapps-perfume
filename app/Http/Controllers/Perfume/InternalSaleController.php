@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\CustomerSegment;
 use App\Models\InterEntityPayment;
+use App\Models\InternalSaleDraft;
+use App\Models\InternalSaleDraftItem;
 use App\Models\Location;
 use App\Models\Product;
 use App\Models\SalesOrder;
@@ -173,6 +175,9 @@ class InternalSaleController extends Controller
                 'finished_perfume' => __('perfume.type_finished_perfume'),
             ],
             'taxRate' => (float) (Location::query()->find($warehouseId)?->default_tax_rate ?? 0),
+            'draft' => $this->draftPayload(
+                InternalSaleDraft::query()->with('items')->where('user_id', (int) (auth()->id() ?? 0))->first()
+            ),
         ]);
     }
 
@@ -205,19 +210,78 @@ class InternalSaleController extends Controller
         return response()->json(['items' => $items]);
     }
 
-    public function save(Request $request): JsonResponse
+    /**
+     * Ambil draft/keranjang temporer penjualan internal milik user saat ini.
+     */
+    public function draft(): JsonResponse
     {
         if ($denied = $this->denyNonWarehouseJson()) {
             return $denied;
         }
 
-        $json = ['error' => []];
+        return response()->json($this->draftPayload(
+            InternalSaleDraft::query()->with('items')->where('user_id', (int) (auth()->id() ?? 0))->first()
+        ));
+    }
 
-        $outletId = (int) $request->input('buyer_location_id', 0);
-        if ($outletId <= 0) {
-            $json['error']['buyer_location_id'] = 'Outlet tujuan wajib dipilih.';
+    /**
+     * Simpan (upsert) draft/keranjang temporer. Seluruh state form dikirim ulang
+     * sehingga refresh halaman dapat memulihkan transaksi yang belum selesai.
+     */
+    public function saveDraft(Request $request): JsonResponse
+    {
+        if ($denied = $this->denyNonWarehouseJson()) {
+            return $denied;
         }
 
+        $userId = (int) (auth()->id() ?? 0);
+        if ($userId <= 0) {
+            return response()->json(['error' => 'Sesi pengguna tidak valid.'], 401);
+        }
+
+        $draft = InternalSaleDraft::query()->firstOrNew(['user_id' => $userId]);
+        $draft->buyer_location_id = $request->filled('buyer_location_id') ? (int) $request->input('buyer_location_id') : null;
+        $draft->settlement_status = (string) $request->input('settlement_status', SalesOrder::SETTLEMENT_PAID);
+        $draft->discount_amount = max(0.0, (float) $request->input('discount_amount', 0));
+        $draft->tax_rate = max(0.0, (float) $request->input('tax_rate', 0));
+        $draft->shipping_cost = max(0.0, (float) $request->input('shipping_cost', 0));
+        $draft->notes = $request->input('notes') ?: null;
+        $draft->fulfill = (bool) $request->input('fulfill', 1);
+        $draft->save();
+
+        $draft->items()->delete();
+        foreach ($this->parseDraftItems($request) as $item) {
+            $draft->items()->create([
+                'product_id' => $item['product_id'],
+                'quantity' => $item['quantity'],
+                'unit_price' => $item['unit_price'],
+            ]);
+        }
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Hapus draft/keranjang temporer user saat ini (mis. saat tombol reset draft).
+     */
+    public function clearDraft(): JsonResponse
+    {
+        if ($denied = $this->denyNonWarehouseJson()) {
+            return $denied;
+        }
+
+        InternalSaleDraft::query()->where('user_id', (int) (auth()->id() ?? 0))->delete();
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Parse item dari field flat yang dikirim form (product_id[], quantity[], unit_price[]).
+     *
+     * @return list<array{product_id:int, quantity:float, unit_price:float|null}>
+     */
+    private function parseItems(Request $request): array
+    {
         $items = [];
         $productIds = (array) $request->input('product_id', []);
         $quantities = (array) $request->input('quantity', []);
@@ -235,6 +299,91 @@ class InternalSaleController extends Controller
                 'unit_price' => isset($unitPrices[$idx]) && is_numeric($unitPrices[$idx]) ? (float) $unitPrices[$idx] : null,
             ];
         }
+
+        return $items;
+    }
+
+    /**
+     * Parse item draft dari array bersarang items[][product_id|quantity|unit_price].
+     *
+     * @return list<array{product_id:int, quantity:float, unit_price:float}>
+     */
+    private function parseDraftItems(Request $request): array
+    {
+        $items = [];
+        foreach ((array) $request->input('items', []) as $line) {
+            if (!is_array($line)) {
+                continue;
+            }
+            $productId = (int) ($line['product_id'] ?? 0);
+            $qty = round((float) ($line['quantity'] ?? 0), 4);
+            if ($productId <= 0 || $qty <= 0) {
+                continue;
+            }
+            $items[] = [
+                'product_id' => $productId,
+                'quantity' => $qty,
+                'unit_price' => max(0.0, (float) ($line['unit_price'] ?? 0)),
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * Bentuk payload draft untuk dikirim ke view / client.
+     *
+     * @return array{exists:bool, buyer_location_id:int|null, settlement_status:string,
+     *               discount_amount:float, tax_rate:float, shipping_cost:float,
+     *               notes:string|null, fulfill:bool, items:list<array{product_id:int, quantity:float, unit_price:float}>}
+     */
+    private function draftPayload(?InternalSaleDraft $draft): array
+    {
+        if (!$draft) {
+            return [
+                'exists' => false,
+                'buyer_location_id' => null,
+                'settlement_status' => SalesOrder::SETTLEMENT_PAID,
+                'discount_amount' => 0.0,
+                'tax_rate' => 0.0,
+                'shipping_cost' => 0.0,
+                'notes' => null,
+                'fulfill' => true,
+                'items' => [],
+            ];
+        }
+
+        return [
+            'exists' => true,
+            'buyer_location_id' => $draft->buyer_location_id,
+            'settlement_status' => (string) $draft->settlement_status,
+            'discount_amount' => (float) $draft->discount_amount,
+            'tax_rate' => (float) $draft->tax_rate,
+            'shipping_cost' => (float) $draft->shipping_cost,
+            'notes' => $draft->notes,
+            'fulfill' => (bool) $draft->fulfill,
+            'items' => $draft->items->map(fn (InternalSaleDraftItem $item): array => [
+                'product_id' => (int) $item->product_id,
+                'quantity' => (float) $item->quantity,
+                'unit_price' => (float) $item->unit_price,
+            ])->values()->all(),
+        ];
+    }
+
+    public function save(Request $request): JsonResponse
+    {
+        if ($denied = $this->denyNonWarehouseJson()) {
+            return $denied;
+        }
+
+        $json = ['error' => []];
+
+        $outletId = (int) $request->input('buyer_location_id', 0);
+        if ($outletId <= 0) {
+            $json['error']['buyer_location_id'] = 'Outlet tujuan wajib dipilih.';
+        }
+
+        $items = $this->parseItems($request);
 
         if ($items === []) {
             $json['error']['items'] = 'Minimal satu item produk dengan kuantitas valid wajib diisi.';
@@ -254,6 +403,10 @@ class InternalSaleController extends Controller
                     'notes' => $request->input('notes'),
                     'fulfill' => (bool) $request->input('fulfill', 1),
                 ], (int) (auth()->id() ?? 0) ?: null);
+
+                // Draft/keranjang temporer sudah diterbitkan: bersihkan agar tidak
+                // dipulihkan kembali saat halaman entry dibuka.
+                InternalSaleDraft::query()->where('user_id', (int) (auth()->id() ?? 0))->delete();
 
                 ActivityLog::record('create', 'internal_sale', "Menerbitkan penjualan internal {$order->order_no}", null, $order->toArray());
 

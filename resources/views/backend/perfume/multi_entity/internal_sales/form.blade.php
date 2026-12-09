@@ -26,7 +26,10 @@
         <div class="col-lg-8">
           <div class="ibox">
             <div class="ibox-head"><div class="ibox-title">{{ $subtitle }}</div>
-              <div class="ibox-tools"><a href="{{ route('internal-sales') }}" class="btn btn-secondary"><i class="fa fa-arrow-left"></i> {{ __('perfume.text_back') }}</a></div>
+              <div class="ibox-tools">
+                <button type="button" id="button-clear-draft" class="btn btn-sm btn-outline-danger me-1"><i class="fa fa-trash-o"></i> {{ __('perfume.text_clear_draft') }}</button>
+                <a href="{{ route('internal-sales') }}" class="btn btn-secondary"><i class="fa fa-arrow-left"></i> {{ __('perfume.text_back') }}</a>
+              </div>
             </div>
             <div class="ibox-body">
               <div class="row">
@@ -49,7 +52,10 @@
               <p class="small text-muted">{{ __('perfume.text_internal_price_source') }}</p>
 
               <div class="d-flex justify-content-between align-items-center mb-2">
-                <label class="font-weight-bold mb-0">{{ __('perfume.text_items') }}</label>
+                <div>
+                  <label class="font-weight-bold mb-0">{{ __('perfume.text_items') }}</label>
+                  <span id="draft-status" class="small text-muted ms-2"></span>
+                </div>
                 <button type="button" id="button-add-item" class="btn btn-sm btn-primary"><i class="fa fa-plus"></i> {{ __('perfume.text_add_item') }}</button>
               </div>
               <div class="invalid-feedback d-block mb-2" id="error-items"></div>
@@ -181,7 +187,24 @@ $(document).ready(function () {
 
   const products = @json($productsJson);
   const typeLabels = @json($typeLabels);
+  const draft = @json($draft);
   let priceMap = {};
+
+  // Konfigurasi & teks autosave draft
+  const pricesUrl = "{{ route('internal-sales.prices') }}";
+  const draftSaveUrl = "{{ route('internal-sales.draft.save') }}";
+  const draftClearUrl = "{{ route('internal-sales.draft.clear') }}";
+  const defaultTaxRate = Number("{{ $taxRate }}");
+  const draftSavedText = "{{ __('perfume.text_draft_saved') }}";
+  const draftRestoredText = "{{ __('perfume.text_draft_restored') }}";
+  const draftClearText = "{{ __('perfume.text_draft_clear_success') }}";
+  const confirmClearDraftText = "{{ __('perfume.text_confirm_clear_draft') }}";
+  const textWarningTitle = "{{ __('perfume.text_warning') }}";
+  const textDeleteLabel = "{{ __('perfume.text_delete') }}";
+  const textCancelLabel = "{{ __('perfume.text_cancel') }}";
+  let isRestoring = false;
+  let draftTimer = null;
+  let isSubmitting = false;
 
   // Inisialisasi semua select statis dengan bootstrap-select (ikon caret)
   $('#input-buyer_location_id').selectpicker();
@@ -215,6 +238,7 @@ $(document).ready(function () {
     row.append('<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove" title="{{ __('perfume.text_delete') }}"><i class="fa fa-trash"></i></button></td>');
     $('#table-items tbody').append(row);
     recalc();
+    scheduleDraftSave();
   }
 
   function removeProductFromCart(productId) {
@@ -280,6 +304,120 @@ $(document).ready(function () {
     $('#summary-grand').text(fmt(grand));
   }
 
+  // ---------- Draft / keranjang temporer ----------
+
+  function flashDraftStatus(text) {
+    $('#draft-status').text(text).stop(true, true).fadeIn(150).delay(1500).fadeOut(500);
+  }
+
+  function collectDraft() {
+    const items = [];
+    $('#table-items tbody tr').each(function () {
+      const pid = $(this).find('input[name="product_id[]"]').val();
+      const qty = Number($(this).find('.qty').val() || 0);
+      const price = Number($(this).find('.price').val() || 0);
+      if (pid && qty > 0) {
+        items.push({ product_id: Number(pid), quantity: qty, unit_price: price });
+      }
+    });
+    return {
+      buyer_location_id: $('#input-buyer_location_id').val() || '',
+      settlement_status: $('select[name="settlement_status"]').val() || 'paid',
+      discount_amount: $('#input-discount_amount').val() || 0,
+      tax_rate: $('#input-tax_rate').val() || 0,
+      shipping_cost: $('#input-shipping_cost').val() || 0,
+      notes: $('textarea[name="notes"]').val() || '',
+      fulfill: $('#input-fulfill').is(':checked') ? 1 : 0,
+      items: items,
+    };
+  }
+
+  function scheduleDraftSave() {
+    clearTimeout(draftTimer);
+    if (isSubmitting) return;
+    draftTimer = setTimeout(function () {
+      $.post(draftSaveUrl, collectDraft())
+        .done(function () { flashDraftStatus(draftSavedText); })
+        .fail(function () { /* draft gagal tersimpan: abaikan, form tetap bisa dipakai */ });
+    }, 500);
+  }
+
+  function restoreDraft() {
+    if (!draft || !draft.exists) return;
+
+    isRestoring = true;
+    $('#input-buyer_location_id').selectpicker('val', draft.buyer_location_id || '');
+    isRestoring = false;
+
+    $('#input-discount_amount').val(draft.discount_amount || 0);
+    $('#input-tax_rate').val(draft.tax_rate != null ? draft.tax_rate : defaultTaxRate);
+    $('#input-shipping_cost').val(draft.shipping_cost || 0);
+    $('select[name="settlement_status"]').selectpicker('val', draft.settlement_status || 'paid');
+    $('textarea[name="notes"]').val(draft.notes || '');
+    $('#input-fulfill').prop('checked', draft.fulfill !== false);
+
+    const tbody = $('#table-items tbody').empty();
+    (draft.items || []).forEach(function (it) {
+      const product = products.find(function (p) { return p.id === Number(it.product_id); });
+      if (!product) return;
+      const row = $('<tr>').attr('data-product-id', product.id);
+      row.append('<td class="align-middle"><input type="hidden" name="product_id[]" value="' + product.id + '"><span class="font-weight-bold">' + escapeHtml(product.label) + '</span></td>');
+      row.append('<td><input type="number" name="quantity[]" step="0.0001" min="0.0001" class="form-control qty" value="' + Number(it.quantity) + '"></td>');
+      row.append('<td><input type="number" name="unit_price[]" step="0.01" min="0" class="form-control price" value="' + Number(it.unit_price) + '"></td>');
+      row.append('<td class="text-end align-middle subtotal">Rp 0</td>');
+      row.append('<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove" title="{{ __('perfume.text_delete') }}"><i class="fa fa-trash"></i></button></td>');
+      tbody.append(row);
+    });
+
+    recalc();
+
+    // Muat harga internal outlet untuk modal picker (tanpa menimpa harga tersimpan).
+    if (draft.buyer_location_id) {
+      $.get(pricesUrl, { buyer_location_id: draft.buyer_location_id }, function (res) {
+        priceMap = {};
+        (res.items || []).forEach(function (item) { priceMap[item.product_id] = item.unit_price; });
+        if ($('#modal-product').hasClass('show')) renderProductPicker();
+      });
+    }
+
+    flashDraftStatus(draftRestoredText);
+  }
+
+  function resetFormUi() {
+    $('#table-items tbody').empty();
+    $('#input-discount_amount').val(0);
+    $('#input-tax_rate').val(defaultTaxRate);
+    $('#input-shipping_cost').val(0);
+    $('select[name="settlement_status"]').selectpicker('val', 'paid');
+    $('#input-buyer_location_id').selectpicker('val', '');
+    $('textarea[name="notes"]').val('');
+    $('#input-fulfill').prop('checked', true);
+    priceMap = {};
+    recalc();
+  }
+
+  $('#button-clear-draft').on('click', function () {
+    const doClear = function () {
+      $.post(draftClearUrl).done(function () {
+        resetFormUi();
+        flashDraftStatus(draftClearText);
+      });
+    };
+
+    if (typeof Swal !== 'undefined' && Swal.fire) {
+      Swal.fire({
+        icon: 'question',
+        title: textWarningTitle,
+        text: confirmClearDraftText,
+        showCancelButton: true,
+        confirmButtonText: textDeleteLabel,
+        cancelButtonText: textCancelLabel,
+      }).then(function (result) { if (result.isConfirmed) doClear(); });
+    } else if (confirm(confirmClearDraftText)) {
+      doClear();
+    }
+  });
+
   // Modal pilih produk berdasarkan jenis
   $('#button-add-item').on('click', function () {
     $('#modal-product').modal('show');
@@ -302,6 +440,7 @@ $(document).ready(function () {
       removeProductFromCart(id);
     }
     renderProductPicker();
+    scheduleDraftSave();
   });
 
   $('#input-select-all').on('change', function () {
@@ -317,11 +456,17 @@ $(document).ready(function () {
     $(this).closest('tr').remove();
     if ($('#modal-product').hasClass('show')) renderProductPicker();
     recalc();
+    scheduleDraftSave();
   });
 
-  $(document).on('input change', '.qty, .price, #input-discount_amount, #input-tax_rate, #input-shipping_cost', recalc);
+  $(document).on('input change', '.qty, .price, #input-discount_amount, #input-tax_rate, #input-shipping_cost, textarea[name="notes"], #input-fulfill', function () {
+    recalc();
+    scheduleDraftSave();
+  });
+  $('select[name="settlement_status"]').on('changed.bs.select', scheduleDraftSave);
 
   $('#input-buyer_location_id').on('changed.bs.select', function () {
+    if (isRestoring) return;
     const outletId = $(this).val();
     priceMap = {};
     if (!outletId) {
@@ -332,10 +477,11 @@ $(document).ready(function () {
         if (product) $(this).find('.price').val(product.cost || 0);
       });
       recalc();
+      scheduleDraftSave();
       return;
     }
 
-    $.get("{{ route('internal-sales.prices') }}", { buyer_location_id: outletId }, function (res) {
+    $.get(pricesUrl, { buyer_location_id: outletId }, function (res) {
       (res.items || []).forEach(function (item) { priceMap[item.product_id] = item.unit_price; });
 
       $('#table-items tbody tr').each(function () {
@@ -346,8 +492,12 @@ $(document).ready(function () {
       });
       recalc();
       if ($('#modal-product').hasClass('show')) renderProductPicker();
+      scheduleDraftSave();
     });
   });
+
+  // Pulihkan draft transaksi (jika ada) setelah semua handler terpasang.
+  restoreDraft();
 
   $('#form-internal-sale').on('submit', function (e) {
     e.preventDefault();
@@ -373,6 +523,11 @@ $(document).ready(function () {
     const btn = $('#button-submit');
     btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> {{ __('perfume.text_saving') }}');
 
+    // Hentikan autosave draft saat submit agar tidak membuat draft kembali
+    // setelah server menghapusnya pada penjualan yang berhasil.
+    isSubmitting = true;
+    clearTimeout(draftTimer);
+
     $.ajax({
       url: $(this).attr('action'), type: 'POST', data: $(this).serialize(), dataType: 'json',
       success: function (res) {
@@ -383,6 +538,9 @@ $(document).ready(function () {
           });
           if (res.error.general) showAlert('{{ __('perfume.text_warning') }}', res.error.general, 'warning');
         } else if (res.success) {
+          // Bersihkan draft di sisi klien juga (pengaman tambahan bila ada
+          // permintaan autosave yang masih berjalan).
+          $.post(draftClearUrl);
           showAlert('{{ __('perfume.text_success') }}', res.success, 'success', function () { window.location.href = res.redirect; });
         }
       },
@@ -390,7 +548,10 @@ $(document).ready(function () {
         const msg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : '{{ __('perfume.text_general_error') }}';
         showAlert('{{ __('perfume.text_error') }}', msg, 'error');
       },
-      complete: function () { btn.prop('disabled', false).html('<i class="fa fa-save me-1"></i> {{ __('perfume.text_save_internal_sale') }}'); }
+      complete: function () {
+        btn.prop('disabled', false).html('<i class="fa fa-save me-1"></i> {{ __('perfume.text_save_internal_sale') }}');
+        isSubmitting = false;
+      }
     });
   });
 });
