@@ -2863,7 +2863,7 @@ a.text-danger:hover, a.text-danger:focus {
   -webkit-box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08); }
   .header .page-brand {
-    width: 220px;
+    width: 250px;
     display: -webkit-inline-box;
     display: -webkit-inline-flex;
     display: -ms-inline-flexbox;
@@ -3006,7 +3006,7 @@ a.text-danger:hover, a.text-danger:focus {
     margin-left: 0 !important; } }
 
 .page-sidebar {
-  width: 220px;
+  width: 250px;
   min-height: 100%;
   position: absolute;
   top: 0;
@@ -3063,6 +3063,10 @@ a.text-danger:hover, a.text-danger:focus {
 .side-menu > li a {
   white-space: nowrap;
   overflow: hidden; }
+
+/* Beri ruang kanan pada menu ber-submenu agar judul tidak menutupi ikon arrow */
+.side-menu > li > a.parent {
+  padding-right: 34px; }
 
 .side-menu .nav-2-level > li > a {
   padding: 7px 10px 7px 45px; }
@@ -3135,7 +3139,7 @@ body:not(.fixed-layout).sidebar-mini .admin-block {
     display: none; }
 
 body.fixed-layout.sidebar-mini .page-sidebar, body.fixed-layout.sidebar-mini .page-brand {
-  margin-left: -220px;
+  margin-left: -250px;
   visibility: hidden; }
 
 body.fixed-layout.sidebar-mini .content-wrapper {
@@ -3172,7 +3176,7 @@ body.fixed-layout.sidebar-mini .content-wrapper {
   background-color: #f7f7f7;
   background-color: #f2f2f2;
   background-color: #f1f1f1;
-  margin-left: 220px;
+  margin-left: 250px;
   padding: 0 15px 60px 15px;
   -webkit-transition: margin .2s ease-in-out;
   -o-transition: margin .2s ease-in-out;
