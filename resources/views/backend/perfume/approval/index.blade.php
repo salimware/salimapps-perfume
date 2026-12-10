@@ -82,6 +82,7 @@
     font-size: 13px; position: relative; z-index: 2;
   }
   .approval-filter-section > [class*="col-"] > label { display: block; min-height: 18px; line-height: 18px; }
+  .approval-filter-title { color: #334155; font-size: 13px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
   .approval-filter-section .bootstrap-select > .dropdown-toggle {
     min-height: 38px; padding: 7px 12px; border: 1px solid #cbd5e1;
     border-radius: 6px; background: #fff; color: #1e293b; font-size: 13.5px;
@@ -218,6 +219,12 @@
         <div class="mb-3 d-none" id="detail-decision-info"></div>
 
         <div class="row g-3 mb-3 mx-0 approval-filter-section">
+          <div class="col-12 d-flex justify-content-between align-items-center flex-wrap" style="gap: 8px;">
+            <div class="approval-filter-title"><i class="fas fa-sliders text-primary me-1"></i> {{ __('perfume.text_filter') }}</div>
+            <button type="button" id="button-reset-approval-filter" class="btn btn-outline-secondary btn-sm">
+              <i class="fas fa-rotate-left me-1"></i> {{ __('perfume.text_reset_filter') }}
+            </button>
+          </div>
           <div class="col-12 col-md-6 col-xl-3">
             <label class="small font-weight-bold mb-1">{{ __('perfume.text_document_type') }}</label>
             <select id="filter-document-type" class="selectpicker form-control po-filter w-100" data-width="100%">
@@ -498,6 +505,25 @@ $(document).ready(function () {
   // Reset filter lokasi jika jenis lokasi berubah
   $('#filter-location').on('changed.bs.select', function () {
     table.ajax.reload();
+  });
+
+  // Tombol reset: kembalikan semua filter ke default (semua jenis dokumen,
+  // status Pending, semua jenis lokasi & lokasi). Jika filter tingkat halaman
+  // (jenis lokasi / lokasi) sedang aktif, muat ulang halaman agar daftar
+  // lokasi dan metrik ikut ter-reset.
+  $('#button-reset-approval-filter').on('click', function () {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.has('location_type') || params.has('location_id')) {
+      window.location.href = "{{ route('document-approvals') }}";
+      return;
+    }
+
+    $('#filter-document-type').selectpicker('val', '');
+    $('#filter-status').selectpicker('val', 'pending');
+    $('#filter-location').selectpicker('val', '');
+    $('#table-document-approvals_filter input').val('');
+    table.search('').draw();
   });
 
   function escapeHtml(string) {
