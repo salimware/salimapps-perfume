@@ -379,6 +379,7 @@ return [
     'text_delivery_search_placeholder' => 'Cari no. surat jalan, no. faktur, penerima, kurir, ekspedisi, atau resi...',
     'text_reset_filter' => 'Reset Filter',
     'text_search_placeholder' => 'Pencarian...',
+    'text_approval_search_placeholder' => 'Cari dokumen, lokasi, atau pengaju...',
     'col_do_no' => 'No. Surat Jalan',
     'col_so_no' => 'No. Faktur SO',
     'col_delivery_date' => 'Tanggal Kirim',

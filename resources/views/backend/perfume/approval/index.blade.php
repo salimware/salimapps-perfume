@@ -113,18 +113,23 @@
     border-color: #86b7fe; box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
   }
 
-  .approval-search .input-group-text {
-    border-color: #cbd5e1; border-right: 0; border-radius: 6px 0 0 6px;
-    background: #fff; color: #64748b;
+  /* Kotak pencarian tabel: dibuat jelas terlihat (ikon, border, placeholder) */
+  .approval-table-card .dataTables_filter { text-align: right; }
+  .approval-table-card .dataTables_filter label { display: inline-flex; align-items: center; margin-bottom: 0; }
+  .approval-table-card .dataTables_filter input[type="search"] {
+    width: 330px; max-width: 100%; height: 38px;
+    padding: 7px 12px 7px 34px;
+    border: 1px solid #cbd5e1; border-radius: 6px;
+    background-color: #fff; color: #1e293b; font-size: 13.5px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: left .75rem center; background-size: 14px 14px;
+    transition: border-color .15s ease, box-shadow .15s ease;
   }
-  .approval-search .form-control {
-    min-height: 38px; border-color: #cbd5e1; border-left: 0; font-size: 13.5px;
+  .approval-table-card .dataTables_filter input[type="search"]::placeholder { color: #94a3b8; opacity: 1; }
+  .approval-table-card .dataTables_filter input[type="search"]:focus {
+    border-color: #6366f1; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2);
+    outline: none;
   }
-  .approval-search .form-control:focus { border-color: #cbd5e1; box-shadow: none; }
-  .approval-search .input-group:focus-within { border-radius: 6px; box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .2); }
-  .approval-search .input-group:focus-within .input-group-text,
-  .approval-search .input-group:focus-within .form-control,
-  .approval-search .input-group:focus-within .btn { border-color: #6366f1; }
 
   .modal-dialog { max-width: 900px; }
   .modal-header { padding: 16px 20px; border-bottom: 1px solid #e2e8f0; }
@@ -142,6 +147,8 @@
     .approval-metric-card .card-body { min-height: 96px; padding: 14px 12px; }
     .approval-metric-card .metric-icon { flex-basis: 40px; width: 40px; height: 40px; margin-right: 10px; font-size: 17px; }
     .approval-metric-card .metric-value { font-size: 22px; }
+    .approval-table-card .dataTables_filter { width: 100%; text-align: left; margin-bottom: 8px; }
+    .approval-table-card .dataTables_filter input[type="search"] { width: 100%; }
   }
 </style>
 @endpush
@@ -409,6 +416,7 @@ $(document).ready(function () {
   const cancelLabel = "{{ __('perfume.text_cancel') }}";
   const noItemsText = "{{ __('perfume.text_no_items') }}";
   const loadingText = "{{ __('perfume.text_loading') }}";
+  const searchPlaceholderText = "{{ __('perfume.text_approval_search_placeholder') }}";
 
   let currentId = null;
   const modalEl = document.getElementById('modal-approval');
@@ -461,6 +469,8 @@ $(document).ready(function () {
     ],
     language: {
       processing: loadingText,
+      search: '',
+      searchPlaceholder: searchPlaceholderText,
       emptyTable: "{{ __('perfume.text_no_data') }}",
       info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ dokumen",
       paginate: {
@@ -471,6 +481,12 @@ $(document).ready(function () {
       }
     }
   });
+
+  // Pastikan kotak pencarian tabel punya placeholder & label aksesibilitas
+  // (label bawaan DataTables dikosongkan agar kotak terlihat bersih).
+  $('#table-document-approvals_filter input')
+    .attr('placeholder', searchPlaceholderText)
+    .attr('aria-label', searchPlaceholderText);
 
   // Inisialisasi bootstrap-select untuk semua dropdown filter
   $('.selectpicker').each(function() {

@@ -379,6 +379,7 @@ return [
     'text_delivery_search_placeholder' => 'Search DO no., invoice no., recipient, courier, expedition, or tracking no...',
     'text_reset_filter' => 'Reset Filter',
     'text_search_placeholder' => 'Search...',
+    'text_approval_search_placeholder' => 'Search document, location, or requester...',
     'col_do_no' => 'DO No.',
     'col_so_no' => 'SO Invoice No.',
     'col_delivery_date' => 'Delivery Date',
