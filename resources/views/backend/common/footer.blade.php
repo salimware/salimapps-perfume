@@ -26,7 +26,8 @@
         position: fixed !important;
         bottom: 0 !important;
         right: 0 !important;
-        left: 220px !important;
+        /* Sidebar (expanded) is 250px wide; match it so text is not hidden. */
+        left: 250px !important;
         width: auto !important;
         height: 48px !important;
         display: flex !important;
@@ -45,7 +46,7 @@
         left: 60px !important;
     }
 
-    /* When fixed-layout with sidebar-mini is active, sidebar is hidden (-220px) */
+    /* When fixed-layout with sidebar-mini is active, sidebar is hidden (-250px) */
     body.fixed-layout.sidebar-mini .page-footer {
         left: 0 !important;
     }
@@ -65,7 +66,8 @@
         margin-right: auto !important;
         left: 0 !important;
         right: 0 !important;
-        padding-left: 235px !important;
+        /* 250px sidebar + 15px content padding. */
+        padding-left: 265px !important;
     }
     body.boxed-layout.sidebar-mini .page-footer {
         padding-left: 75px !important;
