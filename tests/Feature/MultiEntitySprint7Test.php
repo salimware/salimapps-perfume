@@ -2982,4 +2982,69 @@ class MultiEntitySprint7Test extends TestCase
             StockTransfer::query()->whereKey($transferId)->delete();
         }
     }
+
+    public function test_stock_transfer_supports_inter_outlet_and_return_to_warehouse(): void
+    {
+        $outletA = $this->makeOutlet();
+        $outletB = $this->makeOutlet();
+        $product = $this->makeProduct(100.0, 40000.0, 90000.0);
+        $supervisor = $this->supervisorUser([$outletA, $outletB]);
+        $warehouseId = (int) Location::defaultWarehouseId();
+
+        $supervisorSession = ['user' => $supervisor->toArray()];
+
+        // Supervisor membuat transfer antar toko A -> B.
+        $this->actingAs($supervisor)->withSession($supervisorSession)
+            ->post(route('stock-transfers.save'), [
+                'from_location_id' => (int) $outletA->id,
+                'to_location_id' => (int) $outletB->id,
+                'request_date' => now()->toDateString(),
+                'product_id' => [(int) $product->id],
+                'quantity' => [2],
+            ])->assertOk()->assertJsonStructure(['success']);
+        $interStore = StockTransfer::query()
+            ->where('from_location_id', $outletA->id)
+            ->where('to_location_id', $outletB->id)
+            ->latest('id')->firstOrFail();
+
+        // Supervisor membuat retur B -> gudang.
+        $this->actingAs($supervisor)->withSession($supervisorSession)
+            ->post(route('stock-transfers.save'), [
+                'from_location_id' => (int) $outletB->id,
+                'to_location_id' => $warehouseId,
+                'request_date' => now()->toDateString(),
+                'product_id' => [(int) $product->id],
+                'quantity' => [1],
+            ])->assertOk()->assertJsonStructure(['success']);
+        $returnTransfer = StockTransfer::query()
+            ->where('from_location_id', $outletB->id)
+            ->where('to_location_id', $warehouseId)
+            ->latest('id')->firstOrFail();
+
+        // Keduanya terlihat oleh supervisor (sisi asal) dan berlabel location.
+        $base = route('stock-transfers.datatables') . '?draw=1&start=0&length=100&status=all';
+        $rows = collect($this->actingAs($supervisor)->withSession($supervisorSession)
+            ->getJson($base)->assertOk()->json('data'))->keyBy('id');
+        $this->assertSame('location', $rows[(int) $interStore->id]['origin'] ?? null);
+        $this->assertSame('location', $rows[(int) $returnTransfer->id]['origin'] ?? null);
+
+        $filtered = $this->actingAs($supervisor)->withSession($supervisorSession)
+            ->getJson($base . '&origin=location')->assertOk();
+        $filteredIds = collect($filtered->json('data'))->pluck('id')->all();
+        $this->assertContains((int) $interStore->id, $filteredIds);
+        $this->assertContains((int) $returnTransfer->id, $filteredIds);
+
+        // Detail dapat dibuka sisi tujuan (staf outlet B) dengan label asal lokasi.
+        $outletBUser = $this->outletUser($outletB);
+        $this->actingAs($outletBUser)->withSession(['user' => $outletBUser->toArray()])
+            ->get(route('stock-transfers.show', ['primary_key' => Crypt::encryptString((string) $interStore->id)]))
+            ->assertOk()
+            ->assertSee(__('perfume.text_transfer_origin_location'), false);
+
+        // Bersihkan dokumen uji; item produk ikut dibersihkan tearDown lewat productIds.
+        foreach ([$interStore->id, $returnTransfer->id] as $transferId) {
+            StockTransferItem::query()->where('stock_transfer_id', $transferId)->delete();
+            StockTransfer::query()->whereKey($transferId)->delete();
+        }
+    }
 }

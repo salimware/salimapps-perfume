@@ -31,16 +31,34 @@
             <div class="row">
               <div class="col-md-4 mb-3">
                 <label class="font-weight-bold">{{ __('perfume.text_source_location') }}</label>
-                <input type="text" class="form-control" value="{{ $fromLocation?->name ?? '-' }}" disabled>
+                @if (!empty($canChooseLocations))
+                  <select id="input-from_location_id" name="from_location_id" class="form-control">
+                    @foreach ($locations as $location)
+                      <option value="{{ $location->id }}" @selected((int) $location->id === (int) ($fromLocation?->id ?? 0))>{{ $location->name }} ({{ $location->type === 'warehouse' ? __('perfume.text_warehouse') : __('perfume.text_store') }})</option>
+                    @endforeach
+                  </select>
+                  <div class="invalid-feedback" id="error-from_location_id"></div>
+                @else
+                  <input type="text" class="form-control" value="{{ $fromLocation?->name ?? '-' }}" disabled>
+                @endif
               </div>
               <div class="col-md-4 mb-3">
-                <label class="font-weight-bold">{{ __('perfume.text_outlet_destination') }} <span class="text-danger">*</span></label>
-                <select id="input-to_location_id" name="to_location_id" class="form-control" required @if (!empty($isOutletUser) && $outlets->count() <= 1) disabled @endif>
-                  <option value="">{{ __('perfume.text_select_outlet') }}</option>
-                  @foreach ($outlets as $outlet)
-                    <option value="{{ $outlet->id }}" @if ((int) $outlet->id === (int) ($selectedOutletId ?? 0)) selected @endif>{{ $outlet->name }} ({{ $outlet->code }})</option>
-                  @endforeach
-                </select>
+                <label class="font-weight-bold">{{ !empty($canChooseLocations) ? __('perfume.text_transfer_destination') : __('perfume.text_outlet_destination') }} <span class="text-danger">*</span></label>
+                @if (!empty($canChooseLocations))
+                  <select id="input-to_location_id" name="to_location_id" class="form-control" required>
+                    <option value="">{{ __('perfume.text_select') }}</option>
+                    @foreach ($locations as $location)
+                      <option value="{{ $location->id }}">{{ $location->name }} ({{ $location->type === 'warehouse' ? __('perfume.text_warehouse') : __('perfume.text_store') }})</option>
+                    @endforeach
+                  </select>
+                @else
+                  <select id="input-to_location_id" name="to_location_id" class="form-control" required @if (!empty($isOutletUser) && $outlets->count() <= 1) disabled @endif>
+                    <option value="">{{ __('perfume.text_select_outlet') }}</option>
+                    @foreach ($outlets as $outlet)
+                      <option value="{{ $outlet->id }}" @selected((int) $outlet->id === (int) ($selectedOutletId ?? 0))>{{ $outlet->name }} ({{ $outlet->code }})</option>
+                    @endforeach
+                  </select>
+                @endif
                 <div class="invalid-feedback" id="error-to_location_id"></div>
               </div>
               <div class="col-md-4 mb-3">
@@ -78,7 +96,7 @@
               </div>
             @endunless
 
-            @if (!empty($isOutletUser))
+            @if (!empty($isOutletUser) && empty($canChooseLocations))
               <div class="alert alert-info py-2 small mb-3">
                 <i class="fa fa-info-circle me-1"></i>
                 {{ __('perfume.text_transfer_outlet_info') }}
@@ -149,6 +167,12 @@ $(document).ready(function () {
     if (!$('#input-to_location_id').val()) {
       $('#input-to_location_id').addClass('is-invalid');
       $('#error-to_location_id').text('{{ __('perfume.text_outlet_destination_required') }}');
+      return;
+    }
+
+    if ($('#input-from_location_id').length && $('#input-from_location_id').val() && $('#input-from_location_id').val() === $('#input-to_location_id').val()) {
+      $('#input-to_location_id').addClass('is-invalid');
+      $('#error-to_location_id').text('{{ __('perfume.error_transfer_same_location') }}');
       return;
     }
 

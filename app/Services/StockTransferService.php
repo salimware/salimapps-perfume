@@ -74,6 +74,35 @@ class StockTransferService
         });
     }
 
+    /**
+     * Transfer antarlokasi generik (toko A -> toko B, retur toko -> gudang,
+     * dst.). Pembuat wajib berwenang atas lokasi asal; tujuan outlet wajib
+     * berada dalam wewenangnya, sedangkan tujuan gudang (retur) tidak
+     * menuntut akses lokasi tujuan bagi pengirim outlet.
+     *
+     * @param  array{from_location_id?:int|null, to_location_id:int, request_date?:string|null, notes?:string|null, items:list<array{product_id:int, quantity:float, unit_price?:float|null, unit_cost?:float|null, unit_id?:int|null, notes?:string|null}>}  $payload
+     */
+    public function createInterLocation(array $payload, ?int $userId = null): StockTransfer
+    {
+        return DB::transaction(function () use ($payload, $userId): StockTransfer {
+            $fromId = (int) ($payload['from_location_id'] ?? 0);
+            $toId = (int) ($payload['to_location_id'] ?? 0);
+
+            if ($fromId <= 0 || $toId <= 0) {
+                throw new RuntimeException('Lokasi asal dan tujuan wajib dipilih.');
+            }
+
+            $this->locations->assertLocationAccess($fromId);
+
+            $to = Location::query()->findOrFail($toId);
+            if ($to->isOutlet()) {
+                $this->locations->assertLocationAccess($toId);
+            }
+
+            return $this->persist($payload, $userId, $fromId, $toId);
+        });
+    }
+
     public function submit(StockTransfer $transfer, ?int $userId = null): StockTransfer
     {
         return DB::transaction(function () use ($transfer): StockTransfer {

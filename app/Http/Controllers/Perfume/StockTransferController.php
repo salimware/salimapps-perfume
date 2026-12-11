@@ -67,7 +67,13 @@ class StockTransferController extends Controller
         $user = $this->locations->user();
 
         if ($this->locations->isOutletUser() && $user) {
-            $base->whereIn('to_location_id', $this->locations->accessibleLocationIds());
+            $accessibleIds = $this->locations->accessibleLocationIds();
+            // User outlet melihat transfer yang masuk ke tokonya maupun yang
+            // dikirim dari tokonya (transfer antar toko / retur ke gudang).
+            $base->where(function ($q) use ($accessibleIds): void {
+                $q->whereIn('to_location_id', $accessibleIds)
+                    ->orWhereIn('from_location_id', $accessibleIds);
+            });
         } else {
             $this->locations->scope($base, 'from_location_id');
         }
@@ -80,16 +86,22 @@ class StockTransferController extends Controller
             ->when($origin === 'internal_sale', fn ($q) => $q->whereNotNull('internal_sale_id'))
             ->when($origin === 'outlet_request', function ($q) use ($outletRequesterIds): void {
                 $q->whereNull('internal_sale_id')
+                    ->whereIn('from_location_id', Location::query()->where('type', Location::TYPE_WAREHOUSE)->select('id'))
                     ->whereIn('requested_by', $outletRequesterIds !== [] ? $outletRequesterIds : [-1]);
             })
             ->when($origin === 'warehouse', function ($q) use ($outletRequesterIds): void {
                 $q->whereNull('internal_sale_id')
+                    ->whereIn('from_location_id', Location::query()->where('type', Location::TYPE_WAREHOUSE)->select('id'))
                     ->where(function ($w) use ($outletRequesterIds): void {
                         $w->whereNull('requested_by');
                         if ($outletRequesterIds !== []) {
                             $w->orWhereNotIn('requested_by', $outletRequesterIds);
                         }
                     });
+            })
+            ->when($origin === 'location', function ($q): void {
+                $q->whereNull('internal_sale_id')
+                    ->whereIn('from_location_id', Location::query()->where('type', Location::TYPE_OUTLET)->select('id'));
             })
             ->when($outletId, fn ($q) => $q->where('to_location_id', $outletId))
             ->when($this->isValidDateFilter($startDate), fn ($q) => $q->whereDate('request_date', '>=', $startDate))
@@ -127,18 +139,18 @@ class StockTransferController extends Controller
             'outlet_request' => 'badge-info',
             'internal_sale' => 'badge-primary',
             'warehouse' => 'badge-secondary',
+            'location' => 'badge-success',
         ];
 
         $originLabels = [
             'outlet_request' => __('perfume.text_transfer_origin_outlet_request'),
             'internal_sale' => __('perfume.text_transfer_origin_internal_sale'),
             'warehouse' => __('perfume.text_transfer_origin_warehouse'),
+            'location' => __('perfume.text_transfer_origin_location'),
         ];
 
         $data = $rows->map(function (StockTransfer $t) use ($outletRequesterIds, $canViewInternalInvoices, $originBadges, $originLabels): array {
-            $origin = $t->internal_sale_id
-                ? 'internal_sale'
-                : (in_array((int) $t->requested_by, $outletRequesterIds, true) ? 'outlet_request' : 'warehouse');
+            $origin = $this->transferOrigin($t, $outletRequesterIds);
 
             return [
                 'id' => (int) $t->id,
@@ -170,7 +182,16 @@ class StockTransferController extends Controller
 
     public function showForm()
     {
-        $fromId = $this->locations->isOutletUser()
+        $isOutletUser = $this->locations->isOutletUser();
+        $isGlobal = $this->locations->isGlobal();
+        $accessibleIds = $this->locations->accessibleLocationIds();
+
+        // User dengan banyak lokasi tertaut (supervisor multi-toko, gudang,
+        // global) memilih asal & tujuan antarlokasi secara bebas. Staf satu
+        // toko tetap pada mode permintaan terkunci (gudang -> toko sendiri).
+        $canChooseLocations = $isGlobal || count($accessibleIds) > 1;
+
+        $fromId = ($isOutletUser && !$canChooseLocations)
             ? Location::defaultWarehouseId()
             : $this->locations->locationId();
 
@@ -183,17 +204,21 @@ class StockTransferController extends Controller
 
         return view('backend.perfume.multi_entity.stock_transfers.form', [
             'title' => __('perfume.text_stock_transfers'),
-            'subtitle' => $this->locations->isOutletUser()
+            'subtitle' => ($isOutletUser && !$canChooseLocations)
                 ? __('perfume.text_stock_transfer_request')
                 : __('perfume.text_stock_transfer_add'),
             'breadcrumbs' => $this->breadcrumbs(__('perfume.text_stock_transfer_add')),
             'fromLocation' => Location::query()->find($fromId),
-            'isOutletUser' => $this->locations->isOutletUser(),
-            'selectedOutletId' => $this->locations->isOutletUser()
+            'isOutletUser' => $isOutletUser,
+            'canChooseLocations' => $canChooseLocations,
+            'locations' => Location::query()->active()
+                ->when(!$isGlobal, fn ($q) => $q->whereIn('id', $accessibleIds))
+                ->orderBy('type')->orderBy('name')->get(),
+            'selectedOutletId' => $isOutletUser
                 ? $this->locations->locationId()
                 : null,
             'outlets' => Location::query()->active()->outlets()
-                ->when($this->locations->isOutletUser(), fn ($q) => $q->whereIn('id', $this->locations->accessibleLocationIds()))
+                ->when($isOutletUser, fn ($q) => $q->whereIn('id', $accessibleIds))
                 ->orderBy('name')->get(),
             'products' => $products,
             'stocks' => $stocks,
@@ -206,25 +231,69 @@ class StockTransferController extends Controller
         $isOutletUser = $this->locations->isOutletUser();
 
         $accessibleIds = $this->locations->accessibleLocationIds();
+        $requestedFromId = (int) $request->input('from_location_id', 0);
         $requestedToId = (int) $request->input('to_location_id', 0);
 
+        // Mode permintaan outlet: asal gudang pusat induknya, tujuan toko
+        // sendiri. Supervisor multi-outlet / user gudang / global memilih
+        // asal & tujuan antarlokasi secara bebas dalam wewenangnya.
+        $outletRequestMode = false;
+        $fromId = 0;
+        $toId = 0;
+
         if ($isOutletUser) {
-            // Supervisor multi-toko boleh memilih salah satu tokonya; staf biasa
-            // otomatis memakai lokasi utamanya.
-            $toId = ($requestedToId > 0 && in_array($requestedToId, $accessibleIds, true))
-                ? $requestedToId
-                : (int) $this->locations->locationId();
+            // Asal yang diminta hanya dihormati bila berada dalam wewenang user
+            // (supervisor memilih antar tokonya sendiri / retur); selain itu
+            // diperlakukan sebagai permintaan standar dari gudang.
+            $fromId = ($requestedFromId > 0 && in_array($requestedFromId, $accessibleIds, true))
+                ? $requestedFromId
+                : 0;
+            $outletRequestMode = $fromId === 0;
+
+            if ($outletRequestMode) {
+                // Supervisor multi-toko boleh memilih salah satu tokonya; staf biasa
+                // otomatis memakai lokasi utamanya.
+                $toId = ($requestedToId > 0 && in_array($requestedToId, $accessibleIds, true))
+                    ? $requestedToId
+                    : (int) $this->locations->locationId();
+            } else {
+                // Mode antarlokasi: tujuan apa adanya (divalidasi aksesnya di bawah),
+                // termasuk gudang untuk retur yang tidak ada di wewenang pengirim.
+                $toId = $requestedToId;
+            }
         } else {
+            $fromId = $requestedFromId > 0 ? $requestedFromId : (int) $this->locations->locationId();
             $toId = $requestedToId;
         }
 
         if ($toId <= 0) {
             $json['error']['to_location_id'] = __('perfume.text_outlet_destination_required');
-        } else {
+        } elseif (!$outletRequestMode && $fromId <= 0) {
+            $json['error']['from_location_id'] = __('perfume.text_source_location_required');
+        } elseif (!$outletRequestMode && $fromId === $toId) {
+            $json['error']['to_location_id'] = __('perfume.error_transfer_same_location');
+        } elseif ($outletRequestMode) {
             try {
                 $this->locations->assertOutletAccess($toId);
             } catch (\RuntimeException $e) {
                 $json['error']['to_location_id'] = $e->getMessage();
+            }
+        } else {
+            try {
+                $this->locations->assertLocationAccess($fromId);
+            } catch (\RuntimeException $e) {
+                $json['error']['from_location_id'] = $e->getMessage();
+            }
+
+            if (!isset($json['error']['from_location_id'])) {
+                try {
+                    $toLocation = Location::query()->findOrFail($toId);
+                    if ($toLocation->isOutlet()) {
+                        $this->locations->assertLocationAccess($toId);
+                    }
+                } catch (\RuntimeException $e) {
+                    $json['error']['to_location_id'] = $e->getMessage();
+                }
             }
         }
 
@@ -247,7 +316,7 @@ class StockTransferController extends Controller
         if ($json['error'] === []) {
             try {
                 $payload = [
-                    'from_location_id' => $isOutletUser ? null : $this->locations->locationId(),
+                    'from_location_id' => $outletRequestMode ? null : $fromId,
                     'to_location_id' => $toId,
                     'request_date' => $request->input('request_date', now()->toDateString()),
                     'notes' => $request->input('notes'),
@@ -256,18 +325,27 @@ class StockTransferController extends Controller
 
                 $userId = (int) (auth()->id() ?? 0) ?: null;
 
-                if ($isOutletUser) {
-                    // Outlet hanya boleh membuat permintaan; gudang yang menyetujui & mengirim.
+                if ($outletRequestMode) {
+                    // Permintaan outlet: gudang yang menyetujui & mengirim.
                     $transfer = $this->transfers->createOutletRequest($payload, $userId);
-                } elseif (filter_var($request->input('complete', false), FILTER_VALIDATE_BOOLEAN)) {
-                    $transfer = $this->transfers->createAndComplete($payload, $userId);
                 } else {
-                    $transfer = $this->transfers->create($payload, $userId);
+                    $fromLocation = Location::query()->findOrFail($fromId);
+                    $toLocation = Location::query()->findOrFail($toId);
+
+                    if ($fromLocation->isWarehouse() && $toLocation->isOutlet()) {
+                        // Jalur distribusi gudang yang sudah ada (termasuk selesai langsung).
+                        $transfer = filter_var($request->input('complete', false), FILTER_VALIDATE_BOOLEAN)
+                            ? $this->transfers->createAndComplete($payload, $userId)
+                            : $this->transfers->create($payload, $userId);
+                    } else {
+                        // Transfer antarlokasi generik (antar toko / retur ke gudang).
+                        $transfer = $this->transfers->createInterLocation($payload, $userId);
+                    }
                 }
 
                 ActivityLog::record('create', 'stock_transfer', "Membuat transfer stok {$transfer->transfer_no}", null, $transfer->toArray());
 
-                $json['success'] = $isOutletUser
+                $json['success'] = $outletRequestMode
                     ? 'Permintaan barang berhasil dibuat dan menunggu persetujuan gudang.'
                     : __('perfume.success_save');
                 $json['redirect'] = route('stock-transfers.show', ['primary_key' => Crypt::encryptString((string) $transfer->id)]);
@@ -283,9 +361,7 @@ class StockTransferController extends Controller
     {
         $transfer = $this->resolveTransfer($request);
 
-        $origin = $transfer->internal_sale_id
-            ? 'internal_sale'
-            : (in_array((int) $transfer->requested_by, $this->outletRequesterIds(), true) ? 'outlet_request' : 'warehouse');
+        $origin = $this->transferOrigin($transfer, $this->outletRequesterIds());
 
         return view('backend.perfume.multi_entity.stock_transfers.show', [
             'title' => __('perfume.text_stock_transfers'),
@@ -379,7 +455,9 @@ class StockTransferController extends Controller
 
         $user = $this->locations->user();
         if ($this->locations->isOutletUser() && $user) {
-            if (!in_array((int) $transfer->to_location_id, $this->locations->accessibleLocationIds(), true)) {
+            $accessibleIds = $this->locations->accessibleLocationIds();
+            if (!in_array((int) $transfer->to_location_id, $accessibleIds, true)
+                && !in_array((int) $transfer->from_location_id, $accessibleIds, true)) {
                 throw new \RuntimeException('Anda tidak memiliki akses ke transfer ini.');
             }
         } else {
@@ -395,7 +473,11 @@ class StockTransferController extends Controller
         $user = $this->locations->user();
 
         if ($this->locations->isOutletUser() && $user) {
-            $query->whereIn('to_location_id', $this->locations->accessibleLocationIds());
+            $accessibleIds = $this->locations->accessibleLocationIds();
+            $query->where(function ($q) use ($accessibleIds): void {
+                $q->whereIn('to_location_id', $accessibleIds)
+                    ->orWhereIn('from_location_id', $accessibleIds);
+            });
         } else {
             $this->locations->scope($query, 'from_location_id');
         }
@@ -421,6 +503,29 @@ class StockTransferController extends Controller
         $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
 
         return $parsed !== false && $parsed->format('Y-m-d') === $date;
+    }
+
+    /**
+     * Klasifikasi asal transfer untuk label & filter daftar:
+     * internal_sale (dari faktur internal), outlet_request (permintaan outlet
+     * dari gudang), warehouse (transfer langsung gudang), location
+     * (transfer antarlokasi: antar toko / retur ke gudang).
+     *
+     * @param  list<int>  $outletRequesterIds
+     */
+    private function transferOrigin(StockTransfer $transfer, array $outletRequesterIds): string
+    {
+        if ($transfer->internal_sale_id) {
+            return 'internal_sale';
+        }
+
+        if ($transfer->fromLocation?->isOutlet()) {
+            return 'location';
+        }
+
+        return in_array((int) $transfer->requested_by, $outletRequesterIds, true)
+            ? 'outlet_request'
+            : 'warehouse';
     }
 
     /**

@@ -31,21 +31,26 @@
       ];
 @endphp
     @php
-      $isOutletUser = app(\App\Services\LocationContext::class)->isOutletUser();
+      $locationContext = app(\App\Services\LocationContext::class);
+      $accessibleIds = $locationContext->accessibleLocationIds();
+      $canActFromSide = $locationContext->isGlobal() || in_array((int) $transfer->from_location_id, $accessibleIds, true);
+      $canActToSide = $locationContext->isGlobal() || in_array((int) $transfer->to_location_id, $accessibleIds, true);
       $canSubmit = $transfer->status === 'draft';
-      $canApprove = !$isOutletUser && in_array($transfer->status, ['draft', 'submitted'], true);
-      $canShip = !$isOutletUser && in_array($transfer->status, ['draft', 'submitted', 'approved'], true);
-      $canReceive = $isOutletUser && $transfer->status === 'in_transit';
+      $canApprove = $canActFromSide && in_array($transfer->status, ['draft', 'submitted'], true);
+      $canShip = $canActFromSide && in_array($transfer->status, ['draft', 'submitted', 'approved'], true);
+      $canReceive = $canActToSide && $transfer->status === 'in_transit';
       $canCancel = !in_array($transfer->status, ['received', 'cancelled'], true);
       $originLabels = [
         'outlet_request' => __('perfume.text_transfer_origin_outlet_request'),
         'internal_sale' => __('perfume.text_transfer_origin_internal_sale'),
         'warehouse' => __('perfume.text_transfer_origin_warehouse'),
+        'location' => __('perfume.text_transfer_origin_location'),
       ];
       $originBadges = [
         'outlet_request' => 'badge-info',
         'internal_sale' => 'badge-primary',
         'warehouse' => 'badge-secondary',
+        'location' => 'badge-success',
       ];
     @endphp
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap" style="gap:8px;">

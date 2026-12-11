@@ -231,6 +231,7 @@
                 <option value="outlet_request">{{ __('perfume.text_transfer_origin_outlet_request') }}</option>
                 <option value="internal_sale">{{ __('perfume.text_transfer_origin_internal_sale') }}</option>
                 <option value="warehouse">{{ __('perfume.text_transfer_origin_warehouse') }}</option>
+                <option value="location">{{ __('perfume.text_transfer_origin_location') }}</option>
               </select>
             </div>
             <div class="col-lg-2 col-md-6 col-sm-6 mb-2">
