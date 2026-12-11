@@ -20,6 +20,47 @@
   .pos-customer-picker {
     min-width: 0;
   }
+  .pos-customer-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    min-width: 0;
+    vertical-align: middle;
+  }
+  .pos-customer-option .pos-customer-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #e2e8f0;
+    color: #475569;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    overflow: hidden;
+  }
+  .pos-customer-option .pos-customer-avatar-initial {
+    background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+    color: #1d4ed8;
+  }
+  .pos-customer-option .pos-customer-name {
+    font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pos-customer-option .pos-customer-phone {
+    flex: 0 0 auto;
+    color: #94a3b8;
+    font-size: 11px;
+    white-space: nowrap;
+  }
   .pos-header-bar {
     background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
     color: #fff;
@@ -641,9 +682,29 @@
             <div class="d-flex align-items-stretch gap-2">
               <div class="flex-grow-1 pos-customer-picker">
                 <select id="pos-customer-select" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="6" data-live-search-placeholder="Cari nama / telepon pelanggan...">
-                  <option value="">Pelanggan Umum (Retail)</option>
+                  @php
+                    $generalCustomerContent = '<span class="pos-customer-option">'
+                      . '<span class="pos-customer-avatar pos-customer-avatar-initial"><i class="fas fa-user"></i></span>'
+                      . '<span class="pos-customer-name">Pelanggan Umum (Retail)</span>'
+                      . '</span>';
+                  @endphp
+                  <option value="" data-content="{{ $generalCustomerContent }}">Pelanggan Umum (Retail)</option>
                   @foreach($customers as $c)
-                    <option value="{{ $c->customer_id }}">{{ $c->customer_name }} {{ $c->phone ? "({$c->phone})" : '' }}</option>
+                    @php
+                      $customerImage = !empty($c->image) && \Illuminate\Support\Facades\Storage::disk('public')->exists($c->image)
+                        ? \Illuminate\Support\Facades\Storage::url($c->image)
+                        : (!empty($c->image) && file_exists(public_path($c->image)) ? asset($c->image) : null);
+                      $customerInitial = mb_strtoupper(mb_substr(trim((string) $c->customer_name), 0, 1));
+                      $customerPhone = trim((string) ($c->phone ?? ''));
+                      $customerContent = '<span class="pos-customer-option">'
+                        . ($customerImage
+                            ? '<img src="' . e($customerImage) . '" alt="" class="pos-customer-avatar">'
+                            : '<span class="pos-customer-avatar pos-customer-avatar-initial">' . e($customerInitial) . '</span>')
+                        . '<span class="pos-customer-name">' . e((string) $c->customer_name) . '</span>'
+                        . ($customerPhone !== '' ? '<span class="pos-customer-phone">' . e($customerPhone) . '</span>' : '')
+                        . '</span>';
+                    @endphp
+                    <option value="{{ $c->customer_id }}" data-content="{{ $customerContent }}">{{ $c->customer_name }} {{ $customerPhone !== '' ? "({$customerPhone})" : '' }}</option>
                   @endforeach
                 </select>
               </div>
@@ -1207,9 +1268,20 @@ $(document).ready(function() {
 
         const c = res.customer;
         const label = c.customer_name + (c.phone ? ' (' + c.phone + ')' : '');
+        const initial = (c.customer_name || '?').trim().charAt(0).toUpperCase();
+        const optionContent = '<span class="pos-customer-option">' +
+          '<span class="pos-customer-avatar pos-customer-avatar-initial">' + escapeHtml(initial) + '</span>' +
+          '<span class="pos-customer-name">' + escapeHtml(c.customer_name) + '</span>' +
+          (c.phone ? '<span class="pos-customer-phone">' + escapeHtml(c.phone) + '</span>' : '') +
+          '</span>';
+
+        const $option = $('<option>')
+          .val(c.customer_id)
+          .text(label)
+          .attr('data-content', optionContent);
 
         $('#pos-customer-select')
-          .append($('<option>').val(c.customer_id).text(label))
+          .append($option)
           .selectpicker('refresh')
           .selectpicker('val', String(c.customer_id));
 

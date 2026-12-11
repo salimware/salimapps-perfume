@@ -50,7 +50,7 @@ class PosController extends Controller
         $customers = Customer::query()
             ->where('status', 1)
             ->orderBy('customer_name')
-            ->get(['customer_id', 'customer_name', 'phone']);
+            ->get(['customer_id', 'customer_name', 'phone', 'image']);
 
         $bottles = $this->applyLocationStock(
             Product::query()

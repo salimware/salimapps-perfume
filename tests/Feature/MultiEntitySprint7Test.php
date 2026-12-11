@@ -1032,6 +1032,13 @@ class MultiEntitySprint7Test extends TestCase
             'status' => 1,
         ]);
 
+        // Opsi pelanggan di POS membawa avatar (inisial/thumbnail) via data-content.
+        $this->actingAs($user)->withSession($session)->get(route('pos.index'))
+            ->assertOk()
+            ->assertSee('data-content=', false)
+            ->assertSee('pos-customer-avatar', false)
+            ->assertSee($payload['customer_name'], false);
+
         // Nama pelanggan wajib diisi.
         $this->actingAs($user)->withSession($session)
             ->post(route('pos.customers.save'), ['customer_name' => ''])
