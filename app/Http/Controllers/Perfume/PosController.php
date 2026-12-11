@@ -436,6 +436,8 @@ class PosController extends Controller
             'notes' => $request->input('notes'),
             'items' => $items,
             'payments' => $payments,
+            // Sementara: izinkan kasir menyimpan transaksi walau stok sistem 0/kurang.
+            'allow_negative_stock' => true,
         ];
 
         try {

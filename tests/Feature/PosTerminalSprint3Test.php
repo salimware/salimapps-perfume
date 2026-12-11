@@ -203,6 +203,109 @@ class PosTerminalSprint3Test extends TestCase
     }
 
     /**
+     * Sementara stok sistem sering belum sinkron: transaksi POS tetap boleh
+     * disimpan walau saldo 0/kurang dengan flag allow_negative_stock.
+     */
+    public function test_checkout_allows_sale_when_system_stock_is_insufficient(): void
+    {
+        $salesService = app(SalesService::class);
+        $shiftService = app(PosShiftService::class);
+        $user = User::query()->first();
+        $this->assertNotNull($user);
+
+        $shift = $shiftService->openShift((int) $user->user_id, 50000.0);
+        $this->createdShiftIds[] = (int) $shift->id;
+
+        $product = $this->makeProduct(['stock_quantity' => 0.0, 'retail_price' => 15000.0]);
+
+        $order = $salesService->createSale([
+            'order_type' => SalesOrder::TYPE_RETAIL_POS,
+            'shift_id' => $shift->id,
+            'allow_negative_stock' => true,
+            'items' => [
+                [
+                    'item_type' => 'direct_product',
+                    'product_id' => $product->id,
+                    'quantity' => 20.0,
+                    'unit_price' => 15000.0,
+                ],
+            ],
+            'payments' => [
+                ['method' => 'cash', 'amount' => 300000.0],
+            ],
+        ], (int) $user->user_id);
+
+        $this->createdOrderIds[] = (int) $order->id;
+
+        $this->assertEqualsWithDelta(300000.0, (float) $order->grand_total, 0.01);
+        $this->assertEquals(SalesOrder::PAYMENT_PAID, $order->payment_status);
+
+        // Saldo boleh minus karena penjualan tetap dicatat apa adanya.
+        $product->refresh();
+        $this->assertEqualsWithDelta(-20.0, (float) $product->stock_quantity, 0.01);
+
+        $ledger = StockLedger::query()
+            ->where('product_id', $product->id)
+            ->where('reference_id', $order->id)
+            ->first();
+
+        $this->assertNotNull($ledger);
+        $this->assertEqualsWithDelta(20.0, (float) $ledger->qty_out, 0.01);
+        $this->assertEqualsWithDelta(-20.0, (float) $ledger->balance_after, 0.01);
+    }
+
+    /**
+     * Endpoint checkout POS tetap menyimpan transaksi walau stok sistem 0
+     * (flag allow_negative_stock dikirim oleh PosController).
+     */
+    public function test_pos_checkout_endpoint_ignores_insufficient_system_stock(): void
+    {
+        // Grup Administrator (user_group_id = 1) melewati pemeriksaan permission
+        // tanpa bergantung pada data permission grup di DB dev.
+        $user = User::with('userGroup')->where('user_group_id', 1)->first();
+
+        if (!$user) {
+            $this->markTestSkipped('No administrator group user found in database.');
+        }
+
+        $session = ['user' => $user->toArray()];
+
+        $shift = app(PosShiftService::class)->openShift((int) $user->user_id, 50000.0);
+        $this->createdShiftIds[] = (int) $shift->id;
+
+        $product = $this->makeProduct(['stock_quantity' => 0.0, 'retail_price' => 15000.0]);
+
+        $response = $this->actingAs($user)
+            ->withSession($session)
+            ->postJson(route('pos.checkout'), [
+                'items' => [
+                    [
+                        'item_type' => 'direct_product',
+                        'product_id' => $product->id,
+                        'quantity' => 20,
+                        'unit_price' => 15000,
+                    ],
+                ],
+                'payments' => [
+                    ['method' => 'cash', 'amount' => 300000],
+                ],
+            ]);
+
+        $response->assertOk()->assertJsonStructure(['success', 'order_id', 'order_no', 'grand_total']);
+
+        $orderId = (int) $response->json('order_id');
+        $this->createdOrderIds[] = $orderId;
+
+        $this->assertDatabaseHas('sales_orders', [
+            'id' => $orderId,
+            'order_type' => SalesOrder::TYPE_RETAIL_POS,
+        ]);
+
+        $product->refresh();
+        $this->assertEqualsWithDelta(-20.0, (float) $product->stock_quantity, 0.01);
+    }
+
+    /**
      * Test checkout racikan multi-komponen BOM (bibit + pelarut + botol) dipotong atomik.
      */
     public function test_checkout_custom_blend_consumes_bom_components(): void

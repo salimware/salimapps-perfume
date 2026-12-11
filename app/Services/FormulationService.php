@@ -181,6 +181,7 @@ class FormulationService
         $referenceType = (string) ($context['reference_type'] ?? InventoryService::REF_POS_SALE);
         $referenceId = isset($context['reference_id']) ? (int) $context['reference_id'] : null;
         $note = $context['note'] ?? null;
+        $allowNegativeStock = (bool) ($context['allow_negative_stock'] ?? false);
 
         $mutations = [
             [
@@ -213,6 +214,7 @@ class FormulationService
             $mutations,
             null,
             isset($context['location_id']) ? (int) $context['location_id'] : null,
+            $allowNegativeStock,
         );
     }
 

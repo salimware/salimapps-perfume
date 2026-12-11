@@ -1185,6 +1185,8 @@ $(document).ready(function() {
   let currentShiftActive = {{ $activeShift ? 'true' : 'false' }};
   let cartReady = false;
   let cartSaveTimer = null;
+  // Sementara: stok sistem sering belum sinkron, kasir tetap boleh menjual.
+  const ignoreSystemStock = true;
 
   // Inisialisasi Bootstrap Select
   $('.selectpicker').selectpicker();
@@ -1525,13 +1527,13 @@ $(document).ready(function() {
 
     const existing = cart.find(it => it.product_id === id && it.item_type === 'direct_product');
     if (existing) {
-      if (existing.quantity + 1 > stock) {
+      if (!ignoreSystemStock && existing.quantity + 1 > stock) {
         notify('warning', 'Stok Terbatas', `Stok ${name} hanya tersisa ${stock} ${unit}.`);
         return;
       }
       existing.quantity += 1;
     } else {
-      if (stock <= 0) {
+      if (!ignoreSystemStock && stock <= 0) {
         notify('warning', 'Stok Habis', `Stok ${name} sedang habis.`);
         return;
       }
@@ -1755,7 +1757,7 @@ $(document).ready(function() {
             $('#racik-custom-price').val(d.sell_price);
           }
 
-          $('#racik-stock-warning').toggleClass('d-none', Boolean(d.feasible));
+          $('#racik-stock-warning').toggleClass('d-none', Boolean(d.feasible) || ignoreSystemStock);
         }
       }
     });

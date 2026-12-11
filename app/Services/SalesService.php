@@ -43,7 +43,8 @@ class SalesService
      *   user_id?:int|null,
      *   notes?:string|null,
      *   items:list<array<string, mixed>>,
-     *   payments:list<array<string, mixed>>
+     *   payments:list<array<string, mixed>>,
+     *   allow_negative_stock?:bool
      * }  $payload
      */
     public function createSale(array $payload, ?int $userId = null): SalesOrder
@@ -89,13 +90,14 @@ class SalesService
             ]);
 
             $subtotal = 0.0;
+            $allowNegativeStock = (bool) ($payload['allow_negative_stock'] ?? false);
 
             foreach ($items as $line) {
                 if (!is_array($line)) {
                     throw new RuntimeException('Format baris nota tidak valid.');
                 }
 
-                $subtotal += $this->applyLine($order, $line);
+                $subtotal += $this->applyLine($order, $line, $allowNegativeStock);
             }
 
             $discount = round((float) ($payload['discount_amount'] ?? 0), 2);
@@ -198,15 +200,15 @@ class SalesService
      *
      * @param  array<string, mixed>  $line
      */
-    public function applyLine(SalesOrder $order, array $line): float
+    public function applyLine(SalesOrder $order, array $line, bool $allowNegativeStock = false): float
     {
         $itemType = (string) ($line['item_type'] ?? SalesOrderItem::TYPE_DIRECT);
 
         if ($itemType === SalesOrderItem::TYPE_BLEND) {
-            return $this->applyBlendLine($order, $line);
+            return $this->applyBlendLine($order, $line, $allowNegativeStock);
         }
 
-        return $this->applyDirectLine($order, $line);
+        return $this->applyDirectLine($order, $line, $allowNegativeStock);
     }
 
     /**
@@ -214,7 +216,7 @@ class SalesService
      *
      * @param  array<string, mixed>  $line
      */
-    private function applyDirectLine(SalesOrder $order, array $line): float
+    private function applyDirectLine(SalesOrder $order, array $line, bool $allowNegativeStock = false): float
     {
         $productId = (int) ($line['product_id'] ?? 0);
         $qty = round((float) ($line['quantity'] ?? 0), 2);
@@ -238,7 +240,7 @@ class SalesService
         );
         $available = $this->inventory->availableQty($product, $locationId);
 
-        if ($available < $qty) {
+        if (!$allowNegativeStock && $available < $qty) {
             throw new RuntimeException(
                 "Stok {$product->name} tidak mencukupi. Tersedia: {$available}, diminta: {$qty}."
             );
@@ -263,6 +265,7 @@ class SalesService
             unitCost: $unitCost,
             createdBy: $order->user_id,
             locationId: $locationId,
+            allowNegativeStock: $allowNegativeStock,
         );
 
         SalesOrderItem::create([
@@ -289,7 +292,7 @@ class SalesService
      *
      * @param  array<string, mixed>  $line
      */
-    private function applyBlendLine(SalesOrder $order, array $line): float
+    private function applyBlendLine(SalesOrder $order, array $line, bool $allowNegativeStock = false): float
     {
         $bibitId = (int) ($line['bibit_id'] ?? 0);
         $bottleId = (int) ($line['bottle_id'] ?? 0);
@@ -334,7 +337,7 @@ class SalesService
             $solventRatio,
         );
 
-        if (!$pricing['feasible']) {
+        if (!$allowNegativeStock && !$pricing['feasible']) {
             $names = [];
             foreach ($pricing['availability'] as $short) {
                 $names[] = "produk #{$short['product_id']} (kurang {$short['shortage']})";
@@ -383,6 +386,7 @@ class SalesService
                 'bibit_ratio' => $bibitRatio,
                 'solvent_ratio' => $solventRatio,
                 'location_id' => $order->location_id !== null ? (int) $order->location_id : null,
+                'allow_negative_stock' => $allowNegativeStock,
             ],
         );
 

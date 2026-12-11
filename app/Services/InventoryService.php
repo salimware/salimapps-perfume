@@ -92,6 +92,7 @@ class InventoryService
         ?float $unitCost = null,
         ?int $createdBy = null,
         ?int $locationId = null,
+        bool $allowNegativeStock = false,
     ): StockLedger {
         return $this->applyMutation(
             productId: $productId,
@@ -103,6 +104,7 @@ class InventoryService
             unitCost: $unitCost,
             createdBy: $createdBy,
             locationId: $locationId,
+            allowNegativeStock: $allowNegativeStock,
         );
     }
 
@@ -122,6 +124,7 @@ class InventoryService
         ?float $unitCost = null,
         ?int $createdBy = null,
         ?int $locationId = null,
+        bool $allowNegativeStock = false,
     ): StockLedger {
         if ($qty <= 0) {
             throw new RuntimeException('Jumlah mutasi stok harus lebih besar dari nol.');
@@ -142,7 +145,7 @@ class InventoryService
         $stock = $this->lockStockRow($product, $locationId);
         $currentStock = (float) $stock->quantity;
 
-        if ($direction === self::DIRECTION_OUT && $currentStock < $qty) {
+        if ($direction === self::DIRECTION_OUT && $currentStock < $qty && !$allowNegativeStock) {
             throw new RuntimeException(
                 "Stok tidak mencukupi untuk produk {$product->product_code} - {$product->name}. "
                 . "Stok tersedia: {$currentStock}, dibutuhkan: {$qty}."
@@ -198,9 +201,9 @@ class InventoryService
      * @param  list<array{product_id:int, qty:float, direction?:string, reference_type:string, reference_id?:int|null, note?:string|null, unit_cost?:float|null, location_id?:int|null}>  $mutations
      * @return list<StockLedger>
      */
-    public function bulkMutate(array $mutations, ?int $createdBy = null, ?int $locationId = null): array
+    public function bulkMutate(array $mutations, ?int $createdBy = null, ?int $locationId = null, bool $allowNegativeStock = false): array
     {
-        return DB::transaction(function () use ($mutations, $createdBy, $locationId): array {
+        return DB::transaction(function () use ($mutations, $createdBy, $locationId, $allowNegativeStock): array {
             $ledgers = [];
 
             foreach ($mutations as $m) {
@@ -214,6 +217,7 @@ class InventoryService
                     unitCost: isset($m['unit_cost']) ? (float) $m['unit_cost'] : null,
                     createdBy: $createdBy,
                     locationId: isset($m['location_id']) ? (int) $m['location_id'] : $locationId,
+                    allowNegativeStock: $allowNegativeStock,
                 );
             }
 
