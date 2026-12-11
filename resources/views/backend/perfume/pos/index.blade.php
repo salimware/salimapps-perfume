@@ -2034,10 +2034,6 @@ $(document).ready(function() {
               ? '<span class="badge badge-success">Selesai</span>'
               : '<span class="badge badge-danger">Dibatalkan</span>';
 
-            const voidBtn = o.status === 'completed'
-              ? `<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-void-order" data-id="${o.id}" data-no="${escapeHtml(o.order_no)}" title="Batalkan Nota">Void</button>`
-              : '';
-
             const tr = `
               <tr>
                 <td class="ps-3">${escapeHtml(o.created_at)}</td>
@@ -2046,8 +2042,7 @@ $(document).ready(function() {
                 <td class="text-end font-weight-bold">${escapeHtml(o.grand_total_formatted)}</td>
                 <td>${statusBadge}</td>
                 <td class="text-center pe-3">
-                  <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 btn-reprint-receipt me-1" data-url="${escapeHtml(o.receipt_url)}" title="Cetak Nota"><i class="fas fa-print"></i></button>
-                  ${voidBtn}
+                  <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 btn-reprint-receipt" data-url="${escapeHtml(o.receipt_url)}" title="Cetak Nota"><i class="fas fa-print"></i></button>
                 </td>
               </tr>
             `;
