@@ -58,7 +58,7 @@ class PosController extends Controller
                 ->where('is_active', true)
                 ->where('type', 'bottle')
                 ->orderBy('name')
-                ->get(['id', 'product_code', 'name', 'cost_price', 'retail_price', 'stock_quantity']),
+                ->get(['id', 'product_code', 'name', 'cost_price', 'retail_price', 'stock_quantity', 'capacity_ml']),
             $locationId
         );
 

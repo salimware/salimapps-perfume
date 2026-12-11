@@ -45,6 +45,7 @@ class Product extends Model
         'retail_price',
         'stock_quantity',
         'min_stock_alert',
+        'capacity_ml',
         'image',
         'description',
         'is_active',
@@ -61,6 +62,7 @@ class Product extends Model
             'retail_price' => 'float',
             'stock_quantity' => 'float',
             'min_stock_alert' => 'float',
+            'capacity_ml' => 'float',
             'is_active' => 'boolean',
             'item_class' => 'string',
         ];

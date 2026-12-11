@@ -92,6 +92,7 @@ return [
     'entry_retail_price' => 'Harga Jual Eceran / Satuan Dasar',
     'entry_stock' => 'Stok Fisik Saat Ini',
     'entry_min_stock' => 'Batas Minimum Stok Menipis',
+    'entry_bottle_capacity' => 'Kapasitas Botol (ml)',
     'entry_image' => 'Foto Produk',
     'entry_status' => 'Status Aktif',
 

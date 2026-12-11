@@ -92,6 +92,7 @@ return [
     'entry_retail_price' => 'Retail Price / Base Unit',
     'entry_stock' => 'Current Physical Stock',
     'entry_min_stock' => 'Minimum Stock Threshold',
+    'entry_bottle_capacity' => 'Bottle Capacity (ml)',
     'entry_image' => 'Product Image',
     'entry_status' => 'Active Status',
 

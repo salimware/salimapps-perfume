@@ -364,6 +364,17 @@
                         </div>
                       </div>
 
+                      <div class="row">
+                        <div class="col-md-6 mb-3 {{ $data['type'] === 'bottle' ? '' : 'd-none' }}" id="group-capacity-ml">
+                          <div class="form-group">
+                            <label for="input-capacity-ml" class="font-weight-bold">{{ __('perfume.entry_bottle_capacity') }}</label>
+                            <input type="text" inputmode="decimal" autocomplete="off" id="input-capacity-ml" name="capacity_ml" class="form-control numeric-only" value="{{ $data['capacity_ml'] > 0 ? $data['capacity_ml'] : '' }}">
+                            <small class="text-muted">Kapasitas isi botol (ml). Dipakai otomatis di kalkulator Racik POS.</small>
+                            <div class="invalid-feedback" id="error-capacity_ml"></div>
+                          </div>
+                        </div>
+                      </div>
+
                       <div class="form-group mb-3">
                         <label for="input-description" class="font-weight-bold">{{ __('perfume.entry_description') }}</label>
                         <textarea id="input-description" name="description" class="form-control" rows="3" placeholder="Karakteristik parfum, tips peracikan, ketahanan aroma...">{{ $data['description'] }}</textarea>
@@ -962,6 +973,8 @@ $(document).ready(function() {
     }
     const nextClass = $(this).val() === 'finished_perfume' ? 'finished_good' : 'raw_material';
     $('#input-item-class').selectpicker('val', nextClass);
+    // Field kapasitas botol (ml) hanya relevan untuk produk bertipe botol.
+    $('#group-capacity-ml').toggleClass('d-none', $(this).val() !== 'bottle');
   });
 
   // Hitung total komponen HPP & sinkronkan ringkasan + estimasi margin

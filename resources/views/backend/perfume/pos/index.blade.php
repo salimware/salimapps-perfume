@@ -831,10 +831,7 @@
                 <option value="">-- Pilih Botol --</option>
                 @foreach($bottles as $b)
                   @php
-                    $bottleCapacity = 30.0;
-                    if (preg_match('/(\d+(?:[.,]\d+)?)\s*ml/i', (string) $b->name, $capMatch)) {
-                        $bottleCapacity = (float) str_replace(',', '.', $capMatch[1]);
-                    }
+                    $bottleCapacity = (float) ($b->capacity_ml ?? 0) > 0 ? (float) $b->capacity_ml : 30.0;
                   @endphp
                   <option value="{{ $b->id }}" data-price="{{ (float) $b->cost_price }}" data-stock="{{ (float) $b->stock_quantity }}" data-capacity="{{ $bottleCapacity }}">{{ $b->name }} (Rp {{ number_format((float) $b->cost_price, 0, ',', '.') }})</option>
                 @endforeach
