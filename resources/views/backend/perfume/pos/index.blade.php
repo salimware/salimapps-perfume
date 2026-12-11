@@ -830,7 +830,13 @@
               <select id="racik-bottle-id" class="selectpicker form-control" data-container="body" data-width="100%" data-live-search="true" data-size="6" title="-- Pilih Botol --">
                 <option value="">-- Pilih Botol --</option>
                 @foreach($bottles as $b)
-                  <option value="{{ $b->id }}" data-price="{{ (float) $b->cost_price }}" data-stock="{{ (float) $b->stock_quantity }}">{{ $b->name }} (Rp {{ number_format((float) $b->cost_price, 0, ',', '.') }})</option>
+                  @php
+                    $bottleCapacity = 30.0;
+                    if (preg_match('/(\d+(?:[.,]\d+)?)\s*ml/i', (string) $b->name, $capMatch)) {
+                        $bottleCapacity = (float) str_replace(',', '.', $capMatch[1]);
+                    }
+                  @endphp
+                  <option value="{{ $b->id }}" data-price="{{ (float) $b->cost_price }}" data-stock="{{ (float) $b->stock_quantity }}" data-capacity="{{ $bottleCapacity }}">{{ $b->name }} (Rp {{ number_format((float) $b->cost_price, 0, ',', '.') }})</option>
                 @endforeach
               </select>
             </div>
@@ -1762,7 +1768,16 @@ $(document).ready(function() {
     });
   }
 
-  $('#racik-bottle-id, #racik-bibit-id, #racik-solvent-id, #racik-ratio').on('changed.bs.select change', function() {
+  // Kapasitas botol diisi otomatis dari botol yang dipilih (30ml/50ml/100ml/dll).
+  $('#racik-bottle-id').on('changed.bs.select change', function() {
+    const capacity = parseFloat($(this).find('option:selected').data('capacity'));
+    if (capacity > 0) {
+      $('#racik-capacity').val(capacity);
+    }
+    simulateRacik();
+  });
+
+  $('#racik-bibit-id, #racik-solvent-id, #racik-ratio').on('changed.bs.select change', function() {
     simulateRacik();
   });
   $('#racik-capacity, #racik-qty-bottles, #racik-markup').on('input', function() {
