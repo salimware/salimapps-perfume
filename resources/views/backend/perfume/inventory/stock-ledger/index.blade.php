@@ -302,8 +302,8 @@
               <div class="row align-items-end">
                 <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-md-0">
                   <label for="filter-product" class="small font-weight-bold text-muted mb-1">Produk</label>
-                  <select id="filter-product" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari nama / SKU produk..." title="Semua Produk">
-                    <option value="">Semua Produk</option>
+                  <select id="filter-product" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="{{ __('perfume.text_search_product_placeholder') }}" title="{{ __('perfume.text_all_products') }}">
+                    <option value="">{{ __('perfume.text_all_products') }}</option>
                     @foreach ($products as $p)
                       <option value="{{ $p->id }}">{{ $p->name }} ({{ $p->product_code }})</option>
                     @endforeach
@@ -312,13 +312,13 @@
 
                 <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-md-0">
                   <label for="filter-location" class="small font-weight-bold text-muted mb-1">Lokasi</label>
-                  <select id="filter-location" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="Cari lokasi..." title="Semua Lokasi" {{ $isGlobal ? '' : 'disabled' }}>
-                    @if ($isGlobal)
-                      <option value="">Semua Lokasi (Konsolidasi)</option>
+                  <select id="filter-location" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="8" data-live-search-placeholder="{{ __('perfume.text_search_location_placeholder') }}" title="{{ __('perfume.text_all_locations') }}" {{ $locations->count() > 1 ? '' : 'disabled' }}>
+                    @if ($locations->count() > 1)
+                      <option value="">{{ __('perfume.text_all_locations') }}</option>
                     @endif
                     @foreach ($locations as $location)
                       <option value="{{ $location->id }}" {{ (string) $locationId === (string) $location->id ? 'selected' : '' }}>
-                        {{ $location->name }} ({{ $location->type === 'warehouse' ? 'Gudang' : 'Outlet' }})
+                        {{ $location->name }} ({{ $location->type === 'warehouse' ? __('perfume.text_warehouse') : __('perfume.text_store') }})
                       </option>
                     @endforeach
                   </select>
@@ -326,8 +326,8 @@
 
                 <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-md-0">
                   <label for="filter-reference-type" class="small font-weight-bold text-muted mb-1">Jenis Referensi</label>
-                  <select id="filter-reference-type" class="selectpicker form-control" data-width="100%" title="Semua Referensi">
-                    <option value="">Semua Referensi</option>
+                  <select id="filter-reference-type" class="selectpicker form-control" data-width="100%" title="{{ __('perfume.text_all_references') }}">
+                    <option value="">{{ __('perfume.text_all_references') }}</option>
                     @foreach ($referenceTypes as $value => $label)
                       <option value="{{ $value }}">{{ $label }}</option>
                     @endforeach
@@ -339,7 +339,7 @@
                   <div class="ledger-search-box">
                     <div class="input-group">
                       <span class="input-group-text"><i class="fa fa-search"></i></span>
-                      <input type="text" id="input-search" placeholder="Cari produk, SKU, referensi, atau catatan..." class="form-control" autocomplete="off" />
+                      <input type="text" id="input-search" placeholder="{{ __('perfume.text_ledger_search_placeholder') }}" class="form-control" autocomplete="off" />
                       <button type="button" id="button-clear-search" class="btn btn-outline-secondary" title="Bersihkan pencarian">
                         <i class="fa fa-times"></i>
                       </button>

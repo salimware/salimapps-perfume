@@ -338,7 +338,7 @@ class InventoryService
         return $result;
     }
 
-    public function getLowStockProducts(int $limit = 20, ?int $locationId = null): Collection
+    public function getLowStockProducts(int $limit = 20, int|array|null $locationId = null): Collection
     {
         if ($locationId === null) {
             return Product::query()
@@ -350,19 +350,21 @@ class InventoryService
         }
 
         $pfx = DB::getTablePrefix();
+        $locationIds = is_array($locationId) ? $locationId : [$locationId];
 
         return Product::query()
             ->join('product_stocks as ps', 'ps.product_id', '=', 'products.id')
-            ->where('ps.location_id', $locationId)
+            ->whereIn('ps.location_id', $locationIds)
             ->where('products.is_active', true)
             ->whereRaw("{$pfx}ps.quantity <= {$pfx}products.min_stock_alert")
-            ->select('products.*', 'ps.quantity as stock_quantity')
-            ->orderByRaw("({$pfx}ps.quantity - {$pfx}products.min_stock_alert) asc")
+            ->select('products.*', DB::raw("MIN({$pfx}ps.quantity) as stock_quantity"))
+            ->groupBy('products.id')
+            ->orderByRaw("MIN({$pfx}ps.quantity - {$pfx}products.min_stock_alert) asc")
             ->limit($limit)
             ->get();
     }
 
-    public function getLowStockCount(?int $locationId = null): int
+    public function getLowStockCount(int|array|null $locationId = null): int
     {
         if ($locationId === null) {
             return (int) Product::query()
@@ -372,13 +374,15 @@ class InventoryService
         }
 
         $pfx = DB::getTablePrefix();
+        $locationIds = is_array($locationId) ? $locationId : [$locationId];
 
         return (int) Product::query()
             ->join('product_stocks as ps', 'ps.product_id', '=', 'products.id')
-            ->where('ps.location_id', $locationId)
+            ->whereIn('ps.location_id', $locationIds)
             ->where('products.is_active', true)
             ->whereRaw("{$pfx}ps.quantity <= {$pfx}products.min_stock_alert")
-            ->count();
+            ->distinct('products.id')
+            ->count('products.id');
     }
 
     public function getLedger(int $productId, int $limit = 50, ?int $locationId = null): Collection

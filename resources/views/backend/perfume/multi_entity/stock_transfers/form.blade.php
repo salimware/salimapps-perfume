@@ -35,10 +35,10 @@
               </div>
               <div class="col-md-4 mb-3">
                 <label class="font-weight-bold">{{ __('perfume.text_outlet_destination') }} <span class="text-danger">*</span></label>
-                <select id="input-to_location_id" name="to_location_id" class="form-control" required @if (!empty($isOutletUser)) disabled @endif>
+                <select id="input-to_location_id" name="to_location_id" class="form-control" required @if (!empty($isOutletUser) && $outlets->count() <= 1) disabled @endif>
                   <option value="">{{ __('perfume.text_select_outlet') }}</option>
                   @foreach ($outlets as $outlet)
-                    <option value="{{ $outlet->id }}" @if (!empty($isOutletUser) && (int) $outlet->id === (int) ($outlets->first()->id ?? 0)) selected @endif>{{ $outlet->name }} ({{ $outlet->code }})</option>
+                    <option value="{{ $outlet->id }}" @if ((int) $outlet->id === (int) ($selectedOutletId ?? 0)) selected @endif>{{ $outlet->name }} ({{ $outlet->code }})</option>
                   @endforeach
                 </select>
                 <div class="invalid-feedback" id="error-to_location_id"></div>

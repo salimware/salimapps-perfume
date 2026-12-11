@@ -28,7 +28,7 @@ class ReportController extends Controller
         $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
         $endDate = $request->input('end_date', Carbon::now()->format('Y-m-d'));
         $channel = $request->input('channel', 'all');
-        $locationId = $this->locations->optionalLocationId($request->filled('location_id') ? (int) $request->input('location_id') : null);
+        $locationId = $this->reportLocationFilter($request);
 
         $data = $this->reportService->getProfitAndLossReport($startDate, $endDate, $channel, $locationId);
 
@@ -48,6 +48,7 @@ class ReportController extends Controller
             'paymentMethods' => $data['payment_methods'],
             'orders' => $data['orders'],
             'locationId' => $locationId,
+            'selectedLocationId' => is_array($locationId) ? null : $locationId,
             'locations' => $this->visibleLocations(),
             'isGlobal' => $this->locations->isGlobal(),
         ]);
@@ -58,7 +59,7 @@ class ReportController extends Controller
         $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
         $endDate = $request->input('end_date', Carbon::now()->format('Y-m-d'));
         $limit = max(5, min(50, (int) $request->input('limit', 15)));
-        $locationId = $this->locations->optionalLocationId($request->filled('location_id') ? (int) $request->input('location_id') : null);
+        $locationId = $this->reportLocationFilter($request);
 
         $data = $this->reportService->getTopSellingFragrancesReport($startDate, $endDate, $limit, $locationId);
 
@@ -75,6 +76,7 @@ class ReportController extends Controller
             'rankings' => $data['rankings'],
             'olfactoryDistribution' => $data['olfactory_distribution'],
             'locationId' => $locationId,
+            'selectedLocationId' => is_array($locationId) ? null : $locationId,
             'locations' => $this->visibleLocations(),
             'isGlobal' => $this->locations->isGlobal(),
         ]);
@@ -85,7 +87,7 @@ class ReportController extends Controller
         $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
         $endDate = $request->input('end_date', Carbon::now()->format('Y-m-d'));
 
-        $locationId = $this->locations->optionalLocationId($request->filled('location_id') ? (int) $request->input('location_id') : null);
+        $locationId = $this->reportLocationFilter($request);
         $data = $this->reportService->getCashFlowReport($startDate, $endDate, $locationId);
 
         return view('backend.perfume.reports.cash_flow', [
@@ -99,6 +101,7 @@ class ReportController extends Controller
             'endDate' => $endDate,
             'data' => $data,
             'locationId' => $locationId,
+            'selectedLocationId' => is_array($locationId) ? null : $locationId,
             'locations' => $this->visibleLocations(),
             'isGlobal' => $this->locations->isGlobal(),
         ]);
@@ -110,7 +113,7 @@ class ReportController extends Controller
         $endDate = $request->input('end_date', Carbon::now()->format('Y-m-d'));
         $productId = !empty($request->input('product_id')) ? (int) $request->input('product_id') : null;
 
-        $locationId = $this->locations->optionalLocationId($request->filled('location_id') ? (int) $request->input('location_id') : null);
+        $locationId = $this->reportLocationFilter($request);
         $products = Product::query()->where('is_active', true)->orderBy('name')->get(['id', 'product_code', 'name']);
         $data = $this->reportService->getStockMovementAuditReport($startDate, $endDate, $productId, $locationId);
 
@@ -129,6 +132,7 @@ class ReportController extends Controller
             'byType' => $data['by_type'],
             'records' => $data['records'],
             'locationId' => $locationId,
+            'selectedLocationId' => is_array($locationId) ? null : $locationId,
             'locations' => $this->visibleLocations(),
             'isGlobal' => $this->locations->isGlobal(),
         ]);
@@ -138,7 +142,7 @@ class ReportController extends Controller
     {
         $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
         $endDate = $request->input('end_date', Carbon::now()->format('Y-m-d'));
-        $locationId = $this->locations->optionalLocationId($request->filled('location_id') ? (int) $request->input('location_id') : null);
+        $locationId = $this->reportLocationFilter($request);
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -222,6 +226,25 @@ class ReportController extends Controller
     }
 
     /**
+     * Lokasi untuk filter laporan: array id untuk user multi-lokasi, null untuk
+     * konsolidasi (user global), atau satu id saat filter dipilih.
+     *
+     * @return int|list<int>|null
+     */
+    private function reportLocationFilter(Request $request): int|array|null
+    {
+        $requested = $request->filled('location_id') ? (int) $request->input('location_id') : null;
+
+        $ids = $this->locations->optionalLocationIds($requested);
+
+        if ($ids === null || count($ids) <= 1) {
+            return $ids === null ? null : ($ids[0] ?? null);
+        }
+
+        return $ids;
+    }
+
+    /**
      * Lokasi yang boleh dipilih user: semua lokasi untuk admin/owner, hanya
      * lokasi sendiri untuk staf outlet/gudang yang terikat lokasi.
      */
@@ -229,7 +252,7 @@ class ReportController extends Controller
     {
         return Location::query()
             ->active()
-            ->when(!$this->locations->isGlobal(), fn ($q) => $q->whereKey($this->locations->locationId()))
+            ->when(!$this->locations->isGlobal(), fn ($q) => $q->whereIn('id', $this->locations->accessibleLocationIds()))
             ->orderBy('name')
             ->get();
     }

@@ -37,15 +37,16 @@ class StockLedgerController extends Controller
             ->get();
 
         $referenceTypes = $this->referenceTypes();
-        $locationId = $this->locations->optionalLocationId(
+        $locationIds = $this->locations->optionalLocationIds(
             $request->filled('location_id') ? (int) $request->input('location_id') : null
         );
+        $locationId = ($locationIds !== null && count($locationIds) === 1) ? $locationIds[0] : null;
 
         return view('backend.perfume.inventory.stock-ledger.index', [
             'title' => __('perfume.text_stock_ledger'),
             'subtitle' => __('perfume.text_stock_ledger_list'),
             'breadcrumbs' => $breadcrumbs,
-            'metrics' => $this->calculateMetrics($locationId),
+            'metrics' => $this->calculateMetrics($locationIds),
             'products' => $products,
             'referenceTypes' => $referenceTypes,
             'locations' => $this->visibleLocations(),
@@ -80,7 +81,7 @@ class StockLedgerController extends Controller
         $length = max(1, min(100, (int) $request->input('length', 10)));
         $orderColumnIndex = is_numeric($request->input('order.0.column')) ? (int) $request->input('order.0.column') : 0;
         $orderDirection = strtolower((string) $request->input('order.0.dir')) === 'asc' ? 'asc' : 'desc';
-        $locationId = $this->locations->optionalLocationId(
+        $locationIds = $this->locations->optionalLocationIds(
             $request->filled('location_id') ? (int) $request->input('location_id') : null
         );
 
@@ -100,7 +101,7 @@ class StockLedgerController extends Controller
         $base = DB::table('stock_ledgers')
             ->leftJoin('products', 'products.id', '=', 'stock_ledgers.product_id')
             ->leftJoin('locations', 'locations.id', '=', 'stock_ledgers.location_id')
-            ->when($locationId !== null, fn ($q) => $q->where('stock_ledgers.location_id', $locationId))
+            ->when($locationIds !== null, fn ($q) => $q->whereIn('stock_ledgers.location_id', $locationIds))
             ->when($productId > 0, fn ($q) => $q->where('stock_ledgers.product_id', $productId))
             ->when($referenceType !== '', fn ($q) => $q->where('stock_ledgers.reference_type', $referenceType));
 
@@ -169,31 +170,33 @@ class StockLedgerController extends Controller
 
     public function getLowStock(Request $request): JsonResponse
     {
-        $locationId = $this->locations->optionalLocationId(
+        $locationIds = $this->locations->optionalLocationIds(
             $request->filled('location_id') ? (int) $request->input('location_id') : null
         );
-        $items = $this->inventory->getLowStockProducts(20, $locationId);
+        $items = $this->inventory->getLowStockProducts(20, $locationIds);
 
         return response()->json([
-            'count' => $this->inventory->getLowStockCount($locationId),
+            'count' => $this->inventory->getLowStockCount($locationIds),
             'items' => $items,
         ]);
     }
 
     public function getMetrics(Request $request): JsonResponse
     {
-        $locationId = $this->locations->optionalLocationId(
+        $locationIds = $this->locations->optionalLocationIds(
             $request->filled('location_id') ? (int) $request->input('location_id') : null
         );
 
-        return response()->json($this->calculateMetrics($locationId));
+        return response()->json($this->calculateMetrics($locationIds));
     }
 
-    private function calculateMetrics(?int $locationId = null): array
+    private function calculateMetrics(int|array|null $locationId = null): array
     {
         $today = now()->toDateString();
         $scoped = fn () => DB::table('stock_ledgers')
-            ->when($locationId !== null, fn ($q) => $q->where('location_id', $locationId));
+            ->when($locationId !== null, fn ($q) => is_array($locationId)
+                ? $q->whereIn('location_id', $locationId)
+                : $q->where('location_id', $locationId));
 
         return [
             'total' => (int) $scoped()->count(),
@@ -212,7 +215,7 @@ class StockLedgerController extends Controller
     {
         return Location::query()
             ->active()
-            ->when(!$this->locations->isGlobal(), fn ($q) => $q->whereKey($this->locations->locationId()))
+            ->when(!$this->locations->isGlobal(), fn ($q) => $q->whereIn('id', $this->locations->accessibleLocationIds()))
             ->orderBy('name')
             ->get();
     }

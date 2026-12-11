@@ -410,13 +410,16 @@ class StockTransferService
         }
 
         $user = $this->locations->user();
-        $ownLocation = $user && $user->location_id ? (int) $user->location_id : 0;
+        $ownLocations = $user ? $user->accessibleLocationIds() : [];
 
-        if ($ownLocation <= 0) {
+        if ($ownLocations === []) {
             return;
         }
 
-        if ($ownLocation !== (int) $transfer->from_location_id && $ownLocation !== (int) $transfer->to_location_id) {
+        if (
+            !in_array((int) $transfer->from_location_id, $ownLocations, true)
+            && !in_array((int) $transfer->to_location_id, $ownLocations, true)
+        ) {
             throw new RuntimeException('Anda tidak memiliki akses ke transfer ini.');
         }
     }

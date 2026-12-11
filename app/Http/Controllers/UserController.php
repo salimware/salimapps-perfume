@@ -58,10 +58,25 @@ class UserController extends Controller
 
         $result = User::getDataTable($params);
 
-        $formattedData = $result['data']->map(function ($user) {
+        $userIds = $result['data']->pluck('user_id')->map(fn ($id) => (int) $id)->all();
+        $locationMap = $userIds === [] ? collect() : DB::table('user_locations')
+            ->join('locations', 'locations.id', '=', 'user_locations.location_id')
+            ->whereIn('user_locations.user_id', $userIds)
+            ->orderBy('locations.name')
+            ->get(['user_locations.user_id', 'locations.id', 'locations.name'])
+            ->groupBy('user_id');
+
+        $formattedData = $result['data']->map(function ($user) use ($locationMap) {
             $image = $this->resolveImageUrl($user->image);
 
             $encId = Crypt::encryptString((string) $user->user_id);
+
+            $locations = $locationMap->get((int) $user->user_id, collect());
+            $locationNames = $locations->pluck('name')->map(fn ($name) => (string) $name)->values()->all();
+
+            if ($locationNames === [] && $user->location_name) {
+                $locationNames = [(string) $user->location_name];
+            }
 
             return [
                 'user_id'         => $user->user_id,
@@ -72,7 +87,8 @@ class UserController extends Controller
                 'email'           => $user->email,
                 'phone'           => $user->phone ?? '',
                 'user_group_name' => $user->user_group_name ?? '-',
-                'location_name'   => $user->location_name ?? null,
+                'location_name'   => $locationNames[0] ?? null,
+                'location_names'  => $locationNames,
                 'role'            => $user->role ?? 'admin',
                 'status'          => (int) $user->status,
                 'edit'            => route('users.edit') . '?primary_key=' . urlencode($encId),
@@ -133,6 +149,7 @@ class UserController extends Controller
             $data['phone']         = $user->phone;
             $data['user_group_id'] = $user->user_group_id;
             $data['location_id']   = $user->location_id;
+            $data['location_ids']  = $user->accessibleLocationIds();
             $data['role']          = $user->role ?: ($user->location_id ? 'staff' : 'admin');
             $data['status']        = (int) $user->status;
             $data['image']         = $this->cleanImagePath($user->image) ?? '';
@@ -144,6 +161,7 @@ class UserController extends Controller
             $data['phone']         = "";
             $data['user_group_id'] = 0;
             $data['location_id']   = null;
+            $data['location_ids']  = [];
             $data['role']          = 'admin';
             $data['status']        = 1;
             $data['image']         = "";
@@ -180,7 +198,7 @@ class UserController extends Controller
         if ($userId > 0) {
             $existingUser = User::find($userId);
             if (!$existingUser) {
-                return response()->json(['status' => 'error', 'message' => 'Pengguna tidak ditemukan.'], 404);
+                return response()->json(['status' => 'error', 'message' => __('user.error_user_not_found')], 404);
             }
         }
 
@@ -261,15 +279,36 @@ class UserController extends Controller
         }
 
         // Penautan lokasi operasional & peran akses (hanya dikirim dari form admin user)
-        if ($request->has('location_id')) {
-            $locationId = $request->filled('location_id') ? (int) $request->input('location_id') : null;
-            if ($locationId !== null && !Location::query()->whereKey($locationId)->exists()) {
-                $json['error']['location_id'] = 'Lokasi operasional tidak valid.';
+        $locationIds = null;
+
+        if ($request->has('location_ids_present') || $request->has('location_ids') || $request->has('location_id')) {
+            $raw = $request->input('location_ids', $request->input('location_id'));
+            $raw = is_array($raw) ? $raw : ($raw !== null && $raw !== '' ? [$raw] : []);
+
+            $locationIds = array_values(array_unique(array_filter(
+                array_map('intval', $raw),
+                fn (int $id) => $id > 0
+            )));
+
+            $validIds = $locationIds === []
+                ? []
+                : Location::query()->whereIn('id', $locationIds)->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+            if (count($validIds) !== count($locationIds)) {
+                $json['error']['location_ids'] = __('user.error_location_invalid');
             }
+
+            $locationIds = $validIds;
+            $existingPrimary = $existingUser && $existingUser->location_id ? (int) $existingUser->location_id : null;
+            $locationId = ($existingPrimary !== null && in_array($existingPrimary, $locationIds, true))
+                ? $existingPrimary
+                : ($locationIds[0] ?? null);
         } elseif ($existingUser) {
+            $locationIds = $existingUser->accessibleLocationIds();
             $locationId = $existingUser->location_id ? (int) $existingUser->location_id : null;
         } else {
             $locationId = null;
+            $locationIds = [];
         }
 
         if ($request->has('role')) {
@@ -283,7 +322,7 @@ class UserController extends Controller
         }
 
         if ($locationId !== null && $role === 'admin') {
-            $json['error']['role'] = 'Role admin bersifat lintas lokasi. Pilih role staff untuk pengguna yang ditautkan ke lokasi.';
+            $json['error']['role'] = __('user.error_role_conflict');
         }
 
         if (!empty($json['error'])) {
@@ -308,6 +347,9 @@ class UserController extends Controller
                 'password'      => Hash::make($password),
             ]);
 
+            $user->syncLocations($locationIds ?? []);
+            $user->save();
+
             ActivityLog::record('create', 'user', 'Menambahkan pengguna baru "' . $username . '"', [
                 'id' => $user->user_id,
             ]);
@@ -331,6 +373,12 @@ class UserController extends Controller
             }
 
             User::where('user_id', $userId)->update($updateData);
+
+            $fresh = User::query()->find($userId);
+            if ($fresh) {
+                $fresh->syncLocations($locationIds ?? []);
+                $fresh->save();
+            }
 
             // If updating current logged in user's profile, refresh session array immediately
             if ($userId === (int) $currentAuthId) {
@@ -378,7 +426,7 @@ class UserController extends Controller
 
         $user = User::where('user_id', $id)->first();
         if (!$user) {
-            return response()->json(['status' => 'error', 'message' => 'Pengguna tidak ditemukan'], 404);
+            return response()->json(['status' => 'error', 'message' => __('user.error_user_not_found')], 404);
         }
 
         $newStatus = $user->status == 1 ? 0 : 1;
@@ -439,6 +487,7 @@ class UserController extends Controller
             }
 
             $user->delete();
+            DB::table('user_locations')->where('user_id', $id)->delete();
             $deleted[] = $user->user_name;
         }
 

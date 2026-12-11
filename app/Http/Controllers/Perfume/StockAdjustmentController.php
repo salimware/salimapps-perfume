@@ -39,10 +39,7 @@ class StockAdjustmentController extends Controller
         }
 
         $breadcrumbs = $this->breadcrumbs($this->scopeListTitle($scope), route('inventory.adjustments', $scope ? ['scope' => $scope] : []), $scope);
-        $locationId = $this->locations->optionalLocationId(
-            $request->filled('location_id') ? (int) $request->input('location_id') : null
-        );
-        $locationId = $this->applyScopeToLocationId($locationId, $scope);
+        $locationId = $this->listLocationFilter($request, $scope);
 
         return view('backend.perfume.inventory.adjustment.index', [
             'title' => $this->scopeTitle($scope),
@@ -65,10 +62,7 @@ class StockAdjustmentController extends Controller
             return response()->json(['error' => 'Anda tidak memiliki akses ke menu ini.'], 403);
         }
 
-        $locationId = $this->locations->optionalLocationId(
-            $request->filled('location_id') ? (int) $request->input('location_id') : null
-        );
-        $locationId = $this->applyScopeToLocationId($locationId, $scope);
+        $locationId = $this->listLocationFilter($request, $scope);
 
         $params = [
             'search' => $request->input('search.value'),
@@ -82,6 +76,25 @@ class StockAdjustmentController extends Controller
             'orderColumnIndex' => $request->input('order.0.column'),
             'orderDirection' => $request->input('order.0.dir'),
         ];
+
+        // User dengan beberapa lokasi (supervisor) melihat dokumen seluruh
+        // lokasi yang ditautkan, dibatasi pada tipe lokasi menu (gudang/outlet).
+        // Filter lokasi yang dipilih eksplisit tetap dihormati.
+        $accessibleIds = $this->locations->visibleLocationIds();
+        if ($accessibleIds !== null && !$request->filled('location_id')) {
+            $scopeIds = $this->scopeLocationIds($scope);
+            if ($scopeIds !== null) {
+                $accessibleIds = array_values(array_intersect($accessibleIds, $scopeIds));
+            }
+
+            if (count($accessibleIds) === 1) {
+                $params['location_id'] = $accessibleIds[0];
+                $params['location_ids'] = null;
+            } else {
+                $params['location_id'] = null;
+                $params['location_ids'] = $accessibleIds !== [] ? $accessibleIds : [-1];
+            }
+        }
 
         $result = StockAdjustment::getDataTable($params);
         $typeLabels = $this->typeOptions();
@@ -306,10 +319,7 @@ class StockAdjustmentController extends Controller
             return response()->json(['error' => 'Anda tidak memiliki akses ke menu ini.'], 403);
         }
 
-        $locationId = $this->locations->optionalLocationId(
-            $request->filled('location_id') ? (int) $request->input('location_id') : null
-        );
-        $locationId = $this->applyScopeToLocationId($locationId, $scope);
+        $locationId = $this->listLocationFilter($request, $scope);
 
         return response()->json($this->calculateMetrics($locationId, $scope));
     }
@@ -325,17 +335,28 @@ class StockAdjustmentController extends Controller
         }
 
         $locationType = $this->resolveLocationTypeFilter($request, $scope);
-        $locationId = $this->locations->optionalLocationId(
-            $request->filled('location_id') ? (int) $request->input('location_id') : null
-        );
-        $locationId = $this->applyScopeToLocationId($locationId, $scope);
+        $locationId = $this->listLocationFilter($request, $scope);
 
-        // User terikat lokasi selalu melihat lokasinya sendiri; filter jenis
-        // lokasi mengikuti tipe lokasi tersebut.
-        if (!$this->locations->isGlobal()) {
-            $own = Location::query()->find($this->locations->locationId());
-            $locationType = $own?->type;
-            $locationId = $own?->id;
+        // User terikat lokasi (termasuk supervisor multi-toko) hanya melihat
+        // lokasi yang ditautkan; filter jenis lokasi tetap dihormati selama
+        // tipenya tersedia pada lokasi yang boleh diakses.
+        $accessibleIds = $this->locations->visibleLocationIds();
+
+        if ($accessibleIds !== null) {
+            if ($locationType !== null) {
+                $hasType = Location::query()
+                    ->whereIn('id', $accessibleIds)
+                    ->where('type', $locationType)
+                    ->exists();
+
+                if (!$hasType) {
+                    $locationType = null;
+                }
+            }
+
+            if (count($accessibleIds) === 1) {
+                $locationId = $accessibleIds[0];
+            }
         } elseif ($locationType !== null && $locationId !== null) {
             $selected = Location::query()->find($locationId);
             if (!$selected || $selected->type !== $locationType) {
@@ -371,6 +392,7 @@ class StockAdjustmentController extends Controller
             'locations' => $locations,
             'locationId' => $locationId,
             'isGlobal' => $this->locations->isGlobal(),
+            'canFilterLocation' => $this->locations->isGlobal() || count($this->locations->accessibleLocationIds()) > 1,
             'scope' => $scope,
         ]);
     }
@@ -677,6 +699,33 @@ class StockAdjustmentController extends Controller
     }
 
     /**
+     * Filter lokasi halaman daftar: null berarti seluruh lokasi dalam wewenang
+     * user (konsolidasi), selain itu ID lokasi yang dipilih bila masih sesuai
+     * dengan scope menu gudang/toko.
+     */
+    private function listLocationFilter(Request $request, ?string $scope): ?int
+    {
+        if (!$request->filled('location_id')) {
+            return null;
+        }
+
+        $requested = (int) $request->input('location_id');
+
+        if ($requested <= 0) {
+            return null;
+        }
+
+        // Abaikan filter lokasi di luar wewenang user (jangan sampai error 500).
+        $visibleIds = $this->locations->visibleLocationIds();
+
+        if ($visibleIds !== null && !in_array($requested, $visibleIds, true)) {
+            return null;
+        }
+
+        return $this->applyScopeToLocationId($requested, $scope);
+    }
+
+    /**
      * Pastikan dokumen memang berada dalam scope menu approval user.
      */
     private function approvalDenied(StockAdjustment $adjustment, ?string $scope): ?JsonResponse
@@ -689,8 +738,8 @@ class StockAdjustmentController extends Controller
         }
 
         if (!$this->locations->isGlobal()) {
-            $ownLocationId = (int) $this->locations->locationId();
-            if ((int) $adjustment->location_id !== $ownLocationId) {
+            $ownLocationId = (int) $adjustment->location_id;
+            if (!$this->locations->accessibleLocationIds() || !in_array($ownLocationId, $this->locations->accessibleLocationIds(), true)) {
                 return response()->json(['error' => __('perfume.error_adjustment_scope_denied')], 403);
             }
         }
@@ -754,7 +803,7 @@ class StockAdjustmentController extends Controller
 
         return Location::query()
             ->active()
-            ->when(!$this->locations->isGlobal(), fn ($q) => $q->whereKey($this->locations->locationId()))
+            ->when(!$this->locations->isGlobal(), fn ($q) => $q->whereIn('id', $this->locations->accessibleLocationIds()))
             ->when($type !== null, fn ($q) => $q->where('type', $type))
             ->orderBy('name')
             ->get();
@@ -793,11 +842,22 @@ class StockAdjustmentController extends Controller
             return null;
         }
 
-        return Location::query()
+        $ids = Location::query()
             ->where('type', $type)
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->all();
+
+        // User terikat lokasi (termasuk supervisor multi-toko) hanya boleh
+        // melihat lokasi yang ditautkan, meski scope menu mencakup semua lokasi
+        // bertipe sama.
+        if (!$this->locations->isGlobal()) {
+            $accessible = $this->locations->accessibleLocationIds();
+
+            return array_values(array_intersect($ids, $accessible));
+        }
+
+        return $ids;
     }
 
     /**
@@ -811,9 +871,10 @@ class StockAdjustmentController extends Controller
             return false;
         }
 
-        $location = Location::query()->find($this->locations->locationId());
-
-        return !$location || $location->type !== $type;
+        return !Location::query()
+            ->whereIn('id', $this->locations->accessibleLocationIds())
+            ->where('type', $type)
+            ->exists();
     }
 
     /**
@@ -864,7 +925,19 @@ class StockAdjustmentController extends Controller
             return (int) $own->id;
         }
 
-        $fallbackId = Location::query()->where('type', $type)->orderBy('name')->value('id');
+        // Supervisor bisa memiliki beberapa lokasi; pilih salah satu yang
+        // tipenya sesuai scope menu.
+        $ownIds = $this->locations->accessibleLocationIds();
+        $fallbackId = Location::query()
+            ->whereIn('id', $ownIds !== [] ? $ownIds : [0])
+            ->where('type', $type)
+            ->orderBy('name')
+            ->value('id');
+
+        if (!$fallbackId) {
+            $fallbackId = Location::query()->where('type', $type)->orderBy('name')->value('id');
+        }
+
         if (!$fallbackId) {
             throw new RuntimeException('Belum ada lokasi untuk menu ini.');
         }

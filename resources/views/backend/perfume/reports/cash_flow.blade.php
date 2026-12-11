@@ -62,7 +62,7 @@
     <div class="d-flex justify-content-between align-items-center flex-wrap mt-3 mb-3" style="gap: 10px;">
         <p class="text-muted font-13 mb-0">{{ __('perfume.text_report_cash_flow_subtitle') }}</p>
         <div class="d-flex flex-wrap" style="gap: 8px;">
-            <a href="{{ route('perfume.reports.export', ['type' => 'cash-flow', 'start_date' => $startDate, 'end_date' => $endDate, 'location_id' => $locationId]) }}" class="btn btn-outline-success btn-sm font-weight-bold">
+            <a href="{{ route('perfume.reports.export', ['type' => 'cash-flow', 'start_date' => $startDate, 'end_date' => $endDate, 'location_id' => is_array($locationId) ? null : $locationId]) }}" class="btn btn-outline-success btn-sm font-weight-bold">
                 <i class="fas fa-file-excel me-1"></i> Ekspor CSV
             </a>
             <button onclick="window.print()" class="btn btn-outline-primary btn-sm font-weight-bold">
@@ -81,13 +81,13 @@
                 <input type="text" id="cash-flow-end-date" name="end_date" class="form-control datetimepicker-input" data-target="#dtp-cash-flow-end" value="{{ $endDate }}" autocomplete="off"><div class="input-group-text" data-target="#dtp-cash-flow-end" data-toggle="datetimepicker"><i class="fa fa-calendar"></i></div>
             </div></div>
             <div class="col-lg-3 col-md-4 col-sm-6 mb-2"><label for="cash-flow-location">Lokasi</label>
-                <select id="cash-flow-location" name="location_id" class="form-control report-location-select" {{ $isGlobal ? '' : 'disabled' }}>
-                    @if ($isGlobal)
-                        <option value="">Semua Lokasi (Konsolidasi)</option>
+                <select id="cash-flow-location" name="location_id" class="form-control report-location-select" {{ $locations->count() > 1 ? '' : 'disabled' }}>
+                    @if ($isGlobal || $locations->count() > 1)
+                        <option value="" {{ empty($selectedLocationId) ? 'selected' : '' }}>{{ __('perfume.text_all_locations') }}</option>
                     @endif
                     @foreach ($locations as $location)
-                        <option value="{{ $location->id }}" {{ (string) $locationId === (string) $location->id ? 'selected' : '' }}>
-                            {{ $location->name }} ({{ $location->type === 'warehouse' ? 'Gudang' : 'Outlet' }})
+                        <option value="{{ $location->id }}" {{ (string) $selectedLocationId === (string) $location->id ? 'selected' : '' }}>
+                            {{ $location->name }} ({{ $location->type === 'warehouse' ? __('perfume.text_warehouse') : __('perfume.text_store') }})
                         </option>
                     @endforeach
                 </select>

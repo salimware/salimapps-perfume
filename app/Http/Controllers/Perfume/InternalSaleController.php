@@ -90,7 +90,7 @@ class InternalSaleController extends Controller
 
         $user = $this->locations->user();
         if ($this->locations->isOutletUser() && $user) {
-            $base->where('buyer_location_id', (int) $user->location_id);
+            $base->whereIn('buyer_location_id', $this->locations->accessibleLocationIds());
         } else {
             $this->locations->scope($base);
         }
@@ -525,7 +525,7 @@ class InternalSaleController extends Controller
 
         $user = $this->locations->user();
         if ($this->locations->isOutletUser() && $user) {
-            if ((int) $order->buyer_location_id !== (int) $user->location_id) {
+            if (!in_array((int) $order->buyer_location_id, $this->locations->accessibleLocationIds(), true)) {
                 throw new \RuntimeException('Anda tidak memiliki akses ke dokumen ini.');
             }
         } else {
@@ -543,7 +543,7 @@ class InternalSaleController extends Controller
 
         $user = $this->locations->user();
         if ($this->locations->isOutletUser() && $user) {
-            $query->where('buyer_location_id', (int) $user->location_id);
+            $query->whereIn('buyer_location_id', $this->locations->accessibleLocationIds());
         } else {
             $this->locations->scope($query);
         }

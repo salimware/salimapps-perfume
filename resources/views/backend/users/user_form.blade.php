@@ -47,6 +47,24 @@
     border-radius: 3px;
     transition: width 0.3s ease, background-color 0.3s ease;
   }
+  /* Bootstrap-select di dalam input-group-icon (multiple lokasi) */
+  .input-group-icon .bootstrap-select > .dropdown-toggle {
+    padding-left: 33px;
+    min-height: 38px;
+    border: 1px solid #ced4da;
+    background-color: #fff;
+  }
+  .input-group-icon .bootstrap-select > .dropdown-toggle:focus,
+  .input-group-icon .bootstrap-select.show > .dropdown-toggle {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
+  }
+  .input-group-icon .bootstrap-select .dropdown-menu {
+    z-index: 1060;
+  }
+  .input-group-icon .bootstrap-select .filter-option-inner-inner {
+    color: #212529;
+  }
   .online-indicator {
     display: inline-block;
     width: 10px;
@@ -68,7 +86,7 @@
           <i class="fa-solid fa-user-pen text-primary me-2"></i> {{ $title }}
         </h1>
         <div class="text-muted small">
-          {{ $subtitle }} &bull; Kelola kredensial akun, data diri, peran otoritas, dan foto profil pengguna.
+          {{ $subtitle }} &bull; {{ __('user.subtitle_manage') }}
         </div>
       </div>
       <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
@@ -118,7 +136,7 @@
           <div class="card border shadow-sm mb-4">
             <div class="card-header bg-light py-2">
               <h6 class="mb-0 fw-bold text-dark">
-                <i class="fa-solid fa-user-shield text-primary me-2"></i> Informasi Akun &amp; Data Diri
+                <i class="fa-solid fa-user-shield text-primary me-2"></i> {{ __('user.section_account') }}
               </h6>
             </div>
             <div class="card-body">
@@ -135,7 +153,7 @@
                       </div>
                       <input type="text" name="user_name" value="{{ $data['user_name'] }}" placeholder="{{ __('user.text_example') }}" id="input-username" class="form-control" autocomplete="off" required/>
                     </div>
-                    <small class="text-muted mt-1 d-block">Username unik tanpa spasi untuk login ke sistem.</small>
+                    <small class="text-muted mt-1 d-block">{{ __('user.help_username') }}</small>
                   </div>
                 </div>
 
@@ -150,7 +168,7 @@
                       </div>
                       <input type="text" name="full_name" value="{{ $data['full_name'] }}" placeholder="{{ __('user.entry_fullname') }}" id="input-fullname" class="form-control" autocomplete="off" required/>
                     </div>
-                    <small class="text-muted mt-1 d-block">Nama lengkap pengguna atau operator sistem.</small>
+                    <small class="text-muted mt-1 d-block">{{ __('user.help_fullname') }}</small>
                   </div>
                 </div>
               </div>
@@ -166,7 +184,7 @@
                       <div class="input-icon">
                         <i class="fa-solid fa-envelope font-16 text-muted"></i>
                       </div>
-                      <input type="email" name="email" value="{{ $data['email'] }}" placeholder="contoh: user@domain.com" id="input-email" class="form-control" autocomplete="off" required/>
+                      <input type="email" name="email" value="{{ $data['email'] }}" placeholder="{{ __('user.placeholder_email') }}" id="input-email" class="form-control" autocomplete="off" required/>
                     </div>
                     <small class="text-muted mt-1 d-block">{{ __('user.help_email') }}</small>
                   </div>
@@ -181,7 +199,7 @@
                       <div class="input-icon">
                         <i class="fa-brands fa-whatsapp font-16 text-success"></i>
                       </div>
-                      <input type="text" name="phone" value="{{ $data['phone'] }}" placeholder="contoh: 08123456789 atau 628..." id="input-phone" class="form-control" autocomplete="off"/>
+                      <input type="text" name="phone" value="{{ $data['phone'] }}" placeholder="{{ __('user.placeholder_phone') }}" id="input-phone" class="form-control" autocomplete="off"/>
                     </div>
                     <small class="text-muted mt-1 d-block">{{ __('user.help_phone') }}</small>
                   </div>
@@ -206,7 +224,7 @@
                     @endforeach
                   </select>
                 </div>
-                <small class="text-muted mt-1 d-block">Menentukan hak akses menu dan operasional di sistem.</small>
+                <small class="text-muted mt-1 d-block">{{ __('user.help_usergroup') }}</small>
               </div>
 
               {{-- Penautan Lokasi & Role Akses --}}
@@ -214,39 +232,39 @@
                 <div class="col-md-7 col-12 mb-3">
                   <div class="form-group mb-0">
                     <label class="control-label fw-bold font-14 mb-1" for="input-location-id">
-                      Lokasi Operasional
+                      {{ __('user.entry_location') }}
                     </label>
                     <div class="input-group-icon">
                       <div class="input-icon">
                         <i class="fa-solid fa-location-dot font-16 text-muted"></i>
                       </div>
-                      <select name="location_id" id="input-location-id" class="form-select">
-                        <option value="">— Lintas lokasi (Owner/Admin) —</option>
+                      <input type="hidden" name="location_ids_present" value="1">
+                      <select name="location_ids[]" id="input-location-id" class="selectpicker form-control" multiple data-width="100%" data-live-search="true" data-actions-box="true" title="{{ __('user.entry_location_placeholder') }}" data-selected-text-format="count > 2" data-none-selected-text="{{ __('user.entry_location_placeholder') }}">
                         @foreach ($data['locations'] as $location)
-                          <option value="{{ $location->id }}" {{ (string) $data['location_id'] === (string) $location->id ? 'selected="selected"' : '' }}>
-                            {{ $location->name }} ({{ $location->type === 'warehouse' ? 'Gudang' : 'Outlet' }})
+                          <option value="{{ $location->id }}" {{ in_array((int) $location->id, $data['location_ids'] ?? [], true) ? 'selected="selected"' : '' }}>
+                            {{ $location->name }} ({{ $location->type === 'warehouse' ? __('perfume.text_warehouse') : __('perfume.text_outlet') }})
                           </option>
                         @endforeach
                       </select>
                     </div>
-                    <small class="text-muted mt-1 d-block">User yang ditautkan ke lokasi hanya dapat mengakses stok &amp; transaksi lokasi tersebut.</small>
+                    <small class="text-muted mt-1 d-block">{{ __('user.help_location') }}</small>
                   </div>
                 </div>
                 <div class="col-md-5 col-12 mb-3">
                   <div class="form-group mb-0">
                     <label class="control-label fw-bold font-14 mb-1" for="input-role">
-                      Role Akses
+                      {{ __('user.entry_role') }}
                     </label>
                     <div class="input-group-icon">
                       <div class="input-icon">
                         <i class="fa-solid fa-user-shield font-16 text-muted"></i>
                       </div>
                       <select name="role" id="input-role" class="form-select">
-                        <option value="admin" {{ $data['role'] === 'admin' ? 'selected="selected"' : '' }}>Admin (lintas lokasi)</option>
-                        <option value="staff" {{ $data['role'] === 'staff' ? 'selected="selected"' : '' }}>Staff (terikat lokasi)</option>
+                        <option value="admin" {{ $data['role'] === 'admin' ? 'selected="selected"' : '' }}>{{ __('user.entry_role_admin') }}</option>
+                        <option value="staff" {{ $data['role'] === 'staff' ? 'selected="selected"' : '' }}>{{ __('user.entry_role_staff') }}</option>
                       </select>
                     </div>
-                    <small class="text-muted mt-1 d-block">Role admin melihat konsolidasi seluruh lokasi.</small>
+                    <small class="text-muted mt-1 d-block">{{ __('user.help_role') }}</small>
                   </div>
                 </div>
               </div>
@@ -257,7 +275,7 @@
           <div class="card border shadow-sm mb-3">
             <div class="card-header bg-light py-2">
               <h6 class="mb-0 fw-bold text-dark">
-                <i class="fa-solid fa-key text-warning me-2"></i> Keamanan &amp; Kata Sandi Akun
+                <i class="fa-solid fa-key text-warning me-2"></i> {{ __('user.section_security') }}
               </h6>
             </div>
             <div class="card-body">
@@ -273,14 +291,14 @@
                     <div class="input-group">
                       <span class="input-group-text bg-white"><i class="fa fa-key text-muted"></i></span>
                       <input type="password" name="password" value="" placeholder="{{ __('user.entry_password') }}" id="input-password" class="form-control" autocomplete="new-password"/>
-                      <button class="btn btn-outline-secondary toggle-password" type="button" data-target="#input-password" title="Tampilkan / Sembunyikan Sandi">
+                      <button class="btn btn-outline-secondary toggle-password" type="button" data-target="#input-password" title="{{ __('user.text_show_password') }}">
                         <i class="fa fa-eye"></i>
                       </button>
                     </div>
                     @if (!empty($data['primary_key']))
                     <small class="text-muted mt-1 d-block">{{ __('user.help_password_edit') }}</small>
                     @else
-                    <small class="text-muted mt-1 d-block">Default: 1234567890 (jika dikosongkan pada akun baru).</small>
+                    <small class="text-muted mt-1 d-block">{{ __('user.help_password_default') }}</small>
                     @endif
 
                     {{-- Password Strength Meter --}}
@@ -288,7 +306,7 @@
                       <div class="progress" style="height: 6px; background-color: #e9ecef;">
                         <div class="progress-bar password-strength-bar" id="password-strength-bar" role="progressbar" style="width: 0%;"></div>
                       </div>
-                      <small class="d-block mt-1 font-11 text-muted" id="password-strength-text">Kekuatan Sandi: Belum diisi</small>
+                      <small class="d-block mt-1 font-11 text-muted" id="password-strength-text">{{ __('user.password_strength_empty') }}</small>
                     </div>
                   </div>
                 </div>
@@ -301,11 +319,11 @@
                     <div class="input-group">
                       <span class="input-group-text bg-white"><i class="fa-solid fa-shield-halved text-muted"></i></span>
                       <input type="password" name="confirm" value="" placeholder="{{ __('user.entry_confirm') }}" id="input-confirm" class="form-control" autocomplete="new-password"/>
-                      <button class="btn btn-outline-secondary toggle-password" type="button" data-target="#input-confirm" title="Tampilkan / Sembunyikan Sandi">
+                      <button class="btn btn-outline-secondary toggle-password" type="button" data-target="#input-confirm" title="{{ __('user.text_show_password') }}">
                         <i class="fa fa-eye"></i>
                       </button>
                     </div>
-                    <small class="text-muted mt-1 d-block" id="password-match-text">Masukkan ulang password yang sama persis.</small>
+                    <small class="text-muted mt-1 d-block" id="password-match-text">{{ __('user.help_confirm_password') }}</small>
                   </div>
                 </div>
               </div>
@@ -321,7 +339,7 @@
           <div class="card border shadow-sm mb-3">
             <div class="card-header bg-light py-2">
               <h6 class="mb-0 fw-bold text-dark">
-                <i class="fa-solid fa-sliders text-info me-2"></i> Status Akun &amp; Aksi
+                <i class="fa-solid fa-sliders text-info me-2"></i> {{ __('user.section_status_action') }}
               </h6>
             </div>
             <div class="card-body">
@@ -343,10 +361,10 @@
 
               {{-- Tombol Simpan & Batal --}}
               <div class="d-grid gap-2">
-                <button id="button-save" data-toggle="tooltip" title="{{ __('user.button_save') }}" data-loading-text="<i class='fa fa-spinner fa-spin me-1'></i> Menyimpan..." class="btn btn-primary fw-bold py-2 shadow-sm" type="button">
+                <button id="button-save" data-toggle="tooltip" title="{{ __('user.button_save') }}" data-loading-text="<i class='fa fa-spinner fa-spin me-1'></i> {{ __('user.text_saving') }}" class="btn btn-primary fw-bold py-2 shadow-sm" type="button">
                   <i class="fa fa-save me-1"></i> {{ __('user.button_save') }}
                 </button>
-                <button id="button-cancel" data-toggle="tooltip" title="{{ __('user.button_cancel') }}" data-loading-text="<i class='fa fa-spinner fa-spin me-1'></i> Memuat..." class="btn btn-outline-secondary" type="button">
+                <button id="button-cancel" data-toggle="tooltip" title="{{ __('user.button_cancel') }}" data-loading-text="<i class='fa fa-spinner fa-spin me-1'></i> {{ __('user.text_loading') }}" class="btn btn-outline-secondary" type="button">
                   <i class="fa fa-times me-1"></i> {{ __('user.button_cancel') }}
                 </button>
               </div>
@@ -364,7 +382,7 @@
               {{-- Interactive Avatar with Hover Camera Overlay --}}
               <div class="profile-avatar-wrapper mb-3" id="avatar-container">
                 <a href="javascript:void(0);" id="thumb-image" title="{{ __('user.button_choose_image') }}">
-                  <img src="{{ $data['thumb'] }}" class="profile-avatar-img" id="img-avatar" alt="Foto Profil" data-placeholder="{{ $data['placeholder'] }}" />
+                  <img src="{{ $data['thumb'] }}" class="profile-avatar-img" id="img-avatar" alt="{{ __('user.entry_image') }}" data-placeholder="{{ $data['placeholder'] }}" />
                   <div class="profile-avatar-overlay">
                     <i class="fa fa-camera mb-1 d-block font-14"></i>
                     {{ __('user.button_choose_image') }}
@@ -391,11 +409,11 @@
           <div class="card border shadow-sm">
             <div class="card-header bg-light py-2">
               <h6 class="mb-0 fw-bold text-dark">
-                <i class="fa-solid fa-address-card text-purple me-2"></i> Ringkasan Pengguna
+                <i class="fa-solid fa-address-card text-purple me-2"></i> {{ __('user.section_user_summary') }}
               </h6>
             </div>
             <div class="card-body text-center py-3">
-              <h6 class="fw-bold text-dark mb-1" id="display-fullname">{{ $data['full_name'] ?: 'Pengguna Baru' }}</h6>
+              <h6 class="fw-bold text-dark mb-1" id="display-fullname">{{ $data['full_name'] ?: __('user.text_new_user') }}</h6>
               <div class="text-muted small mb-2" id="display-username">{{ $data['user_name'] ? '@' . $data['user_name'] : '@username' }}</div>
               <div>
                 <span class="badge bg-secondary px-3 py-1 font-11" id="display-usergroup">
@@ -403,7 +421,7 @@
                   @php
                     $activeGroup = $data['usergroups']->firstWhere('user_group_id', $data['user_group_id']);
                   @endphp
-                  {{ $activeGroup ? $activeGroup->user_group_name : 'Belum Ditentukan' }}
+                  {{ $activeGroup ? $activeGroup->user_group_name : __('user.text_not_set') }}
                 </span>
               </div>
             </div>
@@ -431,7 +449,7 @@ $(document).ready(function() {
   // Live Sync to Mini Preview
   $('#input-fullname').on('input', function() {
     const val = $(this).val().trim();
-    $('#display-fullname').text(val || 'Pengguna Baru');
+    $('#display-fullname').text(val || "{{ __('user.text_new_user') }}");
   });
 
   $('#input-username').on('input', function() {
@@ -444,19 +462,22 @@ $(document).ready(function() {
     if ($(this).val() !== '0') {
       $('#display-usergroup').html('<i class="fa-solid fa-shield-halved me-1"></i> ' + text);
     } else {
-      $('#display-usergroup').html('<i class="fa-solid fa-shield-halved me-1"></i> Belum Ditentukan');
+      $('#display-usergroup').html('<i class="fa-solid fa-shield-halved me-1"></i> ' + @json(__('user.text_not_set')));
     }
   });
 
+  // Inisialisasi bootstrap-select (caret & dropdown mengikuti halaman lain)
+  $('#input-location-id').selectpicker();
+
   // Lokasi operasional & role akses harus konsisten
-  $('#input-location-id').on('change', function() {
-    if ($(this).val()) {
+  $('#input-location-id').on('changed.bs.select', function() {
+    if (($(this).val() || []).length > 0) {
       $('#input-role').val('staff');
     }
   });
   $('#input-role').on('change', function() {
     if ($(this).val() === 'admin') {
-      $('#input-location-id').val('');
+      $('#input-location-id').selectpicker('val', []);
     }
   });
 
@@ -481,7 +502,7 @@ $(document).ready(function() {
 
     if (!password) {
       bar.css('width', '0%').removeClass('bg-danger bg-warning bg-info bg-success');
-      text.text('Kekuatan Sandi: Belum diisi').removeClass('text-danger text-warning text-info text-success').addClass('text-muted');
+      text.text(@json(__('user.password_strength_empty'))).removeClass('text-danger text-warning text-info text-success').addClass('text-muted');
       checkPasswordMatch();
       return;
     }
@@ -498,16 +519,16 @@ $(document).ready(function() {
 
     if (score <= 1) {
       bar.css('width', '25%').addClass('bg-danger');
-      text.text('Kekuatan Sandi: Sangat Lemah').addClass('text-danger');
+      text.text(@json(__('user.password_strength_very_weak'))).addClass('text-danger');
     } else if (score === 2) {
       bar.css('width', '50%').addClass('bg-warning');
-      text.text('Kekuatan Sandi: Lemah').addClass('text-warning');
+      text.text(@json(__('user.password_strength_weak'))).addClass('text-warning');
     } else if (score === 3 || score === 4) {
       bar.css('width', '75%').addClass('bg-info');
-      text.text('Kekuatan Sandi: Sedang/Kuat').addClass('text-info');
+      text.text(@json(__('user.password_strength_medium'))).addClass('text-info');
     } else {
       bar.css('width', '100%').addClass('bg-success');
-      text.text('Kekuatan Sandi: Sangat Kuat!').addClass('text-success');
+      text.text(@json(__('user.password_strength_strong'))).addClass('text-success');
     }
 
     checkPasswordMatch();
@@ -523,15 +544,15 @@ $(document).ready(function() {
     const feedback = $('#password-match-text');
 
     if (!p && !c) {
-      feedback.text('Masukkan ulang password yang sama persis.').removeClass('text-danger text-success').addClass('text-muted');
+      feedback.text(@json(__('user.help_confirm_password'))).removeClass('text-danger text-success').addClass('text-muted');
       return;
     }
 
     if (p && c) {
       if (p === c) {
-        feedback.html('<i class="fa fa-check text-success me-1"></i> Password cocok.').removeClass('text-danger text-muted').addClass('text-success');
+        feedback.html('<i class="fa fa-check text-success me-1"></i> ' + @json(__('user.password_match_ok'))).removeClass('text-danger text-muted').addClass('text-success');
       } else {
-        feedback.html('<i class="fa fa-times text-danger me-1"></i> Konfirmasi password tidak cocok!').removeClass('text-success text-muted').addClass('text-danger');
+        feedback.html('<i class="fa fa-times text-danger me-1"></i> ' + @json(__('user.password_match_fail'))).removeClass('text-success text-muted').addClass('text-danger');
       }
     }
   }
@@ -610,7 +631,16 @@ $('#button-save').on('click', function() {
         }
 
         for (i in json['error']) {
-          var element = $('#input-' + i.replace('_', '-'));
+          var errorKey = i.replace('_ids', '').replace('_', '-');
+          if (i === 'location_ids') {
+            errorKey = 'location-id';
+          }
+          var element = $('#input-' + errorKey);
+
+          if (i === 'location_ids') {
+            $(element).closest('.bootstrap-select').after('<div class="text-danger small mt-1">' + json['error'][i] + '</div>');
+            continue;
+          }
 
           if ($(element).parent().hasClass('input-group-icon') || $(element).parent().hasClass('input-group')) {
             $(element).parent().after('<div class="text-danger small mt-1">' + json['error'][i] + '</div>');
@@ -634,8 +664,8 @@ $('#button-save').on('click', function() {
         // Clear password fields on success
         $('#input-password, #input-confirm').val('');
         $('#password-strength-bar').css('width', '0%').removeClass('bg-danger bg-warning bg-info bg-success');
-        $('#password-strength-text').text('Kekuatan Sandi: Belum diisi').removeClass('text-danger text-warning text-info text-success').addClass('text-muted');
-        $('#password-match-text').text('Masukkan ulang password yang sama persis.').removeClass('text-danger text-success').addClass('text-muted');
+        $('#password-strength-text').text(@json(__('user.password_strength_empty'))).removeClass('text-danger text-warning text-info text-success').addClass('text-muted');
+        $('#password-match-text').text(@json(__('user.help_confirm_password'))).removeClass('text-danger text-success').addClass('text-muted');
 
         Swal.fire({
           icon: "success",

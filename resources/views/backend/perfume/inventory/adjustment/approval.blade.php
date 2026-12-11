@@ -76,7 +76,7 @@
               </div>
               <div class="col-lg-3 col-md-6 mb-2 mb-lg-0">
                 <label class="form-label small font-weight-bold mb-1">{{ __('perfume.text_location_type') }}</label>
-                <select id="filter-location-type" class="form-control form-control-sm" {{ $isGlobal ? '' : 'disabled' }}>
+                <select id="filter-location-type" class="form-control form-control-sm" {{ ($canFilterLocation ?? $isGlobal) ? '' : 'disabled' }}>
                   <option value="all">{{ __('perfume.text_all_location_types') }}</option>
                   <option value="warehouse" {{ $locationType === 'warehouse' ? 'selected' : '' }}>{{ __('perfume.text_warehouse') }}</option>
                   <option value="outlet" {{ $locationType === 'outlet' ? 'selected' : '' }}>{{ __('perfume.text_store') }}</option>
@@ -85,7 +85,7 @@
               <div class="col-lg-3 col-md-6 mb-2 mb-lg-0">
                 <label class="form-label small font-weight-bold mb-1">{{ __('perfume.entry_adjustment_type') }}</label>
                 <select id="filter-type" class="form-control form-control-sm">
-                  <option value="">{{ __('perfume.text_all') }} Jenis</option>
+                  <option value="">{{ __('perfume.text_all') }} {{ __('perfume.entry_adjustment_type') }}</option>
                   @foreach ($types as $value => $label)
                     <option value="{{ $value }}">{{ $label }}</option>
                   @endforeach
@@ -93,9 +93,9 @@
               </div>
               <div class="col-lg-3 col-md-6">
                 <label class="form-label small font-weight-bold mb-1">{{ __('perfume.text_location') }}</label>
-                <select id="filter-location" class="form-control form-control-sm" {{ $isGlobal ? '' : 'disabled' }}>
-                  @if ($isGlobal)
-                    <option value="">Semua Lokasi</option>
+                <select id="filter-location" class="form-control form-control-sm" {{ $locations->count() > 1 ? '' : 'disabled' }}>
+                  @if ($isGlobal || $locations->count() > 1)
+                    <option value="" {{ empty($locationId) ? 'selected' : '' }}>{{ __('perfume.text_all_locations') }}</option>
                   @endif
                   @foreach ($locations as $location)
                     <option value="{{ $location->id }}" {{ (string) $locationId === (string) $location->id ? 'selected' : '' }}>

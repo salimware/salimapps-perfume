@@ -252,7 +252,7 @@
           </div>
           <div class="col-12 col-md-6 col-xl-3">
             <label class="small font-weight-bold mb-1">{{ __('perfume.text_location_type') }}</label>
-            <select id="filter-location-type" class="selectpicker form-control po-filter w-100" data-width="100%" {{ $isGlobal ? '' : 'disabled' }}>
+            <select id="filter-location-type" class="selectpicker form-control po-filter w-100" data-width="100%" {{ $canFilterLocation ? '' : 'disabled' }}>
               <option value="all">{{ __('perfume.text_all_location_types') }}</option>
               <option value="warehouse" {{ $locationType === 'warehouse' ? 'selected' : '' }}>{{ __('perfume.text_warehouse') }}</option>
               <option value="outlet" {{ $locationType === 'outlet' ? 'selected' : '' }}>{{ __('perfume.text_store') }}</option>
@@ -260,8 +260,8 @@
           </div>
           <div class="col-12 col-md-6 col-xl-3">
             <label class="small font-weight-bold mb-1">{{ __('perfume.text_location') }}</label>
-            <select id="filter-location" class="selectpicker form-control po-filter w-100" data-width="100%" {{ $isGlobal ? '' : 'disabled' }}>
-              @if ($isGlobal)
+            <select id="filter-location" class="selectpicker form-control po-filter w-100" data-width="100%" {{ $canFilterLocation ? '' : 'disabled' }}>
+              @if ($canFilterLocation)
                 <option value="">{{ __('perfume.text_all') }}</option>
               @endif
               @foreach ($locations as $location)

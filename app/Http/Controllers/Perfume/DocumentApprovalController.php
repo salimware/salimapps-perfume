@@ -37,16 +37,37 @@ class DocumentApprovalController extends Controller
         }
 
         $locationType = $this->resolveLocationType((string) $request->input('location_type', ''));
-        $locationId = $this->locations->optionalLocationId(
-            $request->filled('location_id') ? (int) $request->input('location_id') : null
-        );
 
-        // User yang terikat lokasi hanya boleh melihat dokumen lokasinya.
-        if (!$this->locations->isGlobal()) {
-            $own = Location::query()->find($this->locations->locationId());
-            $locationId = $own?->id;
-            $locationType = $own?->type;
-        } elseif ($locationType !== null && $locationId !== null) {
+        // Lokasi yang boleh diakses: null untuk user global (semua lokasi),
+        // selain itu daftar lokasi tertaut (bisa lebih dari satu untuk supervisor).
+        $scopeLocationIds = $this->locations->visibleLocationIds();
+
+        if ($locationType !== null && $scopeLocationIds !== null) {
+            $hasType = Location::query()
+                ->whereIn('id', $scopeLocationIds)
+                ->where('type', $locationType)
+                ->exists();
+
+            if (!$hasType) {
+                $locationType = null;
+            }
+        }
+        $requestedLocationId = $request->filled('location_id') ? (int) $request->input('location_id') : null;
+        $locationId = null;
+
+        if ($scopeLocationIds === null) {
+            if ($requestedLocationId !== null && $requestedLocationId > 0) {
+                $this->locations->assertLocationAccess($requestedLocationId);
+                $locationId = $requestedLocationId;
+            }
+        } elseif (count($scopeLocationIds) === 1) {
+            $locationId = $scopeLocationIds[0];
+        } elseif ($requestedLocationId !== null && in_array($requestedLocationId, $scopeLocationIds, true)) {
+            $locationId = $requestedLocationId;
+        }
+
+        // Pastikan lokasi terpilih sesuai dengan jenis lokasi yang difilter.
+        if ($locationType !== null && $locationId !== null) {
             $selected = Location::query()->find($locationId);
             if (!$selected || $selected->type !== $locationType) {
                 $locationId = null;
@@ -56,6 +77,7 @@ class DocumentApprovalController extends Controller
         $locations = Location::query()
             ->active()
             ->when($locationType !== null, fn ($query) => $query->where('type', $locationType))
+            ->when($scopeLocationIds !== null, fn ($query) => $query->whereIn('id', $scopeLocationIds))
             ->orderBy('name')
             ->get(['id', 'name', 'type']);
 
@@ -67,7 +89,7 @@ class DocumentApprovalController extends Controller
                 ['name' => __('sidebar.text_management'), 'url' => '#'],
                 ['name' => __('perfume.text_document_approval'), 'url' => route('document-approvals')],
             ],
-            'metrics' => $this->metrics($type, $locationType, $locationId),
+            'metrics' => $this->metrics($type, $locationType, $locationId, $scopeLocationIds),
             'types' => DocumentApproval::typeOptions(),
             'statuses' => DocumentApproval::statusOptions(),
             'type' => $type,
@@ -76,6 +98,7 @@ class DocumentApprovalController extends Controller
             'locations' => $locations,
             'locationId' => $locationId,
             'isGlobal' => $this->locations->isGlobal(),
+            'canFilterLocation' => $this->locations->isGlobal() || count($this->locations->accessibleLocationIds()) > 1,
         ]);
     }
 
@@ -84,12 +107,19 @@ class DocumentApprovalController extends Controller
         $type = $this->resolveType((string) $request->input('document_type', ''));
         $status = (string) $request->input('status', DocumentApproval::STATUS_PENDING);
         $locationType = $this->resolveLocationType((string) $request->input('location_type', ''));
-        $locationId = $this->locations->optionalLocationId(
-            $request->filled('location_id') ? (int) $request->input('location_id') : null
-        );
 
-        if (!$this->locations->isGlobal()) {
-            $locationId = $this->locations->locationId();
+        // Untuk user multi-lokasi (supervisor), lihat seluruh lokasi yang ditautkan
+        // atau satu lokasi yang dipilih selama masih dalam wewenangnya.
+        $scopeLocationIds = $this->locations->visibleLocationIds();
+        $requestedLocationId = $request->filled('location_id') ? (int) $request->input('location_id') : null;
+        $locationId = null;
+
+        if ($scopeLocationIds === null) {
+            $locationId = $this->locations->optionalLocationId($requestedLocationId);
+        } elseif (count($scopeLocationIds) === 1) {
+            $locationId = $scopeLocationIds[0];
+        } elseif ($requestedLocationId !== null && in_array($requestedLocationId, $scopeLocationIds, true)) {
+            $locationId = $requestedLocationId;
         }
 
         $search = trim((string) $request->input('search.value', ''));
@@ -102,6 +132,10 @@ class DocumentApprovalController extends Controller
             ->leftJoin('users as ap', 'ap.user_id', '=', 'da.approved_by')
             ->when($type !== null, fn ($query) => $query->where('da.document_type', $type))
             ->when($locationId !== null, fn ($query) => $query->where('da.location_id', $locationId))
+            ->when(
+                $locationId === null && $scopeLocationIds !== null,
+                fn ($query) => $query->whereIn('da.location_id', $scopeLocationIds)
+            )
             ->when(
                 $locationId === null && $locationType !== null,
                 fn ($query) => $query->whereIn(
@@ -258,11 +292,15 @@ class DocumentApprovalController extends Controller
     /**
      * @return array{pending: int, approved_today: int, rejected: int}
      */
-    private function metrics(?string $type, ?string $locationType, ?int $locationId): array
+    private function metrics(?string $type, ?string $locationType, ?int $locationId, ?array $scopeLocationIds = null): array
     {
         $base = DB::table('document_approvals')
             ->when($type !== null, fn ($query) => $query->where('document_type', $type))
             ->when($locationId !== null, fn ($query) => $query->where('location_id', $locationId))
+            ->when(
+                $locationId === null && $scopeLocationIds !== null,
+                fn ($query) => $query->whereIn('location_id', $scopeLocationIds)
+            )
             ->when(
                 $locationId === null && $locationType !== null,
                 fn ($query) => $query->whereIn(

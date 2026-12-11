@@ -115,7 +115,7 @@
 
               {{-- Filter Group --}}
               <select name="group" id="input-filter-group" class="form-control form-select form-control-sm" style="width: auto; min-width: 150px;">
-                <option value="0">Semua Grup</option>
+                <option value="0">{{ __('user.text_all_groups') }}</option>
                 @foreach ($usergroups as $ug)
                 <option value="{{ $ug->user_group_id }}">{{ $ug->user_group_name }}</option>
                 @endforeach
@@ -184,6 +184,15 @@
 <script type="text/javascript">
 $(document).ready(function() {
   const token = $('meta[name="csrf-token"]').attr('content');
+  const globalLabel = @json(__('user.location_all_short'));
+  const emailLabel = @json(__('user.text_send_email'));
+  const chatLabel = @json(__('user.text_chat'));
+  const activeLabel = @json(__('user.entry_active'));
+  const inactiveLabel = @json(__('user.entry_not_active'));
+  const toggleStatusLabel = @json(__('user.text_toggle_status'));
+  const editLabel = @json(__('user.button_edit'));
+  const deleteLabel = @json(__('user.button_delete'));
+  const deleteConfirmLabel = @json(__('user.confirm_delete'));
 
   const table = $('#table-users').DataTable({
     processing: true,
@@ -240,7 +249,7 @@ $(document).ready(function() {
         className: 'align-middle',
         render: function(data, type, row) {
           if (!data) return '<span class="text-muted">-</span>';
-          return '<a href="mailto:' + escapeHtml(data) + '" class="text-primary text-decoration-none" title="Kirim Email"><i class="fa-solid fa-envelope me-1 text-muted"></i>' + escapeHtml(data) + '</a>';
+          return '<a href="mailto:' + escapeHtml(data) + '" class="text-primary text-decoration-none" title="' + escapeHtml(emailLabel) + '"><i class="fa-solid fa-envelope me-1 text-muted"></i>' + escapeHtml(data) + '</a>';
         }
       },
       {
@@ -259,8 +268,8 @@ $(document).ready(function() {
           const waUrl = 'https://wa.me/' + cleanPhone + '?text=' + encodeURIComponent('Halo ' + (row.full_name || row.user_name) + ',');
           return '<div class="d-flex align-items-center gap-2">' +
                  '<span>' + escapeHtml(data) + '</span>' +
-                 '<a href="' + waUrl + '" target="_blank" class="badge bg-success text-white text-decoration-none px-2 py-1" title="Chat WhatsApp">' +
-                 '<i class="fa-brands fa-whatsapp"></i> Chat</a>' +
+                 '<a href="' + waUrl + '" target="_blank" class="badge bg-success text-white text-decoration-none px-2 py-1" title="' + escapeHtml(chatLabel) + '">' +
+                 '<i class="fa-brands fa-whatsapp"></i> ' + escapeHtml(chatLabel) + '</a>' +
                  '</div>';
         }
       },
@@ -275,10 +284,13 @@ $(document).ready(function() {
         data: 'location_name',
         className: 'align-middle',
         render: function(data, type, row) {
-          if (!data) {
-            return '<span class="badge bg-light text-dark border px-2 py-1"><i class="fa-solid fa-globe me-1"></i>Lintas lokasi (' + escapeHtml(row.role || 'admin') + ')</span>';
+          const names = Array.isArray(row.location_names) ? row.location_names : (data ? [data] : []);
+          if (names.length === 0) {
+            return '<span class="badge bg-light text-dark border px-2 py-1"><i class="fa-solid fa-globe me-1"></i>' + escapeHtml(globalLabel) + ' (' + escapeHtml(row.role || 'admin') + ')</span>';
           }
-          return '<span class="badge bg-info text-white px-2 py-1"><i class="fa-solid fa-location-dot me-1"></i>' + escapeHtml(data) + '</span>';
+          const label = names.map(escapeHtml).join(', ');
+          const extra = names.length > 1 ? ' <span class="badge bg-primary text-white ms-1">' + names.length + '</span>' : '';
+          return '<span class="badge bg-info text-white px-2 py-1"><i class="fa-solid fa-location-dot me-1"></i>' + label + '</span>' + extra;
         }
       },
       {
@@ -288,8 +300,8 @@ $(document).ready(function() {
           const isActive = parseInt(data) === 1;
           const badgeClass = isActive ? 'btn-success' : 'btn-outline-danger';
           const icon = isActive ? 'fa-check' : 'fa-xmark';
-          const text = isActive ? 'Aktif' : 'Nonaktif';
-          return '<button type="button" class="btn btn-sm status-toggle ' + badgeClass + ' py-0 px-2" data-key="' + row.primary_key + '" data-name="' + escapeHtml(row.user_name) + '" title="Klik untuk mengubah status">' +
+          const text = isActive ? activeLabel : inactiveLabel;
+          return '<button type="button" class="btn btn-sm status-toggle ' + badgeClass + ' py-0 px-2" data-key="' + row.primary_key + '" data-name="' + escapeHtml(row.user_name) + '" title="' + escapeHtml(toggleStatusLabel) + '">' +
                  '<i class="fa-solid ' + icon + ' me-1"></i>' + text +
                  '</button>';
         }
@@ -301,8 +313,8 @@ $(document).ready(function() {
         className: 'text-center align-middle',
         render: function(data, type, row) {
           return '<div class="btn-group btn-group-sm">' +
-                 '<a href="' + row.edit + '" class="btn btn-outline-primary" title="Edit"><i class="fa fa-pencil"></i></a>' +
-                 '<button type="button" class="btn btn-outline-danger btn-delete-one" data-key="' + row.primary_key + '" data-name="' + escapeHtml(row.user_name) + '" title="Hapus"><i class="fa-solid fa-trash-can"></i></button>' +
+                 '<a href="' + row.edit + '" class="btn btn-outline-primary" title="' + escapeHtml(editLabel) + '"><i class="fa fa-pencil"></i></a>' +
+                 '<button type="button" class="btn btn-outline-danger btn-delete-one" data-key="' + row.primary_key + '" data-name="' + escapeHtml(row.user_name) + '" title="' + escapeHtml(deleteLabel) + '"><i class="fa-solid fa-trash-can"></i></button>' +
                  '</div>';
         }
       }
@@ -376,13 +388,13 @@ $(document).ready(function() {
           table.ajax.reload(null, false);
           if (res.metrics) updateMetricsUI(res.metrics);
         } else {
-          Swal.fire({ icon: 'warning', title: 'Perhatian', text: res.message });
+          Swal.fire({ icon: 'warning', title: @json(__('user.text_warning')), text: res.message });
         }
       },
       error: function(xhr) {
         $btn.prop('disabled', false);
-        const err = xhr.responseJSON?.message || 'Gagal memperbarui status pengguna.';
-        Swal.fire({ icon: 'error', title: 'Gagal', text: err });
+        const err = xhr.responseJSON?.message || @json(__('user.text_status_error'));
+        Swal.fire({ icon: 'error', title: @json(__('user.text_delete_failed')), text: err });
       }
     });
   });
@@ -393,14 +405,14 @@ $(document).ready(function() {
     const name = $(this).data('name');
 
     Swal.fire({
-      title: "Konfirmasi Hapus",
-      html: "Apakah Anda yakin ingin menghapus pengguna <strong>" + escapeHtml(name) + "</strong>?",
+      title: @json(__('user.confirm_delete_title')),
+      html: deleteConfirmLabel.replace(':name', '<strong>' + escapeHtml(name) + '</strong>'),
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#d33',
       cancelButtonColor: '#3085d6',
-      confirmButtonText: "Hapus",
-      cancelButtonText: "Batal"
+      confirmButtonText: @json(__('user.text_delete_yes')),
+      cancelButtonText: @json(__('user.button_cancel'))
     }).then((result) => {
       if (result && (result.isConfirmed || result.value)) {
         deleteUsers([key]);
@@ -418,21 +430,21 @@ $(document).ready(function() {
     if (selected.length === 0) {
       Swal.fire({
         icon: 'warning',
-        title: 'Perhatian',
-        text: "{{ __('user.delete_choice') }}"
+        title: @json(__('user.text_warning')),
+        text: @json(__('user.delete_choice'))
       });
       return;
     }
 
     Swal.fire({
-      title: "Konfirmasi Hapus",
-      text: "Apakah Anda yakin ingin menghapus " + selected.length + " pengguna yang dipilih?",
+      title: @json(__('user.confirm_delete_title')),
+      text: @json(__('user.confirm_delete_selected')).replace(':count', selected.length),
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#d33',
       cancelButtonColor: '#3085d6',
-      confirmButtonText: "Hapus",
-      cancelButtonText: "Batal"
+      confirmButtonText: @json(__('user.text_delete_yes')),
+      cancelButtonText: @json(__('user.button_cancel'))
     }).then((result) => {
       if (result && (result.isConfirmed || result.value)) {
         deleteUsers(selected);
@@ -465,18 +477,18 @@ $(document).ready(function() {
         } else if (res.status === 'warning') {
           Swal.fire({
             icon: 'warning',
-            title: 'Sebagian Data Tidak Terhapus',
+            title: @json(__('user.text_delete_partial')),
             html: res.message
           });
           table.ajax.reload();
           if (res.metrics) updateMetricsUI(res.metrics);
         } else {
-          Swal.fire({ icon: 'error', title: 'Perhatian', html: res.message });
+          Swal.fire({ icon: 'error', title: @json(__('user.text_warning')), html: res.message });
         }
       },
       error: function(xhr) {
-        const err = xhr.responseJSON?.message || 'Terjadi kesalahan saat menghapus pengguna.';
-        Swal.fire({ icon: 'error', title: 'Gagal', html: err });
+        const err = xhr.responseJSON?.message || @json(__('user.text_delete_error'));
+        Swal.fire({ icon: 'error', title: @json(__('user.text_delete_failed')), html: err });
       }
     });
   }

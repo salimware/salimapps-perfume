@@ -98,6 +98,7 @@ class MultiEntitySprint7Test extends TestCase
         }
 
         if ($this->userIds !== []) {
+            DB::table('user_locations')->whereIn('user_id', $this->userIds)->delete();
             User::query()->whereIn('user_id', $this->userIds)->delete();
             $this->userIds = [];
         }
@@ -480,6 +481,42 @@ class MultiEntitySprint7Test extends TestCase
         return $user;
     }
 
+    /**
+     * @param  list<Location>  $locations
+     */
+    private function supervisorUser(array $locations): User
+    {
+        $group = \App\Models\UserGroup::query()->create([
+            'user_group_name' => 'Test Supervisor ' . strtolower(Str::random(6)),
+            'permissions' => json_encode([
+                'menu-dashboard',
+                'menu-pos',
+                'menu-inventory',
+                'menu-stock-ledger',
+                'menu-stock-transfers',
+            ]),
+        ]);
+        $this->userGroupIds[] = (int) $group->user_group_id;
+
+        $user = User::query()->create([
+            'user_name' => 'supervisor-' . strtolower(Str::random(8)),
+            'full_name' => 'Supervisor Multi Outlet Test',
+            'email' => strtolower(Str::random(8)) . '@example.test',
+            'password' => bcrypt('secret'),
+            'user_group_id' => (int) $group->user_group_id,
+            'location_id' => (int) $locations[0]->id,
+            'role' => 'staff',
+            'status' => 1,
+        ]);
+
+        $user->syncLocations(array_map(fn (Location $location) => (int) $location->id, $locations));
+        $user->save();
+
+        $this->userIds[] = (int) $user->user_id;
+
+        return $user;
+    }
+
     public function test_outlet_user_is_scoped_to_own_location(): void
     {
         $outletA = $this->makeOutlet();
@@ -671,6 +708,111 @@ class MultiEntitySprint7Test extends TestCase
 
         $created = User::query()->where('user_name', $payload['user_name'])->first();
         $this->assertSame('staff', $created->role);
+    }
+
+    public function test_supervisor_can_be_assigned_multiple_outlets(): void
+    {
+        $admin = $this->admin();
+        $outletA = $this->makeOutlet();
+        $outletB = $this->makeOutlet();
+        $session = ['user' => $admin->toArray()];
+
+        $payload = [
+            'user_name' => 'supervisor-' . strtolower(Str::random(6)),
+            'full_name' => 'Supervisor Multi Outlet',
+            'email' => strtolower(Str::random(8)) . '@example.test',
+            'phone' => '081200000001',
+            'user_group_id' => 1,
+            'location_ids' => [(int) $outletA->id, (int) $outletB->id],
+            'role' => 'staff',
+            'status' => 1,
+            'password' => 'rahasia123',
+            'confirm' => 'rahasia123',
+        ];
+
+        $response = $this->actingAs($admin)->withSession($session)->post(route('users.save'), $payload);
+        $response->assertOk()->assertJson(['status' => 'success']);
+
+        $user = User::query()->where('user_name', $payload['user_name'])->firstOrFail();
+        $this->userIds[] = (int) $user->user_id;
+
+        $this->assertSame([(int) $outletA->id, (int) $outletB->id], $user->accessibleLocationIds());
+        $this->assertSame((int) $outletA->id, (int) $user->location_id);
+        $this->assertSame(2, DB::table('user_locations')->where('user_id', (int) $user->user_id)->count());
+
+        // Edit: ganti daftar lokasi menjadi hanya outlet B.
+        $editPayload = array_merge($payload, [
+            'primary_key' => Crypt::encryptString((string) $user->user_id),
+            'location_ids' => [(int) $outletB->id],
+            'password' => '',
+            'confirm' => '',
+        ]);
+
+        $this->actingAs($admin)->withSession($session)->post(route('users.save'), $editPayload)
+            ->assertOk()->assertJson(['status' => 'success']);
+
+        $user->refresh();
+        $this->assertSame([(int) $outletB->id], $user->accessibleLocationIds());
+        $this->assertSame((int) $outletB->id, (int) $user->location_id);
+    }
+
+    public function test_supervisor_multi_outlet_scope_covers_all_linked_outlets_only(): void
+    {
+        $admin = $this->admin();
+        $session = ['user' => $admin->toArray()];
+        $outletA = $this->makeOutlet();
+        $outletB = $this->makeOutlet();
+        $outletC = $this->makeOutlet();
+        $product = $this->makeProduct(20.0, 40000.0, 90000.0);
+        $token = Str::upper(Str::random(8));
+
+        foreach (['A' => $outletA, 'B' => $outletB, 'C' => $outletC] as $suffix => $outlet) {
+            $this->actingAs($admin)->withSession($session)->post(route('inventory.adjustments.save'), [
+                'scope' => 'outlet',
+                'location_id' => $outlet->id,
+                'type' => 'opname',
+                'adjustment_date' => now()->toDateString(),
+                'notes' => 'Supervisor-' . $suffix . '-' . $token,
+                'items' => [
+                    ['product_id' => $product->id, 'physical_qty' => 5],
+                ],
+            ])->assertOk();
+        }
+
+        $supervisor = $this->supervisorUser([$outletA, $outletB]);
+        $supervisorSession = [
+            'user' => array_merge($supervisor->toArray(), [
+                'user_group' => [
+                    'user_group_id' => (int) $supervisor->user_group_id,
+                    'permissions' => json_encode(['menu-inventory', 'menu-reports', 'menu-pos']),
+                ],
+            ]),
+        ];
+
+        $context = app(LocationContext::class);
+        $this->actingAs($supervisor)->withSession($supervisorSession);
+
+        $this->assertFalse($context->isGlobal());
+        $this->assertTrue($context->isOutletUser());
+        $this->assertSame(
+            [(int) $outletA->id, (int) $outletB->id],
+            $context->visibleLocationIds()
+        );
+
+        $url = route('inventory.adjustments.datatables') . '?' . http_build_query([
+            'scope' => 'outlet',
+            'search' => ['value' => $token],
+            'length' => 50,
+        ]);
+
+        $json = $this->actingAs($supervisor)->withSession($supervisorSession)
+            ->getJson($url)->assertOk()->json();
+
+        $names = collect($json['data'])->pluck('location_name')->unique()->sort()->values()->all();
+        $expected = collect([$outletA->name, $outletB->name])->sort()->values()->all();
+
+        $this->assertSame($expected, $names);
+        $this->assertNotContains($outletC->name, $names);
     }
 
     public function test_outlet_user_http_flow_respects_menu_permissions(): void
@@ -876,7 +1018,7 @@ class MultiEntitySprint7Test extends TestCase
                 ->assertOk()->getContent();
 
             $this->assertStringContainsString('name="location_id"', $html);
-            $this->assertStringContainsString('Semua Lokasi (Konsolidasi)', $html);
+            $this->assertStringContainsString(__('perfume.text_all_locations'), $html);
             $this->assertStringContainsString(e($outlet->name), $html);
         }
 
@@ -909,7 +1051,7 @@ class MultiEntitySprint7Test extends TestCase
         // User outlet tidak boleh memilih lokasi lain; halaman tidak punya opsi "Semua Lokasi".
         $html = $this->actingAs($user)->withSession($session)->get(route('perfume.reports.profit_loss'))
             ->assertOk()->getContent();
-        $this->assertStringNotContainsString('Semua Lokasi (Konsolidasi)', $html);
+        $this->assertStringNotContainsString(__('perfume.text_all_locations'), $html);
         $this->assertStringContainsString('disabled', $html);
 
         // Datatable ledger & adjustment otomatis ter-scope ke lokasi outlet.

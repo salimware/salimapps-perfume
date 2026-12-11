@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -77,7 +78,14 @@ class User extends Authenticatable
                   ->orWhere('users.email', 'like', "%{$search}%")
                   ->orWhere('users.phone', 'like', "%{$search}%")
                   ->orWhere('user_groups.user_group_name', 'like', "%{$search}%")
-                  ->orWhere('locations.name', 'like', "%{$search}%");
+                  ->orWhere('locations.name', 'like', "%{$search}%")
+                  ->orWhereExists(function ($sub) use ($search): void {
+                      $sub->select(DB::raw(1))
+                          ->from('user_locations as ul')
+                          ->join('locations as ull', 'ull.id', '=', 'ul.location_id')
+                          ->whereColumn('ul.user_id', 'users.user_id')
+                          ->where('ull.name', 'like', "%{$search}%");
+                  });
             });
         }
 
@@ -129,13 +137,87 @@ class User extends Authenticatable
         return $this->belongsTo(Location::class, 'location_id');
     }
 
+    /**
+     * Lokasi yang boleh diakses user (termasuk lokasi utama).
+     */
+    public function locations(): BelongsToMany
+    {
+        return $this->belongsToMany(Location::class, 'user_locations', 'user_id', 'location_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function accessibleLocationIds(): array
+    {
+        $ids = DB::table('user_locations')
+            ->where('user_id', (int) $this->user_id)
+            ->orderBy('id')
+            ->pluck('location_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        if ($this->location_id && !in_array((int) $this->location_id, $ids, true)) {
+            array_unshift($ids, (int) $this->location_id);
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    public function hasLocationAccess(?int $locationId): bool
+    {
+        if ($locationId === null || $locationId <= 0) {
+            return true;
+        }
+
+        if ($this->hasGlobalLocationAccess()) {
+            return true;
+        }
+
+        return in_array($locationId, $this->accessibleLocationIds(), true);
+    }
+
+    /**
+     * Simpan daftar lokasi user. Lokasi utama (`location_id`) diambil dari
+     * pilihan pertama, atau dipertahankan bila masih termasuk pilihan.
+     *
+     * @param  list<int>  $locationIds
+     */
+    public function syncLocations(array $locationIds): void
+    {
+        $locationIds = array_values(array_unique(array_filter(
+            array_map('intval', $locationIds),
+            fn (int $id) => $id > 0
+        )));
+
+        $primary = $this->location_id ? (int) $this->location_id : null;
+        if ($primary !== null && !in_array($primary, $locationIds, true)) {
+            $primary = null;
+        }
+        if ($primary === null) {
+            $primary = $locationIds[0] ?? null;
+        }
+
+        $this->location_id = $primary;
+
+        $this->locations()->sync($locationIds);
+    }
+
     public function isOutletUser(): bool
     {
-        if (!$this->location_id) {
+        $ids = $this->accessibleLocationIds();
+
+        if ($ids === []) {
             return false;
         }
 
-        return (bool) $this->location()->where('type', Location::TYPE_OUTLET)->exists();
+        $types = Location::query()
+            ->whereIn('id', $ids)
+            ->pluck('type');
+
+        return $types->isNotEmpty()
+            && $types->every(fn ($type) => $type === Location::TYPE_OUTLET);
     }
 
     public function hasGlobalLocationAccess(): bool

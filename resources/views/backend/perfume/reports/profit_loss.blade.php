@@ -92,7 +92,7 @@
     <div class="d-flex justify-content-between align-items-center flex-wrap mt-3 mb-3" style="gap: 10px;">
         <p class="text-muted font-13 mb-0">{{ __('perfume.text_report_profit_loss_subtitle') }}</p>
         <div class="d-flex flex-wrap" style="gap: 8px;">
-            <a href="{{ route('perfume.reports.export', ['type' => 'profit-loss', 'start_date' => $startDate, 'end_date' => $endDate, 'location_id' => $locationId]) }}" class="btn btn-outline-success btn-sm font-weight-bold">
+            <a href="{{ route('perfume.reports.export', ['type' => 'profit-loss', 'start_date' => $startDate, 'end_date' => $endDate, 'location_id' => is_array($locationId) ? null : $locationId]) }}" class="btn btn-outline-success btn-sm font-weight-bold">
                 <i class="fas fa-file-excel me-1"></i> Ekspor CSV
             </a>
             <button onclick="window.print()" class="btn btn-outline-primary btn-sm font-weight-bold">
@@ -132,13 +132,13 @@
             </div>
             <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
                 <label for="profit-loss-location">Lokasi</label>
-                <select id="profit-loss-location" name="location_id" class="form-control report-location-select" {{ $isGlobal ? '' : 'disabled' }}>
-                    @if ($isGlobal)
-                        <option value="">Semua Lokasi (Konsolidasi)</option>
+                <select id="profit-loss-location" name="location_id" class="form-control report-location-select" {{ $locations->count() > 1 ? '' : 'disabled' }}>
+                    @if ($isGlobal || $locations->count() > 1)
+                        <option value="" {{ empty($selectedLocationId) ? 'selected' : '' }}>{{ __('perfume.text_all_locations') }}</option>
                     @endif
                     @foreach ($locations as $location)
-                        <option value="{{ $location->id }}" {{ (string) $locationId === (string) $location->id ? 'selected' : '' }}>
-                            {{ $location->name }} ({{ $location->type === 'warehouse' ? 'Gudang' : 'Outlet' }})
+                        <option value="{{ $location->id }}" {{ (string) $selectedLocationId === (string) $location->id ? 'selected' : '' }}>
+                            {{ $location->name }} ({{ $location->type === 'warehouse' ? __('perfume.text_warehouse') : __('perfume.text_store') }})
                         </option>
                     @endforeach
                 </select>

@@ -95,13 +95,13 @@
               </div>
               <div class="col-lg-3 col-md-6 col-sm-6">
                 <label class="form-label small font-weight-bold mb-1">{{ __('perfume.text_location') }}</label>
-                <select id="filter-location" class="form-control form-control-sm" {{ $isGlobal ? '' : 'disabled' }}>
-                  @if ($isGlobal)
-                    <option value="">Semua Lokasi (Konsolidasi)</option>
+                <select id="filter-location" class="form-control form-control-sm" {{ $locations->count() <= 1 ? 'disabled' : '' }}>
+                  @if ($locations->count() > 1)
+                    <option value="">{{ __('perfume.text_all_locations') }}</option>
                   @endif
                   @foreach ($locations as $location)
                     <option value="{{ $location->id }}" {{ (string) $locationId === (string) $location->id ? 'selected' : '' }}>
-                      {{ $location->name }} ({{ $location->type === 'warehouse' ? 'Gudang' : 'Outlet' }})
+                      {{ $location->name }} ({{ $location->type === 'warehouse' ? __('perfume.text_warehouse') : __('perfume.text_store') }})
                     </option>
                   @endforeach
                 </select>

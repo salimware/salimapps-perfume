@@ -36,7 +36,7 @@ class StockTransferController extends Controller
             'metrics' => $this->metrics(),
             'isOutletUser' => $this->locations->isOutletUser(),
             'outlets' => Location::query()->active()->outlets()
-                ->when($this->locations->isOutletUser(), fn ($q) => $q->whereKey($this->locations->locationId()))
+                ->when($this->locations->isOutletUser(), fn ($q) => $q->whereIn('id', $this->locations->accessibleLocationIds()))
                 ->orderBy('name')->get(),
         ]);
     }
@@ -53,7 +53,7 @@ class StockTransferController extends Controller
         $user = $this->locations->user();
 
         if ($this->locations->isOutletUser() && $user) {
-            $base->where('to_location_id', (int) $user->location_id);
+            $base->whereIn('to_location_id', $this->locations->accessibleLocationIds());
         } else {
             $this->locations->scope($base, 'from_location_id');
         }
@@ -136,8 +136,11 @@ class StockTransferController extends Controller
             'breadcrumbs' => $this->breadcrumbs(__('perfume.text_stock_transfer_add')),
             'fromLocation' => Location::query()->find($fromId),
             'isOutletUser' => $this->locations->isOutletUser(),
+            'selectedOutletId' => $this->locations->isOutletUser()
+                ? $this->locations->locationId()
+                : null,
             'outlets' => Location::query()->active()->outlets()
-                ->when($this->locations->isOutletUser(), fn ($q) => $q->whereKey($this->locations->locationId()))
+                ->when($this->locations->isOutletUser(), fn ($q) => $q->whereIn('id', $this->locations->accessibleLocationIds()))
                 ->orderBy('name')->get(),
             'products' => $products,
             'stocks' => $stocks,
@@ -149,11 +152,27 @@ class StockTransferController extends Controller
         $json = ['error' => []];
         $isOutletUser = $this->locations->isOutletUser();
 
-        $toId = $isOutletUser
-            ? (int) $this->locations->locationId()
-            : (int) $request->input('to_location_id', 0);
+        $accessibleIds = $this->locations->accessibleLocationIds();
+        $requestedToId = (int) $request->input('to_location_id', 0);
+
+        if ($isOutletUser) {
+            // Supervisor multi-toko boleh memilih salah satu tokonya; staf biasa
+            // otomatis memakai lokasi utamanya.
+            $toId = ($requestedToId > 0 && in_array($requestedToId, $accessibleIds, true))
+                ? $requestedToId
+                : (int) $this->locations->locationId();
+        } else {
+            $toId = $requestedToId;
+        }
+
         if ($toId <= 0) {
-            $json['error']['to_location_id'] = 'Outlet tujuan wajib dipilih.';
+            $json['error']['to_location_id'] = __('perfume.text_outlet_destination_required');
+        } else {
+            try {
+                $this->locations->assertOutletAccess($toId);
+            } catch (\RuntimeException $e) {
+                $json['error']['to_location_id'] = $e->getMessage();
+            }
         }
 
         $items = [];
@@ -169,7 +188,7 @@ class StockTransferController extends Controller
         }
 
         if ($items === []) {
-            $json['error']['items'] = 'Minimal satu item produk dengan kuantitas valid wajib diisi.';
+            $json['error']['items'] = __('perfume.text_items_required');
         }
 
         if ($json['error'] === []) {
@@ -299,7 +318,7 @@ class StockTransferController extends Controller
 
         $user = $this->locations->user();
         if ($this->locations->isOutletUser() && $user) {
-            if ((int) $transfer->to_location_id !== (int) $user->location_id) {
+            if (!in_array((int) $transfer->to_location_id, $this->locations->accessibleLocationIds(), true)) {
                 throw new \RuntimeException('Anda tidak memiliki akses ke transfer ini.');
             }
         } else {
@@ -315,7 +334,7 @@ class StockTransferController extends Controller
         $user = $this->locations->user();
 
         if ($this->locations->isOutletUser() && $user) {
-            $query->where('to_location_id', (int) $user->location_id);
+            $query->whereIn('to_location_id', $this->locations->accessibleLocationIds());
         } else {
             $this->locations->scope($query, 'from_location_id');
         }

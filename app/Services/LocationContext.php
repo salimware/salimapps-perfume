@@ -39,7 +39,9 @@ class LocationContext
         }
 
         if (!$user->location_id) {
-            return true;
+            // User tanpa lokasi utama hanya global bila tidak punya tautan lokasi
+            // sama sekali (mis. pivot lama tanpa location_id).
+            return $user->accessibleLocationIds() === [];
         }
 
         return $user->hasGlobalLocationAccess();
@@ -87,18 +89,75 @@ class LocationContext
         return $user && $user->location_id ? (int) $user->location_id : null;
     }
 
+    /**
+     * Untuk laporan: null berarti seluruh lokasi (user global), selain itu
+     * daftar lokasi yang boleh diakses user (bisa lebih dari satu).
+     *
+     * @return list<int>|null
+     */
+    public function optionalLocationIds(?int $requested = null): ?array
+    {
+        if ($requested !== null && $requested > 0) {
+            $this->assertLocationAccess($requested);
+
+            return [$requested];
+        }
+
+        if ($this->isGlobal()) {
+            return null;
+        }
+
+        return $this->accessibleLocationIds();
+    }
+
+    /**
+     * Daftar lokasi yang boleh diakses user aktif.
+     *
+     * @return list<int>
+     */
+    public function accessibleLocationIds(): array
+    {
+        $user = $this->user();
+
+        return $user ? $user->accessibleLocationIds() : [];
+    }
+
+    /**
+     * ID lokasi untuk dropdown/filter. Null berarti semua lokasi aktif.
+     *
+     * @return list<int>|null
+     */
+    public function visibleLocationIds(): ?array
+    {
+        if ($this->isGlobal()) {
+            return null;
+        }
+
+        return $this->accessibleLocationIds();
+    }
+
     public function isOutletUser(): bool
     {
         $user = $this->user();
 
-        if (!$user || !$user->location_id) {
+        if (!$user) {
             return false;
         }
 
-        return Location::query()
-            ->whereKey((int) $user->location_id)
-            ->where('type', Location::TYPE_OUTLET)
-            ->exists();
+        $ids = $user->accessibleLocationIds();
+
+        if ($ids === []) {
+            return false;
+        }
+
+        $types = Location::query()
+            ->whereIn('id', $ids)
+            ->pluck('type');
+
+        // Dianggap user outlet hanya bila seluruh lokasi yang ditautkan adalah
+        // outlet. Supervisor campuran (gudang + toko) tetap punya akses gudang.
+        return $types->isNotEmpty()
+            && $types->every(fn ($type) => $type === Location::TYPE_OUTLET);
     }
 
     public function assertLocationAccess(?int $locationId): void
@@ -112,7 +171,7 @@ class LocationContext
         }
 
         $user = $this->user();
-        if (!$user || (int) $user->location_id !== $locationId) {
+        if (!$user || !$user->hasLocationAccess($locationId)) {
             throw new RuntimeException('Anda tidak memiliki akses ke lokasi ini.');
         }
     }
@@ -144,14 +203,10 @@ class LocationContext
         }
 
         $user = $this->user();
-        $locationId = $user && $user->location_id ? (int) $user->location_id : 0;
+        $locationIds = $user ? $user->accessibleLocationIds() : [];
 
-        if ($locationId > 0) {
-            $location = Location::query()->find($locationId);
-
-            if ($location && $location->isWarehouse()) {
-                return;
-            }
+        if ($locationIds !== [] && Location::query()->whereIn('id', $locationIds)->where('type', Location::TYPE_WAREHOUSE)->exists()) {
+            return;
         }
 
         throw new RuntimeException('Master data multi-entitas hanya dapat dikelola oleh lokasi gudang atau owner.');
@@ -192,10 +247,14 @@ class LocationContext
             return $query;
         }
 
-        $user = $this->user();
+        $locationIds = $this->accessibleLocationIds();
 
-        return $user && $user->location_id
-            ? $query->where($column, (int) $user->location_id)
-            : $query;
+        if ($locationIds === []) {
+            return $query;
+        }
+
+        return count($locationIds) === 1
+            ? $query->where($column, $locationIds[0])
+            : $query->whereIn($column, $locationIds);
     }
 }

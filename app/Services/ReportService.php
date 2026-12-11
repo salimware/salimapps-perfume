@@ -46,7 +46,7 @@ class ReportService
         ?string $startDate = null,
         ?string $endDate = null,
         ?string $channel = null,
-        ?int $locationId = null,
+        int|array|null $locationId = null,
         bool $excludeInternal = true,
     ): array {
         // Laporan kanal internal harus menampilkan penjualan internal, bukan mengeliminasinya.
@@ -62,7 +62,9 @@ class ReportService
             ->where('status', '!=', SalesOrder::STATUS_VOID)
             ->whereBetween('order_date', [$start->toDateString(), $end->toDateString()]);
 
-        if ($locationId !== null) {
+        if (is_array($locationId)) {
+            $query->whereIn('location_id', array_values(array_filter($locationId, fn ($id) => (int) $id > 0)));
+        } elseif ($locationId !== null) {
             $query->where('location_id', $locationId);
         }
 
@@ -217,7 +219,7 @@ class ReportService
         ?string $startDate = null,
         ?string $endDate = null,
         int $limit = 15,
-        ?int $locationId = null,
+        int|array|null $locationId = null,
         bool $excludeInternal = true,
     ): array {
         $start = $startDate ? Carbon::parse($startDate)->startOfDay() : Carbon::now()->startOfMonth()->startOfDay();
@@ -234,7 +236,9 @@ class ReportService
             ->leftJoin('units', 'products.base_unit_id', '=', 'units.id')
             ->where('sales_orders.status', '!=', SalesOrder::STATUS_VOID)
             ->when($excludeInternal, fn ($q) => $q->where('sales_orders.order_type', '!=', SalesOrder::TYPE_INTERNAL_SALE))
-            ->when($locationId !== null, fn ($q) => $q->where('sales_orders.location_id', $locationId))
+            ->when($locationId !== null, fn ($q) => is_array($locationId)
+                ? $q->whereIn('sales_orders.location_id', $locationId)
+                : $q->where('sales_orders.location_id', $locationId))
             ->whereBetween('sales_orders.order_date', [$start->toDateString(), $end->toDateString()])
             ->select([
                 'products.id as product_id',
@@ -271,7 +275,9 @@ class ReportService
             ->where('sales_item_components.component_type', 'fragrance_oil')
             ->where('sales_orders.status', '!=', SalesOrder::STATUS_VOID)
             ->when($excludeInternal, fn ($q) => $q->where('sales_orders.order_type', '!=', SalesOrder::TYPE_INTERNAL_SALE))
-            ->when($locationId !== null, fn ($q) => $q->where('sales_orders.location_id', $locationId))
+            ->when($locationId !== null, fn ($q) => is_array($locationId)
+                ? $q->whereIn('sales_orders.location_id', $locationId)
+                : $q->where('sales_orders.location_id', $locationId))
             ->whereBetween('sales_orders.order_date', [$start->toDateString(), $end->toDateString()])
             ->select([
                 'products.id as product_id',
@@ -372,7 +378,7 @@ class ReportService
      *     daily: list<array{date: string, inflow: float, outflow: float, net: float}>
      * }
      */
-    public function getCashFlowReport(?string $startDate = null, ?string $endDate = null, ?int $locationId = null): array
+    public function getCashFlowReport(?string $startDate = null, ?string $endDate = null, int|array|null $locationId = null): array
     {
         $start = $startDate ? Carbon::parse($startDate)->startOfDay() : Carbon::now()->startOfMonth()->startOfDay();
         $end = $endDate ? Carbon::parse($endDate)->endOfDay() : Carbon::now()->endOfDay();
@@ -381,7 +387,9 @@ class ReportService
         $posPayments = PosPayment::query()
             ->join('sales_orders', 'pos_payments.sales_order_id', '=', 'sales_orders.id')
             ->where('sales_orders.order_type', '!=', SalesOrder::TYPE_INTERNAL_SALE)
-            ->when($locationId !== null, fn ($q) => $q->where('sales_orders.location_id', $locationId))
+            ->when($locationId !== null, fn ($q) => is_array($locationId)
+                ? $q->whereIn('sales_orders.location_id', $locationId)
+                : $q->where('sales_orders.location_id', $locationId))
             ->whereBetween('pos_payments.created_at', [$start, $end])
             ->select('pos_payments.*')
             ->get();
@@ -392,7 +400,9 @@ class ReportService
         $receivablePayments = ReceivablePayment::query()
             ->join('sales_orders', 'receivable_payments.sales_order_id', '=', 'sales_orders.id')
             ->where('sales_orders.order_type', '!=', SalesOrder::TYPE_INTERNAL_SALE)
-            ->when($locationId !== null, fn ($q) => $q->where('sales_orders.location_id', $locationId))
+            ->when($locationId !== null, fn ($q) => is_array($locationId)
+                ? $q->whereIn('sales_orders.location_id', $locationId)
+                : $q->where('sales_orders.location_id', $locationId))
             ->whereBetween('receivable_payments.payment_date', [$start->toDateString(), $end->toDateString()])
             ->select('receivable_payments.*')
             ->get();
@@ -402,7 +412,9 @@ class ReportService
         // 3. Outflows to Supplier Accounts Payable Payments
         $payablePayments = PayablePayment::query()
             ->join('goods_receipts', 'payable_payments.goods_receipt_id', '=', 'goods_receipts.id')
-            ->when($locationId !== null, fn ($q) => $q->where('goods_receipts.location_id', $locationId))
+            ->when($locationId !== null, fn ($q) => is_array($locationId)
+                ? $q->whereIn('goods_receipts.location_id', $locationId)
+                : $q->where('goods_receipts.location_id', $locationId))
             ->whereBetween('payable_payments.payment_date', [$start->toDateString(), $end->toDateString()])
             ->select('payable_payments.*')
             ->get();
@@ -475,7 +487,7 @@ class ReportService
         ?string $startDate = null,
         ?string $endDate = null,
         ?int $productId = null,
-        ?int $locationId = null,
+        int|array|null $locationId = null,
     ): array {
         $start = $startDate ? Carbon::parse($startDate)->startOfDay() : Carbon::now()->startOfMonth()->startOfDay();
         $end = $endDate ? Carbon::parse($endDate)->endOfDay() : Carbon::now()->endOfDay();
@@ -488,7 +500,9 @@ class ReportService
             $query->where('product_id', $productId);
         }
 
-        if ($locationId !== null) {
+        if (is_array($locationId)) {
+            $query->whereIn('location_id', array_values(array_filter($locationId, fn ($id) => (int) $id > 0)));
+        } elseif ($locationId !== null) {
             $query->where('location_id', $locationId);
         }
 
