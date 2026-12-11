@@ -1195,31 +1195,140 @@ $(document).ready(function() {
 
   // Pencarian pelanggan POS dilakukan server-side (AJAX) agar tidak memuat
   // seluruh pelanggan ke halaman. Dropdown awal hanya memuat 100 pelanggan
-  // terbaru; saat kasir mengetik, hasil diambil dari /admin/pos/customers/search
-  // (fitur source.search bawaan bootstrap-select 1.14).
-  (function() {
-    var $customerSelect = $('#pos-customer-select');
-    if (!$customerSelect.length) return;
+  // terbaru (dari server); saat kasir mengetik di kotak pencarian, hasil
+  // diambil dari /admin/pos/customers/search lalu opsi <select> dibangun ulang
+  // dari hasil tersebut. Opsi tetap berupa <option> DOM biasa sehingga
+  // bootstrap-select menyinkronkan pilihan & nilai seperti semula — berbeda
+  // dengan mode source.search bootstrap-select 1.14 yang tidak menyinkronkan
+  // pilihan hasil pencarian ke <select> bila source.data tidak disetel.
+  const $customerSelect = $('#pos-customer-select');
+  const generalCustomerOptionData = { value: '', text: 'Pelanggan Umum (Retail)', content: '', tokens: '' };
+  const initialCustomerOptions = [];
+  let customerSearchTimer = null;
+  let customerSearchSeq = 0;
+  let customerSearchProgrammatic = false;
 
+  if ($customerSelect.length) {
+    const $generalOpt = $customerSelect.find('option[value=""]').first();
+    if ($generalOpt.length) {
+      generalCustomerOptionData.text = $generalOpt.text() || generalCustomerOptionData.text;
+      generalCustomerOptionData.content = $generalOpt.attr('data-content') || '';
+    }
+
+    $customerSelect.find('option').each(function() {
+      initialCustomerOptions.push({
+        value: this.value,
+        text: this.textContent,
+        content: this.getAttribute('data-content') || '',
+        tokens: this.getAttribute('data-tokens') || ''
+      });
+    });
+
+    // "contains" agar hasil server (substring) tidak tersembunyi filter client;
+    // tanpa virtual scroll agar daftar hasil pencarian selalu tampil utuh.
     $customerSelect.selectpicker('destroy').selectpicker({
-      source: {
-        pageSize: 30,
-        search: function(callback, page, searchValue) {
-          $.ajax({
-            url: '{{ route("pos.customers.search") }}',
-            data: { q: searchValue || '', page: page || 1 },
-            dataType: 'json',
-            success: function(res) {
-              callback(res.results || [], !!res.more, res.total || 0);
-            },
-            error: function() {
-              callback([], false, 0);
-            }
-          });
+      liveSearchStyle: 'contains',
+      virtualScroll: false
+    });
+
+    bindCustomerServerSearch();
+  }
+
+  function customerOptionElement(o) {
+    const $opt = $('<option>').val(o.value).text(o.text || '');
+    if (o.content) $opt.attr('data-content', o.content);
+    if (o.tokens) $opt.attr('data-tokens', o.tokens);
+    return $opt;
+  }
+
+  // Bangun ulang opsi select pelanggan dari daftar yang diberikan, sambil
+  // mempertahankan opsi "Pelanggan Umum" dan pelanggan yang sedang terpilih.
+  function rebuildCustomerOptions(list) {
+    const $sel = $('#pos-customer-select');
+    if (!$sel.length) return;
+
+    const selectedValue = $sel.val() || '';
+    const $selectedClone = selectedValue
+      ? $sel.find('option').filter(function() { return this.value === selectedValue; }).clone()
+      : null;
+
+    const hasGeneral = list.some(function(o) { return String(o.value) === ''; });
+
+    $sel.empty();
+    if (!hasGeneral) $sel.append(customerOptionElement(generalCustomerOptionData));
+    list.forEach(function(o) { $sel.append(customerOptionElement(o)); });
+
+    if (
+      selectedValue &&
+      $selectedClone && $selectedClone.length &&
+      !$sel.find('option').filter(function() { return this.value === selectedValue; }).length
+    ) {
+      $sel.append($selectedClone);
+    }
+    if (selectedValue) $sel.val(selectedValue);
+
+    $sel.selectpicker('refresh');
+
+    const sp = $sel.data('selectpicker');
+    if (sp && typeof sp.createView === 'function') sp.createView(false);
+  }
+
+  function bindCustomerServerSearch() {
+    const $sel = $('#pos-customer-select');
+    const sp = $sel.data('selectpicker');
+    if (!sp || !sp.$searchbox) return;
+
+    sp.$searchbox.on('input', function() {
+      if (customerSearchProgrammatic) return;
+
+      clearTimeout(customerSearchTimer);
+      customerSearchTimer = setTimeout(function() {
+        const q = $.trim(sp.$searchbox.val() || '');
+
+        if (q === '') {
+          customerSearchSeq++;
+          rebuildCustomerOptions(initialCustomerOptions);
+          return;
         }
+
+        const seq = ++customerSearchSeq;
+
+        $.ajax({
+          url: '{{ route("pos.customers.search") }}',
+          data: { q: q, page: 1, page_size: 30 },
+          dataType: 'json',
+          success: function(res) {
+            if (seq !== customerSearchSeq) return;
+
+            const results = (res.results || []).map(function(r) {
+              return {
+                value: String(r.value),
+                text: r.text || '',
+                content: r.content || '',
+                tokens: [r.customer_name, r.phone, r.email].filter(Boolean).join(' ')
+              };
+            });
+
+            rebuildCustomerOptions(results);
+
+            // Terapkan filter client bootstrap-select atas opsi hasil pencarian.
+            customerSearchProgrammatic = true;
+            sp.$searchbox.trigger('input');
+            customerSearchProgrammatic = false;
+          }
+        });
+      }, 300);
+    });
+
+    // Saat dropdown dibuka kembali dengan kotak pencarian kosong, tampilkan
+    // subset awal (bukan sisa hasil pencarian terakhir).
+    $sel.on('shown.bs.select', function() {
+      if ($.trim(sp.$searchbox.val() || '') === '') {
+        customerSearchSeq++;
+        rebuildCustomerOptions(initialCustomerOptions);
       }
     });
-  })();
+  }
 
   // Bootstrap 5 Modal helpers
   function showModalById(id) {
@@ -1277,8 +1386,23 @@ $(document).ready(function() {
       '</span>'
     );
 
+    const entry = {
+      value: String(c.customer_id),
+      text: label,
+      content: optionContent,
+      tokens: [c.customer_name, c.phone, c.email].filter(Boolean).join(' ')
+    };
+
+    // Catat ke subset awal agar tetap ada setelah pencarian dibersihkan.
+    if (!initialCustomerOptions.some(function(o) { return String(o.value) === entry.value; })) {
+      initialCustomerOptions.push(entry);
+    }
+
+    const $opt = $('<option>').val(entry.value).text(entry.text).attr('data-content', entry.content);
+    if (entry.tokens) $opt.attr('data-tokens', entry.tokens);
+
     $('#pos-customer-select')
-      .append($('<option>').val(c.customer_id).text(label).attr('data-content', optionContent))
+      .append($opt)
       .selectpicker('refresh');
   }
 

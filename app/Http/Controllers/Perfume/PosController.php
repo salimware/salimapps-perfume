@@ -179,8 +179,8 @@ class PosController extends Controller
 
     /**
      * Pencarian pelanggan server-side (AJAX) untuk terminal POS.
-     * Dipanggil bootstrap-select (source.search) saat kasir mengetik di kotak
-     * pencarian pelanggan, sehingga tidak perlu memuat semua pelanggan ke halaman.
+     * Dipanggil dari kotak pencarian pemilih pelanggan POS saat kasir mengetik,
+     * sehingga tidak perlu memuat semua pelanggan ke halaman.
      */
     public function searchCustomers(Request $request): JsonResponse
     {
@@ -196,7 +196,7 @@ class PosController extends Controller
             // tanpa filter status, agar opsi draft tetap dapat dipulihkan.
             $rows = $query
                 ->where('customer_id', $explicitId)
-                ->get(['customer_id', 'customer_name', 'phone', 'image']);
+                ->get(['customer_id', 'customer_name', 'phone', 'email', 'image']);
             $total = $rows->count();
             $more = false;
         } else {
@@ -215,7 +215,7 @@ class PosController extends Controller
                 ->orderBy('customer_name')
                 ->offset(($page - 1) * $pageSize)
                 ->limit($pageSize)
-                ->get(['customer_id', 'customer_name', 'phone', 'image']);
+                ->get(['customer_id', 'customer_name', 'phone', 'email', 'image']);
             $more = ($page * $pageSize) < $total;
         }
 
@@ -246,6 +246,7 @@ class PosController extends Controller
                 'content' => $content,
                 'customer_name' => (string) $c->customer_name,
                 'phone' => $phone,
+                'email' => trim((string) ($c->email ?? '')),
             ];
         });
 
