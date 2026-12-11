@@ -866,6 +866,8 @@ class MultiEntitySprint7Test extends TestCase
             'impersonator_id' => (int) $admin->user_id,
         ])->get(route('dashboard.index'))
             ->assertOk()
+            ->assertSee('has-impersonation-banner', false)
+            ->assertSee('impersonation-banner', false)
             ->assertSee(__('user.text_impersonation_mode'))
             ->assertSee(__('user.text_stop_impersonate'));
 

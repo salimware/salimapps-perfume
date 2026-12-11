@@ -55,21 +55,23 @@
     
     @endif
 
-    <main>
+    <main class="{{ session()->has('impersonator_id') ? 'has-impersonation-banner' : '' }}">
       @if (Route::currentRouteName() != 'login.form' && session()->has('impersonator_id'))
-      <div class="container-fluid pt-3">
-        <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between shadow-sm mb-0" role="alert">
-          <div class="me-3">
-            <i class="fa-solid fa-user-secret me-2"></i>
-            <strong>{{ __('user.text_impersonation_mode') }}</strong>
-            {{ __('user.text_impersonation_as', ['name' => session('user.full_name') ?? session('user.user_name') ?? '-']) }}
+      <div class="impersonation-banner">
+        <div class="container-fluid pt-3">
+          <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between shadow-sm mb-0" role="alert">
+            <div class="me-3">
+              <i class="fa-solid fa-user-secret me-2"></i>
+              <strong>{{ __('user.text_impersonation_mode') }}</strong>
+              {{ __('user.text_impersonation_as', ['name' => session('user.full_name') ?? session('user.user_name') ?? '-']) }}
+            </div>
+            <form method="POST" action="{{ route('users.impersonate.stop') }}" class="mb-0">
+              @csrf
+              <button type="submit" class="btn btn-sm btn-warning fw-bold">
+                <i class="fa-solid fa-right-from-bracket me-1"></i> {{ __('user.text_stop_impersonate') }}
+              </button>
+            </form>
           </div>
-          <form method="POST" action="{{ route('users.impersonate.stop') }}" class="mb-0">
-            @csrf
-            <button type="submit" class="btn btn-sm btn-warning fw-bold">
-              <i class="fa-solid fa-right-from-bracket me-1"></i> {{ __('user.text_stop_impersonate') }}
-            </button>
-          </form>
         </div>
       </div>
       @endif

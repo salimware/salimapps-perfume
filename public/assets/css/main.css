@@ -3183,6 +3183,27 @@ body.fixed-layout.sidebar-mini .content-wrapper {
   transition: margin .2s ease-in-out;
   min-height: 1200px; }
 
+/* Banner impersonasi: sejajar area konten dan tidak tertutup navbar tetap */
+.impersonation-banner {
+  margin-left: 250px;
+  -webkit-transition: margin .2s ease-in-out;
+  -o-transition: margin .2s ease-in-out;
+  transition: margin .2s ease-in-out; }
+
+body.fixed-navbar .impersonation-banner,
+body.fixed-layout .impersonation-banner {
+  margin-top: 56px; }
+
+body:not(.fixed-layout).sidebar-mini .impersonation-banner {
+  margin-left: 60px; }
+
+body.fixed-layout.sidebar-mini .impersonation-banner {
+  margin-left: 0; }
+
+body.fixed-navbar main.has-impersonation-banner .content-wrapper,
+body.fixed-layout main.has-impersonation-banner .content-wrapper {
+  padding-top: 0; }
+
 .page-header {
   padding-top: 35px;
   padding-bottom: 20px; }
