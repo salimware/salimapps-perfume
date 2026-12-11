@@ -11,6 +11,7 @@ use App\Models\GoodsReceipt;
 use App\Models\InterEntityPayment;
 use App\Models\InternalSaleDraft;
 use App\Models\Location;
+use App\Models\PosCart;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\ProductStock;
@@ -98,6 +99,7 @@ class MultiEntitySprint7Test extends TestCase
         }
 
         if ($this->userIds !== []) {
+            PosCart::query()->whereIn('user_id', $this->userIds)->delete();
             DB::table('user_locations')->whereIn('user_id', $this->userIds)->delete();
             User::query()->whereIn('user_id', $this->userIds)->delete();
             $this->userIds = [];
@@ -1044,6 +1046,93 @@ class MultiEntitySprint7Test extends TestCase
             ->post(route('pos.customers.save'), ['customer_name' => ''])
             ->assertStatus(422)
             ->assertJsonPath('status', 'error');
+    }
+
+    public function test_pos_cart_draft_is_saved_and_restored(): void
+    {
+        $outlet = $this->makeOutlet();
+        $user = $this->outletUser($outlet);
+
+        $session = [
+            'user' => array_merge($user->toArray(), [
+                'user_group' => [
+                    'user_group_id' => (int) $user->user_group_id,
+                    'permissions' => json_encode(['menu-pos']),
+                ],
+            ]),
+        ];
+
+        $directItem = [
+            'item_type' => 'direct_product',
+            'product_id' => 999999,
+            'product_code' => 'DRAFT-01',
+            'product_name' => 'Produk Draft POS',
+            'unit_symbol' => 'pcs',
+            'quantity' => 2,
+            'unit_price' => 15000,
+            'discount_amount' => 0,
+        ];
+
+        $blendItem = [
+            'item_type' => 'custom_blend',
+            'product_id' => null,
+            'product_name' => 'Racikan Draft POS',
+            'unit_symbol' => 'pcs',
+            'quantity' => 1,
+            'unit_price' => 50000,
+            'discount_amount' => 0,
+            'bibit_id' => 101,
+            'bottle_id' => 102,
+            'solvent_id' => 103,
+            'bottle_capacity' => 30,
+            'ratio' => 'standard',
+            'bottle_label' => 'Racikan 30ml',
+        ];
+
+        $heldItem = array_merge($directItem, ['product_name' => 'Nota Ditahan POS']);
+
+        $this->actingAs($user)->withSession($session)->postJson(route('pos.cart.save'), [
+            'items' => [$directItem, $blendItem],
+            'held_items' => [$heldItem],
+            'customer_id' => null,
+            'discount_amount' => 5000,
+            'notes' => 'Catatan draft kasir',
+        ])
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('item_count', 2)
+            ->assertJsonPath('held_count', 1);
+
+        $this->assertDatabaseHas('pos_carts', [
+            'user_id' => (int) $user->user_id,
+            'location_id' => (int) $outlet->id,
+            'discount_amount' => 5000,
+        ]);
+
+        $this->actingAs($user)->withSession($session)->getJson(route('pos.cart.state'))
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonCount(2, 'items')
+            ->assertJsonCount(1, 'held_items')
+            ->assertJsonPath('items.1.product_name', 'Racikan Draft POS')
+            ->assertJsonPath('items.1.bottle_capacity', 30)
+            ->assertJsonPath('held_items.0.product_name', 'Nota Ditahan POS')
+            ->assertJsonPath('discount_amount', 5000)
+            ->assertJsonPath('notes', 'Catatan draft kasir');
+
+        // Keranjang kosong (setelah checkout / dibersihkan) menghapus draft.
+        $this->actingAs($user)->withSession($session)->postJson(route('pos.cart.save'), [
+            'items' => [],
+            'held_items' => [],
+        ])
+            ->assertOk()
+            ->assertJsonPath('item_count', 0)
+            ->assertJsonPath('held_count', 0);
+
+        $this->assertDatabaseMissing('pos_carts', [
+            'user_id' => (int) $user->user_id,
+            'location_id' => (int) $outlet->id,
+        ]);
     }
 
     public function test_multi_entity_admin_pages_are_accessible(): void

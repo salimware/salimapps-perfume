@@ -1183,6 +1183,8 @@ $(document).ready(function() {
   let heldCart = null;
   let expectedCashValue = 0;
   let currentShiftActive = {{ $activeShift ? 'true' : 'false' }};
+  let cartReady = false;
+  let cartSaveTimer = null;
 
   // Inisialisasi Bootstrap Select
   $('.selectpicker').selectpicker();
@@ -1377,6 +1379,80 @@ $(document).ready(function() {
     }
   }
 
+  // Draft keranjang POS: disimpan ke server agar tidak hilang saat refresh.
+  function buildCartDraft() {
+    return {
+      items: cart,
+      held_items: heldCart || [],
+      customer_id: $('#pos-customer-select').val() || null,
+      discount_amount: parseFloat($('#input-discount-total').val()) || 0,
+      notes: $('#input-order-notes').val() || ''
+    };
+  }
+
+  function persistCart(immediate) {
+    if (!cartReady) return;
+
+    clearTimeout(cartSaveTimer);
+
+    const doSave = function() {
+      $.ajax({
+        url: '{{ route("pos.cart.save") }}',
+        type: 'POST',
+        data: JSON.stringify(buildCartDraft()),
+        contentType: 'application/json',
+        headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+        dataType: 'json'
+      }).fail(function(xhr) {
+        console.warn('Gagal menyimpan draft keranjang POS.', xhr && xhr.status);
+      });
+    };
+
+    if (immediate) {
+      doSave();
+    } else {
+      cartSaveTimer = setTimeout(doSave, 500);
+    }
+  }
+
+  function restoreCartDraft() {
+    $.ajax({
+      url: '{{ route("pos.cart.state") }}',
+      dataType: 'json'
+    }).done(function(res) {
+      let restored = false;
+
+      if (Array.isArray(res.items) && res.items.length > 0 && cart.length === 0) {
+        cart = res.items;
+
+        const customerId = res.customer_id ? String(res.customer_id) : '';
+        if (/^\d+$/.test(customerId) && $('#pos-customer-select option[value="' + customerId + '"]').length) {
+          $('#pos-customer-select').selectpicker('val', customerId);
+        }
+
+        $('#input-discount-total').val(Number(res.discount_amount || 0));
+        $('#input-order-notes').val(res.notes || '');
+        restored = true;
+      }
+
+      if (Array.isArray(res.held_items) && res.held_items.length > 0 && (!heldCart || heldCart.length === 0)) {
+        heldCart = res.held_items;
+        restored = true;
+      }
+
+      cartReady = true;
+
+      if (restored) {
+        renderCart();
+        updateHeldBillButton();
+        notify('info', @json(__('perfume.text_pos_cart_restored_title')), @json(__('perfume.text_pos_cart_restored')));
+      }
+    }).fail(function(xhr) {
+      cartReady = true;
+      console.warn('Gagal memuat draft keranjang POS.', xhr && xhr.status);
+    });
+  }
+
   // Render cart items list & calculate total
   function renderCart() {
     const $container = $('#pos-cart-items');
@@ -1393,6 +1469,7 @@ $(document).ready(function() {
       $('#label-subtotal').text('Rp 0');
       $('#label-grand-total').text('Rp 0');
       $('#checkout-grand-total').text('Rp 0');
+      persistCart();
       return;
     }
 
@@ -1434,6 +1511,7 @@ $(document).ready(function() {
     $('#label-subtotal').text(formatRupiah(totals.subtotal));
     $('#label-grand-total').text(formatRupiah(totals.grandTotal));
     $('#checkout-grand-total').text(formatRupiah(totals.grandTotal));
+    persistCart();
   }
 
   // Add Direct Product to Cart
@@ -1529,6 +1607,14 @@ $(document).ready(function() {
 
   $('#input-discount-total').on('input', function() {
     renderCart();
+  });
+
+  $('#input-order-notes').on('input', function() {
+    persistCart();
+  });
+
+  $('#pos-customer-select').on('changed.bs.select', function() {
+    persistCart();
   });
 
   // Quick Search & Category Filter
@@ -2044,6 +2130,9 @@ $(document).ready(function() {
   }
 
   $('#btn-recall-bill').on('click', recallHeldBill);
+
+  // Pulihkan draft keranjang/nota yang tersimpan sebelum halaman di-refresh.
+  restoreCartDraft();
 
   // KEYBOARD SHORTCUTS (F2, F4, F8, F9, F10)
   $(document).on('keydown', function(e) {

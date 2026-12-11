@@ -349,6 +349,8 @@ return [
     'error_pos_customer_name_length' => 'Customer name may not exceed 90 characters.',
     'error_pos_customer_email' => 'Invalid email format.',
     'success_pos_customer_saved' => 'New customer added successfully.',
+    'text_pos_cart_restored_title' => 'Draft Restored',
+    'text_pos_cart_restored' => 'The previous transaction cart was restored from the saved draft.',
     'success_pos_sale' => 'Sale transaction completed successfully.',
     'success_shift_opened' => 'Cashier shift opened successfully.',
     'success_shift_closed' => 'Cashier shift closed successfully.',

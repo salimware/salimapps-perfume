@@ -349,6 +349,8 @@ return [
     'error_pos_customer_name_length' => 'Nama pelanggan maksimal 90 karakter.',
     'error_pos_customer_email' => 'Format email tidak valid.',
     'success_pos_customer_saved' => 'Pelanggan baru berhasil ditambahkan.',
+    'text_pos_cart_restored_title' => 'Draft Dipulihkan',
+    'text_pos_cart_restored' => 'Keranjang transaksi sebelumnya berhasil dipulihkan dari draft tersimpan.',
     'success_pos_sale' => 'Transaksi kasir berhasil disimpan.',
     'success_shift_opened' => 'Shift kasir berhasil dibuka.',
     'success_shift_closed' => 'Shift kasir berhasil ditutup.',

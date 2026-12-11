@@ -10,6 +10,7 @@ use App\Models\Config;
 use App\Models\Customer;
 use App\Models\CustomerSegment;
 use App\Models\Location;
+use App\Models\PosCart;
 use App\Models\Product;
 use App\Models\ProductStock;
 use App\Models\SalesOrder;
@@ -42,7 +43,7 @@ class PosController extends Controller
      */
     public function index()
     {
-        $userId = (int) (Auth::id() ?? session('user.user_id') ?? 1);
+        $userId = $this->currentUserId();
         $locationId = $this->locations->locationId();
         $currentLocation = Location::query()->find($locationId);
         $activeShift = $this->shiftService->getActiveShift($userId);
@@ -154,7 +155,7 @@ class PosController extends Controller
             'phone' => $phone !== '' ? $phone : null,
             'email' => $email !== '' ? $email : null,
             'status' => 1,
-            'user_id' => (int) (Auth::id() ?? session('user.user_id') ?? 1),
+            'user_id' => $this->currentUserId(),
         ]);
 
         ActivityLog::record('create', 'customer', 'Menambahkan pelanggan baru "' . $name . '" dari POS', [
@@ -170,6 +171,107 @@ class PosController extends Controller
                 'phone' => $customer->phone,
             ],
         ]);
+    }
+
+    /**
+     * Muat draft keranjang POS milik kasir pada lokasi aktif.
+     */
+    public function cartState(): JsonResponse
+    {
+        $cart = PosCart::query()
+            ->where('user_id', $this->currentUserId())
+            ->where('location_id', (int) $this->locations->locationId())
+            ->first();
+
+        return response()->json([
+            'status' => 'success',
+            'items' => $cart?->items ?? [],
+            'held_items' => $cart?->held_items ?? [],
+            'customer_id' => $cart?->customer_id,
+            'discount_amount' => (float) ($cart?->discount_amount ?? 0),
+            'notes' => $cart?->notes,
+            'updated_at' => $cart?->updated_at?->toIso8601String(),
+        ]);
+    }
+
+    /**
+     * Simpan draft keranjang POS agar tidak hilang saat halaman di-refresh.
+     */
+    public function saveCart(Request $request): JsonResponse
+    {
+        $itemRules = [
+            'item_type' => ['required', 'string', 'in:direct_product,custom_blend'],
+            'product_id' => ['nullable', 'integer'],
+            'product_code' => ['nullable', 'string', 'max:50'],
+            'product_name' => ['required', 'string', 'max:200'],
+            'unit_symbol' => ['nullable', 'string', 'max:20'],
+            'quantity' => ['required', 'numeric', 'min:0.01'],
+            'unit_price' => ['required', 'numeric', 'min:0'],
+            'discount_amount' => ['nullable', 'numeric', 'min:0'],
+            'bottle_label' => ['nullable', 'string', 'max:100'],
+            'bibit_id' => ['nullable', 'integer'],
+            'bottle_id' => ['nullable', 'integer'],
+            'solvent_id' => ['nullable', 'integer'],
+            'bottle_capacity' => ['nullable', 'numeric', 'min:0'],
+            'ratio' => ['nullable', 'string', 'max:30'],
+        ];
+
+        $rules = [
+            'items' => ['present', 'array', 'max:200'],
+            'held_items' => ['nullable', 'array', 'max:200'],
+            'customer_id' => ['nullable', 'integer'],
+            'discount_amount' => ['nullable', 'numeric', 'min:0'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ];
+
+        foreach ($itemRules as $field => $fieldRules) {
+            $rules['items.*.' . $field] = $fieldRules;
+            $rules['held_items.*.' . $field] = $fieldRules;
+        }
+
+        $data = $request->validate($rules);
+
+        $userId = $this->currentUserId();
+        $locationId = (int) $this->locations->locationId();
+        $items = array_values($data['items'] ?? []);
+        $heldItems = array_values($data['held_items'] ?? []);
+        $notes = trim((string) ($data['notes'] ?? ''));
+
+        if ($items === [] && $heldItems === []) {
+            PosCart::query()
+                ->where('user_id', $userId)
+                ->where('location_id', $locationId)
+                ->delete();
+
+            return response()->json([
+                'status' => 'success',
+                'item_count' => 0,
+                'held_count' => 0,
+            ]);
+        }
+
+        $cart = PosCart::query()->updateOrCreate(
+            ['user_id' => $userId, 'location_id' => $locationId],
+            [
+                'customer_id' => $data['customer_id'] ?? null,
+                'discount_amount' => (float) ($data['discount_amount'] ?? 0),
+                'notes' => $notes !== '' ? $notes : null,
+                'items' => $items,
+                'held_items' => $heldItems !== [] ? $heldItems : null,
+            ]
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'item_count' => count($items),
+            'held_count' => count($heldItems),
+            'updated_at' => $cart->updated_at?->toIso8601String(),
+        ]);
+    }
+
+    private function currentUserId(): int
+    {
+        return (int) (Auth::id() ?? session('user.user_id') ?? 1);
     }
 
     /**
