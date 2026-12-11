@@ -422,6 +422,48 @@ $(document).ready(function () {
   const modalEl = document.getElementById('modal-approval');
   const modal = modalEl ? new bootstrap.Modal(modalEl) : null;
 
+  // Opsi "Semua" pada filter lokasi hanya ada untuk pengguna yang boleh
+  // memfilter lokasi (server tidak mengirimnya untuk pengguna satu lokasi).
+  const canFilterLocationOptions = $('#filter-location option[value=""]').length > 0;
+  const allLocationsText = "{{ __('perfume.text_all') }}";
+
+  function updateApprovalMetrics(metrics) {
+    if (!metrics) return;
+
+    $('#metric-pending').text(metrics.pending ?? 0);
+    $('#metric-approved-today').text(metrics.approved_today ?? 0);
+    $('#metric-rejected').text(metrics.rejected ?? 0);
+  }
+
+  // Bangun ulang opsi filter lokasi dari respons datatables, mempertahankan
+  // lokasi terpilih selama masih ada pada daftar baru.
+  function rebuildApprovalLocationOptions(locations) {
+    if (!Array.isArray(locations)) return;
+
+    const $select = $('#filter-location');
+    if (!$select.length) return;
+
+    const currentValue = $select.val();
+
+    $select.empty();
+    if (canFilterLocationOptions) {
+      $select.append($('<option>').val('').text(allLocationsText));
+    }
+    locations.forEach(function (location) {
+      $select.append(
+        $('<option>').val(location.id).text(location.name + ' (' + (location.type_label || '') + ')')
+      );
+    });
+
+    const values = $select.find('option').map(function () { return this.value; }).get();
+    if (currentValue && values.includes(String(currentValue))) {
+      $select.val(currentValue);
+    } else {
+      $select.val(canFilterLocationOptions ? '' : (values[0] || ''));
+    }
+    $select.selectpicker('refresh');
+  }
+
   const table = $('#table-document-approvals').DataTable({
     processing: true,
     serverSide: true,
@@ -436,6 +478,13 @@ $(document).ready(function () {
         d.status = $('#filter-status').val();
         d.location_type = $('#filter-location-type').val() === 'all' ? '' : $('#filter-location-type').val();
         d.location_id = $('#filter-location').val();
+      },
+      dataSrc: function (json) {
+        // Metrik & daftar lokasi mengikuti filter aktif; keduanya diperbarui
+        // dari respons ini pada setiap pemuatan tabel (murni AJAX).
+        updateApprovalMetrics(json.metrics);
+        rebuildApprovalLocationOptions(json.locations);
+        return json.data;
       }
     },
     columns: [
@@ -501,21 +550,12 @@ $(document).ready(function () {
     table.ajax.reload();
   });
 
-  // Filter jenis lokasi memuat ulang halaman agar metrik & daftar lokasi ikut
-  // menyesuaikan (Gudang / Outlet / Semua).
+  // Filter jenis lokasi cukup memuat ulang tabel (AJAX) seperti filter lain;
+  // daftar lokasi & metrik ikut diperbarui dari respons datatables.
+  // Lokasi terpilih direset karena mungkin tidak sesuai dengan jenis baru.
   $('#filter-location-type').on('changed.bs.select', function () {
-    const params = new URLSearchParams(window.location.search);
-    const value = $(this).val();
-
-    if (!value || value === 'all') {
-      params.delete('location_type');
-    } else {
-      params.set('location_type', value);
-    }
-
-    params.delete('location_id');
-    const query = params.toString();
-    window.location.href = "{{ route('document-approvals') }}" + (query ? '?' + query : '');
+    $('#filter-location').selectpicker('val', '');
+    table.ajax.reload();
   });
 
   // Reset filter lokasi jika jenis lokasi berubah
@@ -524,19 +564,11 @@ $(document).ready(function () {
   });
 
   // Tombol reset: kembalikan semua filter ke default (semua jenis dokumen,
-  // status Pending, semua jenis lokasi & lokasi). Jika filter tingkat halaman
-  // (jenis lokasi / lokasi) sedang aktif, muat ulang halaman agar daftar
-  // lokasi dan metrik ikut ter-reset.
+  // status Pending, semua jenis lokasi & lokasi) lalu muat ulang tabel.
   $('#button-reset-approval-filter').on('click', function () {
-    const params = new URLSearchParams(window.location.search);
-
-    if (params.has('location_type') || params.has('location_id')) {
-      window.location.href = "{{ route('document-approvals') }}";
-      return;
-    }
-
     $('#filter-document-type').selectpicker('val', '');
     $('#filter-status').selectpicker('val', 'pending');
+    $('#filter-location-type').selectpicker('val', 'all');
     $('#filter-location').selectpicker('val', '');
     $('#table-document-approvals_filter input').val('');
     table.search('').draw();

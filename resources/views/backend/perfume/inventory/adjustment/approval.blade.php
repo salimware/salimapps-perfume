@@ -257,6 +257,48 @@ $(document).ready(function () {
   const modalEl = document.getElementById('modal-approval');
   const modal = modalEl ? new bootstrap.Modal(modalEl) : null;
 
+  // Opsi "Semua Lokasi" hanya ada untuk pengguna yang boleh memfilter lokasi
+  // (server tidak mengirimnya untuk pengguna satu lokasi).
+  const canFilterLocationOptions = $('#filter-location option[value=""]').length > 0;
+  const allLocationsText = "{{ __('perfume.text_all_locations') }}";
+
+  function updateApprovalMetrics(metrics) {
+    if (!metrics) return;
+
+    $('#metric-pending').text(metrics.pending ?? 0);
+    $('#metric-approved-today').text(metrics.approved_today ?? 0);
+    $('#metric-rejected').text(metrics.rejected ?? 0);
+  }
+
+  // Bangun ulang opsi filter lokasi dari respons datatables, mempertahankan
+  // lokasi terpilih selama masih ada pada daftar baru.
+  function rebuildApprovalLocationOptions(locations) {
+    if (!Array.isArray(locations)) return;
+
+    const $select = $('#filter-location');
+    if (!$select.length) return;
+
+    const currentValue = $select.val();
+
+    $select.empty();
+    if (canFilterLocationOptions) {
+      $select.append($('<option>').val('').text(allLocationsText));
+    }
+    locations.forEach(function (location) {
+      $select.append(
+        $('<option>').val(location.id).text(location.name + ' (' + (location.type_label || '') + ')')
+      );
+    });
+
+    const values = $select.find('option').map(function () { return this.value; }).get();
+    if (currentValue && values.includes(String(currentValue))) {
+      $select.val(currentValue);
+    } else {
+      $select.val(canFilterLocationOptions ? '' : (values[0] || ''));
+    }
+    $select.prop('disabled', values.length <= 1);
+  }
+
   const table = $('#table-approvals').DataTable({
     processing: true,
     serverSide: true,
@@ -269,9 +311,16 @@ $(document).ready(function () {
       data: function (d) {
         d.status = $('#filter-status').val();
         d.type = $('#filter-type').val();
-        d.location_type = "{{ $locationType ?? '' }}";
+        d.location_type = $('#filter-location-type').val() === 'all' ? '' : $('#filter-location-type').val();
         d.location_id = $('#filter-location').val();
         d.scope = scopeValue;
+      },
+      dataSrc: function (json) {
+        // Metrik & daftar lokasi mengikuti filter aktif; keduanya diperbarui
+        // dari respons ini pada setiap pemuatan tabel (murni AJAX).
+        updateApprovalMetrics(json.metrics);
+        rebuildApprovalLocationOptions(json.locations);
+        return json.data;
       }
     },
     columns: [
@@ -319,21 +368,14 @@ $(document).ready(function () {
     table.ajax.reload();
   });
 
-  // Filter jenis lokasi memuat ulang halaman agar metrik & daftar lokasi ikut
-  // menyesuaikan (Gudang / Toko / Semua).
+  // Filter jenis lokasi cukup memuat ulang tabel (AJAX) seperti filter lain;
+  // daftar lokasi & metrik ikut diperbarui dari respons datatables.
+  // Lokasi terpilih direset karena mungkin tidak sesuai dengan jenis baru.
   $('#filter-location-type').on('change', function () {
-    const params = new URLSearchParams(window.location.search);
-    const value = $(this).val();
-
-    if (!value || value === 'all') {
-      params.delete('location_type');
-    } else {
-      params.set('location_type', value);
+    if ($('#filter-location option[value=""]').length) {
+      $('#filter-location').val('');
     }
-
-    params.delete('location_id');
-    const query = params.toString();
-    window.location.href = "{{ route('inventory.adjustments.approvals') }}" + (query ? '?' + query : '');
+    table.ajax.reload();
   });
 
   function escapeHtml(string) {

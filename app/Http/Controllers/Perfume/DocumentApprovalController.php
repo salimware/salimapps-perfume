@@ -111,6 +111,20 @@ class DocumentApprovalController extends Controller
         // Untuk user multi-lokasi (supervisor), lihat seluruh lokasi yang ditautkan
         // atau satu lokasi yang dipilih selama masih dalam wewenangnya.
         $scopeLocationIds = $this->locations->visibleLocationIds();
+
+        // Cerminkan validasi index(): jenis lokasi yang tidak tersedia pada
+        // lokasi yang boleh diakses dianggap "semua jenis".
+        if ($locationType !== null && $scopeLocationIds !== null) {
+            $hasType = Location::query()
+                ->whereIn('id', $scopeLocationIds)
+                ->where('type', $locationType)
+                ->exists();
+
+            if (!$hasType) {
+                $locationType = null;
+            }
+        }
+
         $requestedLocationId = $request->filled('location_id') ? (int) $request->input('location_id') : null;
         $locationId = null;
 
@@ -120,6 +134,15 @@ class DocumentApprovalController extends Controller
             $locationId = $scopeLocationIds[0];
         } elseif ($requestedLocationId !== null && in_array($requestedLocationId, $scopeLocationIds, true)) {
             $locationId = $requestedLocationId;
+        }
+
+        // Lokasi terpilih wajib sesuai dengan jenis lokasi yang difilter;
+        // filter ini kini murni AJAX sehingga lokasi yang tidak cocok diabaikan.
+        if ($locationType !== null && $locationId !== null) {
+            $selected = Location::query()->find($locationId);
+            if (!$selected || $selected->type !== $locationType) {
+                $locationId = null;
+            }
         }
 
         $search = trim((string) $request->input('search.value', ''));
@@ -197,11 +220,31 @@ class DocumentApprovalController extends Controller
             ];
         });
 
+        // Daftar lokasi untuk filter (sesuai jenis & wewenang) dan metrik
+        // dikirim bersama respons agar halaman dapat diperbarui murni via AJAX
+        // tanpa memuat ulang halaman saat filter jenis lokasi berubah.
+        $locations = Location::query()
+            ->active()
+            ->when($locationType !== null, fn ($query) => $query->where('type', $locationType))
+            ->when($scopeLocationIds !== null, fn ($query) => $query->whereIn('id', $scopeLocationIds))
+            ->orderBy('name')
+            ->get(['id', 'name', 'type'])
+            ->map(fn ($location) => [
+                'id' => (int) $location->id,
+                'name' => (string) $location->name,
+                'type_label' => $location->type === Location::TYPE_WAREHOUSE
+                    ? __('perfume.text_warehouse')
+                    : __('perfume.text_store'),
+            ])
+            ->values();
+
         return response()->json([
             'draw' => (int) $request->input('draw', 1),
             'recordsTotal' => $totalRecords,
             'recordsFiltered' => $filteredRecords,
             'data' => $data,
+            'metrics' => $this->metrics($type, $locationType, $locationId, $scopeLocationIds),
+            'locations' => $locations,
         ]);
     }
 

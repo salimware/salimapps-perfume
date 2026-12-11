@@ -399,7 +399,59 @@ class StockAdjustmentController extends Controller
 
     public function getApprovals(Request $request): JsonResponse
     {
-        return $this->getAdjustments($request);
+        $response = $this->getAdjustments($request);
+
+        $payload = json_decode((string) $response->getContent(), true);
+        if (!is_array($payload) || isset($payload['error'])) {
+            return $response;
+        }
+
+        // Metrik & daftar lokasi dikirim bersama respons agar filter jenis
+        // lokasi dapat diperbarui murni via AJAX tanpa memuat ulang halaman.
+        $scope = $this->resolveScope($request);
+        $locationType = $this->resolveLocationTypeFilter($request, $scope);
+        $locationId = $this->listLocationFilter($request, $scope);
+
+        // Cerminkan resolusi filter approvals().
+        $accessibleIds = $this->locations->visibleLocationIds();
+
+        if ($accessibleIds !== null) {
+            if ($locationType !== null) {
+                $hasType = Location::query()
+                    ->whereIn('id', $accessibleIds)
+                    ->where('type', $locationType)
+                    ->exists();
+
+                if (!$hasType) {
+                    $locationType = null;
+                }
+            }
+
+            if (count($accessibleIds) === 1) {
+                $locationId = $accessibleIds[0];
+            }
+        } elseif ($locationType !== null && $locationId !== null) {
+            $selected = Location::query()->find($locationId);
+            if (!$selected || $selected->type !== $locationType) {
+                $locationId = null;
+            }
+        }
+
+        $locations = $this->visibleLocations($scope);
+        if ($locationType !== null) {
+            $locations = $locations->filter(fn ($location) => $location->type === $locationType)->values();
+        }
+
+        $payload['metrics'] = $this->calculateApprovalMetrics($locationId, $scope, $locationType);
+        $payload['locations'] = $locations->map(fn ($location) => [
+            'id' => (int) $location->id,
+            'name' => (string) $location->name,
+            'type_label' => $location->type === Location::TYPE_WAREHOUSE
+                ? __('perfume.text_warehouse')
+                : __('perfume.text_store'),
+        ])->values()->all();
+
+        return response()->json($payload);
     }
 
     /**

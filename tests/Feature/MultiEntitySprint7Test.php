@@ -2818,4 +2818,62 @@ class MultiEntitySprint7Test extends TestCase
         \App\Models\StockAdjustmentItem::query()->where('adjustment_id', (int) $adjustment->id)->delete();
         \App\Models\StockAdjustment::query()->whereKey((int) $adjustment->id)->delete();
     }
+
+    public function test_document_approval_datatables_returns_metrics_and_locations_by_type(): void
+    {
+        $admin = $this->makeAdmin();
+        $outlet = $this->makeOutlet();
+        $session = ['user' => $admin->toArray()];
+        $warehouseId = (int) Location::defaultWarehouseId();
+
+        // Semua jenis lokasi: outlet uji ikut dalam daftar lokasi filter.
+        $all = $this->actingAs($admin)->withSession($session)
+            ->getJson(route('document-approvals.datatables') . '?draw=1&start=0&length=10&status=pending')
+            ->assertOk()
+            ->assertJsonStructure(['metrics' => ['pending', 'approved_today', 'rejected'], 'locations']);
+        $allIds = collect($all->json('locations'))->pluck('id')->all();
+        $this->assertContains((int) $outlet->id, $allIds);
+        $this->assertContains($warehouseId, $allIds);
+
+        // Jenis outlet: daftar lokasi hanya berisi outlet (gudang tersingkir),
+        // sehingga filter jenis lokasi dapat memakai AJAX tanpa reload halaman.
+        $outletRes = $this->actingAs($admin)->withSession($session)
+            ->getJson(route('document-approvals.datatables') . '?draw=1&start=0&length=10&status=pending&location_type=outlet')
+            ->assertOk();
+        $outletIds = collect($outletRes->json('locations'))->pluck('id')->all();
+        $this->assertContains((int) $outlet->id, $outletIds);
+        $this->assertNotContains($warehouseId, $outletIds);
+
+        // location_id yang tipenya tidak cocok dengan location_type diabaikan.
+        $mismatch = $this->actingAs($admin)->withSession($session)
+            ->getJson(route('document-approvals.datatables') . '?' . http_build_query([
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'status' => 'pending',
+                'location_type' => 'outlet',
+                'location_id' => $warehouseId,
+            ]))
+            ->assertOk();
+        $mismatchIds = collect($mismatch->json('locations'))->pluck('id')->all();
+        $this->assertNotContains($warehouseId, $mismatchIds);
+        $this->assertContains((int) $outlet->id, $mismatchIds);
+    }
+
+    public function test_stock_adjustment_approval_datatables_returns_locations_by_type(): void
+    {
+        $admin = $this->makeAdmin();
+        $outlet = $this->makeOutlet();
+        $session = ['user' => $admin->toArray()];
+        $warehouseId = (int) Location::defaultWarehouseId();
+
+        $res = $this->actingAs($admin)->withSession($session)
+            ->getJson(route('inventory.adjustments.approvals.datatables') . '?draw=1&start=0&length=10&status=pending&location_type=outlet')
+            ->assertOk()
+            ->assertJsonStructure(['metrics' => ['pending', 'approved_today', 'rejected'], 'locations']);
+
+        $ids = collect($res->json('locations'))->pluck('id')->all();
+        $this->assertContains((int) $outlet->id, $ids);
+        $this->assertNotContains($warehouseId, $ids);
+    }
 }
