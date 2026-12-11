@@ -48,9 +48,13 @@ class PosController extends Controller
         $currentLocation = Location::query()->find($locationId);
         $activeShift = $this->shiftService->getActiveShift($userId);
 
+        // Subset pelanggan terbaru saja: memuat SEMUA pelanggan ke dropdown
+        // membuat halaman POS berat (DOM + HTML raksasa). Pencarian lengkap
+        // dilakukan server-side via pos.customers.search.
         $customers = Customer::query()
             ->where('status', 1)
-            ->orderBy('customer_name')
+            ->orderByDesc('customer_id')
+            ->limit(100)
             ->get(['customer_id', 'customer_name', 'phone', 'image']);
 
         $bottles = $this->applyLocationStock(
@@ -170,6 +174,87 @@ class PosController extends Controller
                 'customer_name' => $customer->customer_name,
                 'phone' => $customer->phone,
             ],
+        ]);
+    }
+
+    /**
+     * Pencarian pelanggan server-side (AJAX) untuk terminal POS.
+     * Dipanggil bootstrap-select (source.search) saat kasir mengetik di kotak
+     * pencarian pelanggan, sehingga tidak perlu memuat semua pelanggan ke halaman.
+     */
+    public function searchCustomers(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->input('q', ''));
+        $page = max(1, (int) $request->input('page', 1));
+        $pageSize = min(50, max(1, (int) $request->input('page_size', 30)));
+        $explicitId = (int) $request->input('customer_id', 0);
+
+        $query = Customer::query();
+
+        if ($explicitId > 0) {
+            // Muat pelanggan spesifik (mis. tersimpan di draft keranjang POS)
+            // tanpa filter status, agar opsi draft tetap dapat dipulihkan.
+            $rows = $query
+                ->where('customer_id', $explicitId)
+                ->get(['customer_id', 'customer_name', 'phone', 'image']);
+            $total = $rows->count();
+            $more = false;
+        } else {
+            $query->where('status', 1);
+
+            if ($q !== '') {
+                $query->where(function ($w) use ($q): void {
+                    $w->where('customer_name', 'like', "%{$q}%")
+                        ->orWhere('phone', 'like', "%{$q}%")
+                        ->orWhere('email', 'like', "%{$q}%");
+                });
+            }
+
+            $total = (clone $query)->count();
+            $rows = $query
+                ->orderBy('customer_name')
+                ->offset(($page - 1) * $pageSize)
+                ->limit($pageSize)
+                ->get(['customer_id', 'customer_name', 'phone', 'image']);
+            $more = ($page * $pageSize) < $total;
+        }
+
+        $results = $rows->map(function (Customer $c): array {
+            $image = null;
+            if (!empty($c->image)) {
+                if (Storage::disk('public')->exists($c->image)) {
+                    $image = Storage::url($c->image);
+                } elseif (file_exists(public_path((string) $c->image))) {
+                    $image = asset((string) $c->image);
+                }
+            }
+
+            $phone = trim((string) ($c->phone ?? ''));
+            $initial = mb_strtoupper(mb_substr(trim((string) $c->customer_name), 0, 1));
+            $content = '<span class="pos-customer-option">'
+                . ($image
+                    ? '<img src="' . e($image) . '" alt="" class="pos-customer-avatar">'
+                    : '<span class="pos-customer-avatar pos-customer-avatar-initial">' . e($initial) . '</span>')
+                . '<span class="pos-customer-name">' . e((string) $c->customer_name) . '</span>'
+                . ($phone !== '' ? '<span class="pos-customer-phone">' . e($phone) . '</span>' : '')
+                . '</span>';
+
+            return [
+                'id' => (int) $c->customer_id,
+                'value' => (string) $c->customer_id,
+                'text' => $c->customer_name . ($phone !== '' ? " ({$phone})" : ''),
+                'content' => $content,
+                'customer_name' => (string) $c->customer_name,
+                'phone' => $phone,
+            ];
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'results' => $results,
+            'total' => $total,
+            'more' => $more,
+            'page' => $page,
         ]);
     }
 

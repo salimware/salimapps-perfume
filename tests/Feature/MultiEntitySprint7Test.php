@@ -1048,6 +1048,84 @@ class MultiEntitySprint7Test extends TestCase
             ->assertJsonPath('status', 'error');
     }
 
+    public function test_pos_customer_search_filters_active_customers_server_side(): void
+    {
+        $outlet = $this->makeOutlet();
+        $user = $this->outletUser($outlet);
+
+        $session = [
+            'user' => array_merge($user->toArray(), [
+                'user_group' => [
+                    'user_group_id' => (int) $user->user_group_id,
+                    'permissions' => json_encode(['menu-pos']),
+                ],
+            ]),
+        ];
+
+        $keyword = 'Wangi Cari ' . Str::random(6);
+        $active = $this->makeCustomer([
+            'customer_name' => $keyword,
+            'customer_type' => 'retail',
+            'status' => 1,
+            'phone' => '0812988' . random_int(1000, 9999),
+        ]);
+        $inactive = $this->makeCustomer([
+            'customer_name' => 'Wangi Nonaktif ' . Str::random(6),
+            'customer_type' => 'retail',
+            'status' => 0,
+        ]);
+
+        // Pencarian hanya mengembalikan pelanggan aktif yang cocok.
+        $res = $this->actingAs($user)->withSession($session)
+            ->getJson(route('pos.customers.search', ['q' => $keyword]))
+            ->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $ids = collect($res->json('results'))->pluck('id')->all();
+        $this->assertContains((int) $active->customer_id, $ids);
+        $this->assertNotContains((int) $inactive->customer_id, $ids);
+
+        // Setiap hasil membawa value + content (avatar) untuk bootstrap-select.
+        foreach ($res->json('results') as $row) {
+            $this->assertArrayHasKey('value', $row);
+            $this->assertArrayHasKey('content', $row);
+            $this->assertStringContainsString('pos-customer-avatar', $row['content']);
+        }
+
+        // Muat pelanggan spesifik dari draft (termasuk yang nonaktif) via customer_id.
+        $this->actingAs($user)->withSession($session)
+            ->getJson(route('pos.customers.search', ['customer_id' => $inactive->customer_id]))
+            ->assertOk()
+            ->assertJsonPath('results.0.id', $inactive->customer_id);
+    }
+
+    public function test_pos_index_shows_new_customer_within_recent_subset(): void
+    {
+        $outlet = $this->makeOutlet();
+        $user = $this->outletUser($outlet);
+
+        $session = [
+            'user' => array_merge($user->toArray(), [
+                'user_group' => [
+                    'user_group_id' => (int) $user->user_group_id,
+                    'permissions' => json_encode(['menu-pos']),
+                ],
+            ]),
+        ];
+
+        // Pelanggan terbaru (customer_id tertinggi) tetap tampil di dropdown awal.
+        $latest = $this->makeCustomer([
+            'customer_name' => 'Pelanggan Terbaru ' . Str::random(6),
+            'status' => 1,
+        ]);
+
+        $this->actingAs($user)->withSession($session)
+            ->get(route('pos.index'))
+            ->assertOk()
+            ->assertSee($latest->customer_name, false)
+            ->assertSee('pos-customer-avatar', false);
+    }
+
     public function test_pos_search_returns_raw_product_name_for_client_escaping(): void
     {
         $outlet = $this->makeOutlet();

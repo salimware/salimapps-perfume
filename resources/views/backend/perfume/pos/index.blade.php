@@ -1193,6 +1193,34 @@ $(document).ready(function() {
   // Inisialisasi Bootstrap Select
   $('.selectpicker').selectpicker();
 
+  // Pencarian pelanggan POS dilakukan server-side (AJAX) agar tidak memuat
+  // seluruh pelanggan ke halaman. Dropdown awal hanya memuat 100 pelanggan
+  // terbaru; saat kasir mengetik, hasil diambil dari /admin/pos/customers/search
+  // (fitur source.search bawaan bootstrap-select 1.14).
+  (function() {
+    var $customerSelect = $('#pos-customer-select');
+    if (!$customerSelect.length) return;
+
+    $customerSelect.selectpicker('destroy').selectpicker({
+      source: {
+        pageSize: 30,
+        search: function(callback, page, searchValue) {
+          $.ajax({
+            url: '{{ route("pos.customers.search") }}',
+            data: { q: searchValue || '', page: page || 1 },
+            dataType: 'json',
+            success: function(res) {
+              callback(res.results || [], !!res.more, res.total || 0);
+            },
+            error: function() {
+              callback([], false, 0);
+            }
+          });
+        }
+      }
+    });
+  })();
+
   // Bootstrap 5 Modal helpers
   function showModalById(id) {
     const el = document.getElementById(id);
@@ -1235,6 +1263,25 @@ $(document).ready(function() {
     if (form) form.reset();
   }
 
+  // Tambah opsi pelanggan ke select POS (dipakai oleh tambah cepat &
+  // pemulihan draft). Menggunakan data-content server bila tersedia (avatar).
+  function addCustomerOption(c) {
+    if (!c || !c.customer_id) return;
+
+    const label = c.customer_name + (c.phone ? ' (' + c.phone + ')' : '');
+    const optionContent = c.content || (
+      '<span class="pos-customer-option">' +
+      '<span class="pos-customer-avatar pos-customer-avatar-initial">' + escapeHtml((c.customer_name || '?').trim().charAt(0).toUpperCase()) + '</span>' +
+      '<span class="pos-customer-name">' + escapeHtml(c.customer_name) + '</span>' +
+      (c.phone ? '<span class="pos-customer-phone">' + escapeHtml(c.phone) + '</span>' : '') +
+      '</span>'
+    );
+
+    $('#pos-customer-select')
+      .append($('<option>').val(c.customer_id).text(label).attr('data-content', optionContent))
+      .selectpicker('refresh');
+  }
+
   $('#btn-add-customer').on('click', function() {
     resetAddCustomerForm();
     showModalById('modal-add-customer');
@@ -1273,23 +1320,8 @@ $(document).ready(function() {
         }
 
         const c = res.customer;
-        const label = c.customer_name + (c.phone ? ' (' + c.phone + ')' : '');
-        const initial = (c.customer_name || '?').trim().charAt(0).toUpperCase();
-        const optionContent = '<span class="pos-customer-option">' +
-          '<span class="pos-customer-avatar pos-customer-avatar-initial">' + escapeHtml(initial) + '</span>' +
-          '<span class="pos-customer-name">' + escapeHtml(c.customer_name) + '</span>' +
-          (c.phone ? '<span class="pos-customer-phone">' + escapeHtml(c.phone) + '</span>' : '') +
-          '</span>';
-
-        const $option = $('<option>')
-          .val(c.customer_id)
-          .text(label)
-          .attr('data-content', optionContent);
-
-        $('#pos-customer-select')
-          .append($option)
-          .selectpicker('refresh')
-          .selectpicker('val', String(c.customer_id));
+        addCustomerOption(c);
+        $('#pos-customer-select').selectpicker('val', String(c.customer_id));
 
         hideModalById('modal-add-customer');
         resetAddCustomerForm();
@@ -1430,8 +1462,23 @@ $(document).ready(function() {
         cart = res.items;
 
         const customerId = res.customer_id ? String(res.customer_id) : '';
-        if (/^\d+$/.test(customerId) && $('#pos-customer-select option[value="' + customerId + '"]').length) {
-          $('#pos-customer-select').selectpicker('val', customerId);
+        if (/^\d+$/.test(customerId)) {
+          const $opt = $('#pos-customer-select option[value="' + customerId + '"]');
+          if ($opt.length) {
+            $('#pos-customer-select').selectpicker('val', customerId);
+          } else {
+            // Pelanggan draft di luar subset awal (100 terbaru) → ambil dari server.
+            $.ajax({
+              url: '{{ route("pos.customers.search") }}',
+              data: { customer_id: customerId },
+              dataType: 'json'
+            }).done(function(searchRes) {
+              if (searchRes.results && searchRes.results.length) {
+                addCustomerOption(searchRes.results[0]);
+                $('#pos-customer-select').selectpicker('val', customerId);
+              }
+            });
+          }
         }
 
         $('#input-discount-total').val(Number(res.discount_amount || 0));
