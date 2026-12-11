@@ -272,6 +272,28 @@
 
   <!-- Bootstrap Select -->
   <script src="{{ asset('assets/vendors/bootstrap-select/js/bootstrap-select.min.js') }}"></script>
+  <script>
+    // Bootstrap-select 1.14.0-beta3 menambahkan ulang seluruh opsi setiap kali
+    // refresh() dipanggil pada select biasa (bukan source.data), sehingga daftar
+    // opsi tampil ganda. Reset cache internal sebelum render ulang.
+    (function ($) {
+      if (!$ || !$.fn.selectpicker || !$.fn.selectpicker.Constructor) return;
+
+      var proto = $.fn.selectpicker.Constructor.prototype;
+      var originalRefresh = proto.refresh;
+
+      proto.refresh = function () {
+        if (!this.options.source || !this.options.source.data) {
+          this.selectpicker.main.data = [];
+          this.selectpicker.main.elements = [];
+          this.selectpicker.search.data = [];
+          this.selectpicker.search.elements = [];
+        }
+
+        return originalRefresh.apply(this, arguments);
+      };
+    })(jQuery);
+  </script>
 
   @stack('scripts')
   
