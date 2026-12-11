@@ -54,6 +54,46 @@
   .stock-transfer-date-filter .input-group:focus-within .input-group-text,
   .stock-transfer-date-filter .input-group:focus-within .form-control { border-color: #6366f1; }
   .bootstrap-datetimepicker-widget { z-index: 1060 !important; }
+
+  /* Kartu metrik transfer stok mengikuti template Penjualan Internal. */
+  .stock-transfer-metrics { margin-left: -6px; margin-right: -6px; }
+  .stock-transfer-metrics > [class*="col-"] { padding: 0 6px; margin-bottom: 12px; }
+  .stock-transfer-metric-card {
+    position: relative; height: 100%; min-height: 96px; margin: 0; overflow: hidden;
+    border: 1px solid #e2e8f0; border-radius: 12px; background: #fff;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, .06);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .stock-transfer-metric-card:hover { transform: translateY(-2px); box-shadow: 0 7px 18px rgba(15, 23, 42, .1); }
+  .stock-transfer-metric-card::after {
+    position: absolute; right: -24px; bottom: -34px; width: 105px; height: 105px;
+    border-radius: 50%; background: currentColor; content: ""; opacity: .045;
+  }
+  .stock-transfer-metric-card .card-body {
+    position: relative; z-index: 1; display: flex; align-items: center;
+    min-height: 96px; padding: 17px 16px;
+  }
+  .stock-transfer-metric-card .metric-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: 0 0 46px; width: 46px; height: 46px; margin-right: 13px;
+    border-radius: 12px; font-size: 20px;
+  }
+  .stock-transfer-metric-card .metric-icon.primary { background: #eef2ff; color: #4f46e5; }
+  .stock-transfer-metric-card .metric-icon.success { background: #ecfdf5; color: #059669; }
+  .stock-transfer-metric-card .metric-icon.warning { background: #fffbeb; color: #d97706; }
+  .stock-transfer-metric-card .metric-icon.info { background: #eff6ff; color: #0284c7; }
+  .stock-transfer-metric-card .metric-label {
+    margin-bottom: 5px; color: #64748b; font-size: 11.5px; font-weight: 600;
+    letter-spacing: .02em; line-height: 1.25; white-space: nowrap;
+  }
+  .stock-transfer-metric-card .metric-value {
+    margin: 0; color: #0f172a; font-size: 20px; font-weight: 800; line-height: 1.15; white-space: nowrap;
+  }
+  @media (max-width: 575.98px) {
+    .stock-transfer-metric-card .card-body { min-height: 84px; padding: 14px 12px; }
+    .stock-transfer-metric-card .metric-icon { flex-basis: 40px; width: 40px; height: 40px; margin-right: 10px; font-size: 17px; }
+    .stock-transfer-metric-card .metric-value { font-size: 17px; }
+  }
 </style>
 @endpush
 
@@ -75,19 +115,51 @@
   </div>
 
   <div class="page-content fade-in-up">
-    <div class="row mb-3">
-      <div class="col-lg-3 col-md-6 mb-3"><div class="ibox bg-primary color-white widget-stat mb-0"><div class="ibox-body">
-        <h2 class="m-b-5 font-strong" id="metric-total">{{ $metrics['total'] ?? 0 }}</h2><div>{{ __('perfume.metric_transfers') }}</div><i class="fa fa-truck widget-stat-icon"></i>
-      </div></div></div>
-      <div class="col-lg-3 col-md-6 mb-3"><div class="ibox bg-warning color-white widget-stat mb-0"><div class="ibox-body">
-        <h2 class="m-b-5 font-strong" id="metric-in-transit">{{ $metrics['in_transit'] ?? 0 }}</h2><div>{{ __('perfume.metric_in_transit') }}</div><i class="fa fa-shipping-fast widget-stat-icon"></i>
-      </div></div></div>
-      <div class="col-lg-3 col-md-6 mb-3"><div class="ibox bg-success color-white widget-stat mb-0"><div class="ibox-body">
-        <h2 class="m-b-5 font-strong" id="metric-received">{{ $metrics['received'] ?? 0 }}</h2><div>{{ __('perfume.metric_received_transfers') }}</div><i class="fa fa-check-circle widget-stat-icon"></i>
-      </div></div></div>
-      <div class="col-lg-3 col-md-6 mb-3"><div class="ibox bg-info color-white widget-stat mb-0"><div class="ibox-body">
-        <h2 class="m-b-5 font-strong" id="metric-pending">{{ $metrics['draft'] ?? 0 }}</h2><div>{{ __('perfume.metric_pending_transfers') }}</div><i class="fa fa-hourglass-half widget-stat-icon"></i>
-      </div></div></div>
+    <div class="row stock-transfer-metrics mb-2">
+      <div class="col-sm-6 col-md">
+        <div class="card stock-transfer-metric-card text-primary">
+          <div class="card-body">
+            <div class="metric-icon primary"><i class="fas fa-truck"></i></div>
+            <div>
+              <div class="metric-label">{{ __('perfume.metric_transfers') }}</div>
+              <h4 class="metric-value" id="metric-total">{{ $metrics['total'] ?? 0 }}</h4>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-md">
+        <div class="card stock-transfer-metric-card text-warning">
+          <div class="card-body">
+            <div class="metric-icon warning"><i class="fas fa-shipping-fast"></i></div>
+            <div>
+              <div class="metric-label">{{ __('perfume.metric_in_transit') }}</div>
+              <h4 class="metric-value" id="metric-in-transit">{{ $metrics['in_transit'] ?? 0 }}</h4>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-md">
+        <div class="card stock-transfer-metric-card text-success">
+          <div class="card-body">
+            <div class="metric-icon success"><i class="fas fa-check-circle"></i></div>
+            <div>
+              <div class="metric-label">{{ __('perfume.metric_received_transfers') }}</div>
+              <h4 class="metric-value" id="metric-received">{{ $metrics['received'] ?? 0 }}</h4>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-md">
+        <div class="card stock-transfer-metric-card text-info">
+          <div class="card-body">
+            <div class="metric-icon info"><i class="fas fa-hourglass-half"></i></div>
+            <div>
+              <div class="metric-label">{{ __('perfume.metric_pending_transfers') }}</div>
+              <h4 class="metric-value" id="metric-pending">{{ $metrics['draft'] ?? 0 }}</h4>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="alert alert-info">
