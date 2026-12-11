@@ -54,6 +54,15 @@
     background: rgba(255, 255, 255, .14);
     color: #f8fafc;
   }
+  .pos-meta-chip.store {
+    background: rgba(250, 204, 21, .16);
+    color: #fde68a;
+    border: 1px solid rgba(250, 204, 21, .38);
+  }
+  .pos-meta-chip.store .store-code {
+    color: rgba(253, 230, 138, .75);
+    font-weight: 500;
+  }
   .pos-shortcuts {
     display: flex;
     align-items: center;
@@ -476,6 +485,12 @@
         <span class="pos-meta-chip cashier">
           <i class="fas fa-user-circle"></i> {{ auth()->user()->user_name ?? 'Admin' }}
         </span>
+        @if($currentLocation)
+          <span class="pos-meta-chip store" id="badge-pos-store" title="{{ __('perfume.text_location') }}">
+            <i class="fas fa-store"></i> {{ __('perfume.text_store') }}: {{ $currentLocation->name }}
+            <span class="store-code">({{ $currentLocation->code }})</span>
+          </span>
+        @endif
         @if($activeShift)
           <span class="badge badge-success px-2 py-1" id="badge-shift-status">
             <i class="fas fa-unlock me-1"></i> Shift #{{ $activeShift->shift_no }}

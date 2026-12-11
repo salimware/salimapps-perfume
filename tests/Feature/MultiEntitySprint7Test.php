@@ -970,6 +970,27 @@ class MultiEntitySprint7Test extends TestCase
         $this->assertSame(3.0, (float) $transfer->items->first()->qty_requested);
     }
 
+    public function test_pos_page_shows_store_info_of_logged_in_user(): void
+    {
+        $outlet = $this->makeOutlet();
+        $user = $this->outletUser($outlet);
+
+        $session = [
+            'user' => array_merge($user->toArray(), [
+                'user_group' => [
+                    'user_group_id' => (int) $user->user_group_id,
+                    'permissions' => json_encode(['menu-pos']),
+                ],
+            ]),
+        ];
+
+        $this->actingAs($user)->withSession($session)->get(route('pos.index'))
+            ->assertOk()
+            ->assertSee('id="badge-pos-store"', false)
+            ->assertSee(__('perfume.text_store') . ': ' . $outlet->name)
+            ->assertSee('(' . $outlet->code . ')');
+    }
+
     public function test_multi_entity_admin_pages_are_accessible(): void
     {
         $user = $this->admin();
