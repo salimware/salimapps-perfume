@@ -1048,6 +1048,35 @@ class MultiEntitySprint7Test extends TestCase
             ->assertJsonPath('status', 'error');
     }
 
+    public function test_pos_search_returns_raw_product_name_for_client_escaping(): void
+    {
+        $outlet = $this->makeOutlet();
+        $user = $this->outletUser($outlet);
+
+        $session = [
+            'user' => array_merge($user->toArray(), [
+                'user_group' => [
+                    'user_group_id' => (int) $user->user_group_id,
+                    'permissions' => json_encode(['menu-pos']),
+                ],
+            ]),
+        ];
+
+        $product = $this->makeProduct();
+        $product->update(['name' => 'English Pear & Freesia (Luzi)']);
+
+        $response = $this->actingAs($user)->withSession($session)
+            ->getJson(route('pos.search', ['q' => 'English Pear']))
+            ->assertOk();
+
+        $match = collect($response->json('results'))->firstWhere('id', (int) $product->id);
+
+        $this->assertNotNull($match);
+        // JSON harus berisi teks mentah; escaping dilakukan sekali oleh JS klien.
+        $this->assertSame('English Pear & Freesia (Luzi)', $match['name']);
+        $this->assertStringNotContainsString('&amp;', (string) $match['name']);
+    }
+
     public function test_pos_cart_draft_is_saved_and_restored(): void
     {
         $outlet = $this->makeOutlet();

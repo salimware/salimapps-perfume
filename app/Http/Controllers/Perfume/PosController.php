@@ -337,18 +337,18 @@ class PosController extends Controller
 
             return [
                 'id' => $p->id,
-                'product_code' => e($p->product_code),
-                'name' => e($p->name),
+                'product_code' => (string) $p->product_code,
+                'name' => (string) $p->name,
                 'type' => $p->type,
                 'item_class' => $p->item_class ?? Product::itemClassForType((string) $p->type),
                 'retail_price' => (float) $p->retail_price,
                 'retail_price_formatted' => 'Rp ' . number_format((float) $p->retail_price, 0, ',', '.'),
                 'stock_quantity' => (float) $p->stock_quantity,
-                'unit_symbol' => e((string) ($p->unit_symbol ?? 'pcs')),
-                'brand_name' => e((string) ($p->brand_name ?? '')),
-                'inspiration_name' => e((string) ($p->inspiration_name ?? '')),
-                'profile_name' => e((string) ($p->profile_name ?? '')),
-                'profile_color' => e((string) ($p->profile_color ?? '#6366f1')),
+                'unit_symbol' => (string) ($p->unit_symbol ?? 'pcs'),
+                'brand_name' => (string) ($p->brand_name ?? ''),
+                'inspiration_name' => (string) ($p->inspiration_name ?? ''),
+                'profile_name' => (string) ($p->profile_name ?? ''),
+                'profile_color' => (string) ($p->profile_color ?? '#6366f1'),
                 'image' => $img,
             ];
         });
@@ -492,7 +492,7 @@ class PosController extends Controller
             return [
                 'id' => $o->id,
                 'order_no' => $o->order_no,
-                'customer_name' => e((string) ($o->customer_name ?: ($o->customer?->customer_name ?? 'Pelanggan Umum'))),
+                'customer_name' => (string) ($o->customer_name ?: ($o->customer?->customer_name ?? 'Pelanggan Umum')),
                 'grand_total' => (float) $o->grand_total,
                 'grand_total_formatted' => 'Rp ' . number_format((float) $o->grand_total, 0, ',', '.'),
                 'paid_amount' => (float) $o->paid_amount,
