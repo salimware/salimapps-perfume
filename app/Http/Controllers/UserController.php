@@ -7,6 +7,7 @@ use App\Models\UserGroup;
 use App\Models\Location;
 use App\Models\ActivityLog;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
@@ -58,6 +59,14 @@ class UserController extends Controller
 
         $result = User::getDataTable($params);
 
+        // Tombol impersonasi hanya untuk admin dan tidak tampil saat admin
+        // sudah berada dalam mode impersonasi (mencegah impersonasi berlapis).
+        $currentUser = Auth::user();
+        $canImpersonate = $currentUser
+            && $this->canImpersonate($currentUser)
+            && !session()->has('impersonator_id');
+        $currentUserId = $currentUser ? (int) $currentUser->user_id : 0;
+
         $userIds = $result['data']->pluck('user_id')->map(fn ($id) => (int) $id)->all();
         $locationMap = $userIds === [] ? collect() : DB::table('user_locations')
             ->join('locations', 'locations.id', '=', 'user_locations.location_id')
@@ -66,7 +75,7 @@ class UserController extends Controller
             ->get(['user_locations.user_id', 'locations.id', 'locations.name'])
             ->groupBy('user_id');
 
-        $formattedData = $result['data']->map(function ($user) use ($locationMap) {
+        $formattedData = $result['data']->map(function ($user) use ($locationMap, $canImpersonate, $currentUserId) {
             $image = $this->resolveImageUrl($user->image);
 
             $encId = Crypt::encryptString((string) $user->user_id);
@@ -92,6 +101,9 @@ class UserController extends Controller
                 'role'            => $user->role ?? 'admin',
                 'status'          => (int) $user->status,
                 'edit'            => route('users.edit') . '?primary_key=' . urlencode($encId),
+                'can_impersonate' => $canImpersonate
+                    && (int) $user->user_id !== $currentUserId
+                    && (int) $user->status === 1,
             ];
         });
 
@@ -401,6 +413,130 @@ class UserController extends Controller
             'primary_key' => $primaryKey,
             'metrics'     => $this->calculateMetrics(),
         ]);
+    }
+
+    /**
+     * Masuk sebagai pengguna lain (impersonasi) untuk keperluan dukungan.
+     * Hanya admin yang boleh; identitas admin asli disimpan di sesi agar
+     * dapat dikembalikan kapan saja.
+     */
+    public function impersonate(Request $request): JsonResponse
+    {
+        $current = Auth::user();
+
+        if (!$current || !$this->canImpersonate($current)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => __('user.error_impersonate_unauthorized'),
+            ], 403);
+        }
+
+        if (session()->has('impersonator_id')) {
+            return response()->json([
+                'status' => 'error',
+                'message' => __('user.error_impersonate_nested'),
+            ], 422);
+        }
+
+        try {
+            $userId = (int) Crypt::decryptString((string) $request->input('primary_key'));
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => __('user.error_user_not_found'),
+            ], 404);
+        }
+
+        $target = User::with('userGroup')->where('user_id', $userId)->first();
+
+        if (!$target) {
+            return response()->json([
+                'status' => 'error',
+                'message' => __('user.error_user_not_found'),
+            ], 404);
+        }
+
+        if ((int) $target->user_id === (int) $current->user_id) {
+            return response()->json([
+                'status' => 'error',
+                'message' => __('user.error_impersonate_self'),
+            ], 422);
+        }
+
+        if ((int) $target->status !== 1) {
+            return response()->json([
+                'status' => 'error',
+                'message' => __('user.error_impersonate_inactive'),
+            ], 422);
+        }
+
+        ActivityLog::record(
+            'impersonate',
+            'user',
+            'Masuk sebagai pengguna "' . ($target->user_name ?? $target->email) . '"',
+            ['user_id' => (int) $target->user_id],
+            ['user_id' => (int) $current->user_id]
+        );
+
+        session(['impersonator_id' => (int) $current->user_id]);
+
+        Auth::login($target, true);
+        $request->session()->put('user', $target->toArray());
+
+        return response()->json([
+            'status' => 'success',
+            'message' => __('user.text_impersonate_success', [
+                'name' => $target->full_name ?: $target->user_name,
+            ]),
+            'redirect' => route('dashboard.index'),
+        ]);
+    }
+
+    /**
+     * Kembali ke akun admin asal setelah impersonasi.
+     */
+    public function stopImpersonate(Request $request): RedirectResponse
+    {
+        $impersonatorId = (int) session('impersonator_id');
+
+        if ($impersonatorId <= 0) {
+            return redirect()->route('dashboard.index');
+        }
+
+        $original = User::with('userGroup')->where('user_id', $impersonatorId)->first();
+
+        $request->session()->forget('impersonator_id');
+
+        if (!$original || (int) $original->status !== 1) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->with('error', __('user.error_impersonate_restore_failed'));
+        }
+
+        Auth::login($original, true);
+        $request->session()->put('user', $original->toArray());
+
+        ActivityLog::record(
+            'stop_impersonate',
+            'user',
+            'Kembali ke akun "' . ($original->user_name ?? $original->email) . '"'
+        );
+
+        return redirect()->route('users');
+    }
+
+    /**
+     * Administrator grup 1 atau role lintas lokasi boleh melakukan impersonasi.
+     */
+    private function canImpersonate(User $user): bool
+    {
+        if ((int) $user->user_group_id === 1) {
+            return true;
+        }
+
+        return in_array(strtolower((string) $user->role), ['admin', 'owner', 'superadmin'], true);
     }
 
     public function toggleStatus(Request $request): JsonResponse

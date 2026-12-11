@@ -392,6 +392,11 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::get('/admin/reports/export/{type}', [ReportController::class, 'export'])->name('perfume.reports.export');
 	});
 
+	// Hentikan impersonasi: dapat diakses user yang sedang di-impersonasi
+	// walau grupnya tidak memiliki menu pengguna. Diletakkan di luar grup
+	// permission agar admin selalu bisa kembali ke akunnya sendiri.
+	Route::post('/admin/users/impersonate/stop', [UserController::class, 'stopImpersonate'])->name('users.impersonate.stop');
+
 	Route::middleware('permission:menu-user')->group(function () {
 		Route::get('/admin/users', [UserController::class, 'index'])->name('users');
 		Route::get('/admin/users/add', [UserController::class, 'showForm'])->name('users.add');
@@ -402,6 +407,7 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::get('/admin/users/metrics', [UserController::class, 'getMetrics'])->name('users.metrics');
 		Route::post('/admin/users/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle.status');
 		Route::get('/admin/users/export', [UserController::class, 'export'])->name('users.export');
+		Route::post('/admin/users/impersonate', [UserController::class, 'impersonate'])->name('users.impersonate');
 	});
 
 	Route::middleware('permission:menu-usergroup')->group(function () {

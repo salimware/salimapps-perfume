@@ -166,7 +166,7 @@
                     <th>{{ __('user.column_usergroup') }}</th>
                     <th>{{ __('perfume.text_location') }}</th>
                     <th style="width: 90px;" class="text-center">{{ __('user.column_status') }}</th>
-                    <th style="width: 100px;" class="text-center">{{ __('user.column_action') }}</th>
+                    <th style="width: 130px;" class="text-center">{{ __('user.column_action') }}</th>
                   </tr>
                 </thead>
                 <tbody></tbody>
@@ -193,6 +193,9 @@ $(document).ready(function() {
   const editLabel = @json(__('user.button_edit'));
   const deleteLabel = @json(__('user.button_delete'));
   const deleteConfirmLabel = @json(__('user.confirm_delete'));
+  const impersonateLabel = @json(__('user.text_impersonate'));
+  const impersonateConfirmTitle = @json(__('user.text_impersonate_confirm_title'));
+  const impersonateConfirmTemplate = @json(__('user.text_impersonate_confirm'));
 
   const table = $('#table-users').DataTable({
     processing: true,
@@ -312,7 +315,11 @@ $(document).ready(function() {
         searchable: false,
         className: 'text-center align-middle',
         render: function(data, type, row) {
+          const impersonateButton = row.can_impersonate
+            ? '<button type="button" class="btn btn-outline-warning btn-impersonate" data-key="' + row.primary_key + '" data-name="' + escapeHtml(row.full_name || row.user_name) + '" title="' + escapeHtml(impersonateLabel) + '"><i class="fa-solid fa-user-secret"></i></button>'
+            : '';
           return '<div class="btn-group btn-group-sm">' +
+                 impersonateButton +
                  '<a href="' + row.edit + '" class="btn btn-outline-primary" title="' + escapeHtml(editLabel) + '"><i class="fa fa-pencil"></i></a>' +
                  '<button type="button" class="btn btn-outline-danger btn-delete-one" data-key="' + row.primary_key + '" data-name="' + escapeHtml(row.user_name) + '" title="' + escapeHtml(deleteLabel) + '"><i class="fa-solid fa-trash-can"></i></button>' +
                  '</div>';
@@ -396,6 +403,48 @@ $(document).ready(function() {
         const err = xhr.responseJSON?.message || @json(__('user.text_status_error'));
         Swal.fire({ icon: 'error', title: @json(__('user.text_delete_failed')), text: err });
       }
+    });
+  });
+
+  // Impersonasi: masuk sebagai pengguna lain (khusus admin)
+  $(document).on('click', '.btn-impersonate', function() {
+    const key = $(this).data('key');
+    const name = $(this).data('name');
+
+    Swal.fire({
+      icon: 'question',
+      title: impersonateConfirmTitle,
+      text: impersonateConfirmTemplate.replace(':name', name),
+      showCancelButton: true,
+      confirmButtonColor: '#f0ad4e',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: impersonateLabel,
+      cancelButtonText: @json(__('user.button_cancel'))
+    }).then((result) => {
+      if (!(result && (result.isConfirmed || result.value))) {
+        return;
+      }
+
+      $.ajax({
+        url: "{{ route('users.impersonate') }}",
+        type: "POST",
+        data: {
+          _token: token,
+          primary_key: key
+        },
+        dataType: "json",
+        success: function(res) {
+          if (res.status === 'success') {
+            window.location.href = res.redirect || "{{ route('dashboard.index') }}";
+          } else {
+            Swal.fire({ icon: 'error', title: @json(__('user.text_warning')), text: res.message });
+          }
+        },
+        error: function(xhr) {
+          const err = xhr.responseJSON?.message || @json(__('user.error_impersonate_failed'));
+          Swal.fire({ icon: 'error', title: @json(__('user.text_warning')), text: err });
+        }
+      });
     });
   });
 

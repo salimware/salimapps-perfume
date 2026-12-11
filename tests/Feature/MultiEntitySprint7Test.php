@@ -482,6 +482,27 @@ class MultiEntitySprint7Test extends TestCase
     }
 
     /**
+     * Admin sementara untuk pengujian impersonasi agar tidak bergantung pada
+     * data pengguna yang sedang dipakai (grup 1 = akses lintas menu).
+     */
+    private function makeAdmin(): User
+    {
+        $user = User::query()->create([
+            'user_name' => 'admin-test-' . strtolower(Str::random(8)),
+            'full_name' => 'Admin Impersonation Test',
+            'email' => strtolower(Str::random(8)) . '@example.test',
+            'password' => bcrypt('secret'),
+            'user_group_id' => 1,
+            'role' => 'admin',
+            'status' => 1,
+        ]);
+
+        $this->userIds[] = (int) $user->user_id;
+
+        return $user;
+    }
+
+    /**
      * @param  list<Location>  $locations
      */
     private function supervisorUser(array $locations): User
@@ -813,6 +834,101 @@ class MultiEntitySprint7Test extends TestCase
 
         $this->assertSame($expected, $names);
         $this->assertNotContains($outletC->name, $names);
+    }
+
+    public function test_admin_can_impersonate_active_user_and_return(): void
+    {
+        $admin = $this->makeAdmin();
+        $adminSession = ['user' => $admin->toArray()];
+        $target = $this->outletUser($this->makeOutlet());
+
+        $rows = $this->actingAs($admin)->withSession($adminSession)
+            ->getJson(route('users.datatables') . '?draw=1&start=0&length=100')
+            ->assertOk()->json('data');
+
+        $targetRow = collect($rows)->firstWhere('user_id', (int) $target->user_id);
+        $adminRow = collect($rows)->firstWhere('user_id', (int) $admin->user_id);
+
+        $this->assertNotNull($targetRow);
+        $this->assertTrue((bool) $targetRow['can_impersonate']);
+        $this->assertFalse((bool) ($adminRow['can_impersonate'] ?? false));
+
+        $response = $this->actingAs($admin)->withSession($adminSession)->post(route('users.impersonate'), [
+            'primary_key' => Crypt::encryptString((string) $target->user_id),
+        ]);
+
+        $response->assertOk()->assertJson(['status' => 'success']);
+        $response->assertSessionHas('impersonator_id', (int) $admin->user_id);
+        $response->assertSessionHas('user', fn ($user) => (int) $user['user_id'] === (int) $target->user_id);
+
+        $this->actingAs($target)->withSession([
+            'user' => $target->toArray(),
+            'impersonator_id' => (int) $admin->user_id,
+        ])->get(route('dashboard.index'))
+            ->assertOk()
+            ->assertSee(__('user.text_impersonation_mode'))
+            ->assertSee(__('user.text_stop_impersonate'));
+
+        $stop = $this->actingAs($target)->withSession([
+            'user' => $target->toArray(),
+            'impersonator_id' => (int) $admin->user_id,
+        ])->post(route('users.impersonate.stop'));
+
+        $stop->assertRedirect(route('users'));
+        $stop->assertSessionMissing('impersonator_id');
+        $stop->assertSessionHas('user', fn ($user) => (int) $user['user_id'] === (int) $admin->user_id);
+    }
+
+    public function test_impersonation_rejects_self_inactive_and_non_admin(): void
+    {
+        $admin = $this->makeAdmin();
+        $adminSession = ['user' => $admin->toArray()];
+
+        // Tidak boleh masuk sebagai akun sendiri.
+        $this->actingAs($admin)->withSession($adminSession)->post(route('users.impersonate'), [
+            'primary_key' => Crypt::encryptString((string) $admin->user_id),
+        ])->assertStatus(422)->assertJson(['status' => 'error']);
+
+        // Pengguna nonaktif tidak boleh di-impersonasi.
+        $inactive = $this->outletUser($this->makeOutlet());
+        $inactive->status = 0;
+        $inactive->save();
+
+        $this->actingAs($admin)->withSession($adminSession)->post(route('users.impersonate'), [
+            'primary_key' => Crypt::encryptString((string) $inactive->user_id),
+        ])->assertStatus(422)->assertJson(['status' => 'error']);
+
+        // Staf dengan akses menu pengguna tetap tidak boleh melakukan impersonasi.
+        $permissions = json_encode(['menu-dashboard', 'menu-user']);
+        $group = \App\Models\UserGroup::query()->create([
+            'user_group_name' => 'Test User Admin ' . strtolower(Str::random(6)),
+            'permissions' => $permissions,
+        ]);
+        $this->userGroupIds[] = (int) $group->user_group_id;
+
+        $staff = User::query()->create([
+            'user_name' => 'staff-admin-' . strtolower(Str::random(8)),
+            'full_name' => 'Staff Menu User Test',
+            'email' => strtolower(Str::random(8)) . '@example.test',
+            'password' => bcrypt('secret'),
+            'user_group_id' => (int) $group->user_group_id,
+            'role' => 'staff',
+            'status' => 1,
+        ]);
+        $this->userIds[] = (int) $staff->user_id;
+
+        $staffSession = [
+            'user' => array_merge($staff->toArray(), [
+                'user_group' => [
+                    'user_group_id' => (int) $group->user_group_id,
+                    'permissions' => $permissions,
+                ],
+            ]),
+        ];
+
+        $this->actingAs($staff)->withSession($staffSession)->post(route('users.impersonate'), [
+            'primary_key' => Crypt::encryptString((string) $admin->user_id),
+        ])->assertStatus(403)->assertJson(['status' => 'error']);
     }
 
     public function test_outlet_user_http_flow_respects_menu_permissions(): void
