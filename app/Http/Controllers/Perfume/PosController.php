@@ -118,6 +118,61 @@ class PosController extends Controller
     }
 
     /**
+     * Tambah pelanggan cepat dari terminal POS tanpa berpindah halaman.
+     */
+    public function storeCustomer(Request $request): JsonResponse
+    {
+        $name = trim((string) $request->input('customer_name', ''));
+        $phone = trim((string) $request->input('phone', ''));
+        $email = trim((string) $request->input('email', ''));
+        $address = trim((string) $request->input('address', ''));
+
+        $errors = [];
+        if ($name === '') {
+            $errors['customer_name'] = __('customer.error_name');
+        } elseif (mb_strlen($name) > 90) {
+            $errors['customer_name'] = __('perfume.error_pos_customer_name_length');
+        }
+
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = __('perfume.error_pos_customer_email');
+        }
+
+        if ($errors !== []) {
+            return response()->json([
+                'status' => 'error',
+                'message' => __('customer.error_warning'),
+                'error' => $errors,
+            ], 422);
+        }
+
+        $customer = Customer::create([
+            'customer_name' => $name,
+            'customer_type' => 'retail',
+            'segment_id' => CustomerSegment::idForType(CustomerSegment::TYPE_RETAIL),
+            'address' => $address !== '' ? $address : null,
+            'phone' => $phone !== '' ? $phone : null,
+            'email' => $email !== '' ? $email : null,
+            'status' => 1,
+            'user_id' => (int) (Auth::id() ?? session('user.user_id') ?? 1),
+        ]);
+
+        ActivityLog::record('create', 'customer', 'Menambahkan pelanggan baru "' . $name . '" dari POS', [
+            'id' => $customer->customer_id,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => __('perfume.success_pos_customer_saved'),
+            'customer' => [
+                'customer_id' => (int) $customer->customer_id,
+                'customer_name' => $customer->customer_name,
+                'phone' => $customer->phone,
+            ],
+        ]);
+    }
+
+    /**
      * Pencarian cepat produk kasir (search wangi, kode wangi, nama, barcode, atau brand).
      */
     public function searchProducts(Request $request): JsonResponse

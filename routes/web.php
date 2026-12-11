@@ -225,6 +225,7 @@ Route::middleware(['web', 'auth', 'check.session', 'admin'])->group(function () 
 		Route::get('/admin/pos/orders', [PosController::class, 'orders'])->name('pos.orders');
 		Route::get('/admin/pos/order/{id}', [PosController::class, 'getOrder'])->name('pos.order.detail');
 		Route::post('/admin/pos/void', [PosController::class, 'voidOrder'])->name('pos.void');
+		Route::post('/admin/pos/customers', [PosController::class, 'storeCustomer'])->name('pos.customers.save');
 		Route::get('/admin/pos/receipt/{id}', [PosController::class, 'receipt'])->name('pos.receipt');
 
 		Route::get('/admin/pos/shift/current', [PosShiftController::class, 'current'])->name('pos.shift.current');

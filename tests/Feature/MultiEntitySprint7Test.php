@@ -987,8 +987,56 @@ class MultiEntitySprint7Test extends TestCase
         $this->actingAs($user)->withSession($session)->get(route('pos.index'))
             ->assertOk()
             ->assertSee('id="badge-pos-store"', false)
+            ->assertSee('id="btn-add-customer"', false)
+            ->assertSee('id="modal-add-customer"', false)
             ->assertSee(__('perfume.text_store') . ': ' . $outlet->name)
             ->assertSee('(' . $outlet->code . ')');
+    }
+
+    public function test_pos_can_add_customer_from_quick_form(): void
+    {
+        $outlet = $this->makeOutlet();
+        $user = $this->outletUser($outlet);
+
+        $session = [
+            'user' => array_merge($user->toArray(), [
+                'user_group' => [
+                    'user_group_id' => (int) $user->user_group_id,
+                    'permissions' => json_encode(['menu-pos']),
+                ],
+            ]),
+        ];
+
+        $payload = [
+            'customer_name' => 'Pelanggan POS ' . Str::random(6),
+            'phone' => '0812999' . random_int(1000, 9999),
+            'email' => strtolower(Str::random(6)) . '@example.test',
+            'address' => 'Jl. Uji POS',
+        ];
+
+        $response = $this->actingAs($user)->withSession($session)
+            ->post(route('pos.customers.save'), $payload);
+
+        $response->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('customer.customer_name', $payload['customer_name'])
+            ->assertJsonPath('customer.phone', $payload['phone']);
+
+        $customerId = (int) $response->json('customer.customer_id');
+        $this->customerIds[] = $customerId;
+
+        $this->assertDatabaseHas('customers', [
+            'customer_id' => $customerId,
+            'customer_name' => $payload['customer_name'],
+            'customer_type' => 'retail',
+            'status' => 1,
+        ]);
+
+        // Nama pelanggan wajib diisi.
+        $this->actingAs($user)->withSession($session)
+            ->post(route('pos.customers.save'), ['customer_name' => ''])
+            ->assertStatus(422)
+            ->assertJsonPath('status', 'error');
     }
 
     public function test_multi_entity_admin_pages_are_accessible(): void

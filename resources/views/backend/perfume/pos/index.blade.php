@@ -17,6 +17,9 @@
   }
 
   /* Header Bar POS */
+  .pos-customer-picker {
+    min-width: 0;
+  }
   .pos-header-bar {
     background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
     color: #fff;
@@ -635,13 +638,19 @@
                 <i class="fas fa-trash-alt me-1"></i> Kosongkan
               </button>
             </div>
-            <div>
-              <select id="pos-customer-select" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="6" data-live-search-placeholder="Cari nama / telepon pelanggan...">
-                <option value="">Pelanggan Umum (Retail)</option>
-                @foreach($customers as $c)
-                  <option value="{{ $c->customer_id }}">{{ $c->customer_name }} {{ $c->phone ? "({$c->phone})" : '' }}</option>
-                @endforeach
-              </select>
+            <div class="d-flex align-items-stretch gap-2">
+              <div class="flex-grow-1 pos-customer-picker">
+                <select id="pos-customer-select" class="selectpicker form-control" data-width="100%" data-live-search="true" data-size="6" data-live-search-placeholder="Cari nama / telepon pelanggan...">
+                  <option value="">Pelanggan Umum (Retail)</option>
+                  @foreach($customers as $c)
+                    <option value="{{ $c->customer_id }}">{{ $c->customer_name }} {{ $c->phone ? "({$c->phone})" : '' }}</option>
+                  @endforeach
+                </select>
+              </div>
+              <button type="button" class="btn btn-primary flex-shrink-0" id="btn-add-customer" title="{{ __('perfume.text_pos_add_customer') }}">
+                <i class="fas fa-user-plus"></i>
+                <span class="d-none d-sm-inline ms-1">{{ __('customer.button_add') }}</span>
+              </button>
             </div>
           </div>
 
@@ -691,6 +700,56 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL TAMBAH PELANGGAN CEPAT -->
+<div class="modal fade pos-modal" id="modal-add-customer" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg">
+      <form id="form-add-customer">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title font-weight-bold font-15">
+            <i class="fas fa-user-plus me-1"></i> {{ __('perfume.text_pos_add_customer_title') }}
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="add-customer-name" class="form-label font-weight-bold small mb-1">
+              {{ __('customer.entry_name') }} <span class="text-danger">*</span>
+            </label>
+            <input type="text" id="add-customer-name" class="form-control" maxlength="90" required autocomplete="off">
+          </div>
+          <div class="mb-3">
+            <label for="add-customer-phone" class="form-label font-weight-bold small mb-1">
+              {{ __('customer.entry_phone') }}
+            </label>
+            <input type="text" id="add-customer-phone" class="form-control" autocomplete="off">
+            <small class="text-muted">{{ __('customer.help_phone') }}</small>
+          </div>
+          <div class="mb-3">
+            <label for="add-customer-email" class="form-label font-weight-bold small mb-1">
+              {{ __('customer.entry_email') }}
+            </label>
+            <input type="email" id="add-customer-email" class="form-control" autocomplete="off">
+            <small class="text-muted">{{ __('customer.help_email') }}</small>
+          </div>
+          <div>
+            <label for="add-customer-address" class="form-label font-weight-bold small mb-1">
+              {{ __('customer.entry_address') }}
+            </label>
+            <textarea id="add-customer-address" class="form-control" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('customer.button_cancel') }}</button>
+          <button type="submit" class="btn btn-primary font-weight-bold" id="btn-save-customer">
+            <i class="fas fa-save me-1"></i> {{ __('customer.button_save') }}
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 </div>
@@ -1102,6 +1161,79 @@ $(document).ready(function() {
   function notify(icon, title, text) {
     return Swal.fire({ icon: icon, title: title, text: text });
   }
+
+  // Tambah pelanggan cepat dari terminal POS
+  function resetAddCustomerForm() {
+    const form = document.getElementById('form-add-customer');
+    if (form) form.reset();
+  }
+
+  $('#btn-add-customer').on('click', function() {
+    resetAddCustomerForm();
+    showModalById('modal-add-customer');
+    setTimeout(function() { $('#add-customer-name').trigger('focus'); }, 250);
+  });
+
+  $('#form-add-customer').on('submit', function(e) {
+    e.preventDefault();
+
+    const $btn = $('#btn-save-customer');
+    const name = $.trim($('#add-customer-name').val() || '');
+
+    if (!name) {
+      Swal.fire({ icon: 'warning', text: @json(__('customer.error_name')) });
+      $('#add-customer-name').trigger('focus');
+      return;
+    }
+
+    $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i> ' + @json(__('customer.button_save')) + '...');
+
+    $.ajax({
+      url: '{{ route("pos.customers.save") }}',
+      type: 'POST',
+      data: {
+        _token: '{{ csrf_token() }}',
+        customer_name: name,
+        phone: $.trim($('#add-customer-phone').val() || ''),
+        email: $.trim($('#add-customer-email').val() || ''),
+        address: $.trim($('#add-customer-address').val() || '')
+      },
+      dataType: 'json',
+      success: function(res) {
+        if (res.status !== 'success' || !res.customer) {
+          Swal.fire({ icon: 'error', text: res.message || @json(__('customer.error_warning')) });
+          return;
+        }
+
+        const c = res.customer;
+        const label = c.customer_name + (c.phone ? ' (' + c.phone + ')' : '');
+
+        $('#pos-customer-select')
+          .append($('<option>').val(c.customer_id).text(label))
+          .selectpicker('refresh')
+          .selectpicker('val', String(c.customer_id));
+
+        hideModalById('modal-add-customer');
+        resetAddCustomerForm();
+        Swal.fire({ icon: 'success', title: res.message });
+      },
+      error: function(xhr) {
+        const body = xhr.responseJSON || {};
+        let msg = body.message || @json(__('customer.error_warning'));
+
+        // Tampilkan pesan validasi pertama bila tersedia.
+        if (body.error && typeof body.error === 'object') {
+          const firstError = Object.keys(body.error).map(function(key) { return body.error[key]; })[0];
+          if (firstError) msg = firstError;
+        }
+
+        Swal.fire({ icon: 'error', text: msg });
+      },
+      complete: function() {
+        $btn.prop('disabled', false).html('<i class="fas fa-save me-1"></i> ' + @json(__('customer.button_save')));
+      }
+    });
+  });
 
   // Kunci input harga & qty khusus numerik
   function sanitizeNumericValue(raw) {
