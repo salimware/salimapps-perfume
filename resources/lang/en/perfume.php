@@ -464,6 +464,7 @@ return [
     'text_last_month' => 'Last Month',
     'text_custom_date' => 'Custom Date',
     'text_period' => 'Period',
+    'text_all_period' => 'All Periods',
     'text_internal_sales_filter' => 'Filter & Search Internal Sales',
     'text_internal_sales_period' => 'Invoice Period',
     'metric_internal_sales_note' => 'Warehouse to outlet invoices',

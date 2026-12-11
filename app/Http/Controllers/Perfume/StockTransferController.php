@@ -55,6 +55,8 @@ class StockTransferController extends Controller
         $length = max(1, min(100, (int) $request->input('length', 10)));
         $status = trim((string) $request->input('status', ''));
         $origin = trim((string) $request->input('origin', ''));
+        $startDate = trim((string) $request->input('start_date', ''));
+        $endDate = trim((string) $request->input('end_date', ''));
         $outletId = $request->filled('outlet_id') ? (int) $request->input('outlet_id') : null;
 
         $outletRequesterIds = $this->outletRequesterIds();
@@ -90,6 +92,8 @@ class StockTransferController extends Controller
                     });
             })
             ->when($outletId, fn ($q) => $q->where('to_location_id', $outletId))
+            ->when($this->isValidDateFilter($startDate), fn ($q) => $q->whereDate('request_date', '>=', $startDate))
+            ->when($this->isValidDateFilter($endDate), fn ($q) => $q->whereDate('request_date', '<=', $endDate))
             ->when($search !== '', function ($q) use ($search): void {
                 $q->where(function ($w) use ($search): void {
                     $w->where('transfer_no', 'like', "%{$search}%")
@@ -341,9 +345,12 @@ class StockTransferController extends Controller
         }
     }
 
-    public function getMetrics(): JsonResponse
+    public function getMetrics(Request $request): JsonResponse
     {
-        return response()->json($this->metrics());
+        return response()->json($this->metrics(
+            trim((string) $request->input('start_date', '')),
+            trim((string) $request->input('end_date', ''))
+        ));
     }
 
     private function rejectPendingApproval(string $type, int $documentId, ?int $userId): void
@@ -382,7 +389,7 @@ class StockTransferController extends Controller
         return $transfer;
     }
 
-    private function metrics(): array
+    private function metrics(?string $startDate = null, ?string $endDate = null): array
     {
         $query = StockTransfer::query();
         $user = $this->locations->user();
@@ -393,12 +400,27 @@ class StockTransferController extends Controller
             $this->locations->scope($query, 'from_location_id');
         }
 
+        $query
+            ->when($this->isValidDateFilter((string) $startDate), fn ($q) => $q->whereDate('request_date', '>=', $startDate))
+            ->when($this->isValidDateFilter((string) $endDate), fn ($q) => $q->whereDate('request_date', '<=', $endDate));
+
         return [
             'total' => (clone $query)->count(),
             'in_transit' => (clone $query)->where('status', StockTransfer::STATUS_IN_TRANSIT)->count(),
             'received' => (clone $query)->where('status', StockTransfer::STATUS_RECEIVED)->count(),
             'draft' => (clone $query)->whereIn('status', [StockTransfer::STATUS_DRAFT, StockTransfer::STATUS_SUBMITTED, StockTransfer::STATUS_APPROVED])->count(),
         ];
+    }
+
+    private function isValidDateFilter(string $date): bool
+    {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return false;
+        }
+
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+
+        return $parsed !== false && $parsed->format('Y-m-d') === $date;
     }
 
     /**

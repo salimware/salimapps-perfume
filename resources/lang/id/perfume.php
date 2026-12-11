@@ -464,6 +464,7 @@ return [
     'text_last_month' => 'Sebulan Terakhir',
     'text_custom_date' => 'Pilih Tanggal',
     'text_period' => 'Periode',
+    'text_all_period' => 'Semua Periode',
     'text_internal_sales_filter' => 'Filter & Pencarian Faktur Internal',
     'text_internal_sales_period' => 'Periode Faktur',
     'metric_internal_sales_note' => 'Faktur gudang ke outlet',

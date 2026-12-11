@@ -2956,6 +2956,25 @@ class MultiEntitySprint7Test extends TestCase
         $this->assertNotContains((int) $internalTransfer->id, $filteredIds);
         $this->assertNotContains((int) $warehouseTransfer->id, $filteredIds);
 
+        // Filter periode (request_date) menyaring daftar & metrik transfer.
+        $today = now()->toDateString();
+        $period = $this->actingAs($admin)->withSession($adminSession)
+            ->getJson($base . '&start_date=' . $today . '&end_date=' . $today)->assertOk();
+        $periodIds = collect($period->json('data'))->pluck('id')->all();
+        $this->assertContains((int) $outletRequest->id, $periodIds);
+        $this->assertContains((int) $warehouseTransfer->id, $periodIds);
+
+        $future = $this->actingAs($admin)->withSession($adminSession)
+            ->getJson($base . '&start_date=2999-01-01&end_date=2999-01-02')->assertOk();
+        $futureIds = collect($future->json('data'))->pluck('id')->all();
+        $this->assertNotContains((int) $outletRequest->id, $futureIds);
+        $this->assertNotContains((int) $internalTransfer->id, $futureIds);
+
+        $metrics = $this->actingAs($admin)->withSession($adminSession)
+            ->getJson(route('stock-transfers.metrics') . '?start_date=2999-01-01&end_date=2999-01-02')
+            ->assertOk();
+        $this->assertSame(0, (int) $metrics->json('total'));
+
         // Transfer (a) & (c) dibersihkan manual; penjualan internal + transfer
         // terkait dibersihkan tearDown lewat $this->orderIds.
         foreach ([$outletRequest->id, $warehouseTransfer->id] as $transferId) {
