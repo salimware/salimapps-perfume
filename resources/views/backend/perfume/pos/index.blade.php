@@ -708,9 +708,8 @@
                   @endforeach
                 </select>
               </div>
-              <button type="button" class="btn btn-primary flex-shrink-0" id="btn-add-customer" title="{{ __('perfume.text_pos_add_customer') }}">
+              <button type="button" class="btn btn-primary flex-shrink-0 px-3" id="btn-add-customer" title="{{ __('perfume.text_pos_add_customer') }}" aria-label="{{ __('perfume.text_pos_add_customer') }}">
                 <i class="fas fa-user-plus"></i>
-                <span class="d-none d-sm-inline ms-1">{{ __('customer.button_add') }}</span>
               </button>
             </div>
           </div>
