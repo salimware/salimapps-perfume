@@ -167,6 +167,8 @@
       </div>
     </div>
 
+    <div class="alert alert-info"><i class="fa fa-info-circle"></i> {{ __('perfume.text_flow_guide_internal_sales') }}</div>
+
     <div class="ibox">
       <div class="ibox-head">
         <div class="ibox-title">{{ $subtitle }}</div>
@@ -241,7 +243,7 @@
           <table id="table-internal-sales" class="table table-striped table-bordered table-hover w-100">
             <thead><tr>
               <th>{{ __('perfume.text_invoice_no') }}</th><th>{{ __('perfume.text_date') }}</th><th>{{ __('perfume.text_warehouse') }}</th><th>{{ __('perfume.text_outlet') }}</th>
-              <th>{{ __('perfume.text_tax_invoice') }}</th><th class="text-center">{{ __('perfume.text_ppn') }}</th>
+              <th>{{ __('perfume.text_tax_invoice') }}</th><th class="text-center">{{ __('perfume.text_ppn') }}</th><th>{{ __('perfume.text_linked_stock_transfer') }}</th>
               <th class="text-end">{{ __('perfume.text_grand_total') }}</th><th class="text-center">{{ __('perfume.text_settlement') }}</th>
               <th class="text-center">{{ __('perfume.text_status') }}</th><th class="text-center">{{ __('perfume.text_action') }}</th>
             </tr></thead>
@@ -276,6 +278,8 @@ $(document).ready(function () {
       { data: 'outlet', className: 'align-middle' },
       { data: 'tax_invoice_no', className: 'align-middle' },
       { data: 'tax_rate', className: 'text-center align-middle' },
+      { data: 'stock_transfer_no', orderable: false, searchable: false, className: 'align-middle',
+        render: function (data, type, row) { return row.stock_transfer_url ? '<a href="' + row.stock_transfer_url + '">' + data + '</a>' : data; } },
       { data: 'grand_total', className: 'text-end align-middle' },
       { data: 'settlement_badge', orderable: false, className: 'text-center align-middle' },
       { data: 'status_badge', orderable: false, className: 'text-center align-middle' },

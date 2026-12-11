@@ -35,6 +35,11 @@
       </div></div></div>
     </div>
 
+    <div class="alert alert-info">
+      <i class="fa fa-info-circle"></i>
+      {{ !empty($isOutletUser) ? __('perfume.text_flow_guide_transfers_outlet') : __('perfume.text_flow_guide_transfers_warehouse') }}
+    </div>
+
     <div class="ibox">
       <div class="ibox-head">
         <div class="ibox-title">{{ $subtitle }}</div>
@@ -44,7 +49,7 @@
       </div>
       <div class="ibox-body">
         <div class="filter-toolbar mb-3 p-3 rounded bg-light border"><div class="row align-items-end">
-          <div class="col-lg-3 col-md-4 mb-2 mb-md-0">
+          <div class="col-lg-2 col-md-4 mb-2 mb-md-0">
             <label class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_status') }}</label>
             <select id="input-status" class="form-control">
               <option value="all">{{ __('perfume.text_all') }}</option>
@@ -56,6 +61,15 @@
               <option value="cancelled">{{ __('perfume.text_stock_transfer_status_cancelled') }}</option>
             </select>
           </div>
+          <div class="col-lg-2 col-md-4 mb-2 mb-md-0">
+            <label class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_transfer_origin') }}</label>
+            <select id="input-origin" class="form-control">
+              <option value="">{{ __('perfume.text_all') }}</option>
+              <option value="outlet_request">{{ __('perfume.text_transfer_origin_outlet_request') }}</option>
+              <option value="internal_sale">{{ __('perfume.text_transfer_origin_internal_sale') }}</option>
+              <option value="warehouse">{{ __('perfume.text_transfer_origin_warehouse') }}</option>
+            </select>
+          </div>
           <div class="col-lg-3 col-md-4 mb-2 mb-md-0">
             <label class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_outlet_destination') }}</label>
             <select id="input-outlet" class="form-control">
@@ -65,7 +79,7 @@
               @endforeach
             </select>
           </div>
-          <div class="col-lg-6 col-md-4">
+          <div class="col-lg-5 col-md-4">
             <label class="small font-weight-bold text-muted mb-1">{{ __('perfume.text_search') }}</label>
             <input type="text" id="input-search" class="form-control" placeholder="{{ __('perfume.text_search_transfer_placeholder') }}" autocomplete="off">
           </div>
@@ -74,7 +88,7 @@
         <div class="table-responsive">
           <table id="table-transfers" class="table table-striped table-bordered table-hover w-100">
             <thead><tr>
-              <th>{{ __('perfume.text_transfer_no') }}</th><th>{{ __('perfume.text_date') }}</th><th>{{ __('perfume.text_stock_transfer_from') }}</th><th>{{ __('perfume.text_stock_transfer_to') }}</th>
+              <th>{{ __('perfume.text_transfer_no') }}</th><th>{{ __('perfume.text_date') }}</th><th>{{ __('perfume.text_stock_transfer_from') }}</th><th>{{ __('perfume.text_stock_transfer_to') }}</th><th class="text-center">{{ __('perfume.text_transfer_origin') }}</th>
               <th>{{ __('perfume.text_internal_sales_ref') }}</th><th class="text-end">{{ __('perfume.text_value') }}</th>
               <th class="text-center">{{ __('perfume.text_status') }}</th><th class="text-center">{{ __('perfume.text_action') }}</th>
             </tr></thead>
@@ -94,7 +108,7 @@ $(document).ready(function () {
     processing: true, serverSide: true, responsive: true, autoWidth: false, order: [[1, 'desc']],
     ajax: {
       url: "{{ route('stock-transfers.datatables') }}", type: 'GET',
-      data: function (d) { d.status = $('#input-status').val(); d.outlet_id = $('#input-outlet').val(); d.search.value = $('#input-search').val(); }
+      data: function (d) { d.status = $('#input-status').val(); d.origin = $('#input-origin').val(); d.outlet_id = $('#input-outlet').val(); d.search.value = $('#input-search').val(); }
     },
     columns: [
       { data: 'transfer_no', className: 'align-middle',
@@ -102,7 +116,9 @@ $(document).ready(function () {
       { data: 'request_date', className: 'align-middle' },
       { data: 'from_location', className: 'align-middle' },
       { data: 'to_location', className: 'align-middle' },
-      { data: 'internal_sale', className: 'align-middle' },
+      { data: 'origin_badge', orderable: false, searchable: false, className: 'text-center align-middle' },
+      { data: 'internal_sale', className: 'align-middle',
+        render: function (data, type, row) { return row.internal_sale_url ? '<a href="' + row.internal_sale_url + '">' + data + '</a>' : data; } },
       { data: 'total_value', className: 'text-end align-middle' },
       { data: 'status_badge', orderable: false, className: 'text-center align-middle' },
       { data: 'show_url', orderable: false, searchable: false, className: 'text-center align-middle',
@@ -115,7 +131,7 @@ $(document).ready(function () {
     }
   });
 
-  $('#input-status, #input-outlet').on('change', () => table.ajax.reload());
+  $('#input-status, #input-origin, #input-outlet').on('change', () => table.ajax.reload());
   let timer;
   $('#input-search').on('keyup input', function () { clearTimeout(timer); timer = setTimeout(() => table.ajax.reload(), 350); });
 });

@@ -5,18 +5,21 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Perfume;
 
 use App\Http\Controllers\Controller;
+use App\Helpers\Menu;
 use App\Models\ActivityLog;
 use App\Models\DocumentApproval;
 use App\Models\Location;
 use App\Models\Product;
 use App\Models\ProductStock;
 use App\Models\StockTransfer;
+use App\Models\User;
 use App\Services\DocumentApprovalService;
 use App\Services\LocationContext;
 use App\Services\StockTransferService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 
 class StockTransferController extends Controller
 {
@@ -29,14 +32,18 @@ class StockTransferController extends Controller
 
     public function index()
     {
+        $isOutletUser = $this->locations->isOutletUser();
+
         return view('backend.perfume.multi_entity.stock_transfers.index', [
             'title' => __('perfume.text_stock_transfers'),
-            'subtitle' => __('perfume.text_stock_transfer_list'),
+            'subtitle' => $isOutletUser
+                ? __('perfume.text_stock_transfer_list_outlet')
+                : __('perfume.text_stock_transfer_list'),
             'breadcrumbs' => $this->breadcrumbs(__('perfume.text_stock_transfers')),
             'metrics' => $this->metrics(),
-            'isOutletUser' => $this->locations->isOutletUser(),
+            'isOutletUser' => $isOutletUser,
             'outlets' => Location::query()->active()->outlets()
-                ->when($this->locations->isOutletUser(), fn ($q) => $q->whereIn('id', $this->locations->accessibleLocationIds()))
+                ->when($isOutletUser, fn ($q) => $q->whereIn('id', $this->locations->accessibleLocationIds()))
                 ->orderBy('name')->get(),
         ]);
     }
@@ -47,7 +54,12 @@ class StockTransferController extends Controller
         $start = max(0, (int) $request->input('start', 0));
         $length = max(1, min(100, (int) $request->input('length', 10)));
         $status = trim((string) $request->input('status', ''));
+        $origin = trim((string) $request->input('origin', ''));
         $outletId = $request->filled('outlet_id') ? (int) $request->input('outlet_id') : null;
+
+        $outletRequesterIds = $this->outletRequesterIds();
+        $canViewInternalInvoices = Menu::hasPermission('menu-internal-sales')
+            || Menu::hasPermission('menu-internal-sale-invoices');
 
         $base = StockTransfer::query();
         $user = $this->locations->user();
@@ -63,6 +75,20 @@ class StockTransferController extends Controller
         $query = (clone $base)
             ->with(['fromLocation', 'toLocation', 'internalSale'])
             ->when($status !== '' && $status !== 'all', fn ($q) => $q->where('status', $status))
+            ->when($origin === 'internal_sale', fn ($q) => $q->whereNotNull('internal_sale_id'))
+            ->when($origin === 'outlet_request', function ($q) use ($outletRequesterIds): void {
+                $q->whereNull('internal_sale_id')
+                    ->whereIn('requested_by', $outletRequesterIds !== [] ? $outletRequesterIds : [-1]);
+            })
+            ->when($origin === 'warehouse', function ($q) use ($outletRequesterIds): void {
+                $q->whereNull('internal_sale_id')
+                    ->where(function ($w) use ($outletRequesterIds): void {
+                        $w->whereNull('requested_by');
+                        if ($outletRequesterIds !== []) {
+                            $w->orWhereNotIn('requested_by', $outletRequesterIds);
+                        }
+                    });
+            })
             ->when($outletId, fn ($q) => $q->where('to_location_id', $outletId))
             ->when($search !== '', function ($q) use ($search): void {
                 $q->where(function ($w) use ($search): void {
@@ -93,19 +119,42 @@ class StockTransferController extends Controller
             StockTransfer::STATUS_CANCELLED => 'Dibatalkan',
         ];
 
-        $data = $rows->map(fn (StockTransfer $t): array => [
-            'id' => (int) $t->id,
-            'primary_key' => Crypt::encryptString((string) $t->id),
-            'transfer_no' => e((string) $t->transfer_no),
-            'request_date' => $t->request_date?->format('d M Y') ?? '-',
-            'from_location' => e((string) ($t->fromLocation?->name ?? '-')),
-            'to_location' => e((string) ($t->toLocation?->name ?? '-')),
-            'internal_sale' => e((string) ($t->internalSale?->order_no ?? '-')),
-            'total_value' => number_format((float) $t->total_value, 0, ',', '.'),
-            'status' => $t->status,
-            'status_badge' => '<span class="badge ' . ($badges[$t->status] ?? 'badge-secondary') . '">' . ($labels[$t->status] ?? e($t->status)) . '</span>',
-            'show_url' => route('stock-transfers.show', ['primary_key' => Crypt::encryptString((string) $t->id)]),
-        ]);
+        $originBadges = [
+            'outlet_request' => 'badge-info',
+            'internal_sale' => 'badge-primary',
+            'warehouse' => 'badge-secondary',
+        ];
+
+        $originLabels = [
+            'outlet_request' => __('perfume.text_transfer_origin_outlet_request'),
+            'internal_sale' => __('perfume.text_transfer_origin_internal_sale'),
+            'warehouse' => __('perfume.text_transfer_origin_warehouse'),
+        ];
+
+        $data = $rows->map(function (StockTransfer $t) use ($outletRequesterIds, $canViewInternalInvoices, $originBadges, $originLabels): array {
+            $origin = $t->internal_sale_id
+                ? 'internal_sale'
+                : (in_array((int) $t->requested_by, $outletRequesterIds, true) ? 'outlet_request' : 'warehouse');
+
+            return [
+                'id' => (int) $t->id,
+                'primary_key' => Crypt::encryptString((string) $t->id),
+                'transfer_no' => e((string) $t->transfer_no),
+                'request_date' => $t->request_date?->format('d M Y') ?? '-',
+                'from_location' => e((string) ($t->fromLocation?->name ?? '-')),
+                'to_location' => e((string) ($t->toLocation?->name ?? '-')),
+                'internal_sale' => e((string) ($t->internalSale?->order_no ?? '-')),
+                'internal_sale_url' => ($canViewInternalInvoices && $t->internal_sale_id)
+                    ? route('internal-sales.invoice', ['primary_key' => Crypt::encryptString((string) $t->internal_sale_id)])
+                    : null,
+                'origin' => $origin,
+                'origin_badge' => '<span class="badge ' . $originBadges[$origin] . '">' . e($originLabels[$origin]) . '</span>',
+                'total_value' => number_format((float) $t->total_value, 0, ',', '.'),
+                'status' => $t->status,
+                'status_badge' => '<span class="badge ' . ($badges[$t->status] ?? 'badge-secondary') . '">' . ($labels[$t->status] ?? e($t->status)) . '</span>',
+                'show_url' => route('stock-transfers.show', ['primary_key' => Crypt::encryptString((string) $t->id)]),
+            ];
+        });
 
         return response()->json([
             'draw' => (int) $request->input('draw'),
@@ -230,11 +279,16 @@ class StockTransferController extends Controller
     {
         $transfer = $this->resolveTransfer($request);
 
+        $origin = $transfer->internal_sale_id
+            ? 'internal_sale'
+            : (in_array((int) $transfer->requested_by, $this->outletRequesterIds(), true) ? 'outlet_request' : 'warehouse');
+
         return view('backend.perfume.multi_entity.stock_transfers.show', [
             'title' => __('perfume.text_stock_transfers'),
             'subtitle' => 'Detail Transfer ' . $transfer->transfer_no,
             'breadcrumbs' => $this->breadcrumbs(__('perfume.text_stock_transfer_detail')),
             'transfer' => $transfer,
+            'origin' => $origin,
         ]);
     }
 
@@ -347,12 +401,54 @@ class StockTransferController extends Controller
         ];
     }
 
+    /**
+     * ID user yang seluruh lokasi tertautnya adalah outlet (pemohon permintaan
+     * transfer dari sisi outlet), mengikuti definisi LocationContext::isOutletUser().
+     *
+     * @return list<int>
+     */
+    private function outletRequesterIds(): array
+    {
+        $outletIds = Location::query()->where('type', Location::TYPE_OUTLET)->pluck('id')->all();
+
+        if ($outletIds === []) {
+            return [];
+        }
+
+        $warehouseIds = Location::query()->where('type', Location::TYPE_WAREHOUSE)->pluck('id')->all();
+
+        $ids = User::query()
+            ->where(function ($q) use ($outletIds): void {
+                $q->whereIn('location_id', $outletIds)
+                    ->orWhereIn('user_id', DB::table('user_locations')->whereIn('location_id', $outletIds)->select('user_id'));
+            })
+            ->where(function ($q) use ($warehouseIds): void {
+                $q->whereNull('location_id');
+                if ($warehouseIds !== []) {
+                    $q->orWhereNotIn('location_id', $warehouseIds);
+                }
+            })
+            ->whereNotIn('user_id', DB::table('user_locations')->whereIn('location_id', $warehouseIds)->select('user_id'))
+            ->pluck('user_id')
+            ->all();
+
+        return array_map('intval', $ids);
+    }
+
     private function breadcrumbs(string $current): array
     {
-        return [
+        // Transfer Stok adalah menu utama tersendiri (bukan anak Multi-Entitas),
+        // sehingga breadcrumb langsung: Beranda > Transfer Stok > Halaman saat ini.
+        $crumbs = [
             ['text' => __('perfume.text_home'), 'href' => route('dashboard.index'), 'icon' => 'fa-home'],
-            ['text' => __('perfume.text_multi_entity'), 'href' => '#', 'icon' => ''],
-            ['text' => $current, 'href' => '', 'icon' => ''],
         ];
+
+        if ($current !== __('perfume.text_stock_transfers')) {
+            $crumbs[] = ['text' => __('perfume.text_stock_transfers'), 'href' => route('stock-transfers'), 'icon' => ''];
+        }
+
+        $crumbs[] = ['text' => $current, 'href' => '', 'icon' => ''];
+
+        return $crumbs;
     }
 }

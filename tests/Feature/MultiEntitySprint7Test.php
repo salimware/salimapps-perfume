@@ -2876,4 +2876,91 @@ class MultiEntitySprint7Test extends TestCase
         $this->assertContains((int) $outlet->id, $ids);
         $this->assertNotContains($warehouseId, $ids);
     }
+
+    public function test_stock_transfer_datatables_labels_origin_and_filters_by_origin(): void
+    {
+        $admin = $this->makeAdmin();
+        $outlet = $this->makeOutlet();
+        $product = $this->makeProduct(100.0, 40000.0, 90000.0);
+        $outletUser = $this->outletUser($outlet);
+
+        $adminSession = ['user' => $admin->toArray()];
+        $outletSession = [
+            'user' => array_merge($outletUser->toArray(), [
+                'user_group' => [
+                    'user_group_id' => (int) $outletUser->user_group_id,
+                    'permissions' => json_encode(['menu-stock-transfers', 'menu-inventory']),
+                ],
+            ]),
+        ];
+
+        // (b) Transfer terkait penjualan internal (jalur faktur gudang).
+        // Dibuat saat sesi admin aktif karena service menuntut akses gudang.
+        $this->actingAs($admin)->withSession($adminSession);
+        $order = app(InternalSaleService::class)->create([
+            'buyer_location_id' => (int) $outlet->id,
+            'items' => [['product_id' => (int) $product->id, 'quantity' => 3, 'unit_price' => 50000]],
+            'tax_rate' => 0,
+            'settlement_status' => SalesOrder::SETTLEMENT_PAID,
+            'fulfill' => true,
+        ], (int) $admin->user_id);
+        $this->orderIds[] = (int) $order->id;
+        $internalTransfer = StockTransfer::query()->where('internal_sale_id', $order->id)->firstOrFail();
+
+        // (a) Permintaan dari sisi outlet.
+        $this->actingAs($outletUser)->withSession($outletSession)
+            ->post(route('stock-transfers.save'), [
+                'to_location_id' => (int) $outlet->id,
+                'request_date' => now()->toDateString(),
+                'product_id' => [(int) $product->id],
+                'quantity' => [2],
+            ])->assertOk()->assertJsonStructure(['success']);
+        $outletRequest = StockTransfer::query()
+            ->where('to_location_id', $outlet->id)
+            ->where('requested_by', $outletUser->user_id)
+            ->whereNull('internal_sale_id')
+            ->latest('id')->firstOrFail();
+
+        // (c) Transfer yang dibuat gudang/admin (tanpa faktur).
+        $this->actingAs($admin)->withSession($adminSession)
+            ->post(route('stock-transfers.save'), [
+                'to_location_id' => (int) $outlet->id,
+                'request_date' => now()->toDateString(),
+                'product_id' => [(int) $product->id],
+                'quantity' => [1],
+            ])->assertOk()->assertJsonStructure(['success']);
+        $warehouseTransfer = StockTransfer::query()
+            ->where('to_location_id', $outlet->id)
+            ->where('requested_by', $admin->user_id)
+            ->whereNull('internal_sale_id')
+            ->latest('id')->firstOrFail();
+
+        $base = route('stock-transfers.datatables') . '?draw=1&start=0&length=100&status=all';
+        $rows = collect($this->actingAs($admin)->withSession($adminSession)
+            ->getJson($base)->assertOk()->json('data'))
+            ->keyBy('id');
+
+        $this->assertSame('outlet_request', $rows[(int) $outletRequest->id]['origin'] ?? null);
+        $this->assertSame('internal_sale', $rows[(int) $internalTransfer->id]['origin'] ?? null);
+        $this->assertSame('warehouse', $rows[(int) $warehouseTransfer->id]['origin'] ?? null);
+        $this->assertStringContainsString(
+            __('perfume.text_transfer_origin_outlet_request'),
+            (string) ($rows[(int) $outletRequest->id]['origin_badge'] ?? '')
+        );
+
+        // Filter asal menyaring daftar sesuai jenisnya.
+        $filtered = $this->actingAs($admin)->withSession($adminSession)
+            ->getJson($base . '&origin=outlet_request')->assertOk();
+        $filteredIds = collect($filtered->json('data'))->pluck('id')->all();
+        $this->assertContains((int) $outletRequest->id, $filteredIds);
+        $this->assertNotContains((int) $internalTransfer->id, $filteredIds);
+        $this->assertNotContains((int) $warehouseTransfer->id, $filteredIds);
+
+        // Transfer (a) & (c) dibersihkan manual; penjualan internal + transfer
+        // terkait dibersihkan tearDown lewat $this->orderIds.
+        foreach ([$outletRequest->id, $warehouseTransfer->id] as $transferId) {
+            StockTransferItem::query()->where('stock_transfer_id', $transferId)->delete();
+            StockTransfer::query()->whereKey($transferId)->delete();
+        }
+    }
 }

@@ -100,7 +100,13 @@
               <tbody>
                 @foreach ($order->stockTransfer as $transfer)
                   <tr>
-                    <td>{{ $transfer->transfer_no }}</td>
+                    <td>
+                      @if (!empty($canViewTransfers))
+                        <a href="{{ route('stock-transfers.show', ['primary_key' => \Illuminate\Support\Facades\Crypt::encryptString((string) $transfer->id)]) }}">{{ $transfer->transfer_no }}</a>
+                      @else
+                        {{ $transfer->transfer_no }}
+                      @endif
+                    </td>
                     <td>{{ $transfer->status }}</td>
                     <td class="text-end">Rp {{ number_format((float) $transfer->total_value, 0, ',', '.') }}</td>
                   </tr>

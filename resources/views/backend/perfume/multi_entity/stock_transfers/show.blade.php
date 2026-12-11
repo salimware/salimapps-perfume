@@ -35,8 +35,18 @@
       $canSubmit = $transfer->status === 'draft';
       $canApprove = !$isOutletUser && in_array($transfer->status, ['draft', 'submitted'], true);
       $canShip = !$isOutletUser && in_array($transfer->status, ['draft', 'submitted', 'approved'], true);
-      $canReceive = $transfer->status === 'in_transit';
+      $canReceive = $isOutletUser && $transfer->status === 'in_transit';
       $canCancel = !in_array($transfer->status, ['received', 'cancelled'], true);
+      $originLabels = [
+        'outlet_request' => __('perfume.text_transfer_origin_outlet_request'),
+        'internal_sale' => __('perfume.text_transfer_origin_internal_sale'),
+        'warehouse' => __('perfume.text_transfer_origin_warehouse'),
+      ];
+      $originBadges = [
+        'outlet_request' => 'badge-info',
+        'internal_sale' => 'badge-primary',
+        'warehouse' => 'badge-secondary',
+      ];
     @endphp
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap" style="gap:8px;">
       <a href="{{ route('stock-transfers') }}" class="btn btn-secondary"><i class="fa fa-arrow-left"></i> {{ __('perfume.text_back') }}</a>
@@ -73,6 +83,7 @@
                 <div><strong>{{ __('perfume.text_date') }}:</strong> {{ $transfer->request_date?->format('d M Y') ?? '-' }}</div>
               </div>
               <div class="col-md-6 text-md-end">
+                <div><strong>{{ __('perfume.text_transfer_origin') }}:</strong> <span class="badge {{ $originBadges[$origin] ?? 'badge-secondary' }}">{{ $originLabels[$origin] ?? $origin }}</span></div>
                 <div><strong>{{ __('perfume.text_internal_sales_ref') }}:</strong> {{ $transfer->internalSale?->order_no ?? '-' }}</div>
                 <div><strong>{{ __('perfume.text_requested_by') }}:</strong> {{ $transfer->requester?->name ?? '-' }}</div>
                 <div><strong>{{ __('perfume.text_value') }}:</strong> Rp {{ number_format((float) $transfer->total_value, 0, ',', '.') }}</div>

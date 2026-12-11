@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Perfume;
 
+use App\Helpers\Menu;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\CustomerSegment;
@@ -66,14 +67,18 @@ class InternalSaleController extends Controller
 
     public function index()
     {
+        $isOutletUser = $this->locations->isOutletUser();
+
         return view('backend.perfume.multi_entity.internal_sales.index', [
             'title' => __('perfume.text_internal_sales'),
-            'subtitle' => __('perfume.text_internal_sales_list'),
+            'subtitle' => $isOutletUser
+                ? __('perfume.text_internal_sales_list_outlet')
+                : __('perfume.text_internal_sales_list'),
             'breadcrumbs' => $this->breadcrumbs(__('perfume.text_internal_sales')),
             'metrics' => $this->metrics(),
             'outlets' => Location::query()->active()->outlets()->orderBy('name')->get(),
             'warehouses' => Location::query()->active()->warehouses()->orderBy('name')->get(),
-            'isOutletUser' => $this->locations->isOutletUser(),
+            'isOutletUser' => $isOutletUser,
         ]);
     }
 
@@ -98,7 +103,7 @@ class InternalSaleController extends Controller
         $total = (clone $base)->count();
 
         $query = (clone $base)
-            ->with(['buyerLocation', 'location'])
+            ->with(['buyerLocation', 'location', 'stockTransfer'])
             ->when($outletId, fn ($q) => $q->where('buyer_location_id', $outletId))
             ->when($this->isValidDateFilter($startDate), fn ($q) => $q->whereDate('order_date', '>=', $startDate))
             ->when($this->isValidDateFilter($endDate), fn ($q) => $q->whereDate('order_date', '<=', $endDate))
@@ -115,7 +120,9 @@ class InternalSaleController extends Controller
         $rows = $query->orderByDesc('order_date')->orderByDesc('id')
             ->offset($start)->limit($length)->get();
 
-        $data = $rows->map(function (SalesOrder $order): array {
+        $canViewTransfers = Menu::hasPermission('menu-stock-transfers') || Menu::hasPermission('menu-inventory');
+
+        $data = $rows->map(function (SalesOrder $order) use ($canViewTransfers): array {
             $statusBadge = $order->status === SalesOrder::STATUS_VOID
                 ? '<span class="badge badge-danger">Dibatalkan</span>'
                 : '<span class="badge badge-success">' . e(ucfirst((string) $order->status)) . '</span>';
@@ -123,6 +130,8 @@ class InternalSaleController extends Controller
             $settlementBadge = $order->settlement_status === SalesOrder::SETTLEMENT_PAID
                 ? '<span class="badge badge-success">Lunas / Kliring</span>'
                 : '<span class="badge badge-warning">Belum Lunas<br><small>Rp ' . number_format(max(0.0, (float) $order->grand_total - (float) $order->paid_amount), 0, ',', '.') . '</small></span>';
+
+            $transfer = $order->stockTransfer->first();
 
             return [
                 'id' => (int) $order->id,
@@ -138,6 +147,10 @@ class InternalSaleController extends Controller
                 'status_badge' => $statusBadge,
                 'is_void' => $order->status === SalesOrder::STATUS_VOID,
                 'invoice_url' => route('internal-sales.invoice', ['primary_key' => Crypt::encryptString((string) $order->id)]),
+                'stock_transfer_no' => e((string) ($transfer?->transfer_no ?? '-')),
+                'stock_transfer_url' => ($canViewTransfers && $transfer)
+                    ? route('stock-transfers.show', ['primary_key' => Crypt::encryptString((string) $transfer->id)])
+                    : null,
             ];
         });
 
@@ -437,6 +450,7 @@ class InternalSaleController extends Controller
             'breadcrumbs' => $this->breadcrumbs(__('perfume.text_internal_sale_invoice')),
             'order' => $order,
             'isOutletUser' => $this->locations->isOutletUser(),
+            'canViewTransfers' => Menu::hasPermission('menu-stock-transfers') || Menu::hasPermission('menu-inventory'),
             'payments' => $order->interEntityPayments()
                 ->with(['receiver', 'payer', 'creator'])
                 ->orderByDesc('payment_date')
