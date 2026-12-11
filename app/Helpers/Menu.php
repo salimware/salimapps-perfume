@@ -132,6 +132,19 @@ class Menu {
 	        'children'  => []
 	    ];
 
+		// Transfer stok & permintaan barang outlet berada di grup Toko bersama
+		// Kasir POS dan Penyesuaian Stok Toko. Visibilitas induk mengikuti anak
+		// yang terlihat, sehingga outlet tetap dapat mengajukan permintaan
+		// tanpa diberi akses master Multi-Entitas; user gudang yang memiliki
+		// menu-stock-transfers tetap melihatnya lewat grup yang sama.
+		$general[] = [
+	        'id'        => 'menu-stock-transfers',
+	        'name'      => __('sidebar.text_stock_transfers'),
+	        'permission'=> 'access_inventory',
+	        'href'      => route('stock-transfers'),
+	        'children'  => []
+	    ];
+
 		$wholesale = [];
 
 		$wholesale[] = [
@@ -282,18 +295,6 @@ class Menu {
 	        'permission'=> 'access_catalog',
 	        'href'      => '#',
 	        'children'  => $catalog
-	    ];
-
-		// Transfer stok & permintaan barang outlet sengaja diletakkan sebagai menu
-		// tersendiri (bukan anak `menu-multi-entity`) agar outlet tetap dapat
-		// mengajukan permintaan barang tanpa diberi akses master multi-entitas.
-		$menus[] = [
-	        'id'        => 'menu-stock-transfers',
-	        'icon'      => 'fa-exchange-alt',
-	        'name'      => __('sidebar.text_stock_transfers'),
-	        'permission'=> 'access_multi_entity',
-	        'href'      => route('stock-transfers'),
-	        'children'  => []
 	    ];
 
 		$reports = [];

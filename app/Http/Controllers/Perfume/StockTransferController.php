@@ -437,10 +437,11 @@ class StockTransferController extends Controller
 
     private function breadcrumbs(string $current): array
     {
-        // Transfer Stok adalah menu utama tersendiri (bukan anak Multi-Entitas),
-        // sehingga breadcrumb langsung: Beranda > Transfer Stok > Halaman saat ini.
+        // Menu Transfer Stok berada di grup Toko (menu-general) bersama Kasir
+        // POS & Penyesuaian Stok Toko, sehingga breadcrumb mengikuti grup itu.
         $crumbs = [
             ['text' => __('perfume.text_home'), 'href' => route('dashboard.index'), 'icon' => 'fa-home'],
+            ['text' => __('sidebar.text_general'), 'href' => '#', 'icon' => ''],
         ];
 
         if ($current !== __('perfume.text_stock_transfers')) {
